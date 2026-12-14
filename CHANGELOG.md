@@ -29,6 +29,7 @@ vMAJOR.MINOR.PATCH
 - The time-adjusted temperature is correct when the usual time and the measurement are on opposite sides of midnight (for example 23:45 and 00:15).
 - The JSON backup file name uses the local date, not the UTC date.
 - Expired shared map links are also deleted from the server when anyone opens one.
+- An open dialog or panel no longer leaves an undimmed strip along the right edge of the screen in browsers with classic scrollbars.
 
 ## 0.20.1 — 2026-11-24
 
