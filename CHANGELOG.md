@@ -14,6 +14,22 @@ vMAJOR.MINOR.PATCH
 
 ## Unreleased
 
+### Changed
+
+- Marking a feedback report as resolved deletes its screenshots; the text stays and a short note replaces each image. Before resolving, support sees a warning when the report has screenshots.
+- A feedback report holds up to 10 screenshots; text replies are always possible. One account can have up to 50 open reports at a time.
+- The feedback inbox loads a short overview and opens each report on demand, so large inboxes and long reports keep loading.
+- Day counts in the cycle summary use correct plural forms (1 den, 3 dny, 5 dní).
+- Cervix openness, feedback report status and the BBT abbreviation (BTT / БТТ) read correctly in Czech, Slovak and Ukrainian; Czech and Slovak texts address the user informally throughout, Ukrainian formally; Slovak uses "ťahavý" and "ťuknutím".
+- Storage and sync error messages are translated.
+
+### Fixed
+
+- A background cloud check that overlapped your own save no longer reports "Maps changed on another device" and blocks editing. Changes from another tab now show the "changed in another tab" message.
+- The time-adjusted temperature is correct when the usual time and the measurement are on opposite sides of midnight (for example 23:45 and 00:15).
+- The JSON backup file name uses the local date, not the UTC date.
+- Expired shared map links are also deleted from the server when anyone opens one.
+
 ## 0.20.1 — 2026-11-24
 
 ### Added
@@ -24,7 +40,7 @@ vMAJOR.MINOR.PATCH
 ### Changed
 
 - The PDF observation card now follows the printed self-observation chart: in Czech, Slovak and English its labels are translated in place with the chart's own bold headings, grouped mucus rows, legends and footer boxes; in Ukrainian the chart's own labels stay as printed.
-- Entries are written onto the card like the chart's filled-in sample: in one blue pen colour, with the month in words, dates as day.month, crosses for present observations and the legend's letters for coded ones (influence factors, sensation, colour, cervix). A reading taken more than 30 minutes from the usual time is marked V and its time is written up the day's column; fertile days are circled in the Fertile days row instead of shading the chart, and the map's measurement method is highlighted among the printed options.
+- Entries are written onto the card like the chart's filled-in sample: in one blue pen color, with the month in words, dates as day.month, crosses for present observations and the legend's letters for coded ones (influence factors, sensation, color, cervix). A reading taken more than 30 minutes from the usual time is marked V and its time is written up the day's column; fertile days are circled in the Fertile days row instead of shading the chart, and the map's measurement method is highlighted among the printed options.
 
 ### Fixed
 
@@ -55,13 +71,13 @@ vMAJOR.MINOR.PATCH
 
 ### Design
 
-- New look across the app: white cards on a warm off-white background, one coral accent, solid coral primary buttons with white labels, a sunken segmented switch, soft borderless calendar tiles with the selected day filled in coral and today marked in coral, and a white bottom tab bar on phones. Observation colours in the calendar and chart are unchanged.
+- New look across the app: white cards on a warm off-white background, one coral accent, solid coral primary buttons with white labels, a sunken segmented switch, soft borderless calendar tiles with the selected day filled in coral and today marked in coral, and a white bottom tab bar on phones. Observation colors in the calendar and chart are unchanged.
 - The app header is a soft blush band with a small flower mark and, on wide screens, a thin botanical sprig in its corner; the map title on phones shares the same band. Long profile names now shorten with an ellipsis instead of running into the account text.
 - The Main Menu is now a home page: a hand-drawn gerbera meadow under a blush sky that introduces the app, three short examples of what it does, and "Coming soon" signs for who makes it, why it exists, a step-by-step guide and courses. Signed-out visitors see the same page before signing in, with Sign in and Create account; the menu tab is renamed Home. The flowers sway gently and stay still with reduced motion.
 - Tabs now run Home, Active Map, Maps, Profile, and phones show the Home tab in the bottom bar.
 - The welcome page and the sign-in card use the same flag language picker as the app.
-- The garden look reaches the rest of the app: a pale meadow-green page background, screen, dialog and month titles in the rounded Rubik face, a small sprig above each screen title and a gerbera when a map list is empty. The calendar, chart and observation colours on the active map are unchanged.
-- The Tools and Edit Day sheets now match: one grouped list on a soft green block with dividers, and every icon chip a pale tint of its own colour with the icon in the deeper hue. The Tools close button is a drawn icon.
+- The garden look reaches the rest of the app: a pale meadow-green page background, screen, dialog and month titles in the rounded Rubik face, a small sprig above each screen title and a gerbera when a map list is empty. The calendar, chart and observation colors on the active map are unchanged.
+- The Tools and Edit Day sheets now match: one grouped list on a soft green block with dividers, and every icon chip a pale tint of its own color with the icon in the deeper hue. The Tools close button is a drawn icon.
 - On wide screens, Edit Day leads the map's Actions list as a coral row, so the main action is easy to find.
 
 ### Changed
@@ -85,7 +101,7 @@ vMAJOR.MINOR.PATCH
 
 ### Accessibility
 
-- Calendar days are real buttons: reachable with Tab and the arrow keys, announced with the date in words, the cycle day and every recorded observation (colour is no longer the only signal), and the selected day is marked.
+- Calendar days are real buttons: reachable with Tab and the arrow keys, announced with the date in words, the cycle day and every recorded observation (color is no longer the only signal), and the selected day is marked.
 - Observation editors announce themselves as dialogs, keep keyboard focus inside, close with Escape and return focus to where you were; the page behind them is inert.
 - Temperature, influence factor, measurement time, marker and symptom fields have labels; the month arrows are named "Previous month" and "Next month".
 - Active navigation label, map status pills and chart day numbers now meet the 4.5:1 text contrast; the focus ring is the coral accent everywhere; text is never smaller than 11 px.
@@ -112,7 +128,7 @@ vMAJOR.MINOR.PATCH
 - The optional goal setting was removed from map settings. Goals stored in older maps and backups are ignored on load and dropped when they are next saved.
 - The map's details button, card and dialog are now called Map info instead of Profile.
 - My Maps cards are simpler: name, dates and last activity, with Export, a ⋯ menu (Edit name, Copy, Delete) and Open. The settings summary, record counts and the unavailable Share button were removed from the card.
-- The sex dot in the calendar is dark teal, so it is no longer mistaken for the red menstruation colour.
+- The sex dot in the calendar is dark teal, so it is no longer mistaken for the red menstruation color.
 
 ## 0.19.0 — 2026-11-15
 
@@ -569,7 +585,7 @@ vMAJOR.MINOR.PATCH
 - Rendered day notes and custom observation text with text nodes.
 - Escaped map identifiers used in HTML attributes.
 
-## [0.8.0]
+## 0.8.0 — before 2026-08-17
 
 - Previous active-prototype milestone. Earlier changes remain available in Git history.
 
