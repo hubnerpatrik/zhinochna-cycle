@@ -3,6 +3,11 @@ const UUID_PATTERN = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{
 export const MAX_MESSAGE_LENGTH = 4000;
 export const MAX_SELECTOR_LENGTH = 1000;
 export const MAX_LABEL_LENGTH = 100;
+// Keep one thread response well below Vercel's 4.5 MB limit (10 × 140 kB screenshots).
+export const MAX_THREAD_IMAGES = 10;
+// Generous cap on unresolved reports per ordinary account.
+export const MAX_OPEN_FEEDBACK_THREADS = 50;
+export const FEEDBACK_PREVIEW_LENGTH = 130;
 const MAX_VERSION_LENGTH = 40;
 const SCREEN_PATTERN = /^#\/[a-z-]{1,40}$/;
 const VIEWPORT_PATTERN = /^\d{1,5}x\d{1,5}$/;

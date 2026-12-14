@@ -1,8 +1,9 @@
 import { t } from '../i18n.js';
 import { setOverlayPosition } from './layout-classes.js';
-import { MAX_SELECTOR_LENGTH, MAX_LABEL_LENGTH } from '../feedback-model.js';
+import { MAX_SELECTOR_LENGTH, MAX_LABEL_LENGTH, FEEDBACK_PREVIEW_LENGTH } from '../feedback-model.js';
 import { createFeedbackRequest } from '../feedback-transport.js';
 import { feedbackPanelHtml } from './feedback-view.js';
+import { resolveFeedbackAuthors } from './feedback-thread.js';
 import metadata from '../package.json';
 import { prepareFeedbackImage } from '../feedback-image.js';
 
@@ -19,6 +20,17 @@ export function feedbackSelector(element) {
   }
   return parts.join(' > ').slice(0, MAX_SELECTOR_LENGTH);
 }
+
+const LIMIT_ERRORS = {
+  thread_limit: 'You have too many open reports. Add to an existing report or wait until support resolves some.',
+  image_limit: 'This report has reached its screenshot limit. Replies can still contain text.',
+};
+
+// The inbox list holds summaries; a thread opened from it is read in full.
+const summarize = thread => ({
+  id: thread.id, anchor: thread.anchor, resolved: thread.resolved, createdAt: thread.createdAt,
+  preview: thread.messages[0]?.text.slice(0, FEEDBACK_PREVIEW_LENGTH) ?? '', messageCount: thread.messages.length,
+});
 
 export function setupFeedback({ auth, app, transport, description }) {
   const button = document.createElement('button');
@@ -49,7 +61,7 @@ export function setupFeedback({ auth, app, transport, description }) {
     childList: true, subtree: true, attributes: true, attributeFilter: ['open'],
   });
   placeControls();
-  let threads = [], admin = false, showPins = false, picking = false, draft = null, selected = null, busy = false, filter = 'open';
+  let threads = [], current = null, threadLoading = false, admin = false, showPins = false, picking = false, draft = null, selected = null, busy = false, filter = 'open';
   let draftText = '', replyText = '', replyId = null, error = '', loading = false, generation = 0;
   let draftImage = '', replyImage = '', imageLoading = false, imageGeneration = 0;
   const request = createFeedbackRequest(auth, transport);
@@ -70,33 +82,32 @@ export function setupFeedback({ auth, app, transport, description }) {
     render();
     void loadThread(threadId);
   }
-  // The list omits screenshots; read the complete thread once it is opened.
+  // The list carries summaries only; read the complete thread once it is opened.
   async function loadThread(threadId) {
-    const thread = threads.find(item => item.id === threadId);
-    if (!thread?.messages.some(message => message.hasImage && !message.image)) return;
+    if (!threadId) return;
     const epoch = generation;
+    threadLoading = true; render();
     try {
       const result = await request('GET', undefined, threadId);
-      if (epoch !== generation || !result?.thread) return;
-      threads = threads.map(item => item.id === threadId ? result.thread : item);
+      if (epoch === generation && result?.thread && selected === threadId) current = resolveFeedbackAuthors(result.thread, result.authors);
     } catch { if (epoch === generation) error = t('Feedback could not be loaded. Try again.'); }
-    if (epoch === generation && selected === threadId) render();
+    if (epoch === generation) { threadLoading = false; render(); }
   }
   conceal = () => {
     generation++; cancelPick(); panel.close(); pins.replaceChildren();
-    threads = []; admin = false; showPins = false; selected = null; panel.replaceChildren();
+    threads = []; current = null; threadLoading = false; admin = false; showPins = false; selected = null; panel.replaceChildren();
     draft = null; draftText = ''; replyText = ''; draftImage = ''; replyImage = ''; imageGeneration++; imageLoading = false;
   };
   async function refresh() {
     if (loading || busy) return;
-    loading = true; error = ''; threads = []; admin = false; showPins = false; pins.replaceChildren(); render();
+    loading = true; error = ''; threads = []; current = null; admin = false; showPins = false; pins.replaceChildren(); render();
     const epoch = generation;
     try {
       const result = await request('GET');
       if (epoch !== generation) return;
       threads = result.threads; admin = result.admin === true; showPins = result.showPins === true;
     } catch { if (epoch === generation) error = t('Feedback could not be loaded. Try again.'); }
-    finally { loading = false; if (epoch === generation) { render(); positionPins(); } }
+    finally { loading = false; if (epoch === generation) { render(); positionPins(); void loadThread(selected); } }
   }
   async function save(input) {
     if (busy) return;
@@ -105,18 +116,23 @@ export function setupFeedback({ auth, app, transport, description }) {
     try {
       const result = await request('POST', input);
       if (epoch !== generation) return;
-      threads = [result.thread, ...threads.filter(item => item.id !== result.thread.id)];
-      selected = result.thread.id; draft = null; draftText = ''; replyText = ''; replyId = null;
+      current = resolveFeedbackAuthors(result.thread, result.authors);
+      threads = [summarize(current), ...threads.filter(item => item.id !== current.id)];
+      selected = current.id; draft = null; draftText = ''; replyText = ''; replyId = null;
       draftImage = ''; replyImage = ''; imageGeneration++;
-    } catch { if (epoch === generation) error = t('Not sent. Your text is kept here; check your connection and retry.'); }
+    } catch (failure) {
+      if (epoch === generation) error = t(Object.hasOwn(LIMIT_ERRORS, failure?.code ?? '') ? LIMIT_ERRORS[failure.code] : 'Not sent. Your text is kept here; check your connection and retry.');
+    }
     finally { busy = false; if (epoch === generation) { render(); positionPins(); } }
   }
   function render() {
     if (!panel.open) return;
-    const thread = threads.find(item => item.id === selected);
+    // Until the full thread arrives, show its summary header without messages.
+    const summary = threads.find(item => item.id === selected);
+    const thread = current?.id === selected ? current : summary && { ...summary, messages: [] };
     const shown = threads.filter(item => filter === 'all' || (filter === 'resolved' ? item.resolved : !item.resolved));
     panel.innerHTML = feedbackPanelHtml({
-      description, admin, busy, loading, error, draft, draftText, draftImage,
+      description, admin, busy, loading: loading || threadLoading, error, draft, draftText, draftImage,
       thread, replyText, replyImage, imageLoading, shown,
     });
     bindPanelEvents(thread);

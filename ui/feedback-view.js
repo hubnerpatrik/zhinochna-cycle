@@ -1,9 +1,7 @@
 import { t } from '../i18n.js';
 import { escapeHtml } from '../views/view-utils.js';
-import { MAX_MESSAGE_LENGTH } from '../feedback-model.js';
-import { feedbackMessageHtml, feedbackResolutionHtml } from './feedback-thread.js';
-
-const MESSAGE_PREVIEW_LENGTH = 130;
+import { MAX_MESSAGE_LENGTH, MAX_THREAD_IMAGES } from '../feedback-model.js';
+import { countFeedbackImages, feedbackMessageHtml, feedbackResolutionHtml } from './feedback-thread.js';
 
 function imagePicker(image, busy, imageLoading) {
   return `<div class="feedback-image-picker"><label>${escapeHtml(t('Attach screenshot'))}<input type="file" data-image accept="image/jpeg,image/png,image/webp" ${busy || imageLoading ? 'disabled' : ''}></label>
@@ -27,13 +25,15 @@ export function feedbackPanelHtml({
         <button type="button" data-discard ${busy ? 'disabled' : ''}>${escapeHtml(t('Cancel'))}</button></form>` : ''}
       ${thread && !draft ? `<section class="feedback-thread"><button type="button" data-back>${escapeHtml(t(admin ? 'All reports' : 'My reports'))}</button>
         <h3>${escapeHtml(thread.anchor.label || thread.anchor.screen)}</h3><p>${escapeHtml(thread.anchor.screen)} · v${escapeHtml(thread.anchor.version)} · ${escapeHtml(thread.anchor.viewport)}</p>
-        <p>${escapeHtml(t(thread.resolved ? 'Resolved' : 'Open'))}</p>
+        <p>${escapeHtml((thread.resolved ? t('Resolved') : t('Open', 'report')))}</p>
         ${feedbackResolutionHtml(thread, admin, busy)}
         ${thread.messages.map(feedbackMessageHtml).join('')}
         <form data-reply><label>${escapeHtml(t('Reply'))}<textarea maxlength="${MAX_MESSAGE_LENGTH}" required ${busy ? 'disabled' : ''}>${escapeHtml(replyText)}</textarea></label>
-        ${imagePicker(replyImage, busy, imageLoading)}
+        ${countFeedbackImages(thread) >= MAX_THREAD_IMAGES
+    ? `<p class="feedback-image-note">${escapeHtml(t('This report has reached its screenshot limit. Replies can still contain text.'))}</p>`
+    : imagePicker(replyImage, busy, imageLoading)}
         <button type="submit" ${busy || imageLoading ? 'disabled' : ''}>${escapeHtml(t(busy ? 'Sending…' : 'Send reply'))}</button></form>
         </section>` : ''}
-      ${!draft && !thread ? `<label>${escapeHtml(t('Filter'))}<select data-filter><option value="open">${escapeHtml(t('Open'))}</option><option value="resolved">${escapeHtml(t('Resolved'))}</option><option value="all">${escapeHtml(t(admin ? 'All reports' : 'My reports'))}</option></select></label>
-        <div class="feedback-list">${shown.length ? shown.map(item => `<button type="button" data-thread="${escapeHtml(item.id)}"><strong>${escapeHtml(item.anchor.label || item.anchor.screen)}</strong><span>${escapeHtml(item.messages[0].text.slice(0, MESSAGE_PREVIEW_LENGTH))}</span><small>${escapeHtml(t(item.resolved ? 'Resolved' : 'Open'))} · ${item.messages.length}</small></button>`).join('') : `<p>${escapeHtml(t('No reports in this view.'))}</p>`}</div>` : ''}`;
+      ${!draft && !thread ? `<label>${escapeHtml(t('Filter'))}<select data-filter><option value="open">${escapeHtml(t('Open', 'report'))}</option><option value="resolved">${escapeHtml(t('Resolved'))}</option><option value="all">${escapeHtml(t(admin ? 'All reports' : 'My reports'))}</option></select></label>
+        <div class="feedback-list">${shown.length ? shown.map(item => `<button type="button" data-thread="${escapeHtml(item.id)}"><strong>${escapeHtml(item.anchor.label || item.anchor.screen)}</strong><span>${escapeHtml(item.preview || '')}</span><small>${escapeHtml((item.resolved ? t('Resolved') : t('Open', 'report')))} · ${escapeHtml(String(item.messageCount))}</small></button>`).join('') : `<p>${escapeHtml(t('No reports in this view.'))}</p>`}</div>` : ''}`;
 }

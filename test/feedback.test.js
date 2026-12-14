@@ -32,12 +32,13 @@ test('attachment survives authorized create/reply storage and handler payload li
   const image = 'data:image/jpeg;base64,/9j/AAAA';
   const queries = [];
   const sql = async (_strings, ...values) => { queries.push(values); return []; };
+  sql.transaction = pending => Promise.all(pending);
   const repository = createFeedbackRepository(sql);
   const input = { ...make(), image };
   await repository.write('owner', false, input);
-  assert.equal(JSON.parse(queries[0][3])[0].image, image);
+  assert.equal(JSON.parse(queries[2][3])[0].image, image);
   await repository.write('owner', false, { action: 'reply', id: input.id, messageId: crypto.randomUUID(), text: 'Reply', image });
-  assert.equal(JSON.parse(queries[1][1])[0].image, image);
+  assert.equal(JSON.parse(queries[3][1])[0].image, image);
   let received;
   const handler = createFeedbackHandler({ identify: async () => 'owner', repository: { write: async (_id, _admin, data) => { received = data; return {}; } } });
   const responseWithImage = response();
@@ -84,13 +85,13 @@ test('only configured pin administrators receive numbered pins', async () => {
   }
 });
 
-test('the feedback list omits screenshots and one thread is read with them, scoped to owner or admin', async () => {
+test('the feedback list omits messages and one thread is read with screenshots, scoped to owner or admin', async () => {
   const queries = [];
   const sql = async (strings, ...values) => { queries.push({ query: strings.join('?'), values }); return []; };
   const repository = createFeedbackRepository(sql);
   await repository.list('a', false);
-  assert.match(queries[0].query, /message - 'image'/);
-  assert.match(queries[0].query, /hasImage/);
+  assert.match(queries[0].query, /AS preview/);
+  assert.doesNotMatch(queries[0].query, /resolved, messages/);
   const id = crypto.randomUUID();
   assert.equal(await repository.get('a', false, id), null);
   assert.match(queries[1].query, /id = \?::uuid AND \(owner_id = \? OR \?\)/);
@@ -101,7 +102,7 @@ test('the feedback list omits screenshots and one thread is read with them, scop
     get: async (...args) => { calls.push(args); return args[2] === id ? { id } : null; },
   } });
   const found = response(); await handler({ ...req('GET'), query: { id } }, found);
-  assert.equal(found.code, 200); assert.deepEqual(found.body, { thread: { id } });
+  assert.equal(found.code, 200); assert.deepEqual(found.body, { id });
   const missing = response(); await handler({ ...req('GET'), query: { id: crypto.randomUUID() } }, missing);
   assert.equal(missing.code, 404);
   const invalid = response(); await handler({ ...req('GET'), query: { id: 'not-a-uuid' } }, invalid);
@@ -157,11 +158,12 @@ test('message identity comes from verified writer; responses expose only partici
     ] : [thread];
   };
   const repository = createFeedbackRepository(sql);
-  const [result] = await repository.list('owner', false);
-  assert.equal(result.messages[0].authorName, 'Owner'); assert.equal(result.messages[0].authorPhoto, photo);
-  assert.equal(result.messages[1].authorName, ''); // Do not invent an identity for legacy support replies.
-  assert.equal(result.messages[2].authorName, 'Responder'); assert.equal(result.messages[2].authorPhoto, '');
+  const { thread: result, authors } = await repository.get('owner', false, thread.id);
+  assert.deepEqual(authors[result.messages[0].authorRef], { name: 'Owner', photo });
+  assert.equal('authorRef' in result.messages[1], false); // Do not invent an identity for legacy support replies.
+  assert.deepEqual(authors[result.messages[2].authorRef], { name: 'Responder', photo: '' });
   assert.equal('ownerId' in result, false); assert.equal('authorId' in result.messages[2], false);
+  assert.equal(JSON.stringify(authors).includes('support'), false); // Account IDs never leave the server.
   assert.deepEqual(JSON.parse(queries[1].values[0]), ['owner', 'support']);
   assert.doesNotMatch(queries[1].query, /SELECT\s+data\b/);
   await repository.write('support', true, { action: 'reply', id: thread.id, messageId: crypto.randomUUID(), text: 'reply' });

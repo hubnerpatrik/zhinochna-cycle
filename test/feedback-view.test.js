@@ -8,10 +8,12 @@ const thread = {
   anchor: { label: '<script>label</script>', screen: '#/menu', version: '0.14.0', viewport: '390x844' },
   messages: [{ text: '<img src=x onerror=alert(1)>', at: '2026-10-23', author: 'Author' }],
 };
+// The inbox list holds summaries; the thread view holds the full thread.
+const summary = { id: 'report', resolved: false, anchor: thread.anchor, preview: thread.messages[0].text, messageCount: 1 };
 const panel = overrides => feedbackPanelHtml({
   admin: false, busy: false, loading: false, error: '', draft: null,
   draftText: '', draftImage: '', thread: null, replyText: '', replyImage: '',
-  imageLoading: false, shown: [thread], ...overrides,
+  imageLoading: false, shown: [summary], ...overrides,
 });
 
 test('feedback list and thread escape report content and keep resolution controls exclusive to admins', () => {

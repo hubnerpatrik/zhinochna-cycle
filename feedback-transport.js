@@ -19,7 +19,12 @@ export function createFeedbackRequest(auth, transport) {
       headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(validateFeedback(body)) } : {}),
     });
-    if (!response.ok) throw new Error('Request failed');
+    if (!response.ok) {
+      // Keep the server's error code (e.g. thread_limit) so the inbox can explain it.
+      const failure = new Error('Request failed');
+      failure.code = (await response.json().catch(() => null))?.error;
+      throw failure;
+    }
     return response.json();
   };
 }
