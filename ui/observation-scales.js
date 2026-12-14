@@ -38,7 +38,7 @@ export function enhanceObservationScales(root = document) {
     const icon = document.createElement('span');
     icon.className = 'observation-scale-icon'; icon.innerHTML = svg;
     const label = document.createElement('span');
-    setText(label, OBSERVATION_LABELS[group][value]);
+    setText(label, OBSERVATION_LABELS[group][value], group === 'cervixOpenness' ? 'cervix' : undefined);
     button.replaceChildren(icon, label);
   });
 }
