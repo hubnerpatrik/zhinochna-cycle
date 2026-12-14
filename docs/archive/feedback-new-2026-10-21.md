@@ -77,5 +77,5 @@ které patří do předchozího přehledu. Stavy reportů nebyly změněny.
 
 Produkční aplikace při kontrole zobrazovala v0.13.0. Lokální projekt má v0.14.0.
 Starší otevřené položky proto nepovažovat automaticky za nové regrese;
-jejich předchozí implementace popisuje `docs/feedback-progress.md`.
+jejich předchozí implementace popisuje `docs/archive/feedback-progress.md`.
 Tento soubor je výpis nových požadavků, nikoli potvrzení jejich opravy.

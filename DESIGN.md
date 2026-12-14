@@ -247,7 +247,7 @@ components:
 
 The category standard, played straight at a high craft level. One person, often in bed in dim morning light, opens the app, sees the month and today's reading at a glance, taps one coral button to record the day, and reads the chart without hunting for controls. Everything in the working app serves that: soft white cards on a warm off-white ground, one coral accent, a neutral sans with tabular figures, and generous touch targets.
 
-The interface stays quiet so the observations can speak. Colour in the interface means exactly one thing (coral: act here, you are here, this is selected); every other colour inside the working screens belongs to the recorded data and the chart. Depth is a single soft ambient lift under white cards and a deeper float under sheets. The one translucent material is the phone tab bar, frosted with a solid fallback.
+The interface stays quiet so the observations can speak. Color in the interface means exactly one thing (coral: act here, you are here, this is selected); every other color inside the working screens belongs to the recorded data and the chart. Depth is a single soft ambient lift under white cards and a deeper float under sheets. The one translucent material is the phone tab bar, frosted with a solid fallback.
 
 Two decorative places, both requested by the user, frame that quiet core and carry no meaning. The **header bloom** is a flat pale blush band with a five-petal flower mark and, on wide screens, a thin botanical sprig. The **Home meadow** is the first screen for everyone: a field of hand-drawn gerberas on three sage hills under a blush sky, with the page's content set out below as white garden signs. It is both the public welcome page before sign-in and the signed-in Home. Nothing in either place is clinical, dark or technical, and neither carries medical or contraceptive styling.
 
@@ -256,11 +256,11 @@ Two decorative places, both requested by the user, frame that quiet core and car
 - One coral accent, used for the primary action, selection, focus, today and the active tab; on Home only for Sign in.
 - Inter, self-hosted, tabular figures for every number that is compared; Rubik for Home headlines, screen titles, the map and profile dialog titles, the month label and the map name.
 - 44px minimum controls, 52px action rows, 50px primary buttons on the phone dock, 52px Sign in pill.
-- Flowers are scenery in fixed places (header bloom, Home meadow, screen-title sprig, empty-state bloom), never on the active map; observation colours are data, never decoration.
+- Flowers are scenery in fixed places (header bloom, Home meadow, screen-title sprig, empty-state bloom), never on the active map; observation colors are data, never decoration.
 
 ## Colors
 
-A warm neutral interface with a single coral voice, a fixed palette of observation colours beside it, and two scoped decorative palettes (bloom, meadow) that never leave their places.
+A warm neutral interface with a single coral voice, a fixed palette of observation colors beside it, and two scoped decorative palettes (bloom, meadow) that never leave their places.
 
 ### Primary
 - **Coral** (#c84a32): the filled primary button with a white label, the selected calendar day, the caret, the active phone tab, the desktop tab underline, and the Home Sign in pill. Dark enough that a white label holds 4.5:1.
@@ -283,7 +283,7 @@ A warm neutral interface with a single coral voice, a fixed palette of observati
 - Info, success and warning tints with their inks carry sync warnings and feedback notes only.
 
 ### Observation data (fixed)
-The `--data-*`, `--calendar-*`, `--tool-*` and legacy base colours are governed separately from the interface. Fertile days fill pale green, menstruation days fill pale rose; the chart draws with the `data-*` values; the four chart tools each carry a soft pastel of what they draw. `chart-palette.js` mirrors these values for the canvas and `test/chart-palette.test.js` keeps them in sync with `styles/tokens.css`. The Home "calendar" sign draws a small demo month whose period days use the real period fill, because there the colour still means what it means.
+The `--data-*`, `--calendar-*`, `--tool-*` and legacy base colors are governed separately from the interface. Fertile days fill pale green, menstruation days fill pale rose; the chart draws with the `data-*` values; the four chart tools each carry a soft pastel of what they draw. `chart-palette.js` mirrors these values for the canvas and `test/chart-palette.test.js` keeps them in sync with `styles/tokens.css`. The Home "calendar" sign draws a small demo month whose period days use the real period fill, because there the color still means what it means.
 
 ### Header bloom
 A flat pale blush band (**Bloom Ground**) with **Bloom Ink** for the app name and **Bloom Ink Muted** for account text and inactive desktop tabs, both above 4.5:1 on the band (tested). The brand mark is a five-petal flower: **Bloom Petal** with a **Petal Edge** outline around a buttery **Heart**. Above 900px a thin botanical sprig (sage **Leaf** strokes on **Leaf Tint** leaves, two small blossoms) sits clipped into the band's bottom-right corner behind the content; it is hidden on phones, between 561 and 900px, and under `prefers-contrast: more`. The phone map title row takes the same band and flower, and the welcome page's brand mark reuses the flower.
@@ -294,17 +294,17 @@ A flat **Meadow Sky** blush over three sage hills stepping from **Hill Far** thr
 ### Named Rules
 **The One Voice Rule.** Coral is the only interface accent. It marks what to press, what is selected, where focus is, and where you are. On Home it appears only as the Sign in pill, focus rings and the hover underline of the Create account link; the demo calendar's selected day is Meadow Ink, not coral.
 
-**The Scenery Rule.** Bloom and meadow colours are decoration only and never encode an observation, a state or a navigation target. Flowers are allowed only in the header bloom, the Home meadow, the sprig above screen titles and the empty-state bloom; never on the active map, its calendar, chart or sheets.
+**The Scenery Rule.** Bloom and meadow colors are decoration only and never encode an observation, a state or a navigation target. Flowers are allowed only in the header bloom, the Home meadow, the sprig above screen titles and the empty-state bloom; never on the active map, its calendar, chart or sheets.
 
-**The Bloom Stays Home Rule.** `--bloom-*` colours appear only in the app header, the phone map title row and the welcome brand mark; `test/css-tokens.test.js` enforces it.
+**The Bloom Stays Home Rule.** `--bloom-*` colors appear only in the app header, the phone map title row and the welcome brand mark; `test/css-tokens.test.js` enforces it.
 
-**The Meadow Stays in the Garden Rule.** `--meadow-*` colours are used only in `styles/home.css` and for the garden accents in `styles/garden.css` (screen-title sprig, empty-state bloom), never inside the active map.
+**The Meadow Stays in the Garden Rule.** `--meadow-*` colors are used only in `styles/home.css` and for the garden accents in `styles/garden.css` (screen-title sprig, empty-state bloom), never inside the active map.
 
-**The Data Is Not Decoration Rule.** Observation colours appear only where they encode a recorded observation or a chart tool's mark. Never use them for navigation, emphasis, illustration or brand.
+**The Data Is Not Decoration Rule.** Observation colors appear only where they encode a recorded observation or a chart tool's mark. Never use them for navigation, emphasis, illustration or brand.
 
-**The Mirror Rule.** A colour the chart draws lives in `tokens.css` first and is mirrored in `chart-palette.js`; change both or neither.
+**The Mirror Rule.** A color the chart draws lives in `tokens.css` first and is mirrored in `chart-palette.js`; change both or neither.
 
-**The Token Source Rule.** Every hex colour lives in `styles/tokens.css`; other stylesheets reference tokens (tested).
+**The Token Source Rule.** Every hex color lives in `styles/tokens.css`; other stylesheets reference tokens (tested).
 
 ## Typography
 
@@ -348,7 +348,7 @@ Below 380px, four-way segmented controls wrap to two columns. Every layout is ch
 
 ## Elevation & Depth
 
-Layered, not flat: white cards lift off the warm ground with one soft ambient shadow; overlays float above with a deeper shadow. Inside a card, depth is tonal (sunken tracks, ground-coloured inset lists), never a second shadow. The meadow builds depth by flat overlap only: three hills in stepping sage, a far flower row faded to 0.78, near flowers largest.
+Layered, not flat: white cards lift off the warm ground with one soft ambient shadow; overlays float above with a deeper shadow. Inside a card, depth is tonal (sunken tracks, ground-colored inset lists), never a second shadow. The meadow builds depth by flat overlap only: three hills in stepping sage, a far flower row faded to 0.78, near flowers largest.
 
 ### Shadow Vocabulary
 - **Card** (`0 1px 2px rgba(31,26,23,0.04), 0 6px 20px rgba(31,26,23,0.05)`): every resting card, the phone dock, the round phone header buttons, the Home garden signs. Hover does not change it.
@@ -359,7 +359,7 @@ Layered, not flat: white cards lift off the warm ground with one soft ambient sh
 ### Named Rules
 **The One Lift Rule.** A card has one shadow and keeps it on hover; hover shows as a soft border or a sunken fill, never as a card jumping up. Coming-soon signs carry no shadow at all.
 
-**The Single Glass Rule.** The phone tab bar is the only translucent surface: 78% white, `saturate(1.6) blur(20px)`, solid white without `backdrop-filter` support or under `prefers-reduced-transparency`. Project tests forbid gradients and glass everywhere else except the time-picker drum's fade. The header band, sky and hills are flat colour.
+**The Single Glass Rule.** The phone tab bar is the only translucent surface: 78% white, `saturate(1.6) blur(20px)`, solid white without `backdrop-filter` support or under `prefers-reduced-transparency`. Project tests forbid gradients and glass everywhere else except the time-picker drum's fade. The header band, sky and hills are flat color.
 
 ## Shapes
 
@@ -383,7 +383,7 @@ Solid, calm and obvious: one filled coral button per view, everything else quiet
 - **Shadow Strategy:** Card shadow at rest and on hover (see Elevation).
 - **Border:** transparent; on hover a 6% ink hairline; the active map card takes a coral-soft border.
 - **Internal Padding:** 16px on phones, 16 to 26px on desktop.
-- **Nested blocks** (cycle summary, action lists) sit as ground-coloured, 14px-rounded insets with no border or shadow.
+- **Nested blocks** (cycle summary, action lists) sit as ground-colored, 14px-rounded insets with no border or shadow.
 
 ### Inputs / Fields
 - **Style:** white, one hairline (12% ink), 12px radius, 44px tall, 0.875rem text, coral caret.
@@ -400,7 +400,7 @@ A sunken track (15px radius) holding transparent options in Ink Muted; the activ
 Ordinary days are bare numerals: no fill, no border, 10px rounded square, tabular 500 weight, cycle-day numeral in Ink Muted at the corner. Only data states fill a tile: fertile days pale green with green-grey text, menstruation pale rose with rose text, spotting as an inset rose ring. The selected day fills coral with a white numeral; a selected data day keeps its data fill and takes a 2px inset coral ring instead. Today, when not selected, carries a 1.5px coral-soft inset ring and coral bold numerals. Hover goes sunken; press scales to 0.94.
 
 ### Action List
-Sidebar actions, the Edit Day sheet and the Tools sheet are one grouped list: a **List Ground** (#f1f5ec, `--list-ground`) 14px-rounded block, 52px rows, 1px soft dividers, a slightly deeper green on hover (#e7eee0). Every icon chip, observation or tool, is 32px, 10px-rounded, a pale tint of its own colour with the icon in the deeper hue and one 1px ring of 16% of that hue: temperature `--chip-temperature` on its tint, bleeding and mucus their `--chip-*` pairs, cervix the cervix data pair, tools the `--tool-*` pairs; interface rows use the neutral sunken chip. The colours keep their meaning; only the treatment is shared (`styles/sheets.css`). In the sidebar, Edit Day leads the list as the one coral row (action fill, white label, a 20% white chip), the wide-screen twin of the phone dock's coral Day record button.
+Sidebar actions, the Edit Day sheet and the Tools sheet are one grouped list: a **List Ground** (#f1f5ec, `--list-ground`) 14px-rounded block, 52px rows, 1px soft dividers, a slightly deeper green on hover (#e7eee0). Every icon chip, observation or tool, is 32px, 10px-rounded, a pale tint of its own color with the icon in the deeper hue and one 1px ring of 16% of that hue: temperature `--chip-temperature` on its tint, bleeding and mucus their `--chip-*` pairs, cervix the cervix data pair, tools the `--tool-*` pairs; interface rows use the neutral sunken chip. The colors keep their meaning; only the treatment is shared (`styles/sheets.css`). In the sidebar, Edit Day leads the list as the one coral row (action fill, white label, a 20% white chip), the wide-screen twin of the phone dock's coral Day record button.
 
 ### App Header (bloom band)
 A 22px-rounded Bloom Ground band. On desktop: the flower mark (28px) and app name (Title, Bloom Ink) at left, account text and quiet transparent buttons (36px, Bloom Ink Muted, 70%-white hover) and the language picker at right, text tabs along the bottom edge. The sprig occupies a 210px corner on wide screens only, which is why the band reserves 216px of right padding there. On phones the band holds the flower, name and account row; the tabs leave for the bottom bar.
@@ -439,10 +439,10 @@ Ink ground, white text, full width minus 24px on phones; a single action (Undo) 
 
 ### Do:
 - **Do** use coral (#c84a32) for exactly one primary action per view, the selected day, focus, today and the active tab, and on Home only for Sign in.
-- **Do** keep observation colours bound to recorded data and chart tools; add a new chart colour to `tokens.css` and `chart-palette.js` together.
+- **Do** keep observation colors bound to recorded data and chart tools; add a new chart color to `tokens.css` and `chart-palette.js` together.
 - **Do** put content on white 22px cards with the one Card shadow on the warm ground.
-- **Do** keep every colour value in `styles/tokens.css` and reference it by token.
-- **Do** keep bloom colours in the header, the phone map title row and the welcome brand, and meadow colours on Home.
+- **Do** keep every color value in `styles/tokens.css` and reference it by token.
+- **Do** keep bloom colors in the header, the phone map title row and the welcome brand, and meadow colors on Home.
 - **Do** keep controls at least 44px tall and set text in rem.
 - **Do** use tabular figures for temperatures, dates and times.
 - **Do** honour `prefers-reduced-motion`, `prefers-contrast: more` and `prefers-reduced-transparency`, each with a real fallback; decorative motion must end on its own.
@@ -451,12 +451,12 @@ Ink ground, white text, full width minus 24px on phones; a single action (Undo) 
 
 ### Don't:
 - **Don't** bring back the notebook look: cream paper, pastel or peach button fills, hairline-boxed day cells.
-- **Don't** use observation colours for decoration, navigation, brand or emphasis.
-- **Don't** let a bloom or meadow colour, or a flower, encode an observation, a state or a fertility meaning.
+- **Don't** use observation colors for decoration, navigation, brand or emphasis.
+- **Don't** let a bloom or meadow color, or a flower, encode an observation, a state or a fertility meaning.
 - **Don't** draw flowers anywhere except the header bloom, the Home meadow, the screen-title sprig and the empty-state bloom; never on the active map.
 - **Don't** add gradients or glass anywhere except the time-picker drum fade and the phone tab bar.
 - **Don't** lift cards on hover or stack a second shadow inside a card.
 - **Don't** use Rubik for body text, controls, numbers or the active map's dialogs.
-- **Don't** add medical or contraceptive styling, fertility verdict colours, hearts, or gamification.
+- **Don't** add medical or contraceptive styling, fertility verdict colors, hearts, or gamification.
 - **Don't** add uppercase eyebrow or kicker labels above titles; a state goes on the sign as a corner tag.
 - **Don't** make the interface dark, clinical or technical.

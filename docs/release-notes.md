@@ -19,8 +19,8 @@ GitHub or interrupt an open editing session to force an update.
 When preparing a release, update `package.json`, the root version in
 `package-lock.json`, and `currentRelease` in `release-notes.js`. Add translations
 for the summary in `i18n/form-feedback.js`, update `CHANGELOG.md`, and publish the
-GitHub release through the normal release workflow. The in-app summary is bundled
-with the application; no release has been published automatically.
+GitHub release through the normal release workflow (see `CONTRIBUTING.md`). The
+in-app summary is bundled with the application and is not fetched from GitHub.
 
 Form errors are handled centrally by `ui/field-errors.js`. Native validation,
 whitespace-only required text, mismatched passwords, temperature validation, and

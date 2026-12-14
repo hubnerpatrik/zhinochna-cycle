@@ -10,17 +10,25 @@ permissions:
 
 jobs:
   check:
+    name: check (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 20.19.0 is the supported minimum (.nvmrc, package.json engines); 24 is the current line.
+        node-version: [20.19.0, 24.19.0]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24.19.0
+          node-version: ${{ matrix.node-version }}
           cache: npm
       - name: Set up npm
+        # npm 12 requires Node 22.22+/24.15+; Node 20 keeps its bundled npm.
+        if: ${{ !startsWith(matrix.node-version, '20.') }}
         run: npm install --global npm@12.2.0
       - name: Install dependencies
         run: npm ci
