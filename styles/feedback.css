@@ -21,6 +21,7 @@
 .feedback-status { color: var(--action-hover); }
 .feedback-thread article { padding: 14px; margin: 12px 0; background: var(--surface-alt); border-radius: 12px; }
 .feedback-thread article p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.feedback-thread .feedback-image-note { margin-block: 8px; font-size: 0.75rem; font-style: italic; color: var(--ink-muted); }
 .feedback-message-author { display: flex; align-items: center; gap: 10px; }
 .feedback-message-author > div { min-width: 0; overflow-wrap: anywhere; }
 .feedback-message-author time { display: block; margin-top: 3px; }

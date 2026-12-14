@@ -1,7 +1,9 @@
 export function createShareMapRepository(sql) {
   return {
+    // Expired links hold health data, so each read also purges them in the same statement.
     async read(id) {
-      const [row] = await sql`SELECT map FROM cycle_private.shared_maps WHERE id = ${id}::uuid AND expires_at > now()`;
+      const [row] = await sql`WITH purged AS (DELETE FROM cycle_private.shared_maps WHERE expires_at <= now())
+        SELECT map FROM cycle_private.shared_maps WHERE id = ${id}::uuid AND expires_at > now()`;
       return row?.map ?? null;
     },
     // Expired links are removed first; the count and insert run in one transaction.

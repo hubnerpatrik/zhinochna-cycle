@@ -26,7 +26,7 @@ export const observationCardMessages = {
   'Other (Gy, Gn, Y)': ['Jiná (Š, Z, Ž)', 'Iná (S, Z, Ž)', 'Інший (С, З, Ж)'],
   'Mucus peak day': ['Den vrcholu hlenu', 'Deň vrcholu hlienu', 'День піку слизу'],
   'Cervix changes table': ['Tabulka změn děložního čípku', 'Tabuľka zmien krčka maternice', 'Таблиця змін шийки матки'],
-  'F-firm / S-soft': ['T-tuhý / M-měkký', 'T-tuhý / M-mäkký', "Т-тверда / М-м'яка"],
+  'F-firm / S-soft': ['T-tuhý / M-měkký', 'T-tuhý / M-mäkký', "Т-тверда / М-м’яка"],
   'Low / high': ['Nízko / vysoko', 'Nízko / vysoko', 'Низько / високо'],
   'Closed / open': ['Zavřený / otevřený', 'Zatvorený / otvorený', 'Закрита / відкрита'],
   'Additional signs': ['Doplňkové příznaky', 'Doplnkové príznaky', 'Додаткові ознаки'],

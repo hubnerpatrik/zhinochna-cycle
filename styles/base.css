@@ -1294,10 +1294,11 @@ h1{
 
 /* ─── modal ──────────────────────────────── */
 
-/* Lock the document while any overlay is open, including native dialogs. */
+/* Lock the document while any overlay is open, including native dialogs.
+   No root scrollbar gutter: overlays cover only the viewport, so a reserved
+   gutter would show as an undimmed strip at the right edge. */
 html:has(.modal.show:not(.hidden), dialog:modal) {
   overflow:hidden;
-  scrollbar-gutter:stable;
 }
 
 body:has(.modal.show:not(.hidden), dialog:modal) {

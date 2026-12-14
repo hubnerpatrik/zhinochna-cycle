@@ -86,7 +86,7 @@ export function calculateSummary(entries, start, manual = {}, cycleHistory = nul
 
 export function summaryRows(manual, result) {
   const day = value => value == null ? '—' : `Day ${value}`;
-  const days = value => value == null ? '—' : `${value} days`;
+  const days = value => value == null ? '—' : `${value} ${value === 1 ? 'day' : 'days'}`;
   return [
     ...manualFields.slice(0, VISIBLE_MANUAL_FIELD_COUNT).map(([key, label]) => [label, key === 'qualityDays' ? days(manual[key]) : day(manual[key])]),
     ['BBT rise · 3rd / 4th day', day(result.bbtRise)],

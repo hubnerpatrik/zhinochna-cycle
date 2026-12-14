@@ -7,8 +7,12 @@ bottom sheet. Refresh fetches the latest replies; this is not live chat.
 
 Reports are stored separately from cycle maps. The server authenticates each request.
 Users see only their own reports; configured support administrators can see and reply
-to all reports. The inbox returns the latest 200 threads; each accepts up to 100
-messages of 4,000 characters. Failed submissions retain the draft in memory until
+to all reports. The inbox returns the latest 200 threads as summaries (anchor, status,
+a 130-character preview and the message count); opening a thread reads it in full.
+Each thread accepts up to 100 messages of 4,000 characters. An ordinary account can
+have at most 50 open (unresolved) reports; the 51st is refused with an explanation
+until support resolves some. Retries of an already created report are never refused,
+and administrators are not limited. Failed submissions retain the draft in memory until
 the page is reloaded. Retry IDs prevent duplicate posts after a lost response.
 
 Reports and replies can include one screenshot. JPG, PNG and WebP uploads up to
@@ -18,13 +22,25 @@ button let the writer review it before sending. Attachments share the thread's
 existing access controls and JSON message storage; no migration is required.
 Only self-contained JPEG data is accepted by the API and displayed by the inbox.
 
+A thread holds at most 10 screenshots; at the limit the picker is replaced by a note
+and replies continue as text. Marking a report resolved deletes its screenshots and
+keeps all text; each affected message shows "Screenshot removed when the report was
+resolved." Reopening does not restore them, so the administrator sees a warning next
+to **Mark resolved** whenever the thread has screenshots; anyone can attach a new one
+after reopening. This keeps stored and transferred data small and removes screenshots,
+which may show personal data, once they are no longer needed. Should an older thread
+hold more than 10 screenshots, only the newest 10 are sent and the rest show
+"Older screenshot not shown." Together these keep every response well below Vercel's
+4.5 MB limit (a test checks a maximal thread).
+
 Messages display the writer's saved profile name and photo. The server binds new
 messages to the authenticated account and looks up only the name and photo of
 participants in authorized threads, never their cycle records or email address.
 Legacy user messages use the ticket owner's profile. Old support messages without
 an account identifier retain the support label; their writer cannot be recovered
 reliably. Missing names/photos use a user/support label and an initial avatar.
-There is no database migration. Cached inbox data and administrator controls are
+Thread responses list each participant's name and photo once in `authors`; messages
+refer to it by index (`authorRef`), never by account ID. There is no database migration. Cached inbox data and administrator controls are
 cleared when the session is concealed and while the inbox refreshes.
 
 ## Deployment

@@ -8,7 +8,6 @@ export const DYNAMIC_MESSAGE_PATTERNS = [
   [/^Map “(.+)” (?:is malformed|has a mismatched ID|has a malformed name|has a malformed profile snapshot|has a malformed profile ownership value)\.$/, ['Mapa „$1“ obsahuje neplatná data.', 'Mapa „$1“ obsahuje neplatné dáta.', 'Карта «$1» містить некоректні дані.']],
   [/^Cycle day (\d+)$/, ['Den cyklu $1', 'Deň cyklu $1', 'День циклу $1']],
   [/^Day (\d+)$/, ['Den $1', 'Deň $1', 'День $1']],
-  [/^(\d+) days$/, ['$1 dní', '$1 dní', 'Кількість днів: $1']],
   [/^From (\d{4}-\d{2}-\d{2})$/, ['Od $1', 'Od $1', 'Від $1']],
   [/^From (\S+) · history (\d+\/\d+)(.*)$/, ['Od $1 · historie $2$3', 'Od $1 · história $2$3', 'Від $1 · історія $2$3']],
   [/^History: (\d+\/\d+) completed cycles(.*)\.$/, ['Historie: $1 dokončených cyklů$2.', 'História: $1 dokončených cyklov$2.', 'Історія: $1 завершених циклів$2.']],
@@ -21,6 +20,12 @@ export const DYNAMIC_MESSAGE_PATTERNS = [
   [/^(\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})$/, ['$1 až $2', '$1 až $2', '$1 — $2']],
   [/^(\S+) \(CD (.+)\)$/, ['$1 (DC $2)', '$1 (DC $2)', '$1 (ДЦ $2)']],
   [/^([\d.]+) °C at ([\d:]+)$/, ['$1 °C v $2', '$1 °C o $2', '$1 °C о $2']],
+];
+// Day counts such as "1 day" or "5 days": plural forms by Intl.PluralRules category, in [cs, sk, uk] order.
+export const DAY_COUNT_FORMS = [
+  { one: 'den', few: 'dny', many: 'dne', other: 'dní' },
+  { one: 'deň', few: 'dni', many: 'dňa', other: 'dní' },
+  { one: 'день', few: 'дні', many: 'днів', other: 'дня' },
 ];
 export const DYNAMIC_MESSAGE_SUFFIXES = {
   ' · incomplete records': [' · neúplné záznamy', ' · neúplné záznamy', ' · неповні записи'],

@@ -104,3 +104,22 @@ test('consecutive period days split across maps remain one start', () => {
   };
   assert.deepEqual(buildCycleHistory(maps, 'a'), [{ start: '2026-01-01', end: '2026-01-04', length: 3, issue: null }]);
 });
+
+test('summary day counts use correct plural forms in every language', async () => {
+  const { summaryRows } = await import('../cycle-summary.js');
+  const { setLanguage, t } = await import('../i18n.js');
+  const value = count => summaryRows({}, { length: count }).find(([label]) => label === 'Cycle length')[1];
+  assert.equal(value(1), '1 day');
+  assert.equal(value(2), '2 days');
+  const expected = {
+    en: ['1 day', '2 days', '5 days', '21 days'],
+    cs: ['1 den', '2 dny', '5 dní', '21 dní'],
+    sk: ['1 deň', '2 dni', '5 dní', '21 dní'],
+    uk: ['1 день', '2 дні', '5 днів', '21 день'],
+  };
+  for (const [language, forms] of Object.entries(expected)) {
+    setLanguage(language);
+    assert.deepEqual([1, 2, 5, 21].map(count => t(value(count))), forms, language);
+  }
+  setLanguage('en');
+});

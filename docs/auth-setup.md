@@ -23,8 +23,8 @@ Maps and profiles persist in the separate `cycle-development:` browser storage n
 Cloud sync and feedback are unavailable in this mode. Set the flag to `false` and
 restart Vite to test real authentication using the configuration below.
 
-Set the public `VITE_NEON_AUTH_URL` in `.env.local` (and `.env` when using Vercel CLI).
-Set the server-only `DATABASE_URL` in `.env` for the data API. `.env.example` shows the format.
+Copy `.env.example` to `.env` and set the public `VITE_NEON_AUTH_URL` and the server-only
+`DATABASE_URL` there; both Vite and `npx vercel dev` read `.env`.
 The Vite prefix is correct for the public Auth URL and must never be used for the database password.
 All actual `.env` files are ignored by Git.
 

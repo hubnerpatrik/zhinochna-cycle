@@ -27,7 +27,7 @@ The app records and displays observations; the user decides how to interpret the
 - Serverless backend on Vercel with Neon Postgres and Neon Auth; account state is one JSONB document (max 2 MB) with version compare-and-swap sync.
 - Local cache with an upload queue per account; a dev auth bypass exists for localhost only.
 - Web app that is mobile-first: the phone layout (roughly 320–390 px, touch input, calendar/graph switching) is the primary design target; desktop is adapted from it, not the other way round.
-- Active prototype (v0.17.1).
+- Active prototype; the current release is recorded in `CHANGELOG.md` and `package.json`.
 
 ## Brand Commitments
 - Name: "Cycle Tracker".
