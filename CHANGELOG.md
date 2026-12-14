@@ -14,6 +14,8 @@ vMAJOR.MINOR.PATCH
 
 ## Unreleased
 
+## 0.20.2 — 2026-12-14
+
 ### Changed
 
 - Marking a feedback report as resolved deletes its screenshots; the text stays and a short note replaces each image. Before resolving, support sees a warning when the report has screenshots.

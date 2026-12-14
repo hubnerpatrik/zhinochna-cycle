@@ -1,11 +1,11 @@
 // Update together with package.json when preparing a release. Keep copy user-facing.
 export const currentRelease = {
-  version: '0.20.1',
+  version: '0.20.2',
   githubUrl: 'https://github.com/hubnerpatrik/zhinochna-cycle/releases',
   changes: [
-    "Cycle Tracker can be installed on your phone and opens from its own gerbera icon.",
-    "The PDF observation card now looks like the printed self-observation chart and is filled in like its sample.",
-    "A smoother calendar swipe, a show/hide button for passwords and several fixes for phones.",
+    "Saving to the cloud no longer reports a false conflict that blocked editing, and adjusted temperatures are right around midnight.",
+    "Feedback reports load reliably; resolving a report deletes its screenshots and keeps the text.",
+    "Corrected Czech, Slovak and Ukrainian texts, day counts like 1 den or 3 dny, and no more white strip beside open dialogs.",
   ],
 };
 export const RELEASE_SEEN_KEY = 'cycle-release-notes-seen';
