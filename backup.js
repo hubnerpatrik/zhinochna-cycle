@@ -1,5 +1,5 @@
 import { DataValidationError, isPlainObject, normalizeApplicationData } from "./data-validation.js";
-import { ISO_DATE_KEY_LENGTH } from './date-utils.js';
+import { formatDateKey } from './date-utils.js';
 
 export const BACKUP_APP = "cycle-tracker";
 export const BACKUP_VERSION = "0.10.0";
@@ -85,5 +85,5 @@ export function backupFilename(date = new Date(), mapName = "") {
     .replace(/^-|-$/g, "")
     .slice(0, MAX_MAP_SLUG_LENGTH);
   const mapPart = mapSlug ? `-${mapSlug}` : "";
-  return `cycle-tracker${mapPart}-backup-${date.toISOString().slice(0, ISO_DATE_KEY_LENGTH)}.json`;
+  return `cycle-tracker${mapPart}-backup-${formatDateKey(date)}.json`;
 }
