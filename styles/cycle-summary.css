@@ -31,7 +31,6 @@
 .cycle-summary-error { color:var(--danger); font-size:0.8125rem; }
 .cycle-summary-content { min-width:0; }
 @media (max-width:560px), (max-height:500px) and (pointer:coarse) {
-  html:has(.cycle-summary-dialog[open]) { scrollbar-gutter:auto; }
   .cycle-summary-card { box-sizing:border-box; padding:16px; }
   .cycle-summary-heading { font-size:0.9375rem; }
   .cycle-summary-note { font-size:0.75rem; }

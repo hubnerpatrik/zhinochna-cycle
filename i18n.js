@@ -1,4 +1,4 @@
-import { DYNAMIC_MESSAGE_PATTERNS, DYNAMIC_MESSAGE_SUFFIXES } from './i18n/dynamic-messages.js';
+import { DAY_COUNT_FORMS, DYNAMIC_MESSAGE_PATTERNS, DYNAMIC_MESSAGE_SUFFIXES } from './i18n/dynamic-messages.js';
 import { messages } from './i18n/catalog.js';
 import { formatMonthPeriod } from './month-period.js';
 
@@ -17,7 +17,8 @@ export function setLanguage(value, storage) {
   listeners.forEach(listener => listener());
 }
 
-export function t(source) {
+// Optional context picks a grammatical variant stored as "Key|context" (e.g. cervix "Open" vs a map "Open").
+export function t(source, context) {
   const text = String(source ?? '');
   // Spoken day label: "@2026-11-17 · Cycle day 22 · Menstruation" becomes the date in words plus translated parts.
   const dayLabel = /^@(\d{4})-(\d{2})-(\d{2})((?: · .+)?)$/.exec(text);
@@ -27,7 +28,13 @@ export function t(source) {
   }
   if (language === 'en') return text;
   const key = text.trim();
-  const translated = messages[key]?.[LANGUAGE_INDEX[language]];
+  const dayCount = /^(\d+) days?$/.exec(key);
+  if (dayCount) {
+    const forms = DAY_COUNT_FORMS[LANGUAGE_INDEX[language]];
+    const count = Number(dayCount[1]);
+    return `${count} ${forms[new Intl.PluralRules(getLocale()).select(count)] ?? forms.other}`;
+  }
+  const translated = (context && messages[`${key}|${context}`]?.[LANGUAGE_INDEX[language]]) || messages[key]?.[LANGUAGE_INDEX[language]];
   if (translated) return text.replace(key, translated);
   const dayHelp = /^(\d{4}-\d{2}-\d{2} · )(.*)$/.exec(text);
   if (dayHelp) return dayHelp[1] + t(dayHelp[2]);
@@ -38,7 +45,7 @@ export function t(source) {
     const [, label, value] = info;
     if (label === 'Notes') return `${t(label)}: ${value}`;
     const [base, ...rest] = value.split(' (');
-    return `${t(label)}: ${t(base)}${rest.length ? ' (' + rest.join(' (') : ''}`;
+    return `${t(label)}: ${t(base, label === 'Openness' ? 'cervix' : undefined)}${rest.length ? ' (' + rest.join(' (') : ''}`;
   }
   const adjusted = /^(.+) \(adjusted ([\d.]+) °C\)$/.exec(text);
   if (adjusted) return `${t(adjusted[1])} (${['upravená', 'upravená', 'скоригована'][LANGUAGE_INDEX[language]]} ${adjusted[2]} °C)`;
@@ -60,11 +67,12 @@ export function setTranslatedAttribute(element, attribute, source) {
 
 // Only explicitly marked application copy is translated. Form values, names,
 // notes, markers, and imported profile data are never scanned or rewritten.
-export function setText(element, source) {
+export function setText(element, source, context) {
   if (!element) return;
   originals.set(element, String(source ?? ''));
   element.setAttribute?.('data-i18n', String(source ?? ''));
-  element.textContent = t(source);
+  if (context) element.setAttribute?.('data-i18n-context', context);
+  element.textContent = t(source, context);
 }
 
 const DATE_FORMATS = {
@@ -123,7 +131,7 @@ function localizeElement(element) {
       // Cloned dialogs retain their English source even after translation.
       if (element.textContent) element.setAttribute('data-i18n', element.textContent);
     }
-    const value = t(originals.get(element));
+    const value = t(originals.get(element), element.getAttribute('data-i18n-context') ?? undefined);
     if (element.textContent !== value) element.textContent = value;
   }
   if (element.hasAttribute('data-i18n-date')) {

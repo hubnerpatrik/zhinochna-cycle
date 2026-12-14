@@ -192,10 +192,14 @@ export class CloudStorageAdapter {
   async check() {
     if (this.stopped || this.blocked || this.running) return;
     if (this.hasPending()) { await this.flush(); return; }
+    const checkedRaw = this.raw;
+    const checkedVersion = this.envelope.version;
     try {
       const remote = await this.request("GET");
-      if (this.stopped || this.hasPending() || this.running) return;
-      if (remote.version !== this.envelope.version) { this.blocked = true; this.status("conflict"); }
+      // This tab saved while the request was in flight, so the response may be stale.
+      if (this.stopped || this.blocked || this.hasPending() || this.running || this.raw !== checkedRaw) return;
+      if (this.storage.getItem(this.key) !== checkedRaw) { this.blocked = true; this.status("local-conflict"); }
+      else if (remote.version !== checkedVersion) { this.blocked = true; this.status("conflict"); }
       else this.status("saved");
     } catch { if (!this.stopped && !this.blocked) this.status("error"); }
   }

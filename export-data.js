@@ -24,7 +24,7 @@ export function observationText(key, value) {
   if (key === 'tempFactors') return t(TEMP_FACTORS[value] || value);
   if (key === 'bleedingIntensity') return t({ heavy: 'Heavy', medium: 'Moderate', light: 'Light', spotting: 'Spotting' }[value] || value);
   if (key === 'cervixHeight' && value === 'medium') return t('Middle');
-  if (['bleeding', 'sensation', 'consistency', 'color', 'cervixFirmness', 'cervixHeight', 'cervixOpenness'].includes(key)) return t(ENUM_LABELS[value] || value);
+  if (['bleeding', 'sensation', 'consistency', 'color', 'cervixFirmness', 'cervixHeight', 'cervixOpenness'].includes(key)) return t(ENUM_LABELS[value] || value, key === 'cervixOpenness' ? 'cervix' : undefined);
   if (key === 'markers') return Object.entries(value).filter(([, marker]) => marker.value).map(([type, marker]) => `${type.toUpperCase()}: ${marker.value} (${marker.pointType})`).join(', ') || '—';
   return valueText(value);
 }

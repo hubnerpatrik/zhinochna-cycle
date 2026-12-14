@@ -45,6 +45,8 @@ export const TEMP_FACTORS = {
 };
 
 const TEMP_ADJUSTMENT_PER_HOUR = 0.1;
+const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
+const MINUTES_PER_HALF_DAY = MINUTES_PER_DAY / 2;
 
 function timeToMinutes(time) {
   if (typeof time !== "string" || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
@@ -58,7 +60,9 @@ export function getTimeAdjustment(actualTime, usualTime) {
   const actual = timeToMinutes(actualTime);
   const usual = timeToMinutes(usualTime);
   if (actual == null || usual == null) return 0;
-  return roundTemperature(-((actual - usual) / MINUTES_PER_HOUR) * TEMP_ADJUSTMENT_PER_HOUR);
+  // Signed shortest difference on the 24-hour clock, so 00:15 vs 23:45 is +30 minutes.
+  const difference = ((actual - usual + MINUTES_PER_HALF_DAY) % MINUTES_PER_DAY + MINUTES_PER_DAY) % MINUTES_PER_DAY - MINUTES_PER_HALF_DAY;
+  return roundTemperature(-(difference / MINUTES_PER_HOUR) * TEMP_ADJUSTMENT_PER_HOUR);
 }
 
 export function getAdjustedTemp(temp, actualTime, usualTime) {

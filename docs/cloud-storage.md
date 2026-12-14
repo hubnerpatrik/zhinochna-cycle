@@ -1,7 +1,8 @@
 # Cloud storage
 
-Run `npm run db:migrate` with the target database's `DATABASE_URL` in `.env`. This creates
-`cycle_private.account_state`, leaving existing data intact. Repeat per Neon branch/environment.
+Run `npm run db:migrate` with the target database's `DATABASE_URL` in `.env`. This applies
+`migrations/*.sql` and creates the `cycle_private` tables (`account_state`, `feedback`,
+`shared_maps`), leaving existing data intact. Repeat per Neon branch/environment.
 Run the app using `npx vercel dev`; Vite alone does not serve `/api/state`.
 
 ## Authorization and database access
@@ -35,7 +36,8 @@ concurrent creates/deletes. No automatic merging of health records is attempted.
 
 When cloud data changes on another device, the app blocks edits and offers a download of local
 data followed by loading the cloud version. The local envelope is additionally retained under a
-`:recovery:<random-id>` key before the switch. Backups can be imported using the existing map import
+single `:recovery` key before the switch; only the latest copy is kept, and recovery copies left
+under older `:recovery:<random-id>` keys are removed on start. Backups can be imported using the existing map import
 workflow. A same-browser tab change also blocks stale writes; reload picks up the shared local queue.
 Pending local edits can only reach other devices once their upload succeeds.
 

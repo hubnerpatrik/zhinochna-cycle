@@ -4,9 +4,9 @@
 
 A browser app for recording daily observations and reviewing them on a symptothermal cycle chart. You decide how to interpret what you record.
 
-[Live Demo](https://cycle-6mf61zw3o-hubnerpatriks-projects.vercel.app/) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Live Demo](https://cycle-app-nine.vercel.app) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-**Active prototype · v0.17.1**
+**Active prototype** · see the [changelog](CHANGELOG.md) for the current release
 
 </div>
 
@@ -62,13 +62,12 @@ Place coverlines, peak markers, arrows and cross-cell marks directly on the char
 
 ## Manage maps
 
-**My Maps** lists saved maps and lets you filter them by year or month. Create, rename, close or reopen a map as needed. One map is active at a time. After sign-in, the app opens that map if one exists. Otherwise it opens **My Maps** after profile setup.
+**My Maps** lists saved maps and lets you filter them by kind (your own, shared with you, open or closed), year or month. Create a map, open it, or use a card's **⋯** menu to edit its name, copy it or delete it. Closed maps, such as imported ones, show **Reopen** instead of **Open map**. One map is active at a time. After sign-in, the app opens that map if one exists. Otherwise it opens **My Maps** after profile setup.
 
-![My Maps with filters, import, download, share and map management controls](assets/readme/my-maps.png)
+![My Maps with filters, import, create, export and the open ⋯ menu with Edit name, Copy and Delete](assets/readme/my-maps.png)
 
-- **Share** is temporarily unavailable.
-- **Download** exports a PDF observation card. Excel and JSON appear as disabled options.
-- **Import map** accepts original PDF, Excel (.xlsx) and JSON exports from Cycle Tracker. It checks the embedded data and asks for confirmation before adding the map. Existing maps and the recipient's profile are preserved. Imported maps keep the author's name and measurement settings, show who shared them and cannot be edited.
+- **Export** downloads a PDF observation card. Excel and JSON appear as disabled options.
+- **Import map** accepts original PDF, Excel (.xlsx) and JSON exports from Cycle Tracker. It checks the embedded data and asks for confirmation before adding the map. Existing maps and the recipient's profile are preserved. Imported maps arrive closed, show who shared them and keep the author's name and measurement settings, which cannot be edited.
 
 ## Accounts and storage
 
@@ -90,7 +89,7 @@ npm run db:migrate
 npx vercel dev
 ```
 
-For localhost UI development, set `VITE_DEV_AUTH_BYPASS=true` in `.env.development.local` and run `npm run dev`. This mode uses isolated browser storage. Cloud sync, sharing and feedback require the server setup.
+For localhost UI development, set `VITE_DEV_AUTH_BYPASS=true` in `.env.development.local` and run `npm run dev`. This mode uses isolated browser storage. Cloud sync and feedback require the server setup.
 
 The home-screen icons and favicon in `public/` are generated from `scripts/app-icons.js`; run `npm run icons` after changing the artwork.
 

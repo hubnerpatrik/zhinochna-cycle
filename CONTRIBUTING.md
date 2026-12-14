@@ -132,7 +132,15 @@ Move relevant entries from `Unreleased` in `CHANGELOG.md` into a dated release s
 npm version <patch|minor|major> --no-git-tag-version
 ```
 
-### 3. Validate the release
+This updates `package.json` and the root version in `package-lock.json`.
+
+### 3. Update the in-app release notes
+
+Set `currentRelease` in `release-notes.js` to the new version and its user-facing `changes`, and add the
+Czech, Slovak and Ukrainian translations of each change to `i18n/form-feedback.js`. See
+[docs/release-notes.md](docs/release-notes.md).
+
+### 4. Validate the release
 
 Run the full project checks on `develop`:
 
@@ -140,7 +148,7 @@ Run the full project checks on `develop`:
 npm run check
 ```
 
-### 4. Merge into `main`
+### 5. Merge into `main`
 
 Open and merge the release pull request:
 
@@ -148,7 +156,7 @@ Open and merge the release pull request:
 develop → main
 ```
 
-### 5. Create the release tag
+### 6. Create the release tag
 
 On `main`:
 
@@ -156,17 +164,17 @@ On `main`:
 git tag -a vX.Y.Z -m "Release vX.Y.Z"
 ```
 
-### 6. Push the release
+### 7. Push the release
 
 ```bash
 git push origin main --follow-tags
 ```
 
-### 7. Synchronize `develop`
+### 8. Synchronize `develop`
 
 If the merge created a new commit on `main`, synchronize `develop` with the released state.
 
-### 8. Publish the GitHub release
+### 9. Publish the GitHub release
 
 Create a GitHub Release using the corresponding section from `CHANGELOG.md`.
 

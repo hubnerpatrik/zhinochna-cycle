@@ -210,3 +210,38 @@ test("opening the account removes recovery copies left by older versions", async
   ]);
   assert.equal(client.snapshot().profile.name, "Cloud copy");
 });
+
+test("a periodic check that overlaps this tab's own upload is not a conflict", async () => {
+  const remote = server(); let holdGet = null;
+  const client = adapter(remote, undefined, { request: async (method, body) => {
+    const result = await remote.request(method, body);
+    if (method === "GET" && holdGet) { const gate = holdGet; holdGet = null; await gate; }
+    return result;
+  } });
+  await client.initialize(); client.saveState(state("One")); await client.flush();
+  let release; holdGet = new Promise(resolve => { release = resolve; });
+  const checking = client.check();
+  client.saveState(state("Two")); await client.flush();
+  release(); await checking;
+  assert.equal(client.blocked, false);
+  assert.equal(client.statusValue, "saved");
+  assert.doesNotThrow(() => client.saveState(state("Three")));
+});
+
+test("a check after another tab synced reports the local conflict, not another device", async () => {
+  const remote = server(); const storage = new MemoryStorage(); const first = adapter(remote, storage);
+  await first.initialize(); const second = adapter(remote, storage); await second.initialize();
+  first.saveState(state("Other tab")); await first.flush();
+  await second.check();
+  assert.equal(second.statusValue, "local-conflict");
+  assert.equal(JSON.parse(storage.getItem(first.key)).data.profile.name, "Other tab");
+});
+
+test("a check still reports a genuine change from another device", async () => {
+  const remote = server(); const first = adapter(remote); const second = adapter(remote);
+  await first.initialize(); await second.initialize();
+  first.saveState(state("Other device")); await first.flush();
+  await second.check();
+  assert.equal(second.statusValue, "conflict");
+  assert.equal(second.blocked, true);
+});

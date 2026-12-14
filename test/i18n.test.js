@@ -62,7 +62,7 @@ test('every marked static label has translations in all three additional languag
     const labels = [...source.matchAll(/data-i18n>([^<>]+)</g), ...source.matchAll(/data-i18n-(?:aria-label|title|placeholder)="([^"$]+)"/g)];
     for (const [, value] of labels) {
       const key = value.trim();
-      if (/[${}]/.test(key) || ['P', 'BBT', 'DEV RESET'].includes(key) || !/[A-Za-z]/.test(key)) continue;
+      if (/[${}]/.test(key) || ['P', 'DEV RESET'].includes(key) || !/[A-Za-z]/.test(key)) continue;
       if (!messages[key]?.every(Boolean) || messages[key].length !== 3) missing.add(key);
     }
   }
@@ -75,4 +75,38 @@ test('the undo texts are translated into every supported language', () => {
     assert.equal(messages[text].length, 3);
     assert.ok(messages[text].every(translation => translation && translation !== text));
   }
+});
+
+test('cervix openness uses its own grammatical form, separate from map status', async () => {
+  const { observationText } = await import('../export-data.js');
+  const expected = { cs: ['Otevřený', 'Uzavřený', 'Otevřená'], sk: ['Otvorený', 'Zatvorený', 'Otvorená'], uk: ['Відкрита', 'Закрита', 'Відкрита'] };
+  for (const [language, [open, closed, mapOpen]] of Object.entries(expected)) {
+    setLanguage(language);
+    assert.equal(t('Open', 'cervix'), open);
+    assert.equal(t('Closed', 'cervix'), closed);
+    assert.equal(t('Open'), mapOpen);
+    assert.equal(observationText('cervixOpenness', 'open'), open);
+    assert.equal(t('Openness: Closed'), `${t('Openness')}: ${closed}`);
+    assert.equal(t('Height: High · Openness: Open'), `${t('Height')}: ${t('High')} · ${t('Openness')}: ${open}`);
+  }
+  setLanguage('en');
+  assert.equal(t('Open', 'cervix'), 'Open');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /data-value="open" data-i18n-context="cervix" data-i18n>Open</);
+  assert.match(html, /data-value="closed" data-i18n-context="cervix" data-i18n>Closed</);
+});
+
+test('error messages raised outside the UI layer are translated', () => {
+  for (const text of ['Application data could not be saved.', 'Browser storage is unavailable.',
+    'Maps changed in another tab. Reload before editing.', 'Reload cloud data before editing.', 'Map is too long to export.', 'BBT']) {
+    assert.equal(messages[text]?.length, 3, text);
+    assert.ok(messages[text].every(Boolean), text);
+  }
+});
+
+test('Slovak copy uses ťuknutie for taps and cs/sk copy addresses the user informally', () => {
+  const all = Object.values(messages);
+  assert.deepEqual(all.map(([, sk]) => sk).filter(text => /klepn/i.test(text)), []);
+  const formal = /\b(Vyberte|Uložte|Přidejte|Pridajte|Potvrďte|Přetáhněte|Potiahnite)\b/;
+  assert.deepEqual(all.flatMap(([cs, sk]) => [cs, sk]).filter(text => formal.test(text)), []);
 });

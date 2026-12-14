@@ -258,3 +258,11 @@ test('the floral motif lives only in the header and is decorative', () => {
   }
   assert.deepEqual(offenders, [], 'bloom colours stay in the header');
 });
+
+test('locking the page for an overlay reserves no empty scrollbar strip beside it', () => {
+  // Overlays cover the viewport only, so a reserved root gutter shows as an undimmed strip.
+  const css = readdirSync(STYLES).filter(name => name.endsWith('.css')).map(read).join('\n');
+  const rootRules = [...css.matchAll(/html:has\([^{]*\{([^}]*)\}/g)].map(match => match[1]);
+  assert.ok(rootRules.length > 0);
+  for (const body of rootRules) assert.doesNotMatch(body, /scrollbar-gutter\s*:\s*stable/);
+});

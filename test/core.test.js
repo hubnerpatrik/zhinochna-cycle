@@ -51,3 +51,9 @@ test("calendar-day differences ignore daylight-saving clock changes", () => {
   assert.equal(afterSpringChange - beforeSpringChange, 23 * 60 * 60 * 1000);
   assert.equal(calendarDayDifference(afterSpringChange, beforeSpringChange), 1);
 });
+
+test("measurement-time adjustment uses the shortest difference across midnight", () => {
+  assert.equal(getTimeAdjustment("00:15", "23:45"), -0.05);
+  assert.equal(getTimeAdjustment("23:30", "00:30"), 0.1);
+  assert.equal(getTimeAdjustment("19:30", "07:30"), 1.2);
+});

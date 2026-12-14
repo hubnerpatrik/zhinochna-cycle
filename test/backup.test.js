@@ -316,3 +316,14 @@ test("an imported map keeps the author's settings and cannot be edited", () => {
   recipient.save();
   assert.equal(recipient.getMap(imported.id).profileSnapshot.usualMeasurementTime, "05:45");
 });
+
+test("backup filenames use the local calendar date", () => {
+  const originalTimeZone = process.env.TZ;
+  process.env.TZ = "Europe/Prague";
+  try {
+    assert.equal(backupFilename(new Date(2026, 7, 18, 0, 30)), "cycle-tracker-backup-2026-08-18.json");
+  } finally {
+    if (originalTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimeZone;
+  }
+});
