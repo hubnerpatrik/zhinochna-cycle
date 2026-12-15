@@ -303,13 +303,7 @@ test("switching the Edit Day date replaces the editor URL without adding history
   assert.equal(browser.history.state.cycleNavigation.depth, depth);
 });
 
-test("the map view is a route parameter: flower by default, kept in editors, and Back returns to the last view", async () => {
-  const { normalizeMapView, MAP_VIEWS } = await import("../router.js");
-  assert.deepEqual(MAP_VIEWS, ["flower", "chart", "garden"]);
-  for (const [input, view] of [["chart", "chart"], ["garden", "garden"], ["flower", "flower"], [null, "flower"], ["", "flower"], ["Chart", "flower"], ["__proto__", "flower"]]) {
-    assert.equal(normalizeMapView(input), view, String(input));
-  }
-
+test("the Variant D scene is a route parameter: garden by default, month and day kept, Back walks the scenes", () => {
   const { browser } = setup();
   const routes = [];
   const router = createRouter({
@@ -317,28 +311,40 @@ test("the map view is a route parameter: flower by default, kept in editors, and
     showStandaloneScreen() {}, openActiveMap() {}, openMapPage() {}, showMessage() {},
     onRoute: route => routes.push(route),
   });
-  const map = store.createMap("Views");
+  const map = store.createMap("Scenes");
+  const scene = query => ({ screen: "active-map", params: new URLSearchParams(query) });
   router.start();
   router.navigate("active-map");
-  assert.equal(browser.location.hash, `#/active-map?map=${map.id}`, "the default view keeps the classic URL");
+  assert.equal(browser.location.hash, `#/active-map?map=${map.id}`, "the default scene keeps the classic URL");
+  assert.equal(router.currentView, "garden");
+  router.navigate(scene("view=flower&month=2026-12"));
+  assert.equal(browser.location.hash, `#/active-map?map=${map.id}&view=flower&month=2026-12`);
   assert.equal(router.currentView, "flower");
-  router.navigate({ screen: "active-map", params: new URLSearchParams({ view: "chart" }) });
-  assert.equal(browser.location.hash, `#/active-map?map=${map.id}&view=chart`);
-  assert.equal(router.currentView, "chart");
-  assert.equal(routes.at(-1).params.get("view"), "chart", "the shell hears about every shown route");
-  router.navigate({ screen: "active-map", params: new URLSearchParams({ map: map.id, view: "fancy" }) });
+  assert.equal(routes.at(-1).params.get("month"), "2026-12", "the shell hears about every shown route");
+  router.navigate(scene("view=day&day=2026-12-15&month=2026-12"));
+  assert.equal(browser.location.hash, `#/active-map?map=${map.id}&view=day&day=2026-12-15`);
+  assert.equal(router.currentView, "day");
+  router.navigate(scene("view=day&day=2026-12-15"));
+  store.selectedKey = "2026-12-15";
+  router.modalOpened("actionModal");
+  assert.match(browser.location.hash, /view=day&day=2026-12-15&page=edit-day$/, "an editor keeps the scene under it");
+  router.modalClosed();
+  assert.equal(router.currentView, "day");
+  router.back();
   assert.equal(router.currentView, "flower");
-  assert.equal(browser.location.hash.includes("view="), false, "an unknown view falls back to flower");
-  router.navigate({ screen: "active-map", params: new URLSearchParams({ view: "garden" }) });
+  assert.equal(router.currentRoute.params.get("month"), "2026-12");
+  router.back();
+  assert.equal(router.currentView, "garden", "Back walks through the scenes");
+  router.navigate(scene("view=flower&month=2026-13"));
+  assert.match(browser.location.hash, /view=flower&month=\d{4}-\d{2}$/, "a bad month falls back to a real month");
+  assert.doesNotMatch(browser.location.hash, /2026-13/);
+  router.navigate(scene("view=wheel"));
+  assert.equal(router.currentView, "garden");
+  assert.equal(browser.location.hash.includes("view="), false, "an unknown view falls back to the garden");
+  router.navigate(scene("view=chart"));
   store.selectedKey = "2026-09-05";
   router.modalOpened("actionModal");
-  assert.match(browser.location.hash, /view=garden&page=edit-day&day=2026-09-05/, "an editor keeps the view under it");
-  router.modalClosed();
-  assert.equal(router.currentView, "garden");
-  router.back();
-  assert.equal(router.currentView, "flower");
-  router.back();
-  assert.equal(router.currentView, "chart", "Back walks through the views");
+  assert.match(browser.location.hash, /view=chart&page=edit-day&day=2026-09-05/);
   router.navigate("my-maps");
-  assert.equal(router.currentView, null, "only the active map has a view");
+  assert.equal(router.currentView, null, "only the active map has a scene");
 });
