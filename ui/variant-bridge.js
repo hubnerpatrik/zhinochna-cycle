@@ -19,6 +19,11 @@ export function attachShell(value) {
   if (host) shell.connect(host);
 }
 
+/** True while the variant shell shows its own stage (the D flower) over the classic panels. */
+export function shellCoversStage() {
+  return Boolean(shell?.coversStage?.());
+}
+
 /** The shown route or the active map changed. */
 export function notifyShell() {
   shell?.update();

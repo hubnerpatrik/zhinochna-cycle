@@ -193,7 +193,8 @@ html.theme-d.d-desktop .d-shell-top {
   font: italic 400 20px / 32px var(--d-font-body);
 }
 
-html.theme-d.d-desktop .app.d-view-garden .d-stage-note { display: block; }
+html.theme-d.d-desktop .app.d-view-garden .d-stage-note,
+html.theme-d.d-desktop .app.d-view-flower .d-stage-note { display: block; }
 html.theme-d.d-desktop .app.d-view-flower #mobileGraphPanel { display: none; }
 html.theme-d.d-desktop .app.d-view-chart #mobileCalendarPanel { display: none; }
 

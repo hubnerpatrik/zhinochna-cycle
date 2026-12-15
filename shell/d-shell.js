@@ -1,8 +1,8 @@
 // shell/d-shell.js — the Variant D desktop frame around the existing screens.
 // ─────────────────────────────────────────────
 // A title band with a ghost word, the emblem with map and month (it opens the hub),
-// the view tabs Květ · Graf · Zahrada and the status chip. The stage between them still
-// hosts the classic calendar and chart; the wheel replaces them in a later phase.
+// the view tabs Květ · Graf · Zahrada and the status chip. On Květ the stage shows the month
+// wheel (garden/flower-view.js, passed in as `flower`); Graf still hosts the classic chart.
 // Built once and updated in place, so a focused tab keeps its focus across renders.
 
 import { store } from '../store.js';
@@ -78,7 +78,7 @@ function viewState(host) {
 }
 
 /** Mounts the shell into the tracker app. Returns the bridge object for ui/variant-bridge.js. */
-export function mountDShell({ document = globalThis.document } = {}) {
+export function mountDShell({ document = globalThis.document, flower = null } = {}) {
   const app = document.getElementById('trackerApp');
   const top = document.createElement('div');
   top.className = 'd-shell-top';
@@ -112,11 +112,13 @@ export function mountDShell({ document = globalThis.document } = {}) {
       tabsKey = nextKey;
       tabsSlot.innerHTML = viewTabsMarkup({ view: state.view, mapId: state.mapId });
     }
-    note.textContent = t('The garden view arrives in a later version. The calendar and chart are below.');
+    note.textContent = state.view === 'flower' ? t('Which day do you want to see?')
+      : t('The garden view arrives in a later version. The calendar and chart are below.');
     status.innerHTML = statusChipMarkup(state.status);
     for (const name of ['flower', 'chart', 'garden']) app.classList.toggle(`d-view-${name}`, state.view === name);
     app.classList.toggle('d-on-map', state.screen === 'active-map');
     top.dataset.band = state.screen === 'active-map' ? state.view : 'screen';
+    if (state.screen === 'active-map') flower?.update();
   }
 
   emblem.addEventListener('click', () => hub.open());
@@ -129,8 +131,16 @@ export function mountDShell({ document = globalThis.document } = {}) {
   installKeymap({
     document,
     isActive: () => document.documentElement.classList.contains('d-desktop'),
+    scope: () => {
+      const state = host ? { screen: host.currentRoute()?.screen, view: host.currentView() } : {};
+      return flower && state.screen === 'active-map' && state.view === 'flower' ? 'flower' : null;
+    },
     onAction: action => {
-      if (action.action === 'menu') { hub.open(); return; }
+      if (action.action === 'menu') {
+        if (!flower?.closeDetached()) hub.open();
+        return;
+      }
+      if (['day', 'month', 'open', 'edit'].includes(action.action)) { flower?.handle(action); return; }
       const state = viewState(host);
       if (action.action === 'view' && host && (state.screen !== 'active-map' || state.view !== action.view)) {
         host.navigate(hubRoute(action.view, { mapId: state.mapId }));

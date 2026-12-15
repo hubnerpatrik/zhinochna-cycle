@@ -1,13 +1,15 @@
 // garden/index.js — lazy entry of Variant D (Fantazie), imported only while D is active.
 // ─────────────────────────────────────────────
-// It mounts the desktop shell (title band, view tabs, hub menu, keyboard shortcuts);
-// the month flower and garden arrive in later phases. Its JS and CSS are a separate
+// It mounts the desktop shell (title band, view tabs, hub menu, keyboard shortcuts) and the
+// month flower (wheel, day card, detached petal); the garden arrives in a later phase. Its JS and CSS are a separate
 // chunk, so the classic app never downloads any of it.
 
 import '../styles/d-index.css';
 import { dFontPreloads } from '../ui-variant.js';
+import { D_DESKTOP_QUERY } from '../core.js';
 import { attachShell } from '../ui/variant-bridge.js';
 import { mountDShell } from '../shell/d-shell.js';
+import { createFlowerView } from './flower-view.js';
 
 const LANGUAGE_STORAGE_KEY = 'cycle-app-language';
 // One sample per critical face; loading them uses the preloads from index.html.
@@ -21,6 +23,20 @@ function storedLanguage(storage) {
 export function startGarden({ document = globalThis.document, storage = globalThis.localStorage } = {}) {
   const sample = storedLanguage(storage) === 'uk' ? 'Квітень' : 'Květen';
   CRITICAL_FACES.forEach(face => document.fonts?.load(face, sample).catch(() => {}));
-  attachShell(mountDShell({ document }));
+  let host = null;
+  const flower = createFlowerView({ document, getHost: () => host });
+  const shell = mountDShell({ document, flower });
+  const root = document.documentElement;
+  attachShell({
+    connect(value) { host = value; shell.connect(value); },
+    update: () => shell.update(),
+    // The flower covers the classic calendar, rows and chart, so render() may skip them.
+    coversStage: () => root.classList.contains('d-desktop') && host?.currentRoute()?.screen === 'active-map'
+      && host?.currentView() === 'flower',
+  });
+  // Narrowing the window shows the classic panels again: draw them fresh.
+  globalThis.matchMedia?.(D_DESKTOP_QUERY).addEventListener?.('change', () => {
+    if (host?.currentRoute()?.screen === 'active-map') host.render?.();
+  });
   return dFontPreloads(storedLanguage(storage));
 }

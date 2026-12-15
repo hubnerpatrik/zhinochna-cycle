@@ -28,11 +28,36 @@ test('Esc opens the menu once; a held Esc never reopens it', () => {
   assert.equal(resolveKey(key('Escape', { key: 'Escape', repeat: true })), null);
 });
 
-test('only this phase binds keys: Q, E, arrows and letters stay free', () => {
-  for (const code of ['KeyQ', 'KeyE', 'ArrowLeft', 'ArrowRight', 'PageUp', 'Digit4', 'Enter', 'Space']) {
-    assert.equal(resolveKey(key(code)), null, code);
+test('the flower keys work only in the flower scope: arrows step a day, PageUp/PageDown a month', () => {
+  const flower = { scope: 'flower' };
+  assert.deepEqual(resolveKey(key('ArrowLeft'), flower), { action: 'day', delta: -1 });
+  assert.deepEqual(resolveKey(key('ArrowUp'), flower), { action: 'day', delta: -1 });
+  assert.deepEqual(resolveKey(key('ArrowRight'), flower), { action: 'day', delta: 1 });
+  assert.deepEqual(resolveKey(key('ArrowDown'), flower), { action: 'day', delta: 1 });
+  assert.deepEqual(resolveKey(key('ArrowRight', { shiftKey: true }), flower), { action: 'day', delta: 7 });
+  assert.deepEqual(resolveKey(key('PageUp'), flower), { action: 'month', delta: -1 });
+  assert.deepEqual(resolveKey(key('PageDown'), flower), { action: 'month', delta: 1 });
+  assert.deepEqual(resolveKey(key('Home'), flower), { action: 'day', edge: 'first' });
+  assert.deepEqual(resolveKey(key('End'), flower), { action: 'day', edge: 'last' });
+  assert.deepEqual(resolveKey(key('Enter'), flower), { action: 'open' });
+  assert.deepEqual(resolveKey(key('NumpadEnter', { key: 'Enter' }), flower), { action: 'open' });
+  assert.deepEqual(resolveKey(key('KeyE', { key: 'ě' }), flower), { action: 'edit' }, 'E by physical key');
+  for (const code of ['ArrowLeft', 'PageUp', 'Home', 'Enter', 'KeyE']) {
+    assert.equal(resolveKey(key(code)), null, `${code} is free outside the flower`);
   }
-  assert.deepEqual(Object.keys(D_KEY_BINDINGS).sort(), ['Digit1', 'Digit2', 'Digit3', 'Escape', 'Numpad1', 'Numpad2', 'Numpad3']);
+  for (const code of ['KeyQ', 'Digit4', 'Space']) assert.equal(resolveKey(key(code), flower), null, code);
+});
+
+test('Enter on a link or button keeps its own meaning; arrows inside lists stay native', () => {
+  const flower = { scope: 'flower' };
+  assert.equal(resolveKey(key('Enter', { target: element('BUTTON') }), flower), null);
+  assert.equal(resolveKey(key('Enter', { target: element('A') }), flower), null);
+  assert.equal(resolveKey(key('KeyE', { target: element('BUTTON') }), flower), null, 'E on a button stays the button');
+  assert.deepEqual(resolveKey(key('ArrowLeft', { target: element('BUTTON') }), flower), { action: 'day', delta: -1 });
+  assert.equal(resolveKey(key('ArrowLeft', { target: element('A', { inside: ['.d-tabs'] }) }), flower), null, 'arrows on the tabs');
+  assert.equal(resolveKey(key('Enter', { repeat: true }), flower), null, 'a held Enter opens once');
+  assert.deepEqual(resolveKey(key('ArrowRight', { repeat: true }), flower), { action: 'day', delta: 1, repeat: true },
+    'a held arrow is marked, so the wheel can cap it at 12 steps a second');
 });
 
 test('keys typed into fields, with modifiers, during IME composition or already handled are ignored', () => {

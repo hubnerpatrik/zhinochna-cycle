@@ -19,6 +19,8 @@ vMAJOR.MINOR.PATCH
 - Variant D (Fantazie) groundwork for desktop, hidden behind `?ui=d` (`?ui=classic` switches back; the choice is remembered on this device only). It brings its own colours, self-hosted fonts and page ground in a separate download, so the classic app is unchanged and loads nothing extra.
 - Variant D desktop frame: a title band with the screen's word, the map and month (opening the main menu), the view tabs Flower · Graph · Garden and a cycle/day status chip. The keys 1, 2 and 3 switch the views and Esc opens the main menu: six words on an arc (Flower, Graph, Garden, Maps, Backup, Profile) that follow the mouse at once. The view is part of the address, so Back returns to the previous view.
 - My Profile has a Variant D preview switch (desktop only, this device only); in Variant D the profile also holds the language and sign-out.
+- Variant D month flower (Květ): the month as a wheel with one petal per day. Petals show only what was recorded (bleeding with drops, your own mark with a ring and hatching, a temperature dot, the cycle-start bar); today has an ink outline, days still to come are dashed. The mouse hovers, clicks, drags and scrolls the wheel; ←/→ and ↑/↓ step a day (Shift a week), PageUp/PageDown a month, Home/End the month ends. A paper day card beside the wheel lists the day's facts and opens Edit Day.
+- Clicking a petal or pressing Enter detaches it: the petal flies out and becomes the day's own screen, with the wheel small in the corner; ←/→ keep stepping days and Esc returns to the flower. Screen readers hear the wheel as a list of days.
 
 ## 0.20.2 — 2026-12-14
 

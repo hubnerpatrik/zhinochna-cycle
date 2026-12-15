@@ -1,0 +1,364 @@
+/* Variant D month wheel (d-spec-v2 §3.12, §4.3): one petal per calendar day. Petals carry
+   recorded data only; every fill has its drawn edge and a shape cue (drops, ring + hatch,
+   dashes, the start bar). Hover lifts a clone over a field-rose underlay (owner's choice).
+   The rotor turns as one composited box; only transform and opacity ever animate. */
+
+.theme-d .d-flower-stage {
+  display: none;
+}
+
+html.theme-d.d-desktop .app.d-view-flower #mobileCalendarPanel {
+  display: none;
+}
+
+html.theme-d.d-desktop .app.d-view-flower .d-flower-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  column-gap: 48px;
+  height: max(500px, calc(100svh - 280px));
+  color: var(--d-ink);
+}
+
+.theme-d .d-flower-left {
+  position: relative;
+  container-type: inline-size;
+}
+
+/* ─── month steps ─── */
+
+.theme-d .d-months {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 4px;
+}
+
+.theme-d .d-month-step,
+.theme-d .d-day-step {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--d-muted);
+  font: italic 400 1.125rem / 1 var(--d-font-body);
+  cursor: pointer;
+  transition: background-color var(--d-dur-fast) var(--d-ease-out), color var(--d-dur-fast) var(--d-ease-out);
+}
+
+@media (hover: hover) {
+  .theme-d .d-month-step:hover,
+  .theme-d .d-day-step:hover {
+    background: var(--d-field-rose);
+    color: var(--d-ink);
+  }
+}
+
+/* ─── the wheel box: right-aligned in the left column, leaving room for the notch label ─── */
+
+.theme-d .d-wheel-wrap {
+  --d-wheel: min(620px, calc(100svh - 340px), calc(100cqi - 170px));
+  --d-wheel-x: max(0px, calc(100cqi - var(--d-wheel) - 150px));
+  position: absolute;
+  top: 52px;
+  left: var(--d-wheel-x);
+  width: var(--d-wheel);
+  height: var(--d-wheel);
+  transform-origin: 0 0;
+  transition: transform var(--d-dur-panel) var(--d-ease-out);
+}
+
+.theme-d .d-wheel {
+  position: absolute;
+  inset: 0;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+.theme-d .d-wheel.is-over { cursor: pointer; }
+.theme-d .d-wheel.is-dragging { cursor: grabbing; }
+
+.theme-d .d-flower,
+.theme-d .d-rotor {
+  position: absolute;
+  inset: 0;
+}
+
+.theme-d .d-rotor { transform-origin: 50% 50%; }
+.theme-d .d-wheel.is-moving .d-rotor { will-change: transform; }
+
+.theme-d .d-wheel svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.theme-d .d-lift,
+.theme-d .d-frame { pointer-events: none; }
+
+/* ─── petal states: classes sit on the inner .d-pc group, so the lift clones keep them ─── */
+
+.theme-d .d-ps {
+  fill: var(--d-paper);
+  stroke: var(--d-faint);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.theme-d .d-hx,
+.theme-d .d-tdot,
+.theme-d .d-mk,
+.theme-d .d-spot,
+.theme-d .d-cs,
+.theme-d .d-drop { display: none; }
+
+.theme-d .d-hit { fill: transparent; }
+.theme-d .d-hatch-line { stroke: var(--d-hair); stroke-width: 1.2; }
+.theme-d .d-ticks { fill: none; stroke: var(--d-hair); }
+
+.theme-d .d-pc.temp .d-tdot { display: inline; fill: var(--d-ink); }
+
+.theme-d .d-pc.bleed .d-ps {
+  fill: var(--d-data-bleeding);
+  stroke: var(--d-data-bleeding-edge);
+  stroke-width: 1.5;
+}
+
+.theme-d .d-pc.bleed .d-drop { display: inline; fill: var(--d-wine); }
+
+.theme-d .d-pc.spotting .d-spot {
+  display: inline;
+  fill: none;
+  stroke: var(--d-wine);
+  stroke-width: 1.5;
+}
+
+.theme-d .d-pc.mark .d-ps {
+  fill: var(--d-data-mark);
+  stroke: var(--d-data-mark-edge);
+  stroke-width: 1.5;
+}
+
+.theme-d .d-pc.mark .d-hx { display: inline; fill: url(#d-hatch); stroke: none; }
+
+.theme-d .d-pc.mark .d-mk {
+  display: inline;
+  fill: var(--d-paper-hi);
+  stroke: var(--d-teal-text);
+  stroke-width: 1.5;
+}
+
+.theme-d .d-pc.bleed.mark .d-ps {
+  fill: var(--d-data-bleeding);
+  stroke: var(--d-data-bleeding-edge);
+}
+
+.theme-d .d-pc.future .d-ps {
+  fill: none;
+  stroke: var(--d-faint);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+}
+
+.theme-d .d-pc.future.mark .d-ps { stroke: var(--d-teal-text); }
+.theme-d .d-pc.start .d-cs { display: inline; fill: var(--d-ink); }
+
+.theme-d .d-wheel .d-pc.today .d-ps {
+  stroke: var(--d-ink);
+  stroke-width: 2;
+}
+
+.theme-d .d-wheel .d-pc.selected .d-ps {
+  stroke: var(--d-ink);
+  stroke-width: 3;
+}
+
+/* A lifted petal hides with opacity, so its option stays in the accessibility tree. */
+.theme-d .d-opt.is-lifted { opacity: 0; }
+
+.theme-d .d-opt.is-detached .d-ps {
+  fill: none;
+  stroke: var(--d-ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.theme-d .d-opt.is-detached .d-tdot,
+.theme-d .d-opt.is-detached .d-mk,
+.theme-d .d-opt.is-detached .d-hx,
+.theme-d .d-opt.is-detached .d-spot,
+.theme-d .d-opt.is-detached .d-drop,
+.theme-d .d-opt.is-detached .d-cs { display: none; }
+
+.theme-d .d-numeral {
+  fill: var(--d-ink);
+  font: 500 0.875rem var(--d-font-body);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.theme-d .d-numeral.is-future { fill: var(--d-muted); }
+.theme-d .d-numeral.is-hidden,
+.theme-d .d-today-tag.is-hidden { display: none; }
+
+.theme-d .d-today-tag path { fill: var(--d-ink); }
+
+.theme-d .d-today-tag .d-cap {
+  fill: var(--d-paper-hi);
+  font-size: 0.75rem;
+  text-anchor: middle;
+}
+
+/* ─── lift overlay: the hovered and the selected petal ─── */
+
+.theme-d .d-slot { opacity: 0; }
+.theme-d .d-slot.is-on { opacity: 1; }
+.theme-d .d-under { fill: var(--d-field-rose); }
+
+.theme-d .d-lifter {
+  transform-box: view-box;
+  transform-origin: 452px 340px;
+  transition: transform var(--d-dur-micro) var(--d-ease-out);
+}
+
+.theme-d .d-slot-hover.is-up .d-lifter { transform: translateX(4px) scale(1.04); }
+
+.theme-d .d-slot-hover.is-pressed .d-lifter {
+  transform: translateX(6px) scale(1.06);
+  transition-duration: var(--d-dur-micro);
+}
+
+.theme-d .d-slot-selected.is-on .d-lifter { transform: translateX(6px); }
+
+/* ─── fixed frame: rings, notch, hub, focus at the notch ─── */
+
+.theme-d .d-frame-dots {
+  fill: none;
+  stroke: var(--d-hair);
+  stroke-dasharray: 2 6;
+}
+
+.theme-d .d-frame-hair { fill: none; stroke: var(--d-hair); }
+.theme-d .d-frame-ring { fill: none; stroke: var(--d-rule); }
+.theme-d .d-notch { fill: var(--d-ink); }
+
+.theme-d .d-hub {
+  fill: var(--d-paper-hi);
+  stroke: var(--d-ink);
+  stroke-width: 1.5;
+}
+
+.theme-d .d-hub-number {
+  fill: var(--d-ink);
+  font: 400 4.5rem var(--d-font-numeral);
+  text-anchor: middle;
+}
+
+.theme-d .d-hub-month.d-cap {
+  fill: var(--d-ink);
+  font-family: var(--d-font-display);
+  font-size: 0.875rem;
+  font-weight: 900;
+  text-anchor: middle;
+}
+
+.theme-d .d-focus-mark,
+.theme-d .d-focus-halo { fill: none; opacity: 0; }
+.theme-d .d-focus-mark { stroke: var(--d-ink); stroke-width: 3; }
+.theme-d .d-focus-halo { stroke: var(--d-paper-hi); stroke-width: 7; }
+
+.theme-d .d-wheel:focus-visible .d-focus-mark,
+.theme-d .d-wheel:focus-visible .d-focus-halo { opacity: 1; }
+
+/* ─── beside the notch: the upright day, the brush flick and the day steps ─── */
+
+.theme-d .d-notch-label {
+  position: absolute;
+  top: calc(50% - 58px);
+  left: calc(100% + 12px);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.theme-d .d-notch-day {
+  display: inline-block;
+  min-inline-size: 1.24em;
+  font: 400 var(--d-size-numeral-notch) / 1 var(--d-font-numeral);
+  text-align: right;
+}
+
+.theme-d .d-notch-weekday { font: italic 400 1.125rem var(--d-font-body); }
+
+.theme-d .d-flick {
+  position: absolute;
+  top: calc(50% - 9px);
+  left: calc(100% + 2px);
+  width: 150px;
+  height: 18px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.theme-d .d-flick-rose { fill: var(--d-rose); }
+.theme-d .d-flick-teal { stroke: var(--d-teal); stroke-width: 5; }
+
+.theme-d .d-day-step {
+  position: absolute;
+  left: calc(100% + 4px);
+  white-space: nowrap;
+  font-style: normal;
+  font-size: 1.375rem;
+}
+
+.theme-d .d-day-step.is-prev { top: calc(50% - 124px); }
+.theme-d .d-day-step.is-next { top: calc(50% + 64px); }
+.theme-d .d-day-step.is-gone,
+.theme-d .d-leaf-step.is-gone { display: none; }
+
+/* ─── legend: the same marks as the petals ─── */
+
+.theme-d .d-legend {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--d-muted);
+  font: italic 400 0.9375rem / 1.6 var(--d-font-body);
+}
+
+.theme-d .d-legend-glyph {
+  width: 22px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  fill: var(--d-paper);
+  stroke: var(--d-faint);
+}
+
+.theme-d .d-legend-glyph.is-bleed { fill: var(--d-data-bleeding); stroke: var(--d-data-bleeding-edge); stroke-width: 1.5; }
+.theme-d .d-legend-glyph.is-mark { fill: var(--d-data-mark); stroke: var(--d-data-mark-edge); stroke-width: 1.5; }
+.theme-d .d-legend-glyph.is-mark circle { fill: var(--d-paper-hi); }
+.theme-d .d-legend-glyph.is-temp circle { fill: var(--d-ink); stroke: none; }
+.theme-d .d-legend-glyph.is-future { fill: none; stroke-width: 1.5; stroke-dasharray: 3 2; }
+.theme-d .d-legend-glyph.is-start { fill: var(--d-ink); stroke: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-d .d-wheel-wrap,
+  .theme-d .d-lifter,
+  .theme-d .d-month-step,
+  .theme-d .d-day-step { transition-property: opacity; }
+}

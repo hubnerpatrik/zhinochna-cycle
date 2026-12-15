@@ -1,8 +1,9 @@
 // shell/keymap.js — Variant D keyboard shortcuts: one document listener, pure matching.
 // ─────────────────────────────────────────────
 // Shortcuts work silently (no key caps on screen). Letters and digits match the physical
-// key (`event.code`), so Czech and Ukrainian layouts behave like US. Phase 1 binds only
-// 1/2/3 (map views) and Esc (hub menu); later phases add the wheel keys.
+// key (`event.code`), so Czech and Ukrainian layouts behave like US. Global keys: 1/2/3
+// (map views) and Esc (hub menu). In the flower scope: arrows step a day (Shift ±7),
+// PageUp/PageDown a month, Home/End the month ends, Enter opens the petal, E edits the day.
 
 export const D_KEY_BINDINGS = Object.freeze({
   Digit1: { action: 'view', view: 'flower' },
@@ -13,6 +14,24 @@ export const D_KEY_BINDINGS = Object.freeze({
   Numpad3: { action: 'view', view: 'garden' },
   Escape: { action: 'menu' },
 });
+
+/** Keys of the month flower; they act only while the flower view is shown. */
+export const D_FLOWER_BINDINGS = Object.freeze({
+  ArrowLeft: { action: 'day', delta: -1 },
+  ArrowUp: { action: 'day', delta: -1 },
+  ArrowRight: { action: 'day', delta: 1 },
+  ArrowDown: { action: 'day', delta: 1 },
+  PageUp: { action: 'month', delta: -1 },
+  PageDown: { action: 'month', delta: 1 },
+  Home: { action: 'day', edge: 'first' },
+  End: { action: 'day', edge: 'last' },
+  Enter: { action: 'open' },
+  NumpadEnter: { action: 'open' },
+  KeyE: { action: 'edit' },
+});
+// Links and buttons keep Enter (and E) as their own activation; the view tabs keep their arrows.
+const ACTIVATES = new Set(['A', 'BUTTON', 'SUMMARY']);
+const OWN_ARROWS = '.d-tabs, [role="tablist"], [role="menu"], [role="radiogroup"]';
 
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 const EDITABLE_INSIDE = '[contenteditable]:not([contenteditable="false"]), .time-picker';
@@ -29,15 +48,31 @@ function isEditable(target) {
 }
 
 /** Pure: the action for a keydown, or null when the key is not ours to handle. */
-export function resolveKey(event, { layerOpen = false } = {}) {
+export function resolveKey(event, { layerOpen = false, scope = null } = {}) {
   if (!event || event.defaultPrevented || event.isComposing || event.keyCode === IME_KEY_CODE) return null;
   if (event.ctrlKey || event.metaKey || event.altKey) return null;
   if (isEditable(event.target) || layerOpen) return null;
   const binding = D_KEY_BINDINGS[event.code] ?? (event.key === 'Escape' ? D_KEY_BINDINGS.Escape : null);
+  if (binding) {
+    // A held Esc must never reopen the menu it just closed.
+    if (binding.action === 'menu' && event.repeat) return null;
+    return { ...binding };
+  }
+  return scope === 'flower' ? flowerAction(event) : null;
+}
+
+function flowerAction(event) {
+  const binding = D_FLOWER_BINDINGS[event.code];
   if (!binding) return null;
-  // A held Esc must never reopen the menu it just closed.
-  if (binding.action === 'menu' && event.repeat) return null;
-  return { ...binding };
+  const target = event.target;
+  if (binding.action === 'open' || binding.action === 'edit') {
+    if (event.repeat || ACTIVATES.has(target?.tagName) || target?.getAttribute?.('role') === 'button') return null;
+    return { ...binding };
+  }
+  if (binding.action === 'day' && binding.delta && target?.closest?.(OWN_ARROWS)) return null;
+  const held = event.repeat ? { repeat: true } : {};
+  if (binding.action === 'day' && binding.delta && event.shiftKey) return { action: 'day', delta: binding.delta * 7, ...held };
+  return { ...binding, ...held };
 }
 
 /** True while a dialog, editor sheet, popover or open picker is on screen. */
@@ -51,10 +86,10 @@ export function hasOpenLayer(document) {
 }
 
 /** Installs the one keydown listener. `isActive` is read on every key, so a narrowed window stops it. */
-export function installKeymap({ document = globalThis.document, isActive, onAction }) {
+export function installKeymap({ document = globalThis.document, isActive, onAction, scope = () => null }) {
   const handle = event => {
     if (!isActive()) return;
-    const action = resolveKey(event, { layerOpen: hasOpenLayer(document) });
+    const action = resolveKey(event, { layerOpen: hasOpenLayer(document), scope: scope() });
     if (!action) return;
     event.preventDefault();
     onAction(action);
