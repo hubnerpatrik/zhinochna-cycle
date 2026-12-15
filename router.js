@@ -16,6 +16,7 @@ import { createNavigation } from "./navigation.js";
 import { changeScreen } from "./ui/screen-transition.js";
 import { downloadFile } from './browser-download.js';
 import { exportMap, readMapImport } from './map-transfer.js';
+import { currentUiVariant, setUiVariant } from './ui-variant.js';
 
 const BACKUP_URL_LIFETIME_MS = 0;
 
@@ -25,7 +26,11 @@ export const MODAL_ROUTES = Object.freeze({
   markersModal: "markers", fertileRangeModal: "fertile-range", dayInfoModal: "day-info",
 });
 
-export function createRouter({ root, showStandaloneScreen, openActiveMap, openMapPage, showMessage, auth, preferActiveMapOnResume, browser = window }) {
+/** The active map's views (Variant D tabs); flower is the default and stays out of the URL. */
+export const MAP_VIEWS = Object.freeze(["flower", "chart", "garden"]);
+export const normalizeMapView = value => (MAP_VIEWS.includes(value) ? value : "flower");
+
+export function createRouter({ root, showStandaloneScreen, openActiveMap, openMapPage, showMessage, auth, preferActiveMapOnResume, onRoute, browser = window }) {
   let rendering = false;
   let createMapDialog = null;
 
@@ -90,6 +95,8 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
       }
     }
     const clean = new URLSearchParams({ map: mapId });
+    const view = normalizeMapView(params.get("view"));
+    if (view !== "flower") clean.set("view", view);
     const page = params.get("page");
     const day = params.get("day");
     const date = day && new Date(`${day}T12:00:00Z`);
@@ -134,6 +141,7 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
     } finally {
       rendering = false;
     }
+    onRoute?.(route);
   }
 
   function render(screen) {
@@ -171,6 +179,7 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
           subtitle: "Manage your name, consultant and profile photo.",
           profile: store.getProfile(),
           submitLabel: "Save profile",
+          preferences: { variant: currentUiVariant(), onVariantChange: setUiVariant },
           onSave: profile => {
             if (!runStoreAction(() => store.saveProfile(profile)).ok) return;
             showMessage?.("Profile saved ✓");
@@ -286,7 +295,10 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
   }
 
   function modalRoute(modalId) {
-    const params = new URLSearchParams({ map: store.getActiveMapId(), page: MODAL_ROUTES[modalId] });
+    const params = new URLSearchParams({ map: store.getActiveMapId() });
+    const view = navigation.current?.params.get("view");
+    if (view) params.set("view", view);
+    params.set("page", MODAL_ROUTES[modalId]);
     if (store.selectedKey) params.set("day", store.selectedKey);
     if (store.selectedPointType === "adjusted") params.set("point", "adjusted");
     return { screen: "active-map", params };
@@ -321,6 +333,14 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
     },
     get currentScreen() {
       return navigation.current?.screen;
+    },
+    get currentRoute() {
+      return navigation.current;
+    },
+    /** The active map's view, or null on any other screen. */
+    get currentView() {
+      const route = navigation.current;
+      return route?.screen === "active-map" ? normalizeMapView(route.params.get("view")) : null;
     },
   };
 }

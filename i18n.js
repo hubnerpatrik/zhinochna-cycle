@@ -60,6 +60,12 @@ export function t(source, context) {
   return text;
 }
 
+/** Calls `listener` after every language change; returns a function that stops it. */
+export function onLanguageChange(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 export function setTranslatedAttribute(element, attribute, source) {
   element.setAttribute(`data-i18n-${attribute}`, source);
   element.setAttribute(attribute, t(source));

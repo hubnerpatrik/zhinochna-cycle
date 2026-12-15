@@ -2,6 +2,7 @@ import { setText } from './i18n.js';
 import { setChartWidth } from './ui/layout-classes.js';
 import { initializeFieldErrors } from './ui/field-errors.js';
 import { setupReleaseNotes } from './ui/release-notes.js';
+import { notifyShell, provideShellHost } from './ui/variant-bridge.js';
 // Application bootstrap and top-level active-map rendering.
 
 import { store } from "./store.js";
@@ -95,6 +96,8 @@ function renderMonthView() {
 }
 
 export function render() {
+  // The Variant D frame first, so a view's panels are visible before they are drawn.
+  notifyShell();
   mobileMap.prepare();
   renderMonth();
   renderCalendar(selectColumn);
@@ -202,6 +205,12 @@ export function startApplication(auth) {
       pages[page]?.();
     },
     showMessage,
+    onRoute: notifyShell,
+  });
+  provideShellHost({
+    navigate: (route, options) => router.navigate(route, options),
+    currentRoute: () => router.currentRoute,
+    currentView: () => router.currentView,
   });
   bindNavigation();
   configureModalNavigation(router);

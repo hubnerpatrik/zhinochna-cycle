@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const { resolveKey, installKeymap, D_KEY_BINDINGS } = await import('../shell/keymap.js');
+
+const element = (tagName = 'BODY', { editable = false, inside = [] } = {}) => ({
+  tagName,
+  isContentEditable: editable,
+  closest: selector => (inside.some(name => selector.includes(name)) ? {} : null),
+});
+
+const key = (code, extra = {}) => ({
+  code, key: extra.key ?? code, target: element(), defaultPrevented: false, isComposing: false,
+  ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, repeat: false, ...extra,
+});
+
+test('1, 2 and 3 switch the map view by physical key, so Czech and Ukrainian layouts work', () => {
+  assert.deepEqual(resolveKey(key('Digit1', { key: '+' })), { action: 'view', view: 'flower' });
+  assert.deepEqual(resolveKey(key('Digit2', { key: 'ě' })), { action: 'view', view: 'chart' });
+  assert.deepEqual(resolveKey(key('Digit3', { key: 'š' })), { action: 'view', view: 'garden' });
+  assert.deepEqual(resolveKey(key('Numpad2', { key: '2' })), { action: 'view', view: 'chart' });
+  assert.deepEqual(resolveKey(key('Digit1', { key: '1', shiftKey: true })), { action: 'view', view: 'flower' },
+    'Shift gives the digit on Czech keyboards');
+});
+
+test('Esc opens the menu once; a held Esc never reopens it', () => {
+  assert.deepEqual(resolveKey(key('Escape', { key: 'Escape' })), { action: 'menu' });
+  assert.equal(resolveKey(key('Escape', { key: 'Escape', repeat: true })), null);
+});
+
+test('only this phase binds keys: Q, E, arrows and letters stay free', () => {
+  for (const code of ['KeyQ', 'KeyE', 'ArrowLeft', 'ArrowRight', 'PageUp', 'Digit4', 'Enter', 'Space']) {
+    assert.equal(resolveKey(key(code)), null, code);
+  }
+  assert.deepEqual(Object.keys(D_KEY_BINDINGS).sort(), ['Digit1', 'Digit2', 'Digit3', 'Escape', 'Numpad1', 'Numpad2', 'Numpad3']);
+});
+
+test('keys typed into fields, with modifiers, during IME composition or already handled are ignored', () => {
+  for (const tag of ['INPUT', 'TEXTAREA', 'SELECT']) {
+    assert.equal(resolveKey(key('Digit1', { target: element(tag) })), null, tag);
+  }
+  assert.equal(resolveKey(key('Digit1', { target: element('DIV', { editable: true }) })), null, 'contenteditable');
+  assert.equal(resolveKey(key('Digit1', { target: element('BUTTON', { inside: ['.time-picker'] }) })), null, 'time picker');
+  for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
+    assert.equal(resolveKey(key('Digit2', { [modifier]: true })), null, modifier);
+  }
+  assert.equal(resolveKey(key('Digit2', { isComposing: true })), null);
+  assert.equal(resolveKey(key('Digit2', { keyCode: 229 })), null);
+  assert.equal(resolveKey(key('Escape', { defaultPrevented: true })), null);
+  assert.equal(resolveKey(null), null);
+});
+
+test('an open dialog, editor sheet or popover owns the keyboard, Esc included', () => {
+  assert.equal(resolveKey(key('Escape'), { layerOpen: true }), null);
+  assert.equal(resolveKey(key('Digit1'), { layerOpen: true }), null);
+});
+
+test('one listener runs actions only while D is active and finds open layers itself', () => {
+  const listeners = [];
+  let open = null;
+  const document = {
+    addEventListener: (type, handler) => listeners.push([type, handler]),
+    removeEventListener: (type, handler) => listeners.splice(listeners.findIndex(entry => entry[1] === handler), 1),
+    querySelector: selector => (open && selector.includes(open) ? {} : null),
+  };
+  let active = true;
+  const actions = [];
+  const uninstall = installKeymap({ document, isActive: () => active, onAction: action => actions.push(action) });
+  assert.equal(listeners.length, 1);
+  assert.equal(listeners[0][0], 'keydown');
+  const handler = listeners[0][1];
+  let prevented = 0;
+  const press = (code, extra) => handler(key(code, { preventDefault: () => { prevented += 1; }, ...extra }));
+  press('Digit2');
+  assert.deepEqual(actions, [{ action: 'view', view: 'chart' }]);
+  assert.equal(prevented, 1);
+  open = 'dialog[open]';
+  press('Escape');
+  open = '.modal.show';
+  press('Escape');
+  open = null;
+  active = false;
+  press('Digit1');
+  press('KeyQ');
+  assert.equal(actions.length, 1, 'no action under a layer, outside D or for unbound keys');
+  assert.equal(prevented, 1);
+  uninstall();
+  assert.equal(listeners.length, 0);
+});

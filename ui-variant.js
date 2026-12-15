@@ -32,9 +32,12 @@ function readStorage(storage, key) {
   try { return storage?.getItem(key) ?? null; } catch { return null; }
 }
 
+let controller = null;
+
 /**
  * Applies the variant to the root element and imports the D entry (`load`) the first
  * time D becomes active. The classic variant touches nothing and loads nothing.
+ * `setUiVariant()` (the Profile switch) changes it later without a reload.
  */
 export function startUiVariant({
   location = globalThis.location,
@@ -43,28 +46,58 @@ export function startUiVariant({
   document = globalThis.document,
   load,
 } = {}) {
-  const { variant, persist } = resolveUiVariant({
+  const resolved = resolveUiVariant({
     search: location?.search ?? '',
     stored: readStorage(storage, UI_VARIANT_STORAGE_KEY),
   });
-  if (persist) {
-    try { storage?.setItem(UI_VARIANT_STORAGE_KEY, persist); } catch { /* The choice lasts for this page only. */ }
+  let { variant } = resolved;
+  if (resolved.persist) {
+    try { storage?.setItem(UI_VARIANT_STORAGE_KEY, resolved.persist); } catch { /* The choice lasts for this page only. */ }
   }
-  if (variant !== 'd') return { variant, active: () => false };
 
   const root = document.documentElement;
-  const media = matchMedia(D_DESKTOP_QUERY);
+  let media = null;
   let loaded = false;
   const sync = () => {
-    const active = isDActive(variant, media.matches);
+    const active = isDActive(variant, media?.matches);
     root.classList.toggle('d-desktop', active);
     if (active && !loaded) {
       loaded = true;
       load?.();
     }
   };
-  root.classList.add('theme-d');
-  sync();
-  media.addEventListener?.('change', sync);
-  return { variant, active: () => isDActive(variant, media.matches) };
+  const apply = () => {
+    if (variant !== 'd') {
+      root.classList.remove('theme-d', 'd-desktop');
+      return;
+    }
+    if (!media) {
+      media = matchMedia(D_DESKTOP_QUERY);
+      media.addEventListener?.('change', sync);
+    }
+    root.classList.add('theme-d');
+    sync();
+  };
+  if (variant === 'd') apply();
+
+  controller = {
+    variant,
+    current: () => variant,
+    active: () => isDActive(variant, media?.matches),
+    set(next) {
+      if (!isVariant(next)) return;
+      variant = next;
+      try { storage?.setItem(UI_VARIANT_STORAGE_KEY, next); } catch { /* The choice lasts for this page only. */ }
+      apply();
+    },
+  };
+  return controller;
+}
+
+/** The variant this page shows now ('classic' before startUiVariant runs). */
+export const currentUiVariant = () => controller?.current() ?? 'classic';
+
+/** Switches the variant live and remembers it on this device (Profile switch). */
+export function setUiVariant(variant) {
+  controller?.set(variant);
 }

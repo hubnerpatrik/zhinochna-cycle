@@ -1,0 +1,660 @@
+/* Variant D shell (d-spec-v2 §2.3, §3.4–3.8) and hub menu (§3.1, §4.2). Loaded only with the
+   lazy D chunk. Everything is scoped to html.theme-d.d-desktop, so a narrowed window shows classic.
+   Selection and hover are an accent underlay (the screen's or item's brush), never red. */
+
+.theme-d .d-shell-top,
+.theme-d .d-shell-status {
+  display: none;
+}
+
+html.theme-d.d-desktop .app {
+  --d-accent: var(--d-rose);
+  --d-safe: clamp(48px, 4.45vw, 64px);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: none;
+  padding: 0 0 24px;
+}
+
+html.theme-d.d-desktop .app.d-view-garden {
+  --d-accent: var(--d-teal);
+}
+
+html.theme-d.d-desktop .app-header {
+  display: none;
+}
+
+html.theme-d.d-desktop .app > #screenRoot,
+html.theme-d.d-desktop .app > #activeMapScreen,
+html.theme-d.d-desktop .app > #cloudStatusPanel {
+  width: min(100% - 2 * var(--d-safe), 1312px);
+  margin-inline: auto;
+}
+
+html.theme-d.d-desktop .d-only {
+  display: flex;
+}
+
+/* ─── title band, ghost word, context row ─── */
+
+html.theme-d.d-desktop .d-shell-top {
+  display: block;
+  margin-bottom: 16px;
+  color: var(--d-ink);
+}
+
+.theme-d .d-band {
+  position: relative;
+  height: clamp(104px, 13.4vh, 120px);
+  overflow: hidden;
+  border-bottom: 1px solid var(--d-hair);
+  background: var(--d-sand);
+  user-select: none;
+  pointer-events: none;
+}
+
+.theme-d .d-shell-top[data-band="flower"] .d-band { background: var(--d-field-rose); }
+.theme-d .d-shell-top[data-band="chart"] .d-band { background: var(--d-ink); }
+.theme-d .d-shell-top[data-band="garden"] .d-band { background: var(--d-field-sage); }
+
+.theme-d .d-ghost {
+  position: absolute;
+  left: -26px;
+  top: -28px;
+  color: var(--d-paper-hi);
+  font-family: var(--d-font-display);
+  font-size: var(--d-size-ghost);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.theme-d .d-shell-top[data-band="chart"] .d-ghost {
+  color: color-mix(in srgb, var(--d-paper-hi) 22%, transparent);
+}
+
+.theme-d .d-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 48px;
+  padding: 4px var(--d-safe) 0;
+}
+
+.theme-d .d-emblem {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 2px 16px 2px 8px;
+  border: 0;
+  margin-left: -8px;
+  background: none;
+  color: var(--d-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme-d .d-emblem::before,
+.theme-d .d-hub-back::before {
+  content: "";
+  position: absolute;
+  inset: 4px 0;
+  z-index: -1;
+  background: transparent;
+  transform: skewX(-12deg);
+  transition: background-color var(--d-dur-fast) var(--d-ease-out);
+}
+
+@media (hover: hover) {
+  .theme-d .d-emblem:hover::before {
+    background: var(--d-accent);
+  }
+}
+
+.theme-d .d-emblem-mark {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+}
+
+.theme-d .d-emblem-mark path { stroke: var(--d-ink); stroke-width: 1; }
+.theme-d .d-emblem-rose { fill: var(--d-rose); }
+.theme-d .d-emblem-teal { fill: var(--d-teal); }
+.theme-d .d-emblem-heart { fill: var(--d-ink); }
+
+.theme-d .d-emblem-text {
+  display: grid;
+  gap: 2px;
+}
+
+.theme-d .d-emblem-sub {
+  color: var(--d-muted);
+  font: italic 500 16px / 1.3 var(--d-font-body);
+}
+
+/* ─── view tabs (§3.8): slanted tags, the current one inverted with a notch ─── */
+
+.theme-d .d-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.theme-d .d-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 18px;
+  color: var(--d-ink);
+  font: italic 700 var(--d-size-tab) / 1 var(--d-font-display);
+  text-decoration: none;
+  transform: skewX(-12deg);
+  transition: background-color var(--d-dur-fast) var(--d-ease-out);
+}
+
+.theme-d .d-tab > span {
+  transform: skewX(12deg);
+}
+
+@media (hover: hover) {
+  .theme-d .d-tab:hover:not([aria-current="page"]) {
+    background: var(--d-accent);
+  }
+}
+
+.theme-d .d-tab[aria-current="page"] {
+  background: var(--d-ink);
+  color: var(--d-paper-hi);
+}
+
+.theme-d .d-tab[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  border: 6px solid transparent;
+  border-top-color: var(--d-ink);
+  border-bottom: 0;
+  transform: translateX(-50%) skewX(12deg);
+}
+
+/* The stage still hosts the classic panels: one view each until the wheel arrives. */
+.theme-d .d-stage-note {
+  display: none;
+  margin: 12px var(--d-safe) 0;
+  color: var(--d-muted);
+  font: italic 400 20px / 32px var(--d-font-body);
+}
+
+html.theme-d.d-desktop .app.d-view-garden .d-stage-note { display: block; }
+html.theme-d.d-desktop .app.d-view-flower #mobileGraphPanel { display: none; }
+html.theme-d.d-desktop .app.d-view-chart #mobileCalendarPanel { display: none; }
+
+/* ─── status chip (§3.7): paper-hi strip bleeding off the right edge ─── */
+
+.theme-d .d-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: clamp(300px, 22.8vw, 380px);
+  height: 36px;
+  padding-left: 34px;
+  margin: 0;
+  box-sizing: border-box;
+  background: var(--d-paper-hi);
+  color: var(--d-ink);
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 6px 100%, 14px 80%, 4px 61%, 12px 42%, 2px 22%);
+}
+
+.theme-d .d-status:empty {
+  display: none;
+}
+
+html.theme-d.d-desktop .d-shell-status:not(:empty) {
+  position: sticky;
+  bottom: 24px;
+  z-index: 5;
+  display: flex;
+  align-self: flex-end;
+  margin-top: auto;
+}
+
+.theme-d .d-num {
+  font: 400 var(--d-size-numeral-chip) / 1 var(--d-font-numeral);
+}
+
+.theme-d .d-pad {
+  color: color-mix(in srgb, var(--d-ink) 30%, transparent);
+}
+
+/* ─── focus ─── */
+
+html.theme-d.d-desktop .d-tab:focus-visible,
+html.theme-d.d-desktop .d-emblem:focus-visible,
+.theme-d .d-hub:not(.is-pointer) .d-hub-link:focus-visible,
+.theme-d .d-hub-back:focus-visible {
+  outline: 3px solid var(--d-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--d-paper-hi);
+}
+
+/* ─── hub menu (§3.1, §4.2) ───
+   Geometry is in 1440×900 design pixels times --hu. The words stand on an arc of R 900
+   centred off-screen at (−560, 470); per-item positions are below, per index. */
+
+.theme-d .d-hub {
+  /* One design pixel at the 1440×900 reference, in steps so the type stays in rem. */
+  --hk: 1;
+  --hu: calc(var(--hk) * 1px);
+  --brush: var(--d-rose);
+  --fleck: var(--d-teal);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--d-bone);
+  color: var(--d-ink);
+  font-family: var(--d-font-body);
+}
+
+.theme-d .d-hub::backdrop {
+  background: var(--d-bone);
+}
+
+.theme-d .d-hub[open] {
+  animation: d-hub-fade var(--d-dur-fast) var(--d-ease-out) both;
+}
+
+.theme-d .d-hub[data-selected="0"] { --brush: var(--d-teal); --fleck: var(--d-rose); --sx: 313.27; --sy: 252.27; --sa: -14deg; }
+.theme-d .d-hub[data-selected="1"] { --sx: 330.34; --sy: 338.53; --sa: -8.4deg; }
+.theme-d .d-hub[data-selected="2"] { --sx: 338.93; --sy: 426.03; --sa: -2.8deg; }
+.theme-d .d-hub[data-selected="3"] { --sx: 338.93; --sy: 513.97; --sa: 2.8deg; }
+.theme-d .d-hub[data-selected="4"] { --brush: var(--d-teal); --fleck: var(--d-rose); --sx: 330.34; --sy: 601.47; --sa: 8.4deg; }
+.theme-d .d-hub[data-selected="5"] { --sx: 313.27; --sy: 687.73; --sa: 14deg; }
+
+.theme-d .d-hub-tint {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 100ms var(--d-ease-out);
+}
+
+.theme-d .d-hub-tint.is-on { opacity: 1; }
+.theme-d .d-hub-tint[data-item="flower"] { background: var(--d-field-rose); }
+.theme-d .d-hub-tint[data-item="chart"] { background: var(--d-sand); }
+.theme-d .d-hub-tint[data-item="garden"] { background: var(--d-field-sage); }
+.theme-d .d-hub-tint[data-item="maps"] { background: var(--d-mint-soft); }
+.theme-d .d-hub-tint[data-item="backup"] { background: var(--d-blush); }
+.theme-d .d-hub-tint[data-item="profile"] { background: var(--d-field-teal); }
+
+/* Art plane: the complement field and an original gerbera, cropped by the right edge. */
+.theme-d .d-hub-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: calc(620 * var(--hu));
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.theme-d .d-art-field {
+  opacity: 0;
+  transition: opacity 100ms var(--d-ease-out);
+}
+
+.theme-d .d-art-field.is-on { opacity: 1; }
+.theme-d .d-art-field[data-item="flower"] { fill: var(--d-mint-soft); }
+.theme-d .d-art-field[data-item="chart"] { fill: var(--d-field-teal); }
+.theme-d .d-art-field[data-item="garden"] { fill: var(--d-blush); }
+.theme-d .d-art-field[data-item="maps"] { fill: var(--d-field-rose); }
+.theme-d .d-art-field[data-item="backup"] { fill: var(--d-field-sage); }
+.theme-d .d-art-field[data-item="profile"] { fill: var(--d-sand); }
+.theme-d .d-art-hair { stroke: var(--d-hair); }
+.theme-d .d-art-stem { fill: none; stroke: var(--d-ink); stroke-width: 2; }
+.theme-d .d-art-base { fill: var(--d-paper-hi); }
+.theme-d .d-art-wash { fill: var(--d-rose); }
+.theme-d .d-art-line { fill: none; stroke: var(--d-ink); stroke-width: 1.5; }
+.theme-d .d-art-inner { fill: var(--d-blush); stroke: var(--d-ink); stroke-width: 1.2; }
+.theme-d .d-art-disc-wash { fill: var(--d-teal); }
+.theme-d .d-art-disc { fill: none; stroke: var(--d-ink); stroke-width: 2; }
+.theme-d .d-art-eye { fill: var(--d-paper-hi); stroke: var(--d-ink); stroke-dasharray: 2 5; }
+.theme-d .d-art-heart-wash { fill: var(--d-rose); }
+.theme-d .d-art-heart { fill: none; stroke: var(--d-ink); stroke-width: 1.5; }
+
+.theme-d .d-hub-rings {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(1440 * var(--hu));
+  height: calc(900 * var(--hu));
+  overflow: visible;
+  pointer-events: none;
+}
+
+.theme-d .d-hub-rings circle {
+  fill: none;
+  stroke: var(--d-hair);
+  vector-effect: non-scaling-stroke;
+}
+
+.theme-d .d-hub-rings .d-ring-dotted { stroke-dasharray: 1 9; }
+
+.theme-d .d-hub-head {
+  position: absolute;
+  top: calc(36 * var(--hu));
+  left: calc(64 * var(--hu));
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.theme-d .d-hub-head h2 { margin: 0; }
+
+.theme-d .d-hub-context {
+  margin: 0;
+  color: var(--d-muted);
+  font: italic 500 16px / 1.3 var(--d-font-body);
+}
+
+.theme-d .d-hub-date {
+  position: absolute;
+  top: calc(40 * var(--hu));
+  right: calc(64 * var(--hu));
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: 0;
+  pointer-events: none;
+}
+
+.theme-d .d-hub-date-day { font: 400 calc(120 * var(--hu)) / 0.9 var(--d-font-numeral); }
+.theme-d .d-hub-date-words { margin-top: 6px; font: italic 400 22px var(--d-font-body); }
+.theme-d .d-hub-date .d-cap { color: var(--d-muted); }
+
+/* The selected word's brush swathe: behind every word, bleeding off the left edge. */
+.theme-d .d-hub-swathe {
+  position: absolute;
+  top: calc(var(--sy) * var(--hu));
+  left: calc(var(--sx) * var(--hu));
+  z-index: 3;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transform: rotate(var(--sa)) translateY(calc(24 * var(--hu)));
+  pointer-events: none;
+}
+
+.theme-d .d-hub-swathe svg {
+  position: absolute;
+  top: calc(-150 * var(--hu));
+  left: calc(-1 * (var(--sx) + 160) * var(--hu));
+  width: calc((var(--sx) + 160 + 14 + 120) * var(--hu) + var(--d-word-width, 600px) * var(--hk));
+  height: calc(180 * var(--hu));
+  overflow: visible;
+  fill: var(--brush);
+  transform-origin: 0 50%;
+}
+
+.theme-d .d-hub-bristle {
+  fill: none;
+  stroke: var(--brush);
+  stroke-width: 3;
+}
+
+.theme-d .d-hub-fleck {
+  position: absolute;
+  top: calc(42 * var(--hu));
+  left: calc(62 * var(--hu) + var(--d-word-width, 600px) * var(--hk));
+  width: calc(40 * var(--hu));
+  height: calc(10 * var(--hu));
+  background: var(--fleck);
+  clip-path: polygon(0 40%, 25% 0, 100% 30%, 90% 80%, 5% 90%);
+}
+
+.theme-d .d-hub-swathe.is-painting svg {
+  animation: d-hub-paint 150ms var(--d-ease-overshoot) both;
+}
+
+.theme-d .d-hub-swathe.is-painting.is-delayed svg {
+  animation-delay: 200ms;
+}
+
+.theme-d .d-hub-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.theme-d .d-hub-item,
+.theme-d .d-hub-band {
+  position: absolute;
+  top: calc(var(--y) * var(--hu));
+  left: calc(var(--x) * var(--hu));
+  transform-origin: 0 0;
+}
+
+.theme-d .d-hub-item:nth-child(1), .theme-d .d-hub-band:nth-child(1) { --i: 0; --x: 313.27; --y: 252.27; --a: -14deg; }
+.theme-d .d-hub-item:nth-child(2), .theme-d .d-hub-band:nth-child(2) { --i: 1; --x: 330.34; --y: 338.53; --a: -8.4deg; }
+.theme-d .d-hub-item:nth-child(3), .theme-d .d-hub-band:nth-child(3) { --i: 2; --x: 338.93; --y: 426.03; --a: -2.8deg; }
+.theme-d .d-hub-item:nth-child(4), .theme-d .d-hub-band:nth-child(4) { --i: 3; --x: 338.93; --y: 513.97; --a: 2.8deg; }
+.theme-d .d-hub-item:nth-child(5), .theme-d .d-hub-band:nth-child(5) { --i: 4; --x: 330.34; --y: 601.47; --a: 8.4deg; }
+.theme-d .d-hub-item:nth-child(6), .theme-d .d-hub-band:nth-child(6) { --i: 5; --x: 313.27; --y: 687.73; --a: 14deg; }
+
+/* The selected word drops 24 px along the arc; its neighbours step 14 px apart. */
+.theme-d .d-hub-item {
+  --shift: 0;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  transform: rotate(var(--a)) translateY(calc(var(--shift) * var(--hu)));
+  transition: transform 100ms var(--d-ease-out);
+}
+
+.theme-d .d-hub-item:has(~ .is-selected) { --shift: -14; }
+.theme-d .d-hub-item.is-selected ~ .d-hub-item { --shift: 14; }
+.theme-d .d-hub-item.is-selected { --shift: 24; z-index: 5; }
+
+.theme-d .d-hub-node {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  background: var(--d-ink);
+  transform: rotate(45deg);
+}
+
+.theme-d .is-selected .d-hub-node::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border: 1.5px solid var(--d-ink);
+  border-radius: 50%;
+}
+
+.theme-d .d-hub-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  transform: scale(calc(0.5263 * var(--hk)));
+  transition: transform 100ms var(--d-ease-out);
+}
+
+.theme-d .is-selected .d-hub-frame { transform: scale(var(--hk)); }
+
+.theme-d .d-hub-link {
+  position: absolute;
+  top: -188px;
+  left: 14px;
+  display: flex;
+  align-items: baseline;
+  padding: 0 8px;
+  color: var(--d-ink);
+  font-family: var(--d-font-display);
+  font-weight: 900;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.theme-d .d-hub[open] .d-hub-link {
+  animation: d-hub-in var(--d-dur-snap) var(--d-ease-out) both;
+  animation-delay: calc(var(--i) * var(--d-stagger));
+}
+
+.theme-d .d-hub-initial { font-size: 12.8125rem; }
+
+/* The rest of a hub word is set in capitals (d-spec-v2 §3.1), on the caps recipe. */
+.theme-d .d-hub-link .d-hub-rest.d-cap {
+  font-family: var(--d-font-display);
+  font-size: 7rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+/* One factual helper line under the right end of the selected word, kept horizontal. */
+.theme-d .d-hub-help {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: 0;
+  display: none;
+  padding: 6px 14px 7px 22px;
+  background: var(--d-ink);
+  color: var(--d-paper-hi);
+  font: 500 15px / 1.2 var(--d-font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  transform-origin: 100% 0;
+  transform: rotate(calc(-1 * var(--a)));
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+/* Near the bottom edge the helper sits after the word end instead of under it. */
+.theme-d .d-hub-item:nth-child(n + 5) .d-hub-help {
+  top: auto;
+  right: auto;
+  bottom: 24px;
+  left: 100%;
+  transform-origin: 0 100%;
+}
+
+.theme-d .is-selected .d-hub-help {
+  display: block;
+  animation: d-hub-fade 80ms 60ms both;
+}
+
+/* Full-width pointer bands along the arc, one per word: hover selects at once. */
+.theme-d .d-hub-bands {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+}
+
+.theme-d .d-hub-band {
+  --bh: 88;
+  --below: 0;
+  width: calc(1760 * var(--hu));
+  height: calc((var(--bh) + var(--below)) * var(--hu));
+  transform: rotate(var(--a)) translate(calc(-1 * (var(--x) + 60) * var(--hu)), calc((8 - var(--bh)) * var(--hu)));
+  cursor: pointer;
+}
+
+.theme-d .d-hub-band:nth-child(1) { --bh: 150; }
+.theme-d .d-hub-band:nth-child(6) { --below: 160; }
+
+.theme-d .d-hub-status {
+  position: absolute;
+  top: calc(784 * var(--hu));
+  right: 0;
+  z-index: 7;
+}
+
+.theme-d .d-hub-back {
+  position: absolute;
+  top: calc(822 * var(--hu));
+  right: calc(64 * var(--hu));
+  z-index: 8;
+  isolation: isolate;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--d-ink);
+  font: 500 16px var(--d-font-body);
+  cursor: pointer;
+}
+
+.theme-d .d-hub-back::before {
+  inset: 7px 0;
+  background: var(--d-paper-hi);
+}
+
+@media (hover: hover) {
+  .theme-d .d-hub-back:hover::before {
+    background: var(--brush);
+  }
+}
+
+@media (min-width: 1280px) and (min-height: 1080px) {
+  .theme-d .d-hub { --hk: 1.2; }
+}
+
+@media (max-height: 899px) {
+  .theme-d .d-hub { --hk: 0.889; }
+}
+
+@media (max-height: 799px) {
+  .theme-d .d-hub { --hk: 0.8; }
+}
+
+@media (max-width: 1279px), (max-height: 719px) {
+  .theme-d .d-hub { --hk: 0.711; }
+}
+
+@keyframes d-hub-fade {
+  from { opacity: 0; }
+}
+
+@keyframes d-hub-in {
+  from { opacity: 0; transform: translateX(-40px); }
+}
+
+@keyframes d-hub-paint {
+  from { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-d .d-tab,
+  .theme-d .d-emblem::before,
+  .theme-d .d-hub-back::before {
+    transition: none;
+  }
+
+  .theme-d .d-hub[open] .d-hub-link,
+  .theme-d .d-hub-swathe.is-painting svg {
+    animation: d-hub-fade 120ms both;
+  }
+}
+
+.theme-d .d-hub.is-pointer .d-hub-link:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

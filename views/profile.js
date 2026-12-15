@@ -1,7 +1,34 @@
 import { escapeHtml, gardenSprig } from "./view-utils.js";
 import { makeSheetDialog } from '../ui/sheet-dialog.js';
 import { prepareProfilePhoto, isStoredProfilePhoto } from '../profile-photo.js';
-import { setText } from '../i18n.js';
+import { mountLanguagePicker, setText } from '../i18n.js';
+
+// Device preferences under My Profile: the Variant D preview switch, plus language and sign-out,
+// which Variant D shows here because its frame has no classic header (`.d-only`).
+function preferencesMarkup({ variant }) {
+  return `
+        <section class="screen-card profile-preferences" aria-label="Variant D preview" data-i18n-aria-label="Variant D preview">
+          <label class="variant-switch">
+            <input type="checkbox" role="switch" id="uiVariantSwitch"${variant === 'd' ? ' checked' : ''}>
+            <span data-i18n>Variant D preview</span>
+          </label>
+          <p class="field-hint" data-i18n>Desktop only, at least 1024 px wide. Applies to this device only.</p>
+          <div class="profile-account d-only">
+            <details class="language-picker"></details>
+            <button type="button" class="btn secondary" id="profileSignOutBtn" data-i18n>Sign out</button>
+          </div>
+        </section>`;
+}
+
+function bindPreferences(container, { onVariantChange }) {
+  container.querySelector('#uiVariantSwitch')?.addEventListener('change', event => onVariantChange?.(event.target.checked ? 'd' : 'classic'));
+  mountLanguagePicker(container.querySelector('.profile-account .language-picker'));
+  const signOut = container.querySelector('#profileSignOutBtn');
+  // The header's sign-out owns the session flow (bootstrap.js); local preview has none.
+  const headerSignOut = globalThis.document?.getElementById('signOutBtn');
+  if (!headerSignOut) signOut?.remove();
+  else signOut?.addEventListener('click', () => headerSignOut.click());
+}
 
 // The profile holds account identity only; measurement settings are stored with each map.
 function readProfile(container) {
@@ -17,6 +44,7 @@ export function renderProfileScreen(container, {
   profile,
   submitLabel,
   onSave,
+  preferences = null,
 }) {
   let photo = isStoredProfilePhoto(profile.photo) ? profile.photo : '';
   let photoGeneration = 0;
@@ -70,13 +98,14 @@ export function renderProfileScreen(container, {
             </aside>
           </div>
         </form>
-
+        ${preferences ? preferencesMarkup(preferences) : ''}
       </div>
     </section>
   `;
 
   const form = container.querySelector("#profileScreenForm");
   if (!form) return;
+  if (preferences) bindPreferences(container, preferences);
   const photoImage = container.querySelector('.profile-photo-image');
   const placeholder = container.querySelector('.profile-photo-placeholder svg');
   const removePhoto = container.querySelector('#profilePhotoRemove');

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { MemoryStorage } from './setup.js';
 
 const {
-  UI_VARIANT_STORAGE_KEY, resolveUiVariant, isDActive, dFontPreloads, startUiVariant,
+  UI_VARIANT_STORAGE_KEY, resolveUiVariant, isDActive, dFontPreloads, startUiVariant, setUiVariant, currentUiVariant,
 } = await import('../ui-variant.js');
 const { D_DESKTOP_QUERY } = await import('../core.js');
 
@@ -104,6 +104,29 @@ test('a narrow window keeps the classic layout until it becomes desktop-wide', (
   win.media.listeners.forEach(listener => listener());
   assert.equal(win.root.classList.contains('d-desktop'), true);
   assert.equal(loads, 1);
+});
+
+test('the Profile switch turns D on and off live and remembers the choice on this device', () => {
+  const win = fakeWindow();
+  let loads = 0;
+  const state = startUiVariant({ ...win, load: () => { loads += 1; } });
+  assert.equal(state.current(), 'classic');
+  assert.equal(currentUiVariant(), 'classic');
+  setUiVariant('d');
+  assert.equal(win.storage.getItem(UI_VARIANT_STORAGE_KEY), 'd');
+  assert.deepEqual([...win.root.classList.names].sort(), ['d-desktop', 'theme-d']);
+  assert.equal(loads, 1);
+  assert.equal(currentUiVariant(), 'd');
+  setUiVariant('classic');
+  assert.equal(win.storage.getItem(UI_VARIANT_STORAGE_KEY), 'classic');
+  assert.deepEqual([...win.root.classList.names], [], 'classic leaves no D class behind');
+  win.media.listeners.forEach(listener => listener());
+  assert.deepEqual([...win.root.classList.names], [], 'a later resize does not bring D back');
+  setUiVariant('d');
+  assert.equal(loads, 1, 'the D entry is imported once');
+  assert.equal(win.media.listeners.length, 1, 'one width listener, however often it is switched');
+  setUiVariant('fancy');
+  assert.equal(currentUiVariant(), 'd', 'unknown values are ignored');
 });
 
 function headScript() {
