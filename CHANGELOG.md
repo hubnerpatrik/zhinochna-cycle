@@ -14,6 +14,10 @@ vMAJOR.MINOR.PATCH
 
 ## Unreleased
 
+### Added
+
+- Variant D (Fantazie) groundwork for desktop, hidden behind `?ui=d` (`?ui=classic` switches back; the choice is remembered on this device only). It brings its own colours, self-hosted fonts and page ground in a separate download, so the classic app is unchanged and loads nothing extra.
+
 ## 0.20.2 — 2026-12-14
 
 ### Changed

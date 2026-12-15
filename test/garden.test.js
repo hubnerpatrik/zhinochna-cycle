@@ -51,6 +51,22 @@ test('each screen title carries a small decorative sprig; the empty map list sho
   assert.match(read('views/my-maps.js'), /empty-state">\s*\$\{gardenBloom\(\)\}/);
 });
 
+test('the month flower is the only flower on the active map, and every petal is a labelled day option', () => {
+  const garden = new URL('../garden/', import.meta.url);
+  const modules = readdirSync(garden).filter(name => name.endsWith('.js'));
+  assert.ok(modules.includes('index.js'), 'garden/index.js is the lazy Variant D entry');
+  for (const name of modules.filter(file => file !== 'wheel.js')) {
+    const source = read(`garden/${name}`);
+    assert.doesNotMatch(source, /gardenSprig|gardenBloom|gerbera|class=["'][^"']*\bpetal\b/, `${name} draws no flowers`);
+  }
+  if (!modules.includes('wheel.js')) return;
+  const wheel = read('garden/wheel.js');
+  assert.doesNotMatch(wheel, /gardenSprig|gardenBloom|gerbera/, 'the wheel draws no decorative flowers');
+  for (const attribute of ['data-key=', 'role="option"', 'aria-label=']) {
+    assert.ok(wheel.includes(attribute), `every petal carries ${attribute}`);
+  }
+});
+
 test('the active map stays clear of flowers: only its frame changes', () => {
   const html = read('index.html');
   const activeMap = html.slice(html.indexOf('<section id="activeMapScreen"'), html.indexOf('</main>'));

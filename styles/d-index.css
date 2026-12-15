@@ -1,0 +1,5 @@
+/* Variant D stylesheet entry, imported only by garden/index.js (a lazy chunk). */
+@import url("./d-fonts.css");
+@import url("./d-tokens.css");
+@import url("./d-motion.css");
+@import url("./d-base.css");

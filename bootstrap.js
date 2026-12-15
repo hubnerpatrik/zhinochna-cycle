@@ -9,6 +9,7 @@ import { renderAuthView } from "./views/auth.js";
 import { renderWelcomeView } from "./views/welcome.js";
 import { setupFeedback, concealFeedback } from './ui/feedback.js';
 import { initializeFieldErrors } from './ui/field-errors.js';
+import { startUiVariant } from "./ui-variant.js";
 
 const MAX_TIMER_DELAY_MS = 2_147_483_647;
 const CLOUD_CHECK_INTERVAL_MS = 45_000;
@@ -36,6 +37,11 @@ let cloud;
 let cloudReady;
 let cloudUserId;
 
+// Variant D is opt-in (?ui=d): its code and styles are a separate chunk that classic never loads.
+startUiVariant({
+  load: () => import("./garden/index.js").then(({ startGarden }) => startGarden())
+    .catch(error => console.error("Variant D failed to load", error)),
+});
 initializeLanguage();
 initializeHelp();
 initializeFieldErrors();
