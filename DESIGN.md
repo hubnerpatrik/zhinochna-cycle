@@ -294,7 +294,7 @@ A flat **Meadow Sky** blush over three sage hills stepping from **Hill Far** thr
 ### Named Rules
 **The One Voice Rule.** Coral is the only interface accent. It marks what to press, what is selected, where focus is, and where you are. On Home it appears only as the Sign in pill, focus rings and the hover underline of the Create account link; the demo calendar's selected day is Meadow Ink, not coral.
 
-**The Scenery Rule.** Bloom and meadow colors are decoration only and never encode an observation, a state or a navigation target. Flowers are allowed only in the header bloom, the Home meadow, the sprig above screen titles and the empty-state bloom; never on the active map, its calendar, chart or sheets.
+**The Scenery Rule.** Bloom and meadow colors are decoration only and never encode an observation, a state or a navigation target. Flowers are allowed only in the header bloom, the Home meadow, the sprig above screen titles and the empty-state bloom; never on the active map, its calendar, chart or sheets. **One exception, Variant D only:** the month flower is the one flower allowed on the active map, as a data navigator. Each petal is one calendar day; its fill encodes only recorded bleeding and the user's own mark (`isFertile`); it never encodes a verdict, a score or a prediction. It lives only in `garden/wheel.js` and every petal is a labelled day option (`test/garden.test.js`).
 
 **The Bloom Stays Home Rule.** `--bloom-*` colors appear only in the app header, the phone map title row and the welcome brand mark; `test/css-tokens.test.js` enforces it.
 
@@ -453,10 +453,26 @@ Ink ground, white text, full width minus 24px on phones; a single action (Undo) 
 - **Don't** bring back the notebook look: cream paper, pastel or peach button fills, hairline-boxed day cells.
 - **Don't** use observation colors for decoration, navigation, brand or emphasis.
 - **Don't** let a bloom or meadow color, or a flower, encode an observation, a state or a fertility meaning.
-- **Don't** draw flowers anywhere except the header bloom, the Home meadow, the screen-title sprig and the empty-state bloom; never on the active map.
+- **Don't** draw flowers anywhere except the header bloom, the Home meadow, the screen-title sprig and the empty-state bloom; never on the active map (Variant D's month flower is the one, data-only exception; see The Scenery Rule).
 - **Don't** add gradients or glass anywhere except the time-picker drum fade and the phone tab bar.
 - **Don't** lift cards on hover or stack a second shadow inside a card.
 - **Don't** use Rubik for body text, controls, numbers or the active map's dialogs.
 - **Don't** add medical or contraceptive styling, fertility verdict colors, hearts, or gamification.
 - **Don't** add uppercase eyebrow or kicker labels above titles; a state goes on the sign as a corner tag.
 - **Don't** make the interface dark, clinical or technical.
+
+## Variant D: Fantazie (desktop preview)
+
+An opt-in second design, developed behind `?ui=d` (remembered per device in `localStorage['cycle-app-ui']`, never in account state) and active only at `(min-width: 1024px)` (`D_DESKTOP_QUERY` in `core.js`). Below 1024px, and for everyone without the flag, the classic design above applies unchanged. The definitive spec lives in the redesign notes (d-spec-v2); this section records the rules the code enforces. Metaphor-style game menus are inspiration only: no copied art, layouts, words or glyphs.
+
+**Where it lives.** An inline script in `index.html` marks `html.theme-d` / `html.d-desktop` and preloads two D fonts before the first paint; `bootstrap.js` imports `garden/index.js` lazily only when D is active, so its JS and CSS (`styles/d-*.css`) are a separate chunk that classic users never download. Every D selector starts with `.theme-d` and every `--d-*` token is used only there (the twin of The Bloom Stays Home Rule, tested).
+
+**Colour.** Bone ground (#efe8dc), paper cards (#fbf6ec), paper-hi bars (#fffaf2), ink (#2a2326) text. Muted (#5e4b4f) for secondary text; faint (#605254), teal-text (#385c59) and wine (#83424c) only on bone, paper, paper-hi, sand, mint, mint-soft, blush and field-sage, never on field-rose or field-teal. The rose and teal brush (#c98f96, #5f8f8b) replaces coral as the single voice: it marks selection and is never text; text on a brush is ink, or sits on a paper-hi bar. Paper-hi text goes only on wine, teal-text or ink. Dark ink panels cover at most 30% of a screen (the 72% modal veil is the one exception). Data colours keep their meaning: bleeding #c98790 with a wine edge, the user's mark #bfe0d6 with a teal-text edge, coverline #a3222d, adjusted temperature #2b5690; an edge is always drawn, so no fill carries meaning alone. All pairs are tested in `test/css-tokens.test.js`; `prefers-contrast: more` turns hairlines and rules to full ink. Chart colours stay as in the classic app for now.
+
+**Type.** Self-hosted OFL subsets cut by `scripts/d-fonts.py` (one Latin file covering cs/sk, one Cyrillic file, split by `unicode-range`): Playfair Display 900 for titles, menu words and ghost words, Playfair 700 italic for view words, Alegreya 400–700 for body and labels, Alegreya italic for question lines, Instrument Serif for big numerals, digits and `.,:/` only (it has no Cyrillic). Body faces swap on metric-matched Georgia fallbacks; 900-weight titles use `font-display: optional`. Capitals and tracking (≤ 0.18em, ≥ 0.75rem) are allowed only in the `.d-cap`, `.d-tab` and `.d-ghost` recipes in `styles/d-*.css` (tested); sizes stay in rem.
+
+**Vocabulary.** Brush strokes for selection (repainted, never slid), torn paper edges, 1px hairlines; readable text is never rotated. The menu words are Květ, Graf, Zahrada, Mapy, Záloha, Profil (language and sign-out live in Profil). Hover is a coloured underlay. Future days are drawn dashed; accessibility never relies on colour alone, so every data state also has a shape (drops, a mark ring, hatching, dashes). No keyboard hint bar, prompt bar or key caps are shown.
+
+**Motion.** Durations 80–480 ms, transform and opacity only, no infinite loops, nothing animates the chart's plot; under `prefers-reduced-motion` every D movement becomes a 120 ms fade (`styles/d-motion.css`, tested).
+
+**Classic rules with a D exception.** The "no cream paper" and "no uppercase kicker" Don'ts do not apply inside `.theme-d`; everything else above (data is not decoration, no verdicts, no gamification, rem sizes, 44px targets) still does.
