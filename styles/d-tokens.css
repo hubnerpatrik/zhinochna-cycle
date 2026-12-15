@@ -1,0 +1,78 @@
+/* Variant D (Fantazie) design tokens, d-spec-v2 §2. Loaded only with the lazy D chunk
+   (garden/index.js) and scoped to .theme-d, so classic pages never see them.
+   Text pairs are tested in test/css-tokens.test.js. */
+
+.theme-d {
+  /* Grounds and ink */
+  --d-ink: #2a2326;
+  --d-ink-deep: #1c1618;
+  --d-bone: #efe8dc;
+  --d-paper: #fbf6ec;
+  --d-paper-hi: #fffaf2;
+  --d-sand: #e0d3be;
+
+  /* Text: faint, teal-text and wine stay off field-rose and field-teal */
+  --d-muted: #5e4b4f;
+  --d-faint: #605254;
+  --d-teal-text: #385c59;
+  --d-wine: #83424c;
+
+  /* Brush and decoration: never text; the -ui values are for boundaries */
+  --d-teal: #5f8f8b;
+  --d-teal-ui: #5e8e8a;
+  --d-rose: #c98f96;
+  --d-rose-ui: #a9787e;
+
+  /* Grounds and tints only, never text */
+  --d-mint: #bfe0d6;
+  --d-mint-soft: #bcd5cf;
+  --d-blush: #ebc0c5;
+  --d-field-rose: #e3bcc0;
+  --d-field-sage: #cdd6c2;
+  --d-field-teal: #b3cbc6;
+
+  /* Lines: hair is decorative, rule carries meaning (3:1 on paper) */
+  --d-hair: color-mix(in srgb, var(--d-ink) 32%, transparent);
+  --d-rule: #928c89;
+  --d-veil: color-mix(in srgb, var(--d-ink-deep) 72%, transparent);
+
+  /* Recorded data only, never decoration or navigation. A fill never stands alone: its edge is always drawn. */
+  --d-data-bleeding: #c98790;
+  --d-data-bleeding-edge: var(--d-wine);
+  --d-data-mark: #bfe0d6;
+  --d-data-mark-edge: var(--d-teal-text);
+  --d-coverline: #a3222d;
+  --d-coverline-on-ink: #c8747b;
+  --d-adjusted: #2b5690;
+  --d-adjusted-on-ink: #6d8fbb;
+
+  /* Type roles (d-spec-v2 §2.2); sizes at the 1440×900 reference */
+  --d-font-display: "D Playfair Display", "D Playfair Display fallback", Georgia, serif;
+  --d-font-body: "D Alegreya", "D Alegreya fallback", Georgia, serif;
+  --d-font-numeral: "D Instrument Serif", "D Instrument Serif fallback", Georgia, serif;
+  --d-size-hero: 14rem;
+  --d-size-ghost: 9.5rem;
+  --d-size-hub: 5rem;
+  --d-size-hub-selected: 9.5rem;
+  --d-size-title: 3.25rem;
+  --d-size-commit: 3rem;
+  --d-size-tab: 1.625rem;
+  --d-size-numeral-card: 6rem;
+  --d-size-numeral-summary: 4.5rem;
+  --d-size-numeral-notch: 2.5rem;
+  --d-size-numeral-chip: 1.75rem;
+  --d-size-row: 1.375rem;
+  --d-size-question: 1.25rem;
+  --d-size-body: 1.125rem;
+  --d-size-prompt: 1rem;
+  --d-size-cap: 0.8125rem;
+  --d-leading-body: 1.5;
+  --d-tracking-cap: 0.14em;
+}
+
+@media (prefers-contrast: more) {
+  .theme-d {
+    --d-hair: var(--d-ink);
+    --d-rule: var(--d-ink);
+  }
+}

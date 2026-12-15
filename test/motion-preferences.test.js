@@ -42,3 +42,17 @@ test('high contrast preference strengthens lines and quiet text', () => {
     assert.match(block, new RegExp(`${name}:`), `${name} is redefined for high contrast`);
   }
 });
+
+test('Variant D motion has its own reduced-motion block that cuts movement to a 120 ms fade', () => {
+  const motion = readFileSync(new URL('d-motion.css', STYLES), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const block = mediaBlock(motion, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.ok(block, 'd-motion.css has a reduced-motion block');
+  assert.match(block, /animation:\s*none\s*!important/, 'D animations stop');
+  assert.match(block, /transition-property:\s*opacity\s*!important/, 'only opacity still changes');
+  assert.match(block, /transition-duration:\s*120ms\s*!important/, 'in 120 ms');
+  for (const name of ['--d-dur-base', '--d-dur-panel', '--d-dur-max']) {
+    assert.match(block, new RegExp(`${name}:\\s*120ms`), `${name} drops to 120 ms`);
+  }
+  const durations = [...motion.matchAll(/--d-dur-[\w-]+:\s*(\d+)ms/g)].map(match => Number(match[1]));
+  assert.ok(durations.length && durations.every(value => value <= 480), 'no D duration is longer than 480 ms');
+});

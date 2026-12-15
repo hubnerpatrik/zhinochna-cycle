@@ -14,10 +14,35 @@ function rule(selector) {
     .map(([, , body]) => body).join(';');
 }
 
+const classicCss = files.filter(name => !name.startsWith('d-'))
+  .map(name => readFileSync(new URL(name, STYLES), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+const dCss = files.filter(name => name.startsWith('d-'))
+  .map(name => readFileSync(new URL(name, STYLES), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+
 test('labels are plain sentence-case text: no capitals-only styling and no tracked letters', () => {
-  assert.doesNotMatch(css, /text-transform:\s*uppercase/);
-  const tracking = [...css.matchAll(/letter-spacing:\s*(-?[\d.]+)(em|px)/g)].filter(([, value]) => Number(value) > 0);
+  assert.doesNotMatch(classicCss, /text-transform:\s*uppercase/);
+  const tracking = [...classicCss.matchAll(/letter-spacing:\s*(-?[\d.]+)(em|px)/g)].filter(([, value]) => Number(value) > 0);
   assert.deepEqual(tracking.map(match => match[0]), [], 'no positive letter-spacing');
+});
+
+test('Variant D may set capitals and tracking only on its caps, tab and ghost recipes', () => {
+  const offenders = [];
+  for (const [, selectors, body] of dCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const uppercase = /text-transform:\s*uppercase/.test(body);
+    const tracking = [...body.matchAll(/letter-spacing:\s*(-?[\d.]+)(em|px)/g)].filter(([, value]) => Number(value) > 0);
+    if (!uppercase && !tracking.length) continue;
+    const parts = selectors.split(',').map(part => part.trim());
+    if (!parts.every(part => /^(html)?\.theme-d\b.*\.d-(cap|tab|ghost)\b/.test(part))) offenders.push(selectors.trim());
+    for (const [, value, unit] of tracking) {
+      assert.equal(unit, 'em', `${selectors.trim()} tracks in em`);
+      assert.ok(Number(value) <= 0.18, `${selectors.trim()} tracking ${value}em is at most 0.18em`);
+    }
+    const size = body.match(/font-size:\s*(?:var\(--d-size-[\w-]+,\s*)?([\d.]+)rem/) || body.match(/font-size:\s*var\((--d-size-[\w-]+)\)/);
+    assert.ok(size, `${selectors.trim()} sets a font size`);
+    const rem = size[1].startsWith('--') ? Number(dCss.match(new RegExp(`${size[1]}:\\s*([\\d.]+)rem`))?.[1]) : Number(size[1]);
+    assert.ok(rem >= 0.75, `${selectors.trim()} capitals are at least 0.75rem`);
+  }
+  assert.deepEqual(offenders, [], 'capitals or tracking outside .d-cap, .d-tab and .d-ghost');
 });
 
 test('every label recipe is at least 13px', () => {
