@@ -6,10 +6,8 @@ import { MemoryStorage } from './setup.js';
 globalThis.localStorage = new MemoryStorage();
 const { messages } = await import('../i18n/catalog.js');
 const { setLanguage } = await import('../i18n.js');
-const { cycleStatus, paddedNumeral, statusChipMarkup, viewTabsMarkup, ghostWord } = await import('../shell/d-shell.js');
-const {
-  HUB_ITEMS, hubRoute, routeHref, hubIndexForRoute, moveHubIndex, hubMenuMarkup, createFocusReturn,
-} = await import('../shell/esc-menu.js');
+const { cycleStatus, paddedNumeral, statusChipMarkup, ghostWord } = await import('../shell/d-shell.js');
+const { switcherMarkup, accountMenuMarkup, ACCOUNT_ITEMS, accountAction, routeHref } = await import('../shell/switcher.js');
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const sources = dir => readdirSync(new URL(`../${dir}/`, import.meta.url)).filter(name => /\.(js|css)$/.test(name)).map(name => `${dir}/${name}`);
@@ -38,91 +36,52 @@ test('numerals dim their padding zeros but read as plain numbers', () => {
   assert.equal(statusChipMarkup(null), '');
 });
 
-test('the view tabs are real links to the active map views, the current one marked', () => {
-  const html = viewTabsMarkup({ view: 'chart', mapId: 'map-1' });
-  const links = [...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>/g)];
-  assert.equal(links.length, 3);
-  assert.deepEqual(links.map(([, href]) => href), [
-    '#/active-map?map=map-1', '#/active-map?map=map-1&amp;view=chart', '#/active-map?map=map-1&amp;view=garden',
-  ]);
-  assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
-  assert.match(html, /aria-current="page"[^>]*data-view="chart"|data-view="chart"[^>]*aria-current="page"/);
-  assert.equal(viewTabsMarkup({ view: null, mapId: 'x' }).includes('aria-current'), false, 'no tab is current off the map');
-  assert.doesNotMatch(html, /[123]</, 'tabs carry no key numbers');
+test('the switcher offers Zahrada · Graf as real links, the current one marked, no key numbers', () => {
+  const links = html => [...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>/g)];
+  const garden = switcherMarkup({ scene: 'garden', mapId: 'map-1' });
+  assert.deepEqual(links(garden).map(([, href]) => href), ['#/active-map?map=map-1', '#/active-map?map=map-1&amp;view=chart']);
+  assert.match(garden, /<nav class="d-switch" aria-label="Views">/);
+  const current = html => [...html.matchAll(/<a [^>]*data-scene="(\w+)"[^>]*aria-current="page"/g)].map(([, scene]) => scene);
+  assert.deepEqual(current(garden), ['garden']);
+  assert.deepEqual(current(switcherMarkup({ scene: 'flower', mapId: 'm' })), ['garden'], 'a flower lives in the garden');
+  assert.deepEqual(current(switcherMarkup({ scene: 'day', mapId: 'm' })), ['garden']);
+  assert.deepEqual(current(switcherMarkup({ scene: 'chart', mapId: 'm' })), ['chart']);
+  assert.deepEqual(current(switcherMarkup({ scene: null, mapId: 'm' })), [], 'nothing is current off the map');
+  assert.deepEqual(links(switcherMarkup({ scene: null, mapId: null })).map(([, href]) => href), ['#/my-maps', '#/my-maps'],
+    'without a map both lead to My Maps');
+  assert.doesNotMatch(garden, /[123]</);
+  assert.match(garden, /<button type="button" class="d-account d-underlay"[^>]*popovertarget="dAccountMenu"[^>]*aria-label="Account"/);
 });
 
-test('the ghost word names the screen: the month on the flower, the view name otherwise', () => {
-  assert.equal(ghostWord({ screen: 'active-map', view: 'flower', month: 'prosinec' }), 'prosinec');
-  assert.equal(ghostWord({ screen: 'active-map', view: 'chart', month: 'prosinec' }), 'Graph');
-  assert.equal(ghostWord({ screen: 'active-map', view: 'garden' }), 'Garden');
+test('the account menu holds Mapy · Záloha · Profil · Odhlásit; Záloha opens the export, not Maps', () => {
+  assert.deepEqual(ACCOUNT_ITEMS.map(item => item.id), ['maps', 'backup', 'profile', 'sign-out']);
+  assert.deepEqual(accountAction('maps'), { type: 'route', route: 'my-maps' });
+  assert.deepEqual(accountAction('backup'), { type: 'export' });
+  assert.deepEqual(accountAction('profile'), { type: 'route', route: 'my-profile' });
+  assert.deepEqual(accountAction('sign-out'), { type: 'sign-out' });
+  assert.equal(accountAction('nonsense'), null);
+  setLanguage('cs');
+  const html = accountMenuMarkup({ hasMap: true, canSignOut: true });
+  setLanguage('en');
+  assert.match(html, /<div class="d-account-menu" id="dAccountMenu" popover aria-label="Účet">/);
+  const words = [...html.matchAll(/data-account="([^"]+)"[^>]*>([^<]+)</g)].map(([, id, word]) => `${id}:${word}`);
+  assert.deepEqual(words, ['maps:Mapy', 'backup:Záloha', 'profile:Profil', 'sign-out:Odhlásit']);
+  assert.ok([...html.matchAll(/<button [^>]*class="([^"]+)"/g)].every(([, classes]) => classes.includes('d-underlay')));
+  const bare = accountMenuMarkup({ hasMap: false, canSignOut: false });
+  assert.match(bare, /data-account="backup" disabled/, 'nothing to back up without a map');
+  assert.match(bare, /data-account="sign-out" disabled/, 'local preview has no session');
+  assert.equal(routeHref({ screen: 'my-maps', params: new URLSearchParams() }), '#/my-maps');
+});
+
+test('the ghost word names the scene: the month on a flower or a day, the scene name otherwise', () => {
+  assert.equal(ghostWord({ screen: 'active-map', scene: 'flower', month: 'prosinec' }), 'prosinec');
+  assert.equal(ghostWord({ screen: 'active-map', scene: 'day', month: 'prosinec' }), 'prosinec');
+  assert.equal(ghostWord({ screen: 'active-map', scene: 'chart', month: 'prosinec' }), 'Graph');
+  assert.equal(ghostWord({ screen: 'active-map', scene: 'garden' }), 'Garden');
   assert.equal(ghostWord({ screen: 'my-maps' }), 'Maps');
   assert.equal(ghostWord({ screen: 'my-profile' }), 'Profile');
   assert.equal(ghostWord({ screen: 'menu' }), 'Home');
-});
-
-test('the hub has six words in order, each a link to an existing screen', () => {
-  assert.deepEqual(HUB_ITEMS.map(item => item.id), ['flower', 'chart', 'garden', 'maps', 'backup', 'profile']);
-  assert.deepEqual(HUB_ITEMS.map(item => item.label), ['Flower', 'Graph', 'Garden', 'Maps', 'Backup', 'Profile']);
-  const href = id => routeHref(hubRoute(id, { mapId: 'm1' }));
-  assert.equal(href('flower'), '#/active-map?map=m1');
-  assert.equal(href('chart'), '#/active-map?map=m1&view=chart');
-  assert.equal(href('garden'), '#/active-map?map=m1&view=garden');
-  assert.equal(href('maps'), '#/my-maps');
-  assert.equal(href('backup'), '#/my-maps', 'export and import live on My Maps');
-  assert.equal(href('profile'), '#/my-profile');
-  assert.equal(routeHref(hubRoute('chart', { mapId: null })), '#/my-maps', 'without a map the views lead to My Maps');
-});
-
-test('the hub opens on the word for the current screen and arrows move without wrapping', () => {
-  const route = (screen, params = {}) => ({ screen, params: new URLSearchParams(params) });
-  assert.equal(hubIndexForRoute(route('active-map', { map: 'a' })), 0);
-  assert.equal(hubIndexForRoute(route('active-map', { map: 'a', view: 'garden' })), 2);
-  assert.equal(hubIndexForRoute(route('my-maps')), 3);
-  assert.equal(hubIndexForRoute(route('my-profile')), 5);
-  assert.equal(hubIndexForRoute(route('menu')), 0);
-  assert.equal(hubIndexForRoute(null), 0);
-  assert.equal(moveHubIndex(0, 'ArrowDown'), 1);
-  assert.equal(moveHubIndex(0, 'ArrowUp'), 0);
-  assert.equal(moveHubIndex(5, 'ArrowDown'), 5);
-  assert.equal(moveHubIndex(3, 'Home'), 0);
-  assert.equal(moveHubIndex(1, 'End'), 5);
-  assert.equal(moveHubIndex(2, 'KeyE'), null);
-});
-
-test('the hub markup is a labelled navigation list with one selected word and escaped user text', () => {
-  const html = hubMenuMarkup({
-    selected: 4, mapId: 'm1', mapName: '<b>My</b> map', month: 'December 2026',
-    today: new Date(2026, 11, 15), status: { cycle: 7, day: 14 },
-  });
-  assert.match(html, /<nav [^>]*aria-label="Main menu"/);
-  const words = [...html.matchAll(/<a class="d-hub-link"[^>]*href="([^"]+)"/g)].map(([, href]) => href);
-  assert.equal(words.length, 6);
-  assert.equal((html.match(/class="d-hub-item is-selected"/g) || []).length, 1);
-  assert.match(html, /data-index="4"[^>]*class="d-hub-item is-selected"|class="d-hub-item is-selected"[^>]*data-index="4"/);
-  const bands = html.match(/class="d-hub-band"[^>]*tabindex="-1"[^>]*aria-hidden="true"/g) || [];
-  assert.equal(bands.length, 6, 'each word has a full-width pointer band outside the tab order');
-  assert.match(html, /&lt;b&gt;My&lt;\/b&gt; map/);
-  assert.doesNotMatch(html, /<b>My/);
-  assert.match(html, /aria-describedby="dHubHelp4"/);
-});
-
-test('closing a layer returns focus to the control that opened it, or to a fallback when it is gone', () => {
-  const focused = [];
-  const control = (name, connected = true) => ({ name, isConnected: connected, focus: () => focused.push(name) });
-  const document = { activeElement: control('emblem'), body: control('body') };
-  const focusReturn = createFocusReturn(document);
-  focusReturn.remember();
-  focusReturn.restore(control('fallback'));
-  assert.deepEqual(focused, ['emblem']);
-  document.activeElement = control('removed', false);
-  focusReturn.remember();
-  focusReturn.restore(control('fallback'));
-  assert.deepEqual(focused, ['emblem', 'fallback']);
-  document.activeElement = document.body;
-  focusReturn.remember();
-  focusReturn.restore(null);
-  assert.deepEqual(focused, ['emblem', 'fallback'], 'the page body is never a target');
-});
+})
 
 test('every shell text has Czech, Slovak and Ukrainian translations', () => {
   const missing = [];
@@ -131,14 +90,11 @@ test('every shell text has Czech, Slovak and Ukrainian translations', () => {
       const key = context ? `${source}|${context}` : source;
       if (!messages[key]?.every(Boolean) || messages[key].length !== 3) missing.push(`${path}: ${key}`);
     }
-    for (const [, key] of read(path).matchAll(/(?:label|helper): '([^']+)'/g)) {
+    for (const [, key] of read(path).matchAll(/\blabel: '([^']+)'/g)) {
       if (!messages[key]?.every(Boolean) || messages[key].length !== 3) missing.push(`${path}: ${key}`);
     }
   }
   assert.deepEqual(missing, []);
-  setLanguage('cs');
-  assert.equal(hubMenuMarkup({ selected: 0, today: new Date(2026, 11, 15) }).includes('>K<'), true, 'Květ starts with its big initial');
-  setLanguage('en');
 });
 
 test('Variant D has no endless motion and no key caps', () => {
@@ -152,7 +108,7 @@ test('Variant D has no endless motion and no key caps', () => {
 test('the D shell paints selection and hover as an accent underlay, never red', () => {
   const css = read('styles/d-shell.css').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(css, /--d-coverline|#a3222d|\bred\b/);
-  assert.match(css, /\.d-tab:hover/);
+  assert.match(css, /\.d-underlay:hover[^{]*::before\s*\{[^}]*background: var\(--d-accent/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 });
 

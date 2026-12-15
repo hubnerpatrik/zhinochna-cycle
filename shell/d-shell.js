@@ -1,44 +1,29 @@
-// shell/d-shell.js — the Variant D desktop frame around the existing screens.
+// shell/d-shell.js — the Variant D desktop frame around the scenes and the existing screens.
 // ─────────────────────────────────────────────
-// A title band with a ghost word, the emblem with map and month (it opens the hub),
-// the view tabs Květ · Graf · Zahrada and the status chip. On Květ the stage shows the month
-// wheel (garden/flower-view.js, passed in as `flower`); Graf still hosts the classic chart.
-// Built once and updated in place, so a focused tab keeps its focus across renders.
+// A title band with a ghost word, the map name top left, `Zahrada · Graf` and the account
+// menu top right (shell/switcher.js), and the status chip. The scenes themselves live on one
+// stage (garden/scenes.js, passed in as `stage`); the chart scene shows the classic chart.
+// Without any map, My Maps becomes the first-run state: one bud and the create-map flow.
+// Built once and updated in place, so a focused control keeps its focus across renders.
 
 import { store } from '../store.js';
 import { t, getLocale, onLanguageChange } from '../i18n.js';
 import { formatDateKey } from '../date-utils.js';
-import { escapeHtml } from '../views/view-utils.js';
 import { installKeymap } from './keymap.js';
-import { createHubMenu, hubRoute, routeHref } from './esc-menu.js';
 import { cycleStatus, statusChipMarkup } from './status.js';
+import { resolveScene, sceneRoute } from './scene-route.js';
+import { switcherMarkup, accountMenuMarkup, accountAction } from './switcher.js';
+import { openExportMenu } from '../ui/export-menu.js';
+import { firstRunMarkup } from './first-run.js';
 
 export { cycleStatus, paddedNumeral, statusChipMarkup } from './status.js';
 
-const VIEW_TABS = Object.freeze([
-  { view: 'flower', label: 'Flower' },
-  { view: 'chart', label: 'Graph' },
-  { view: 'garden', label: 'Garden' },
-]);
 const SCREEN_WORDS = { 'my-maps': 'Maps', 'my-profile': 'Profile', 'create-map': 'Maps' };
-
-/** The view tabs: real links, the current view marked with aria-current. No key numbers. */
-export function viewTabsMarkup({ view = null, mapId = null } = {}) {
-  const tabs = VIEW_TABS.map(tab => {
-    const href = routeHref(hubRoute(tab.view, { mapId }));
-    const current = tab.view === view ? ' aria-current="page"' : '';
-    return `<a class="d-tab" href="${escapeHtml(href)}" data-view="${tab.view}"${current}><span>${escapeHtml(t(tab.label))}</span></a>`;
-  }).join('');
-  return `<nav class="d-tabs" aria-label="${escapeHtml(t('Views'))}">${tabs}</nav>`;
-}
+const SCENE_WORDS = { garden: 'Garden', chart: 'Graph' };
 
 /** The decorative word in the title band (English key, or the month already in words). */
-export function ghostWord({ screen, view, month = '' } = {}) {
-  if (screen === 'active-map') {
-    if (view === 'chart') return 'Graph';
-    if (view === 'garden') return 'Garden';
-    return month;
-  }
+export function ghostWord({ screen, scene, month = '' } = {}) {
+  if (screen === 'active-map') return SCENE_WORDS[scene] ?? month;
   return SCREEN_WORDS[screen] ?? 'Home';
 }
 
@@ -49,108 +34,132 @@ const EMBLEM = `<svg class="d-emblem-mark" viewBox="-18 -18 36 36" aria-hidden="
 const SHELL_TOP = `
   <div class="d-band" aria-hidden="true"><span class="d-ghost"></span></div>
   <div class="d-context">
-    <button type="button" class="d-emblem" aria-haspopup="dialog">
+    <p class="d-emblem">
       ${EMBLEM}
       <span class="d-emblem-text"><span class="d-cap">Cycle Tracker</span><span class="d-emblem-sub"></span></span>
-    </button>
-    <div class="d-tabs-slot"></div>
-  </div>
-  <p class="d-stage-note"></p>`;
+    </p>
+    <div class="d-switch-slot"></div>
+  </div>`;
 
 const monthWords = (options, year, month) => new Intl.DateTimeFormat(getLocale(), options).format(new Date(year, month, 1));
+const hasMaps = () => store.listMaps().length > 0;
 
 function viewState(host) {
   const route = host?.currentRoute() ?? null;
   const map = store.getActiveMap();
-  const today = new Date();
-  const key = store.selectedKey || formatDateKey(today);
+  const today = formatDateKey(new Date());
+  const scene = route?.screen === 'active-map' ? resolveScene(route.params, { todayKey: today }) : null;
+  const statusKey = scene?.day ?? (store.selectedKey || today);
   return {
     route,
     screen: route?.screen ?? null,
-    view: host?.currentView() ?? null,
+    scene,
     mapId: map ? store.getActiveMapId() : null,
     mapName: map ? (map.name || t('Untitled map')) : '',
     month: monthWords({ month: 'long', year: 'numeric' }, store.year, store.month),
-    monthWord: monthWords({ month: 'long' }, store.year, store.month),
-    today,
-    status: map ? cycleStatus({ entries: store.entries, fertileRange: store.fertileRange, key }) : null,
+    sceneMonth: scene?.month ? monthWords({ month: 'long' }, Number(scene.month.slice(0, 4)), Number(scene.month.slice(5)) - 1) : '',
+    firstRun: ['my-maps', 'create-map'].includes(route?.screen) && !hasMaps(),
+    status: map ? cycleStatus({ entries: store.entries, fertileRange: store.fertileRange, key: statusKey }) : null,
   };
 }
 
 /** Mounts the shell into the tracker app. Returns the bridge object for ui/variant-bridge.js. */
-export function mountDShell({ document = globalThis.document, flower = null } = {}) {
+export function mountDShell({ document = globalThis.document, stage = null } = {}) {
   const app = document.getElementById('trackerApp');
   const top = document.createElement('div');
   top.className = 'd-shell-top';
   top.innerHTML = SHELL_TOP;
+  const firstRun = document.createElement('div');
+  firstRun.className = 'd-first-run';
   const status = document.createElement('p');
   status.className = 'd-status d-shell-status';
+  const account = document.createElement('div');
+  account.className = 'd-account-host';
   app.prepend(top);
+  top.after(firstRun);
   app.append(status);
+  document.body.append(account);
   const ghost = top.querySelector('.d-ghost');
-  const emblem = top.querySelector('.d-emblem');
   const emblemSub = top.querySelector('.d-emblem-sub');
-  const tabsSlot = top.querySelector('.d-tabs-slot');
-  const note = top.querySelector('.d-stage-note');
+  const switchSlot = top.querySelector('.d-switch-slot');
   let host = null;
-  let tabsKey = '';
+  let switchKey = '';
+  let firstRunKey = '';
 
-  const hub = createHubMenu({
-    document, host: { navigate: route => host?.navigate(route), currentRoute: () => host?.currentRoute() ?? null },
-    context: () => viewState(host), fallbackFocus: () => emblem,
-  });
+  const signOutButton = () => document.getElementById('signOutBtn');
 
   function update() {
     const state = viewState(host);
-    const word = ghostWord(state);
-    ghost.textContent = state.screen === 'active-map' && state.view === 'flower' ? state.monthWord : t(word);
-    emblemSub.textContent = [state.mapName, state.month].filter(Boolean).join(' · ');
-    emblem.setAttribute('aria-label', `${t('Open the main menu')}: ${emblemSub.textContent}`);
-    // Rebuild the tabs only when they change, so a focused tab keeps focus.
-    const nextKey = `${state.view}|${state.mapId}|${document.documentElement.lang}`;
-    if (nextKey !== tabsKey) {
-      tabsKey = nextKey;
-      tabsSlot.innerHTML = viewTabsMarkup({ view: state.view, mapId: state.mapId });
+    const scene = state.scene?.scene ?? null;
+    const word = ghostWord({ screen: state.screen, scene, month: state.sceneMonth });
+    ghost.textContent = (SCENE_WORDS[scene] || state.screen !== 'active-map') ? t(word) : word;
+    emblemSub.textContent = state.mapName;
+    // Rebuild the switcher only when it changes, so a focused link keeps focus.
+    const nextKey = `${scene}|${state.mapId}|${document.documentElement.lang}`;
+    if (nextKey !== switchKey) {
+      switchKey = nextKey;
+      switchSlot.innerHTML = switcherMarkup({ scene, mapId: state.mapId });
+      account.innerHTML = accountMenuMarkup({ hasMap: Boolean(state.mapId), canSignOut: Boolean(signOutButton()) });
     }
-    note.textContent = state.view === 'flower' ? t('Which day do you want to see?')
-      : t('The garden view arrives in a later version. The calendar and chart are below.');
-    status.innerHTML = statusChipMarkup(state.status);
-    for (const name of ['flower', 'chart', 'garden']) app.classList.toggle(`d-view-${name}`, state.view === name);
+    const runKey = state.firstRun ? document.documentElement.lang : '';
+    if (runKey !== firstRunKey) {
+      firstRunKey = runKey;
+      firstRun.innerHTML = state.firstRun ? firstRunMarkup() : '';
+    }
+    status.innerHTML = statusChipMarkup(scene === 'garden' || state.screen !== 'active-map' ? null : state.status);
+    for (const name of ['garden', 'flower', 'day', 'chart']) app.classList.toggle(`d-scene-${name}`, scene === name);
     app.classList.toggle('d-on-map', state.screen === 'active-map');
-    top.dataset.band = state.screen === 'active-map' ? state.view : 'screen';
-    if (state.screen === 'active-map') flower?.update();
+    app.classList.toggle('d-first-run-on', state.firstRun);
+    top.dataset.band = scene ?? 'screen';
+    if (state.scene) stage?.update(state.scene, { route: state.route, mapId: state.mapId });
   }
 
-  emblem.addEventListener('click', () => hub.open());
+  const go = state => host?.navigate(sceneRoute(viewState(host).mapId, state));
+
   top.addEventListener('click', event => {
-    const tab = event.target.closest?.('.d-tab');
-    if (!tab || !host) return;
+    const link = event.target.closest?.('.d-switch-link');
+    if (!link || !host) return;
     event.preventDefault();
-    if (tab.getAttribute('aria-current') !== 'page') host.navigate(hubRoute(tab.dataset.view, { mapId: viewState(host).mapId }));
+    if (link.getAttribute('aria-current') === 'page' && viewState(host).scene?.scene === link.dataset.scene) return;
+    go({ scene: link.dataset.scene });
   });
+
+  account.addEventListener('click', event => {
+    const item = event.target.closest?.('[data-account]');
+    if (!item || item.disabled || !host) return;
+    const action = accountAction(item.dataset.account);
+    const menu = account.querySelector('.d-account-menu');
+    menu?.hidePopover?.();
+    if (action?.type === 'route') host.navigate(action.route);
+    else if (action?.type === 'export') {
+      const trigger = top.querySelector('.d-account');
+      if (trigger) openExportMenu(trigger, format => host.exportActiveMap(format));
+    } else if (action?.type === 'sign-out') signOutButton()?.click();
+  });
+
+  firstRun.addEventListener('click', event => {
+    const control = event.target.closest?.('[data-action]');
+    if (!control || !host) return;
+    if (control.dataset.action === 'create-map') host.navigate('create-map');
+    // The import input and its parsing stay on My Maps, under the first-run state.
+    if (control.dataset.action === 'import-map') document.getElementById('myMapsImportBtn')?.click();
+  });
+
   installKeymap({
     document,
     isActive: () => document.documentElement.classList.contains('d-desktop'),
     scope: () => {
-      const state = host ? { screen: host.currentRoute()?.screen, view: host.currentView() } : {};
-      return flower && state.screen === 'active-map' && state.view === 'flower' ? 'flower' : null;
+      const scene = viewState(host).scene?.scene;
+      return scene === 'flower' || scene === 'day' ? scene : null;
     },
     onAction: action => {
-      if (action.action === 'menu') {
-        if (!flower?.closeDetached()) hub.open();
-        return;
-      }
-      if (['day', 'month', 'open', 'edit'].includes(action.action)) { flower?.handle(action); return; }
       const state = viewState(host);
-      if (action.action === 'view' && host && (state.screen !== 'active-map' || state.view !== action.view)) {
-        host.navigate(hubRoute(action.view, { mapId: state.mapId }));
-      }
+      if (action.action === 'up') { if (state.scene) stage?.up(); return; }
+      if (['day', 'month', 'open', 'edit'].includes(action.action)) { stage?.handle(action); return; }
+      if (action.action === 'view' && host && state.mapId && state.scene?.scene !== action.view) go({ scene: action.view });
     },
   });
-  onLanguageChange(() => { tabsKey = ''; update(); });
-  // Month arrows redraw only the classic calendar; follow its label so the emblem shows the month.
-  const monthLabel = document.getElementById('monthLabel');
-  if (monthLabel) new MutationObserver(() => update()).observe(monthLabel, { childList: true, characterData: true, subtree: true });
+  onLanguageChange(() => { switchKey = ''; firstRunKey = ''; update(); });
 
   return {
     connect(value) { host = value; update(); },

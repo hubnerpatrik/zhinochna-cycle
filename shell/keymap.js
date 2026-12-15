@@ -1,21 +1,22 @@
 // shell/keymap.js — Variant D keyboard shortcuts: one document listener, pure matching.
 // ─────────────────────────────────────────────
 // Shortcuts work silently (no key caps on screen). Letters and digits match the physical
-// key (`event.code`), so Czech and Ukrainian layouts behave like US. Global keys: 1/2/3
-// (map views) and Esc (hub menu). In the flower scope: arrows step a day (Shift ±7),
-// PageUp/PageDown a month, Home/End the month ends, Enter opens the petal, E edits the day.
+// key (`event.code`), so Czech and Ukrainian layouts behave like US. Global keys: 1/2
+// (garden, chart) and Esc or Backspace (one scene up). In the flower and day scopes: arrows
+// step a day (Shift ±7), PageUp/PageDown a month, Home/End the month ends, Enter opens the
+// day, E edits it.
 
 export const D_KEY_BINDINGS = Object.freeze({
-  Digit1: { action: 'view', view: 'flower' },
+  Digit1: { action: 'view', view: 'garden' },
   Digit2: { action: 'view', view: 'chart' },
-  Digit3: { action: 'view', view: 'garden' },
-  Numpad1: { action: 'view', view: 'flower' },
+  Numpad1: { action: 'view', view: 'garden' },
   Numpad2: { action: 'view', view: 'chart' },
-  Numpad3: { action: 'view', view: 'garden' },
-  Escape: { action: 'menu' },
+  Escape: { action: 'up' },
+  Backspace: { action: 'up' },
 });
+const SCENE_SCOPES = new Set(['flower', 'day']);
 
-/** Keys of the month flower; they act only while the flower view is shown. */
+/** Keys of the month flower and the day; they act only while one of those scenes is shown. */
 export const D_FLOWER_BINDINGS = Object.freeze({
   ArrowLeft: { action: 'day', delta: -1 },
   ArrowUp: { action: 'day', delta: -1 },
@@ -29,14 +30,14 @@ export const D_FLOWER_BINDINGS = Object.freeze({
   NumpadEnter: { action: 'open' },
   KeyE: { action: 'edit' },
 });
-// Links and buttons keep Enter (and E) as their own activation; the view tabs keep their arrows.
+// Links and buttons keep Enter (and E) as their own activation; the switcher keeps its arrows.
 const ACTIVATES = new Set(['A', 'BUTTON', 'SUMMARY']);
-const OWN_ARROWS = '.d-tabs, [role="tablist"], [role="menu"], [role="radiogroup"]';
+const OWN_ARROWS = '.d-switch, [role="tablist"], [role="menu"], [role="radiogroup"]';
 
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 const EDITABLE_INSIDE = '[contenteditable]:not([contenteditable="false"]), .time-picker';
-// Any of these owns the keyboard, Esc included: native dialogs (the hub menu, map dialogs),
-// the observation editor sheets, popovers such as the export menu, and an open language picker.
+// Any of these owns the keyboard, Esc included: native dialogs (map dialogs), the observation
+// editor sheets, popovers such as the account and export menus, and an open language picker.
 const LAYERS = ['dialog[open]', '.modal.show', '.language-picker[open]'];
 // IME composition reports keyCode 229 in browsers that do not set isComposing.
 const IME_KEY_CODE = 229;
@@ -54,11 +55,11 @@ export function resolveKey(event, { layerOpen = false, scope = null } = {}) {
   if (isEditable(event.target) || layerOpen) return null;
   const binding = D_KEY_BINDINGS[event.code] ?? (event.key === 'Escape' ? D_KEY_BINDINGS.Escape : null);
   if (binding) {
-    // A held Esc must never reopen the menu it just closed.
-    if (binding.action === 'menu' && event.repeat) return null;
+    // A held Esc must climb one scene, never all the way to the garden.
+    if (binding.action === 'up' && event.repeat) return null;
     return { ...binding };
   }
-  return scope === 'flower' ? flowerAction(event) : null;
+  return SCENE_SCOPES.has(scope) ? flowerAction(event) : null;
 }
 
 function flowerAction(event) {

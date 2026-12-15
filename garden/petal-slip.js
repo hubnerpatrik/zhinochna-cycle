@@ -1,4 +1,4 @@
-// garden/petal-slip.js — the day card beside the wheel and the detached petal view.
+// garden/petal-slip.js — the facts of one day for the day scene (the detached petal).
 // ─────────────────────────────────────────────
 // Read-only facts of one day, worded like the classic Day Info (observation-labels.js,
 // bleeding-icons.js, the time-adjusted temperature from core.js). slipRows() and
@@ -41,7 +41,7 @@ const words = (entry, fields) => fields
 
 const row = (id, label, value, extra = {}) => ({ id, label: t(label), value: value || EMPTY, muted: !value, ...extra });
 
-/** The rows of the day card: temperature, bleeding, mucus, cervix, the user mark, the note. */
+/** The rows of the day scene: temperature, bleeding, mucus, cervix, the user mark, the note. */
 export function slipRows(entry = {}, { usualMeasurementTime = null, isFuture = false, userMark = false } = {}) {
   const data = entry ?? {};
   const temp = Number.isFinite(data.temp) ? data.temp : null;
@@ -72,7 +72,7 @@ export function slipRows(entry = {}, { usualMeasurementTime = null, isFuture = f
 const formatParts = (date, options) => Object.fromEntries(new Intl.DateTimeFormat(getLocale(), options)
   .formatToParts(date).map(part => [part.type, part.value]));
 
-/** The card heading of a model day: day numeral, month and weekday in words, cycle and day. */
+/** The heading of a model day: day numeral, month and weekday in words, cycle and day. */
 export function slipHeader(day) {
   const date = new Date(`${day.key}T12:00:00`);
   const parts = formatParts(date, { day: 'numeric', month: 'long', weekday: 'long' });
@@ -113,26 +113,7 @@ function rowsMarkup(rows) {
 
 const todayTag = header => (header.isToday ? `<span class="d-today-chip d-cap">${escapeHtml(t('today'))}</span>` : '');
 
-/** The day card beside the wheel (DD-Map). Not modal: a labelled section. */
-export function cardMarkup({ header, rows }) {
-  return `<section class="d-card" aria-labelledby="dCardTitle">
-    <div class="d-card-offset" aria-hidden="true"></div>
-    <div class="d-card-sheet" aria-hidden="true"></div>
-    <header class="d-card-head">
-      <p class="d-cap d-card-kicker">${escapeHtml(t('Petal', 'card'))}</p>
-      <h2 class="d-card-title" id="dCardTitle"><span class="d-card-day">${escapeHtml(String(header.day))}</span>`
-    + `<span class="d-card-sub"><span class="d-card-month">${escapeHtml(`${header.month} · ${header.weekday}`)}</span>${cycleLine(header)}</span></h2>
-      ${todayTag(header)}
-    </header>
-    <dl class="d-rows">${rowsMarkup(rows)}</dl>
-    <div class="d-card-actions">
-      <button type="button" class="d-brush-button" data-action="open"><span>${escapeHtml(t('Open petal'))}</span></button>
-      <button type="button" class="d-line-button" data-action="edit">${escapeHtml(t('Edit day'))}</button>
-    </div>
-  </section>`;
-}
-
-/** The detached petal: the day as its own screen (DD-Petal). The big petal shape is added by the view. */
+/** The detached petal: the day as its own scene (DD-Petal). The big petal shape is added by the stage. */
 export function detachedMarkup({ header, rows }) {
   return `<section class="d-detached-body" aria-labelledby="dDetachedTitle">
     <button type="button" class="d-back" data-action="close">‹ ${escapeHtml(t('Back to the flower'))}</button>

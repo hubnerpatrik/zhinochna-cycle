@@ -1,0 +1,58 @@
+// shell/switcher.js — the top-right controls of every Variant D scene. Pure markup.
+// ─────────────────────────────────────────────
+// `Zahrada · Graf` are real links (the current one has aria-current); the account button
+// opens a native popover with Mapy · Záloha · Profil · Odhlásit. The popover is a plain list
+// of buttons, so Tab moves through it and Esc closes it natively.
+
+import { t } from '../i18n.js';
+import { escapeHtml } from '../views/view-utils.js';
+import { sceneRoute } from './scene-route.js';
+
+const SWITCH_ITEMS = Object.freeze([
+  { scene: 'garden', label: 'Garden' },
+  { scene: 'chart', label: 'Graph' },
+]);
+// The flower and the day live inside the garden.
+const SWITCH_OWNER = { garden: 'garden', flower: 'garden', day: 'garden', chart: 'chart' };
+
+export const ACCOUNT_ITEMS = Object.freeze([
+  { id: 'maps', label: 'Maps' },
+  { id: 'backup', label: 'Backup' },
+  { id: 'profile', label: 'Profile' },
+  { id: 'sign-out', label: 'Sign out', context: 'account' },
+].map(Object.freeze));
+
+const ACCOUNT_ACTIONS = {
+  maps: { type: 'route', route: 'my-maps' },
+  // Backup is the active map's export (PDF, XLSX, JSON with the embedded backup).
+  backup: { type: 'export' },
+  profile: { type: 'route', route: 'my-profile' },
+  'sign-out': { type: 'sign-out' },
+};
+
+/** What an account item does. */
+export const accountAction = id => (Object.hasOwn(ACCOUNT_ACTIONS, id) ? { ...ACCOUNT_ACTIONS[id] } : null);
+
+export const routeHref = ({ screen, params }) => `#/${screen}${params?.size ? `?${params}` : ''}`;
+
+const ACCOUNT_ICON = '<svg class="d-account-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="4"/><path d="M4 21c1.2-4.4 4.3-6.6 8-6.6s6.8 2.2 8 6.6"/></svg>';
+
+/** `Zahrada · Graf` and the account button. `scene` is null off the active map. */
+export function switcherMarkup({ scene = null, mapId = null } = {}) {
+  const owner = SWITCH_OWNER[scene] ?? null;
+  const links = SWITCH_ITEMS.map(item => {
+    const href = routeHref(sceneRoute(mapId, { scene: item.scene }));
+    const current = item.scene === owner ? ' aria-current="page"' : '';
+    return `<a class="d-switch-link d-underlay" href="${escapeHtml(href)}" data-scene="${item.scene}"${current}>${escapeHtml(t(item.label))}</a>`;
+  }).join('<span class="d-switch-dot" aria-hidden="true">·</span>');
+  return `<nav class="d-switch" aria-label="${escapeHtml(t('Views'))}">${links}</nav>`
+    + `<button type="button" class="d-account d-underlay" popovertarget="dAccountMenu" aria-label="${escapeHtml(t('Account'))}">${ACCOUNT_ICON}</button>`;
+}
+
+/** The account popover. Backup needs a map; sign-out needs a session. */
+export function accountMenuMarkup({ hasMap = false, canSignOut = false } = {}) {
+  const disabled = { backup: !hasMap, 'sign-out': !canSignOut };
+  const items = ACCOUNT_ITEMS.map(item => `<li><button type="button" class="d-account-item d-underlay" data-account="${item.id}"${disabled[item.id] ? ' disabled' : ''}>`
+    + `${escapeHtml(t(item.label, item.context))}</button></li>`).join('');
+  return `<div class="d-account-menu" id="dAccountMenu" popover aria-label="${escapeHtml(t('Account'))}"><ul>${items}</ul></div>`;
+}

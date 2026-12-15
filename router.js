@@ -111,6 +111,21 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
 
   let shownScreen = null;
 
+  /** Downloads one map as PDF, XLSX or JSON (each embeds the backup); My Maps and Variant D use it. */
+  async function exportMapFile(mapId, format = 'json') {
+    try {
+      const map = store.getMap(mapId);
+      if (!map) throw new Error("Map not found");
+      const { contents, mimeType, filename } = await exportMap(map, format, {
+        accountProfile: store.getProfile(), active: store.getActiveMapId() === mapId,
+      });
+      downloadFile(contents, mimeType, filename, format === 'json' ? { urlLifetimeMs: BACKUP_URL_LIFETIME_MS } : undefined);
+      showMessage?.(`“${map.name || "Untitled map"}” exported ✓`);
+    } catch {
+      showMessage?.("Map export failed. Your data was not changed.");
+    }
+  }
+
   function renderRoute(route) {
     const from = shownScreen;
     shownScreen = route.screen;
@@ -235,19 +250,7 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
             isListShown: () => navigation.current?.screen === "my-maps",
             syncNavigation: () => syncHeaderNavigation(navigation.current?.screen),
           }),
-          onExport: async (mapId, format = 'json') => {
-            try {
-              const map = store.getMap(mapId);
-              if (!map) throw new Error("Map not found");
-              const { contents, mimeType, filename } = await exportMap(map, format, {
-                accountProfile: store.getProfile(), active: store.getActiveMapId() === mapId,
-              });
-              downloadFile(contents, mimeType, filename, format === 'json' ? { urlLifetimeMs: BACKUP_URL_LIFETIME_MS } : undefined);
-              showMessage?.(`“${map.name || "Untitled map"}” exported ✓`);
-            } catch {
-              showMessage?.("Map export failed. Your data was not changed.");
-            }
-          },
+          onExport: exportMapFile,
           onOpen: mapId => {
             const result = runStoreAction(() => store.setActiveMapId(mapId));
             if (!result.ok || !result.value) return;
@@ -323,6 +326,7 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
     navigate,
     back,
     start,
+    exportMap: exportMapFile,
     modalOpened(modalId) {
       if (rendering || !MODAL_ROUTES[modalId]) return;
       navigate(modalRoute(modalId), { silent: true });

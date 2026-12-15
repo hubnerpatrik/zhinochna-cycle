@@ -1,15 +1,15 @@
 // garden/index.js — lazy entry of Variant D (Fantazie), imported only while D is active.
 // ─────────────────────────────────────────────
-// It mounts the desktop shell (title band, view tabs, hub menu, keyboard shortcuts) and the
-// month flower (wheel, day card, detached petal); the garden arrives in a later phase. Its JS and CSS are a separate
-// chunk, so the classic app never downloads any of it.
+// It mounts the desktop shell (title band, `Zahrada · Graf`, account menu, keyboard) and the
+// scene stage (garden, flower, day; the chart scene reuses the classic chart). Its JS and CSS
+// are a separate chunk, so the classic app never downloads any of it.
 
 import '../styles/d-index.css';
 import { dFontPreloads } from '../ui-variant.js';
 import { D_DESKTOP_QUERY } from '../core.js';
 import { attachShell } from '../ui/variant-bridge.js';
 import { mountDShell } from '../shell/d-shell.js';
-import { createFlowerView } from './flower-view.js';
+import { createSceneStage } from './scenes.js';
 
 const LANGUAGE_STORAGE_KEY = 'cycle-app-language';
 // One sample per critical face; loading them uses the preloads from index.html.
@@ -24,15 +24,15 @@ export function startGarden({ document = globalThis.document, storage = globalTh
   const sample = storedLanguage(storage) === 'uk' ? 'Квітень' : 'Květen';
   CRITICAL_FACES.forEach(face => document.fonts?.load(face, sample).catch(() => {}));
   let host = null;
-  const flower = createFlowerView({ document, getHost: () => host });
-  const shell = mountDShell({ document, flower });
+  const stage = createSceneStage({ document, getHost: () => host });
+  const shell = mountDShell({ document, stage });
   const root = document.documentElement;
+  const sceneOf = () => host?.currentView();
   attachShell({
     connect(value) { host = value; shell.connect(value); },
     update: () => shell.update(),
-    // The flower covers the classic calendar, rows and chart, so render() may skip them.
-    coversStage: () => root.classList.contains('d-desktop') && host?.currentRoute()?.screen === 'active-map'
-      && host?.currentView() === 'flower',
+    // Every scene but the chart covers the classic calendar, rows and chart, so render() may skip them.
+    coversStage: () => root.classList.contains('d-desktop') && host?.currentRoute()?.screen === 'active-map' && sceneOf() !== 'chart',
   });
   // Narrowing the window shows the classic panels again: draw them fresh.
   globalThis.matchMedia?.(D_DESKTOP_QUERY).addEventListener?.('change', () => {

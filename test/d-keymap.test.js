@@ -14,21 +14,24 @@ const key = (code, extra = {}) => ({
   ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, repeat: false, ...extra,
 });
 
-test('1, 2 and 3 switch the map view by physical key, so Czech and Ukrainian layouts work', () => {
-  assert.deepEqual(resolveKey(key('Digit1', { key: '+' })), { action: 'view', view: 'flower' });
+test('1 and 2 open the garden and the chart by physical key, so Czech and Ukrainian layouts work', () => {
+  assert.deepEqual(resolveKey(key('Digit1', { key: '+' })), { action: 'view', view: 'garden' });
   assert.deepEqual(resolveKey(key('Digit2', { key: 'ě' })), { action: 'view', view: 'chart' });
-  assert.deepEqual(resolveKey(key('Digit3', { key: 'š' })), { action: 'view', view: 'garden' });
   assert.deepEqual(resolveKey(key('Numpad2', { key: '2' })), { action: 'view', view: 'chart' });
-  assert.deepEqual(resolveKey(key('Digit1', { key: '1', shiftKey: true })), { action: 'view', view: 'flower' },
+  assert.deepEqual(resolveKey(key('Digit1', { key: '1', shiftKey: true })), { action: 'view', view: 'garden' },
     'Shift gives the digit on Czech keyboards');
+  assert.equal(resolveKey(key('Digit3', { key: 'š' })), null, 'there is no third view');
 });
 
-test('Esc opens the menu once; a held Esc never reopens it', () => {
-  assert.deepEqual(resolveKey(key('Escape', { key: 'Escape' })), { action: 'menu' });
+test('Esc and Backspace go one scene up once; a held key never climbs twice', () => {
+  assert.deepEqual(resolveKey(key('Escape', { key: 'Escape' })), { action: 'up' });
+  assert.deepEqual(resolveKey(key('Backspace', { key: 'Backspace' })), { action: 'up' });
   assert.equal(resolveKey(key('Escape', { key: 'Escape', repeat: true })), null);
+  assert.equal(D_KEY_BINDINGS.Escape.action, 'up');
 });
 
-test('the flower keys work only in the flower scope: arrows step a day, PageUp/PageDown a month', () => {
+test('the flower keys work only in the flower and day scopes: arrows step a day, PageUp/PageDown a month', () => {
+  assert.deepEqual(resolveKey(key('ArrowRight'), { scope: 'day' }), { action: 'day', delta: 1 });
   const flower = { scope: 'flower' };
   assert.deepEqual(resolveKey(key('ArrowLeft'), flower), { action: 'day', delta: -1 });
   assert.deepEqual(resolveKey(key('ArrowUp'), flower), { action: 'day', delta: -1 });
@@ -54,10 +57,10 @@ test('Enter on a link or button keeps its own meaning; arrows inside lists stay 
   assert.equal(resolveKey(key('Enter', { target: element('A') }), flower), null);
   assert.equal(resolveKey(key('KeyE', { target: element('BUTTON') }), flower), null, 'E on a button stays the button');
   assert.deepEqual(resolveKey(key('ArrowLeft', { target: element('BUTTON') }), flower), { action: 'day', delta: -1 });
-  assert.equal(resolveKey(key('ArrowLeft', { target: element('A', { inside: ['.d-tabs'] }) }), flower), null, 'arrows on the tabs');
+  assert.equal(resolveKey(key('ArrowLeft', { target: element('A', { inside: ['.d-switch'] }) }), flower), null, 'arrows on the switcher');
   assert.equal(resolveKey(key('Enter', { repeat: true }), flower), null, 'a held Enter opens once');
   assert.deepEqual(resolveKey(key('ArrowRight', { repeat: true }), flower), { action: 'day', delta: 1, repeat: true },
-    'a held arrow is marked, so the wheel can cap it at 12 steps a second');
+    'a held arrow is marked, so the scene can cap it at 12 steps a second');
 });
 
 test('keys typed into fields, with modifiers, during IME composition or already handled are ignored', () => {
@@ -98,6 +101,8 @@ test('one listener runs actions only while D is active and finds open layers its
   const press = (code, extra) => handler(key(code, { preventDefault: () => { prevented += 1; }, ...extra }));
   press('Digit2');
   assert.deepEqual(actions, [{ action: 'view', view: 'chart' }]);
+  press('Backspace', { target: element('INPUT') });
+  assert.equal(actions.length, 1, 'Backspace in a field deletes text');
   assert.equal(prevented, 1);
   open = 'dialog[open]';
   press('Escape');

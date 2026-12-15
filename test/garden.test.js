@@ -51,20 +51,20 @@ test('each screen title carries a small decorative sprig; the empty map list sho
   assert.match(read('views/my-maps.js'), /empty-state">\s*\$\{gardenBloom\(\)\}/);
 });
 
-test('the month flower is the only flower on the active map, and every petal is a labelled day option', () => {
+test('the day petals are the only flowers on the active map, and every petal is a labelled day button', () => {
   const garden = new URL('../garden/', import.meta.url);
   const modules = readdirSync(garden).filter(name => name.endsWith('.js'));
   assert.ok(modules.includes('index.js'), 'garden/index.js is the lazy Variant D entry');
-  for (const name of modules.filter(file => file !== 'wheel.js')) {
+  for (const name of modules.filter(file => file !== 'petal-art.js')) {
     const source = read(`garden/${name}`);
-    assert.doesNotMatch(source, /gardenSprig|gardenBloom|gerbera|class=["'][^"']*\bpetal\b/, `${name} draws no flowers`);
+    assert.doesNotMatch(source, /gardenSprig|gardenBloom|gerbera|class=["'][^"']*\bpetal\b/, `${name} draws no decorative flowers`);
   }
-  if (!modules.includes('wheel.js')) return;
-  const wheel = read('garden/wheel.js');
-  assert.doesNotMatch(wheel, /gardenSprig|gardenBloom|gerbera/, 'the wheel draws no decorative flowers');
-  for (const attribute of ['data-key=', 'role="option"', 'aria-label=']) {
-    assert.ok(wheel.includes(attribute), `every petal carries ${attribute}`);
+  assert.doesNotMatch(read('garden/petal-art.js'), /gardenSprig|gardenBloom|gerbera/, 'the day petals are data, never decoration');
+  const views = read('garden/scene-views.js');
+  for (const attribute of ['data-day=', 'aria-label=', '<button type="button"']) {
+    assert.ok(views.includes(attribute), `every day button carries ${attribute}`);
   }
+  assert.match(read('DESIGN.md'), /garden\/petal-art\.js/);
 });
 
 test('the active map stays clear of flowers: only its frame changes', () => {

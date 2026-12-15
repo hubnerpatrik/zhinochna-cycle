@@ -1,60 +1,12 @@
-/* Variant D day card beside the wheel (d-spec-v2 §3.11, DD-Map) and the detached petal
-   (§4.4, DD-Petal): after a click or Enter the petal flies out and becomes the screen.
-   Neither is modal; both are labelled sections. Only transform and opacity animate. */
+/* Variant D day scene: the detached petal (d-spec-v2 §4.4, DD-Petal). A day button's petal
+   flies out and becomes the scene. Not modal; a labelled section. Only transform and opacity
+   animate. */
 
-.theme-d .d-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.theme-d .d-flower-right {
-  position: relative;
-  transition: opacity var(--d-dur-fast) var(--d-ease-out);
-}
-
-/* ─── the card ─── */
-
-.theme-d .d-card {
-  position: absolute;
-  inset: 8px 0 0;
-  display: flex;
-  flex-direction: column;
-  max-height: 592px;
-}
-
-.theme-d .d-card-offset {
-  position: absolute;
-  inset: 8px -8px -8px 8px;
-  background: var(--d-sand);
-  transform: rotate(0.8deg);
-}
-
-.theme-d .d-card-sheet {
-  position: absolute;
-  inset: 0;
-  background: var(--d-paper-hi);
-  clip-path: polygon(0 12px, 6% 3px, 13% 10px, 22% 1px, 31% 9px, 42% 2px, 55% 11px, 64% 4px, 76% 12px, 86% 2px, 94% 9px, 100% 4px, 100% 100%, 0 100%);
-}
-
-.theme-d .d-card-head {
-  position: relative;
-  margin: 16px -24px 0 0;
-  padding: 14px 32px 22px;
-  background: var(--d-field-rose);
-  clip-path: polygon(0 0, 100% 0, 100% 92%, 88% 100%, 71% 94%, 52% 100%, 33% 93%, 15% 99%, 0 94%);
-}
-
-.theme-d .d-card-kicker,
 .theme-d .d-detached-kicker {
   margin: 0 0 4px;
   color: var(--d-muted);
 }
 
-.theme-d .d-card-title,
 .theme-d .d-detached-title {
   display: flex;
   align-items: flex-end;
@@ -62,22 +14,6 @@
   margin: 0;
   font-weight: 400;
 }
-
-.theme-d .d-card-day {
-  display: inline-block;
-  min-inline-size: 1.24em;
-  font: 400 var(--d-size-numeral-card) / 0.86 var(--d-font-numeral);
-  text-align: right;
-}
-
-.theme-d .d-card-sub {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-bottom: 4px;
-}
-
-.theme-d .d-card-month { font: italic 400 1.375rem / 1.2 var(--d-font-body); }
 
 .theme-d .d-slip-cycle {
   display: flex;
@@ -154,17 +90,15 @@
   stroke-width: 2;
 }
 
-.theme-d .d-card-actions,
 .theme-d .d-detached-actions {
   position: relative;
   display: flex;
   align-items: center;
   gap: 16px;
-  margin: auto 32px 28px;
+  grid-column: 2;
+  margin: 24px 0 0;
   padding-top: 24px;
 }
-
-.theme-d .d-detached-actions { grid-column: 2; margin: 24px 0 0; }
 
 .theme-d .d-brush-button,
 .theme-d .d-line-button,
@@ -207,45 +141,7 @@
   .theme-d .d-leaf-step:hover { background: var(--d-field-rose); color: var(--d-ink); }
 }
 
-.theme-d .d-flower-stage button:focus-visible,
-.theme-d .d-flower-stage .d-detached-title:focus-visible {
-  outline: 3px solid var(--d-ink);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 5px var(--d-paper-hi);
-}
-
-/* ─── the detached petal: the wheel shrinks into the corner, the petal is the screen ─── */
-
-.theme-d .d-detached {
-  position: absolute;
-  inset: 0;
-  display: none;
-}
-
-.theme-d .d-detached.is-open {
-  display: block;
-  animation: d-detached-in var(--d-dur-base) var(--d-ease-out) both;
-}
-
-@keyframes d-detached-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.theme-d .d-flower-stage.is-detached .d-wheel-wrap {
-  transform: translate(calc(-1 * var(--d-wheel-x)), -52px) scale(0.28);
-}
-
-.theme-d .d-flower-stage.is-detached .d-flower-right,
-.theme-d .d-flower-stage.is-detached .d-months,
-.theme-d .d-flower-stage.is-detached .d-legend,
-.theme-d .d-flower-stage.is-detached .d-notch-label,
-.theme-d .d-flower-stage.is-detached .d-flick,
-.theme-d .d-flower-stage.is-detached .d-day-step {
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity var(--d-dur-fast) var(--d-ease-out), visibility 0s linear var(--d-dur-fast);
-}
+/* ─── the day scene: the big petal behind the facts ─── */
 
 .theme-d .d-detached-art {
   position: absolute;
@@ -300,13 +196,13 @@
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   column-gap: 48px;
   align-content: center;
-  padding: 96px 0 24px 16%;
+  padding: 96px 0 24px 8%;
 }
 
 .theme-d .d-back {
   position: absolute;
   top: 0;
-  left: 200px;
+  left: 0;
   padding-left: 8px;
   color: var(--d-muted);
   font: italic 400 1.125rem var(--d-font-body);
@@ -355,21 +251,8 @@
 .theme-d .d-leaf-step.is-next { top: 2%; right: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .theme-d .d-detached.is-open { animation-duration: 120ms; }
-  .theme-d .d-flower-right,
   .theme-d .d-brush-button,
   .theme-d .d-line-button,
   .theme-d .d-text-button,
   .theme-d .d-back { transition-property: opacity; }
-  .theme-d .d-flower-stage.is-detached .d-wheel-wrap { transition-duration: 120ms; }
 }
-
-@media (prefers-contrast: more) {
-  .theme-d .d-card-offset { display: none; }
-}
-
-/* The detached layer passes the pointer through to the small wheel in the corner. */
-.theme-d .d-detached,
-.theme-d .d-detached-body { pointer-events: none; }
-.theme-d .d-detached-body > *,
-.theme-d .d-leaf-step { pointer-events: auto; }

@@ -213,9 +213,10 @@ export function startApplication(auth) {
     navigate: (route, options) => router.navigate(route, options),
     currentRoute: () => router.currentRoute,
     currentView: () => router.currentView,
-    selectDay: key => selectColumn(key),
     render: () => render(),
     editDay: () => openActionModal(),
+    back: () => router.back(),
+    exportActiveMap: format => router.exportMap(store.getActiveMapId(), format),
   });
   bindNavigation();
   configureModalNavigation(router);
