@@ -13,10 +13,10 @@ import { escapeHtml } from '../views/view-utils.js';
 import { sceneRoute, sceneUp, neighbourMonth, neighbourDay } from '../shell/scene-route.js';
 import { routeHref } from '../shell/switcher.js';
 import { monthFlower } from './month-flower-model.js';
-import { moveIndex } from './petal-geometry.js';
 import { PETAL_DEFS, PETAL_BOX, bigPetalMarkup, dayAnnouncement } from './petal-art.js';
 import { slipRows, slipHeader, detachedMarkup } from './petal-slip.js';
-import { gardenMonths, gardenSceneMarkup, flowerSceneMarkup } from './scene-views.js';
+import { gardenMonths, gardenSceneMarkup } from './scene-views.js';
+import { createFlowerScene } from './flower-scene.js';
 
 const FLY_MS = 300;
 const RETURN_MS = Math.round(FLY_MS * 0.7);
@@ -70,6 +70,25 @@ export function createSceneStage({
   let flight = null;
   let lastStep = 0;
 
+  // ── flower scene (garden/flower-scene.js) ──
+  const flower = createFlowerScene({
+    root: panes.flower,
+    document,
+    reduced,
+    onOpen: (key, rect) => openDayAt(key, rect),
+    onMonth: (direction, which) => {
+      const month = neighbourMonth(current.month, direction);
+      const [year, index] = month.split('-').map(Number);
+      const last = new Date(year, index, 0).getDate();
+      const day = which === 'first' ? 1 : which === 'last' ? last : Math.min(last, Number(store.selectedKey?.slice(8)) || 1);
+      store.selectedKey = `${month}-${String(day).padStart(2, '0')}`;
+      go({ scene: 'flower', month }, { replace: true });
+    },
+    onGarden: () => up(),
+    onSelect: key => { store.selectedKey = key; },
+  });
+  // ── end flower scene ──
+
   const todayKey = () => formatDateKey(new Date());
   const go = (state, options) => getHost()?.navigate(sceneRoute(mapId, state), options);
   const focusIfStage = element => {
@@ -102,10 +121,15 @@ export function createSceneStage({
     store.year = year;
     store.month = month - 1;
     const selectedKey = store.selectedKey?.startsWith(state.month) ? store.selectedKey : null;
-    const focused = document.activeElement?.dataset?.day;
-    if (paint('flower', flowerSceneMarkup(modelFor(state.month, selectedKey))) && focused) {
-      stage.querySelector(`.d-day-button[data-day="${focused}"]`)?.focus({ preventScroll: true });
-    }
+    const focused = panes.flower.contains(document.activeElement) ? document.activeElement.dataset?.day : null;
+    const neighbour = direction => neighbourMonth(state.month, direction);
+    const [py, pm] = neighbour(-1).split('-').map(Number);
+    flower.show(modelFor(state.month, selectedKey), {
+      entries: store.entries,
+      previous: { monthKey: neighbour(-1), days: new Date(py, pm, 0).getDate() },
+      following: { monthKey: neighbour(1) },
+    });
+    if (focused) flower.focusTarget(focused)?.focus({ preventScroll: true });
   }
 
   function showDay(state) {
@@ -164,7 +188,6 @@ export function createSceneStage({
     animation.finished.then(() => { if (flight?.animation === animation) stopFlight(); }).catch(() => {});
   }
 
-  const smallPetal = key => stage.querySelector(`.d-day-button[data-day="${key}"] .d-small-petal`);
   const bigPetal = () => art.querySelector('.d-big-petal');
 
   /** Shows the scene of the shown route. `route` is the router's current route. */
@@ -188,17 +211,17 @@ export function createSceneStage({
       focusIfStage($('.d-detached-title'));
     } else if (state.scene === 'flower') {
       const target = returning?.key?.startsWith(state.month) ? returning.key : null;
-      if (target) fly(returning.rect, smallPetal(target)?.getBoundingClientRect(), { duration: RETURN_MS, landing: false });
-      focusIfStage(stage.querySelector(target ? `.d-day-button[data-day="${target}"]` : '.d-day-button[tabindex="0"]'));
+      if (target) fly(returning.rect, flower.petalRect(target), { duration: RETURN_MS, landing: false });
+      focusIfStage(flower.focusTarget(target));
     } else if (state.scene === 'garden') {
       const month = previous?.month ?? todayKey().slice(0, 7);
       focusIfStage(stage.querySelector(`[data-month="${month}"]`) ?? stage.querySelector('[data-month]'));
     }
   }
 
-  function openDay(button) {
-    pendingFly = { key: button.dataset.day, rect: button.querySelector('.d-small-petal')?.getBoundingClientRect() ?? null };
-    go({ scene: 'day', day: button.dataset.day, month: button.dataset.day.slice(0, 7) });
+  function openDayAt(key, rect) {
+    pendingFly = { key, rect };
+    go({ scene: 'day', day: key, month: key.slice(0, 7) });
   }
 
   /** One scene up (Esc, the Back links). True when there was a scene above. */
@@ -212,17 +235,6 @@ export function createSceneStage({
     return Boolean(how);
   }
 
-  function stepDayButton(move) {
-    const buttons = [...stage.querySelectorAll('.d-day-button')];
-    if (!buttons.length) return;
-    const from = Math.max(0, buttons.findIndex(button => button.tabIndex === 0));
-    const index = moveIndex(from, buttons.length, move);
-    buttons[from].tabIndex = -1;
-    buttons[index].tabIndex = 0;
-    buttons[index].focus({ preventScroll: true });
-    store.selectedKey = buttons[index].dataset.day;
-  }
-
   /** Keyboard actions of the flower and day scopes (shell/keymap.js). */
   function handle(action) {
     if (!current) return;
@@ -232,14 +244,8 @@ export function createSceneStage({
       lastStep = time;
     }
     if (action.action === 'edit') { getHost()?.editDay(); return; }
-    if (current.scene === 'flower') {
-      if (action.action === 'day') stepDayButton(action);
-      else if (action.action === 'month') go({ scene: 'flower', month: neighbourMonth(current.month, action.delta) }, { replace: true });
-      else if (action.action === 'open') {
-        const button = stage.querySelector('.d-day-button[tabindex="0"]');
-        if (button) openDay(button);
-      }
-    } else if (current.scene === 'day' && action.action === 'day') {
+    if (current.scene === 'flower') flower.handle(action);
+    else if (current.scene === 'day' && action.action === 'day') {
       const [year, month] = current.month.split('-').map(Number);
       const last = new Date(year, month, 0).getDate();
       const day = action.edge === 'first' ? `${current.month}-01` : action.edge === 'last' ? `${current.month}-${last}`
@@ -251,8 +257,7 @@ export function createSceneStage({
   stage.addEventListener('click', event => {
     const control = event.target.closest?.('button');
     if (!control || !stage.contains(control) || !current) return;
-    if (control.classList.contains('d-day-button')) openDay(control);
-    else if (control.dataset.month) go({ scene: 'flower', month: control.dataset.month });
+    if (control.dataset.month) go({ scene: 'flower', month: control.dataset.month });
     else if (control.dataset.monthStep) go({ scene: 'flower', month: neighbourMonth(current.month, Number(control.dataset.monthStep)) }, { replace: true });
     else if (control.dataset.action === 'today') go({ scene: 'day', day: control.dataset.day, month: control.dataset.day.slice(0, 7) });
     else if (control.dataset.step && current.scene === 'day') {
@@ -261,14 +266,6 @@ export function createSceneStage({
     } else if (control.dataset.action === 'close') up();
     else if (control.dataset.action === 'edit') getHost()?.editDay();
   });
-  // A click moves the roving tab stop, so Tab returns to the day last used.
-  stage.addEventListener('focusin', event => {
-    const button = event.target.closest?.('.d-day-button');
-    if (!button) return;
-    stage.querySelectorAll('.d-day-button[tabindex="0"]').forEach(other => { if (other !== button) other.tabIndex = -1; });
-    button.tabIndex = 0;
-  });
-
   return {
     update,
     up,

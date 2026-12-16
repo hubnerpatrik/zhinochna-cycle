@@ -1,0 +1,425 @@
+/* Variant D flower scene (garden/flower-scene.js, garden/flower-markup.js): one month as half a
+   gerbera in the bottom-left corner, its days as petals fanned along the arc. Petal tones come
+   only from recorded data; every fill keeps its drawn edge and a shape cue (drops, ring,
+   hatching, dashes, the start bar). Motion lives in transform attributes and WAAPI. */
+
+/* ─── the scene takes the whole window; the shell keeps only its switcher ─── */
+
+html.theme-d.d-desktop .app.d-scene-flower {
+  --d-accent: var(--d-blush);
+}
+
+html.theme-d.d-desktop .app.d-scene-flower .d-band,
+html.theme-d.d-desktop .app.d-scene-flower .d-emblem,
+html.theme-d.d-desktop .app.d-scene-flower .d-shell-status {
+  display: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-flower .d-shell-top {
+  position: relative;
+  z-index: 3;
+  margin: 0;
+  pointer-events: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-flower .d-context {
+  justify-content: flex-end;
+  padding-top: 18px;
+}
+
+html.theme-d.d-desktop .app.d-scene-flower .d-switch-slot {
+  pointer-events: auto;
+}
+
+html.theme-d.d-desktop .app.d-scene-flower .d-stage[data-scene="flower"] {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--d-bone);
+}
+
+.theme-d .d-stage[data-scene="flower"] .d-scene-flower {
+  position: absolute;
+  inset: 0;
+}
+
+.theme-d .d-flower {
+  position: absolute;
+  inset: 0;
+}
+
+.theme-d .d-flower-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.theme-d .d-scene-flower.is-pointing .d-flower-art { cursor: pointer; }
+
+/* ─── header: back to the garden, the month ─── */
+
+.theme-d .d-flower-head {
+  position: absolute;
+  left: 44px;
+  top: 18px;
+  z-index: 2;
+  display: block;
+}
+
+.theme-d .d-flower-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--d-muted);
+  font: italic 500 1.125rem var(--d-font-body);
+  cursor: pointer;
+}
+
+.theme-d .d-flower-back svg {
+  width: 26px;
+  height: 16px;
+  fill: none;
+  stroke: var(--d-ink);
+  stroke-width: 2;
+}
+
+.theme-d .d-flower-title {
+  margin: -2px 0 0 14px;
+  font: italic 900 2.875rem / 1 var(--d-font-display);
+}
+
+
+.theme-d .d-flower-title-year {
+  font: 400 2.5rem / 1 var(--d-font-numeral);
+  font-style: normal;
+}
+
+/* ─── legend ─── */
+
+.theme-d .d-flower-legend {
+  position: absolute;
+  right: 52px;
+  bottom: 22px;
+  z-index: 2;
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: italic 400 0.9375rem / 1.6 var(--d-font-body);
+}
+
+.theme-d .d-flower-legend svg {
+  width: 22px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  stroke-width: 1.5;
+}
+
+.theme-d .d-flower-legend .is-bleed svg { fill: var(--d-data-bleeding); stroke: var(--d-wine); }
+.theme-d .d-flower-legend .is-mark svg { fill: var(--d-mint); stroke: var(--d-teal-text); }
+.theme-d .d-flower-legend .is-mucus svg { fill: none; stroke: var(--d-muted); stroke-width: 1.6; }
+.theme-d .d-flower-legend .is-future svg { fill: none; stroke: var(--d-faint); stroke-dasharray: 3 2; }
+
+/* ─── ground, stem, ticks ─── */
+
+.theme-d .d-fg-slab { fill: var(--d-field-rose); }
+.theme-d .d-fg-slab-deep { fill: var(--d-field-rose-deep); opacity: 0.55; }
+.theme-d .d-fg-line,
+.theme-d .d-fg-ring { fill: none; stroke: var(--d-hair); }
+.theme-d .d-fg-ring.is-dotted { stroke-dasharray: 1 9; }
+.theme-d .d-fg-ring.is-dashed { stroke-dasharray: 3 7; }
+
+.theme-d .d-fs-stem { fill: none; stroke: var(--d-ink); stroke-width: 2.2; }
+.theme-d .d-fs-leaf-shadow { fill: var(--d-teal); }
+.theme-d .d-fs-leaf { fill: none; stroke: var(--d-ink); stroke-width: 1.5; }
+
+.theme-d .d-ft line { stroke: var(--d-ink); stroke-width: 1; stroke-opacity: 0.5; }
+.theme-d .d-ft.is-start line { stroke-width: 3; stroke-opacity: 1; }
+
+.theme-d .d-ft-label {
+  fill: var(--d-ink);
+  font: 400 1.375rem var(--d-font-numeral);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.theme-d .d-ft.is-off,
+.theme-d .d-ft-label.is-off,
+.theme-d .d-fp.is-off,
+.theme-d .d-fp-ghost.is-off,
+.theme-d .d-flower-bud.is-off,
+.theme-d .d-fb-word.is-off,
+.theme-d .d-fbrush.is-idle,
+.theme-d .d-flower-chip-slot.is-hidden { display: none; }
+
+/* ─── the brush underlay of the selected petal ─── */
+
+.theme-d .d-fbrush { pointer-events: none; }
+.theme-d .d-fbrush path { fill: var(--d-rose); }
+.theme-d .d-fbrush.is-teal path { fill: var(--d-teal); }
+
+.theme-d .d-fbrush .d-fbrush-flick {
+  fill: none;
+  stroke: var(--d-rose);
+  stroke-width: 3;
+}
+
+.theme-d .d-fbrush.is-teal .d-fbrush-flick { fill: none; stroke: var(--d-teal); }
+
+.theme-d .d-fbrush-paint {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+}
+
+/* ─── the flower heart (garden/bloom-art.js) ─── */
+
+.theme-d .d-gb-ray { fill: var(--d-blush); }
+.theme-d .d-gb-ray-line { fill: none; stroke: var(--d-ink); stroke-width: 1.2; }
+.theme-d .d-gb-disc-shadow { fill: var(--d-teal); }
+.theme-d .d-gb-disc { fill: var(--d-paper-hi); stroke: var(--d-ink); stroke-width: 2; }
+.theme-d .d-gb-ring { fill: none; stroke: var(--d-ink); stroke-width: 1; stroke-dasharray: 2 5; }
+.theme-d .d-gb-floret { fill: var(--d-ink); }
+.theme-d .d-gb-eye { fill: var(--d-rose); }
+.theme-d .d-gb-eye-line { fill: none; stroke: var(--d-ink); stroke-width: 1.5; }
+.theme-d .d-flower-disc { pointer-events: none; }
+
+/* ─── day petals: the tone sets fill, edge and ink ─── */
+
+.theme-d .d-fp {
+  --fp-fill: var(--d-paper);
+  --fp-edge: var(--d-faint);
+  --fp-ink: var(--d-ink);
+  --fp-ink2: var(--d-muted);
+  --fp-width: 1.1px;
+  outline: none;
+  cursor: pointer;
+}
+
+.theme-d .d-fp.empty { --fp-fill: var(--d-petal-unrecorded); --fp-edge: var(--d-rule); --fp-ink: var(--d-muted); }
+.theme-d .d-fp.future { --fp-fill: var(--d-petal-future); --fp-edge: var(--d-faint); --fp-ink: var(--d-muted); --fp-width: 1.4px; }
+.theme-d .d-fp.bleed-heavy { --fp-fill: var(--d-data-bleeding-heavy); --fp-edge: var(--d-wine); --fp-ink: var(--d-paper-hi); --fp-ink2: var(--d-paper-hi); --fp-width: 1.5px; }
+.theme-d .d-fp.bleed-medium { --fp-fill: var(--d-data-bleeding); --fp-edge: var(--d-wine); --fp-ink2: var(--d-data-bleeding-ink); --fp-width: 1.5px; }
+.theme-d .d-fp.bleed-light { --fp-fill: var(--d-data-bleeding-light); --fp-edge: var(--d-wine); --fp-ink2: var(--d-data-bleeding-ink); --fp-width: 1.5px; }
+.theme-d .d-fp.spotting { --fp-fill: var(--d-data-spotting); --fp-edge: var(--d-wine); --fp-ink2: var(--d-data-bleeding-ink); --fp-width: 1.5px; }
+.theme-d .d-fp.mark { --fp-fill: var(--d-data-mark); --fp-edge: var(--d-data-mark-edge); --fp-ink2: var(--d-data-mark-ink); --fp-width: 1.5px; }
+.theme-d .d-fp.is-today { --fp-edge: var(--d-ink); --fp-width: 2.2px; }
+.theme-d .d-fp.is-selected { --fp-edge: var(--d-ink); --fp-width: 2.6px; }
+
+.theme-d .d-fp-shadow { fill: var(--d-teal); opacity: 0; }
+.theme-d .d-fp.is-selected .d-fp-shadow { opacity: 0.9; }
+
+.theme-d .d-fp-shape {
+  fill: var(--fp-fill);
+  stroke: var(--fp-edge);
+  stroke-width: var(--fp-width);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.theme-d .d-fp.future .d-fp-shape { stroke-dasharray: 6 4; }
+.theme-d .d-fp:focus-visible .d-fp-shape { stroke: var(--d-ink); stroke-width: 3.5px; }
+
+.theme-d .d-fp-hatch { display: none; fill: url(#d-fp-hatch); }
+.theme-d .d-fp.mark .d-fp-hatch { display: inline; opacity: 0.9; }
+.theme-d .d-fp-hatch-line { stroke: var(--d-teal-text); stroke-opacity: 0.35; stroke-width: 1.3; }
+
+.theme-d .d-fp-rib {
+  fill: none;
+  stroke: var(--fp-edge);
+  stroke-opacity: 0.25;
+  vector-effect: non-scaling-stroke;
+}
+
+.theme-d .d-fp-start { display: none; fill: var(--d-ink); }
+.theme-d .d-fp.is-start .d-fp-start { display: inline; }
+
+.theme-d .d-fp text,
+.theme-d .d-fp-ghost text {
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.theme-d .d-fp-number text { fill: var(--fp-ink); font: 400 1.875rem var(--d-font-numeral); }
+.theme-d .d-fp-cycle text { fill: var(--fp-ink2); font: 700 0.78125rem var(--d-font-body); }
+.theme-d .d-fp-temp text { fill: var(--fp-ink); font: 500 0.90625rem var(--d-font-body); }
+
+.theme-d .d-fp-ring { display: none; fill: none; stroke: var(--d-ink); stroke-width: 1.8; }
+.theme-d .d-fp.is-today .d-fp-ring { display: inline; }
+.theme-d .d-fp.bleed-heavy .d-fp-ring { stroke: var(--d-paper-hi); }
+
+.theme-d .d-fp-drops { fill: var(--d-wine); }
+.theme-d .d-fp.bleed-heavy .d-fp-drops { fill: var(--d-paper-hi); stroke: var(--d-wine); stroke-width: 1; }
+.theme-d .d-fp-spot { fill: none; stroke: var(--d-wine); stroke-width: 1.5; }
+
+.theme-d .d-fp-mucus path {
+  fill: none;
+  stroke: var(--fp-ink2);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.theme-d .d-fp-tag { display: none; }
+.theme-d .d-fp.is-today:not(.is-selected) .d-fp-tag { display: inline; }
+.theme-d .d-fp-tagmark path { fill: var(--d-ink); }
+
+.theme-d .d-fp-tagmark text {
+  fill: var(--d-paper-hi);
+  font: 700 0.6875rem var(--d-font-body);
+  text-anchor: middle;
+}
+
+/* ─── neighbour months at the arc ends ─── */
+
+.theme-d .d-fp-ghost { pointer-events: none; }
+
+.theme-d .d-fp-ghost path {
+  fill: var(--d-petal-ghost);
+  stroke: var(--d-rule);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.theme-d .d-fp-ghost text { fill: var(--d-muted); font: 400 1.25rem var(--d-font-numeral); }
+
+.theme-d .d-fp-ghost-word,
+.theme-d .d-fb-word {
+  fill: var(--d-muted);
+  font: italic 400 1.25rem var(--d-font-body);
+}
+
+.theme-d .d-fb-stem { fill: none; stroke: var(--d-ink); stroke-width: 2; }
+.theme-d .d-fb-core { fill: var(--d-bud); stroke: var(--d-faint); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.theme-d .d-fb-sepals { fill: var(--d-paper); stroke: var(--d-faint); stroke-width: 1.5; }
+.theme-d .d-fb-calyx { fill: var(--d-teal); stroke: var(--d-ink); }
+
+.theme-d .d-flower-chip-slot { overflow: visible; }
+
+.theme-d .d-flower-chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--d-ink);
+  background: var(--d-paper-hi);
+  color: var(--d-ink);
+  font: italic 700 1.375rem var(--d-font-display);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* ─── the big label beside the selected petal ─── */
+
+.theme-d .d-flower-label {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.theme-d .d-flower-label-box {
+  position: relative;
+  width: 780px;
+  height: 560px;
+  color: var(--d-ink);
+}
+
+.theme-d .d-flower-label-box.is-swapping { opacity: 0; }
+
+/* Written one frame after the selection changes, so the delay is shorter than 60 ms. */
+.theme-d .d-flower-label-inner {
+  position: absolute;
+  left: 0;
+  top: 300px;
+  width: 0;
+  height: 0;
+  animation: d-fl-in 80ms linear 40ms both;
+}
+
+@keyframes d-fl-in {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: none; }
+}
+
+.theme-d .d-fl-title {
+  position: absolute;
+  left: 0;
+  bottom: -8px;
+  transform: rotate(-4deg);
+  transform-origin: 0 100%;
+  white-space: nowrap;
+}
+
+.theme-d .d-fl-cap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 2px 10px;
+}
+
+.theme-d .d-fl-tag { width: 50px; height: 22px; }
+.theme-d .d-fl-num { font: 400 1.625rem / 1 var(--d-font-numeral); letter-spacing: 0; }
+.theme-d .d-fl-pad { opacity: 0.3; }
+
+.theme-d .d-fl-date {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  font-family: var(--d-font-display);
+  font-weight: 900;
+  line-height: 0.8;
+}
+
+.theme-d .d-fl-day { font-size: 9.375rem; letter-spacing: -0.02em; }
+
+.theme-d .d-fl-month {
+  margin-left: 12px;
+  font-size: 3.625rem;
+}
+
+.theme-d .d-fl-info {
+  position: absolute;
+  left: 52px;
+  top: 8px;
+  white-space: nowrap;
+}
+
+.theme-d .d-fl-weekday {
+  margin: 0 0 0 6px;
+  font: italic 500 1.75rem / 1.2 var(--d-font-body);
+}
+
+.theme-d .d-fl-summary {
+  width: max-content;
+  margin: 8px 0 0;
+  padding: 7px 18px 8px 24px;
+  background: var(--d-ink);
+  color: var(--d-paper-hi);
+  font: 500 1.0625rem / 1.25 var(--d-font-body);
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.theme-d .d-flower-open {
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--d-ink);
+  font: italic 700 1.1875rem var(--d-font-display);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-d .d-flower-label-inner { animation: none; }
+}

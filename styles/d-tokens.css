@@ -46,6 +46,18 @@
   --d-adjusted: #2b5690;
   --d-adjusted-on-ink: #6d8fbb;
 
+  /* Flower scene petal tones (styles/d-flower.css): recorded data only, edges drawn */
+  --d-data-bleeding-heavy: #b4606b;
+  --d-data-bleeding-light: #dcaab0;
+  --d-data-spotting: #f1dcdb;
+  --d-data-bleeding-ink: #5e2f37;
+  --d-data-mark-ink: #2f4f4c;
+  --d-petal-unrecorded: #f5efe4;
+  --d-petal-future: #f7f2e8;
+  --d-petal-ghost: #e9e1d4;
+  --d-bud: #e6efe9;
+  --d-field-rose-deep: #dcb1b6;
+
   /* Type roles (d-spec-v2 §2.2); sizes at the 1440×900 reference */
   --d-font-display: "D Playfair Display", "D Playfair Display fallback", Georgia, serif;
   --d-font-body: "D Alegreya", "D Alegreya fallback", Georgia, serif;

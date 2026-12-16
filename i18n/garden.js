@@ -28,4 +28,17 @@ export const gardenMessages = {
   'Write today': ['Zapsat dnes', 'Zapísať dnes', 'Записати сьогодні'],
   'Create your first map': ['Založ svou první mapu', 'Založ si svoju prvú mapu', 'Створи свою першу карту'],
   'Your garden starts with one map.': ['Tvoje zahrada začíná jednou mapou.', 'Tvoja záhrada začína jednou mapou.', 'Твій сад починається з однієї карти.'],
+  // ── Flower scene (garden/flower-markup.js) ──
+  'Back to the garden': ['Zpět do Zahrady', 'Späť do Záhrady', 'Назад до саду'],
+  'Open the petal': ['Otevřít lístek', 'Otvoriť lístok', 'Відкрити пелюстку'],
+  'Write the day': ['Zapsat den', 'Zapísať deň', 'Записати день'],
+  'nothing recorded yet': ['zatím nic nezapsáno', 'zatiaľ nič nezapísané', 'поки нічого не записано'],
+  'temperature|summary': ['teplota', 'teplota', 'температура'],
+  'at|time': ['v', 'o', 'о'],
+  'mucus|summary': ['hlen', 'hlien', 'слиз'],
+  'bleeding|legend': ['krvácení', 'krvácanie', 'кровотеча'],
+  'mucus|legend': ['hlen', 'hlien', 'слиз'],
+  'still to come': ['teprve bude', 'ešte len bude', 'ще буде'],
+  'Petal legend': ['Legenda lístků', 'Legenda lístkov', 'Легенда пелюсток'],
+  // ── end flower scene ──
 };
