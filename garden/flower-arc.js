@@ -98,5 +98,5 @@ export function labelAnchor(place) {
 
 /** The petal outline, base at the origin, pointing up (-y). */
 export function petalPath(width = ARC.width, length = ARC.length) {
-  return rayPetalPath({ length, half: width * 0.5 });
+  return rayPetalPath({ length, half: width * 0.62 });
 }

@@ -18,12 +18,13 @@ const round = value => Math.round(value * 100) / 100;
 // The gerbera placeholder: inner ray florets, the disc with its seed dots, the eye. Painted with
 // presentation attributes: page styles do not reach inside a <use> copy. Colours of d-tokens.css.
 const INK = Object.freeze({ ink: '#2a2326', paper: '#fffaf2', teal: '#5f8f8b', rose: '#c98f96', blush: '#ebc0c5' });
-const INNER_RAY = rayPetalPath({ length: 64, half: 11, start: 112 });
+const INNER_RAY = rayPetalPath({ length: 64, half: 13, start: 112 });
 const GERBERA = '<symbol id="d-garden-gerbera" viewBox="-200 -200 400 400" overflow="visible">'
   + Array.from({ length: 26 }, (_, index) => `<g transform="rotate(${round((index * 360) / 26)})">`
     + `<path fill="${INK.blush}" transform="translate(-4 3)" d="${INNER_RAY}"/><path fill="none" stroke="${INK.ink}" stroke-width="1.2" d="${INNER_RAY}"/></g>`).join('')
   + `<circle fill="${INK.teal}" r="128" transform="translate(-7 5)"/><circle fill="${INK.paper}" stroke="${INK.ink}" stroke-width="2" r="128"/>`
   + `<circle fill="none" stroke="${INK.ink}" stroke-dasharray="2 5" r="100"/>`
+  + Array.from({ length: 28 }, (_, index) => `<path fill="${INK.blush}" stroke="${INK.ink}" stroke-width="0.8" transform="rotate(${round((index * 360) / 28)})" d="${rayPetalPath({ length: 24, half: 6, start: 50 })}"/>`).join('')
   + Array.from({ length: 30 }, (_, index) => {
     const angle = (index * 137.5 * Math.PI) / 180;
     const radius = 58 + (index % 3) * 13;
@@ -32,7 +33,7 @@ const GERBERA = '<symbol id="d-garden-gerbera" viewBox="-200 -200 400 400" overf
   + `<circle fill="${INK.rose}" r="46" transform="translate(4 -3)"/><circle fill="none" stroke="${INK.ink}" stroke-width="1.5" r="46"/></symbol>`;
 
 // One day petal of a head, in head units (outer radius 270), pointing up.
-const DAY_PETAL = rayPetalPath({ length: 118, half: 14, start: 146 });
+const DAY_PETAL = rayPetalPath({ length: 118, half: 17, start: 146 });
 const LEAF = 'M0 0C68 -38 148 -34 220 8C148 18 68 18 0 0Z';
 const BUD = '<path class="d-gb-sheath" d="M0 -160C-26 -190 -30 -250 0 -300C30 -250 26 -190 0 -160Z"/>'
   + '<path class="d-gb-petal" d="M0 -164C-40 -184 -48 -232 -14 -272C-20 -230 -14 -196 0 -164ZM0 -164C40 -184 48 -232 14 -272C20 -230 14 -196 0 -164Z"/>'

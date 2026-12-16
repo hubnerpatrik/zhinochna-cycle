@@ -1,7 +1,7 @@
 // garden/ray-petal.js — the one petal shape of Variant D. Pure.
 // ─────────────────────────────────────────────
-// A ray petal: a short narrow base, sides nearly parallel, a softly rounded tip with
-// a slight notch. The big day petal, the day petals of the flower and the garden heads, and
+// A ray petal: narrow at the base, widest around three fifths of its length, then tapering to a
+// softly pointed tip (a lancet). The big day petal, the day petals of the flower and the garden heads and
 // the inner rays of the flower heart all draw this one outline, at their own size.
 
 const n = value => Math.round(value * 10) / 10;
@@ -12,18 +12,17 @@ const n = value => Math.round(value * 10) / 10;
  * `axis` is 'up' (base at the origin side, tip towards -y) or 'right' (tip towards +x).
  */
 export function rayPetalPath({ length, half, start = 0, cross = 0, axis = 'up' }) {
-  const tip = half * 1.3;
-  const notch = Math.min(half * 0.28, 8);
   const point = (along, across) => (axis === 'right'
     ? `${n(start + along)} ${n(cross + across)}`
     : `${n(cross + across)} ${n(-(start + along))}`);
+  const L = length;
   const side = sign => [
-    `${point(length * 0.07, sign * half * 0.6)} ${point(length * 0.14, sign * half)} ${point(length * 0.3, sign * half)}`,
-    `${point(length - tip, sign * half)}`,
-    `${point(length - tip * 0.3, sign * half)} ${point(length, sign * half * 0.55)} ${point(length, sign * half * 0.12)}`,
+    `${point(L * 0.16, sign * half * 0.22)} ${point(L * 0.36, sign * half)} ${point(L * 0.62, sign * half)}`,
+    `${point(L * 0.82, sign * half)} ${point(L * 0.94, sign * half * 0.5)} ${point(L, sign * half * 0.1)}`,
   ];
   const up = side(-1);
-  return `M${point(0, 0)}C${up[0]}L${up[1]}C${up[2]}L${point(length - notch, 0)}`
-    + `L${point(length, half * 0.12)}C${point(length, half * 0.55)} ${point(length - tip * 0.3, half)} ${point(length - tip, half)}`
-    + `L${point(length * 0.3, half)}C${point(length * 0.14, half)} ${point(length * 0.07, half * 0.6)} ${point(0, 0)}Z`;
+  // Back along the other side: the same curves reversed.
+  const back = `C${point(L * 0.94, half * 0.5)} ${point(L * 0.82, half)} ${point(L * 0.62, half)}`
+    + `C${point(L * 0.36, half)} ${point(L * 0.16, half * 0.22)} ${point(0, 0)}Z`;
+  return `M${point(0, 0)}C${up[0]}C${up[1]}L${point(L, half * 0.1)}${back}`;
 }

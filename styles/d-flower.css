@@ -192,6 +192,7 @@ html.theme-d.d-desktop .app.d-scene-flower .d-stage[data-scene="flower"] {
 .theme-d .d-gb-disc { fill: var(--d-paper-hi); stroke: var(--d-ink); stroke-width: 2; }
 .theme-d .d-gb-ring { fill: none; stroke: var(--d-ink); stroke-width: 1; stroke-dasharray: 2 5; }
 .theme-d .d-gb-floret { fill: var(--d-ink); }
+.theme-d .d-gb-tiny { fill: var(--d-blush); stroke: var(--d-ink); stroke-width: 0.8; }
 .theme-d .d-gb-eye { fill: var(--d-rose); }
 .theme-d .d-gb-eye-line { fill: none; stroke: var(--d-ink); stroke-width: 1.5; }
 .theme-d .d-flower-disc { pointer-events: none; }

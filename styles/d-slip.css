@@ -174,8 +174,8 @@
 @keyframes d-petal-in { from { opacity: 0; } }
 
 .theme-d .d-body-shadow { fill: var(--d-field-rose); }
-.theme-d .d-sheen-base { stop-color: color-mix(in srgb, var(--d-field-rose) 62%, var(--d-paper-hi)); }
-.theme-d .d-sheen-tip { stop-color: color-mix(in srgb, var(--d-field-rose) 22%, var(--d-paper-hi)); }
+.theme-d .d-sheen-edge { stop-color: color-mix(in srgb, var(--d-field-rose) 70%, var(--d-paper-hi)); }
+.theme-d .d-sheen-mid { stop-color: color-mix(in srgb, var(--d-field-rose) 18%, var(--d-paper-hi)); }
 .theme-d .d-body-fill {
   fill: url(#d-body-sheen);
   stroke: var(--d-rose-ui);
@@ -279,7 +279,7 @@
 .theme-d .d-detached-rows.d-day-editor-slot {
   position: absolute;
   left: 38%;
-  right: 14%;
+  right: 19%;
   top: 10%;
   max-height: 82cqh;
   margin: 0;
