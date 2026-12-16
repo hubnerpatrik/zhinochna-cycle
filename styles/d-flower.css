@@ -167,7 +167,7 @@ html.theme-d.d-desktop .app.d-scene-flower .d-stage[data-scene="flower"] {
 
 /* ─── the brush underlay of the selected petal ─── */
 
-.theme-d .d-fbrush { pointer-events: none; }
+.theme-d .d-fbrush { pointer-events: none; opacity: 0.4; }
 .theme-d .d-fbrush path { fill: var(--d-rose); }
 .theme-d .d-fbrush.is-teal path { fill: var(--d-teal); }
 
@@ -209,7 +209,8 @@ html.theme-d.d-desktop .app.d-scene-flower .d-stage[data-scene="flower"] {
   cursor: pointer;
 }
 
-.theme-d .d-fp.empty { --fp-fill: var(--d-petal-unrecorded); --fp-edge: var(--d-rule); --fp-ink: var(--d-muted); }
+.theme-d .d-fp { --fp-fill: color-mix(in srgb, var(--d-blush) 30%, var(--d-paper-hi)); }
+.theme-d .d-fp.empty { --fp-fill: color-mix(in srgb, var(--d-blush) 18%, var(--d-paper-hi)); --fp-edge: var(--d-rule); --fp-ink: var(--d-muted); }
 .theme-d .d-fp.future { --fp-fill: var(--d-petal-future); --fp-edge: var(--d-faint); --fp-ink: var(--d-muted); --fp-width: 1.4px; }
 .theme-d .d-fp.bleed-heavy { --fp-fill: var(--d-data-bleeding-heavy); --fp-edge: var(--d-wine); --fp-ink: var(--d-paper-hi); --fp-ink2: var(--d-paper-hi); --fp-width: 1.5px; }
 .theme-d .d-fp.bleed-medium { --fp-fill: var(--d-data-bleeding); --fp-edge: var(--d-wine); --fp-ink2: var(--d-data-bleeding-ink); --fp-width: 1.5px; }

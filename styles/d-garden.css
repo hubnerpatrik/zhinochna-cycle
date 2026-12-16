@@ -183,6 +183,9 @@ html.theme-d.d-desktop .app.d-scene-garden .d-switch-slot { pointer-events: auto
 
 /* ─── hover: the brush underlay behind the labelled month (old out 60 ms, new in 150 ms) ─── */
 
+.theme-d .d-gb,
+.theme-d .d-gb-fray { display: none; }
+
 .theme-d .d-gb {
   fill: var(--d-field-rose);
   transform: scaleX(0);
