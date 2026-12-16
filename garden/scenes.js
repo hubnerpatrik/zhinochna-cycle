@@ -15,7 +15,8 @@ import { routeHref } from '../shell/switcher.js';
 import { monthFlower } from './month-flower-model.js';
 import { moveIndex } from './petal-geometry.js';
 import { PETAL_DEFS, PETAL_BOX, bigPetalMarkup, dayAnnouncement } from './petal-art.js';
-import { slipRows, slipHeader, detachedMarkup } from './petal-slip.js';
+import { slipHeader, detachedMarkup } from './petal-slip.js';
+import { createDayEditor } from './day-editor.js';
 import { gardenMonths, gardenSceneMarkup, flowerSceneMarkup } from './scene-views.js';
 
 const FLY_MS = 300;
@@ -60,6 +61,8 @@ export function createSceneStage({
   const panes = { garden: $('.d-scene-garden'), flower: $('.d-scene-flower'), day: slot };
   const media = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reduced = () => Boolean(media?.matches);
+  // Phase D: the day's rows are edited in place; a save redraws the app like the classic editor.
+  const editor = createDayEditor({ root: slot, onSaved: () => getHost()?.render?.() });
 
   let current = null;
   let mapId = null;
@@ -114,13 +117,17 @@ export function createSceneStage({
     store.month = month - 1;
     store.selectedKey = state.day;
     const day = modelFor(state.month, state.day).days[Number(state.day.slice(8)) - 1];
-    const rows = slipRows(store.entries[day.key], {
+    const context = {
       usualMeasurementTime: store.getActiveMapProfile?.()?.usualMeasurementTime ?? null,
       isFuture: day.isFuture,
       userMark: day.userMark,
-    });
+    };
     const refocus = slot.contains(document.activeElement) && document.activeElement.classList.contains('d-detached-title');
-    if (!paint('day', detachedMarkup({ header: slipHeader(day), rows }))) return;
+    const markup = detachedMarkup({ header: slipHeader(day), editorSlot: true, actionLabel: day.hasRecord ? 'Edit day' : 'Write day' });
+    const painted = paint('day', markup);
+    if (painted) editor.mount(slot.querySelector('.d-day-editor-slot'), { key: day.key, context });
+    else editor.update({ key: day.key, context });
+    if (!painted) return;
     art.innerHTML = bigPetalMarkup(day);
     for (const button of stage.querySelectorAll('.d-leaf-step')) {
       const direction = Number(button.dataset.step);
@@ -204,6 +211,7 @@ export function createSceneStage({
   /** One scene up (Esc, the Back links). True when there was a scene above. */
   function up() {
     if (!current || !mapId) return false;
+    if (current.scene === 'day' && editor.closeRow()) return true;
     const parent = sceneUp(current);
     const depth = historyDepth();
     const how = upNavigation({ parentHash: parent && routeHref(sceneRoute(mapId, parent)), previousHash: hashAtDepth[depth - 1], depth });
@@ -231,7 +239,15 @@ export function createSceneStage({
       if (time - lastStep < STEP_INTERVAL) return;
       lastStep = time;
     }
-    if (action.action === 'edit') { getHost()?.editDay(); return; }
+    if (action.action === 'edit') {
+      // Variant D edits the day in place: in the flower E opens the day, in the day its first row.
+      if (current.scene === 'day') editor.edit();
+      else {
+        const button = stage.querySelector('.d-day-button[tabindex="0"]');
+        if (button) openDay(button);
+      }
+      return;
+    }
     if (current.scene === 'flower') {
       if (action.action === 'day') stepDayButton(action);
       else if (action.action === 'month') go({ scene: 'flower', month: neighbourMonth(current.month, action.delta) }, { replace: true });
@@ -240,6 +256,7 @@ export function createSceneStage({
         if (button) openDay(button);
       }
     } else if (current.scene === 'day' && action.action === 'day') {
+      if (!editor.commit()) return;
       const [year, month] = current.month.split('-').map(Number);
       const last = new Date(year, month, 0).getDate();
       const day = action.edge === 'first' ? `${current.month}-01` : action.edge === 'last' ? `${current.month}-${last}`
@@ -256,10 +273,11 @@ export function createSceneStage({
     else if (control.dataset.monthStep) go({ scene: 'flower', month: neighbourMonth(current.month, Number(control.dataset.monthStep)) }, { replace: true });
     else if (control.dataset.action === 'today') go({ scene: 'day', day: control.dataset.day, month: control.dataset.day.slice(0, 7) });
     else if (control.dataset.step && current.scene === 'day') {
+      if (!editor.commit()) return;
       const day = neighbourDay(current.day, Number(control.dataset.step));
       go({ scene: 'day', day, month: day.slice(0, 7) }, { replace: true });
     } else if (control.dataset.action === 'close') up();
-    else if (control.dataset.action === 'edit') getHost()?.editDay();
+    else if (control.dataset.action === 'edit') editor.edit();
   });
   // A click moves the roving tab stop, so Tab returns to the day last used.
   stage.addEventListener('focusin', event => {
