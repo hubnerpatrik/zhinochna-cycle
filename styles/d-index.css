@@ -11,3 +11,5 @@
 @import url("./d-garden.css");
 /* Phase D: the day editor */
 @import url("./d-day-editor.css");
+/* The meadow: garden, flower and day on one canvas (prototype v4) */
+@import url("./d-meadow.css");

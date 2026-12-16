@@ -66,4 +66,7 @@ export const gardenMessages = {
   'Legend': ['Legenda', 'Legenda', 'Легенда'],
   'C|cycle': ['C', 'C', 'Ц'],
   // ─── end Phase C ───
+  'Days recorded': ['Dní se záznamem', 'Dni so záznamom', 'Днів із записом'],
+  'Last record': ['Poslední záznam', 'Posledný záznam', 'Останній запис'],
+  'This month': ['Tento měsíc', 'Tento mesiac', 'Цей місяць'],
 };

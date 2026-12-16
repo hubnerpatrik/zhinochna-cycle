@@ -13,6 +13,8 @@ const { gardenMonths, gardenSceneMarkup, flowerSceneMarkup } = await import('../
 const { firstRunMarkup } = await import('../shell/first-run.js');
 const { slipRows, slipHeader, detachedMarkup } = await import('../garden/petal-slip.js');
 const { upNavigation } = await import('../garden/scenes.js');
+const sourcesIn = dir => readdirSync(new URL(`../${dir}/`, import.meta.url), { withFileTypes: true })
+  .filter(entry => entry.isFile() && entry.name.endsWith('.js')).map(entry => `${dir}/${entry.name}`);
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const entries = createGardenEntries();
@@ -139,8 +141,7 @@ test('Esc goes one scene up: back through history when the parent was the last s
 
 test('every Variant D text has Czech, Slovak and Ukrainian translations', () => {
   const missing = [];
-  const files = [...readdirSync(new URL('../garden/', import.meta.url)).map(name => `garden/${name}`),
-    ...readdirSync(new URL('../shell/', import.meta.url)).map(name => `shell/${name}`)].filter(path => path.endsWith('.js'));
+  const files = [...sourcesIn('garden'), ...sourcesIn('garden/meadow'), ...sourcesIn('shell')];
   for (const path of files) {
     for (const [, source, context] of read(path).matchAll(/\bt\(\s*'([^']+)'(?:,\s*'([^']+)')?/g)) {
       const key = context ? `${source}|${context}` : source;
@@ -154,8 +155,8 @@ test('every Variant D text has Czech, Slovak and Ukrainian translations', () => 
 });
 
 test('the scenes never show key hints, never run endless motion and write no inline styles', () => {
-  const paths = [...readdirSync(new URL('../garden/', import.meta.url)).map(name => `garden/${name}`),
-    'styles/d-scenes.css', 'styles/d-slip.css'];
+  const paths = [...sourcesIn('garden'), ...sourcesIn('garden/meadow'),
+    'styles/d-scenes.css', 'styles/d-slip.css', 'styles/d-meadow.css'];
   for (const path of paths) {
     const source = read(path);
     assert.doesNotMatch(source, /<kbd|aria-keyshortcuts|\binfinite\b/, path);
@@ -163,6 +164,7 @@ test('the scenes never show key hints, never run endless motion and write no inl
   }
   assert.match(read('styles/d-index.css'), /d-scenes\.css[\s\S]*d-slip\.css/);
   assert.match(read('styles/d-scenes.css'), /prefers-reduced-motion: reduce/);
+  assert.match(read('styles/d-meadow.css'), /prefers-reduced-motion: reduce/);
 });
 
 test('the wheel, its day card and the hub menu are gone without a trace', () => {

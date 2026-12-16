@@ -154,7 +154,7 @@ export function dayEditorMarkup({ entry = {}, context = {}, open = null, saved =
     const isOpen = open?.row === item.id;
     const value = item.id === 'mark' && !item.muted ? `${MARK_GLYPH}${escapeHtml(item.value)}` : escapeHtml(item.value);
     return `<li class="d-erow${isOpen ? ' is-open' : ''}${saved === item.id ? ' is-saved' : ''}" data-row="${item.id}">`
-      + `<button type="button" class="d-erow-toggle" data-edit-row="${item.id}" aria-expanded="${isOpen ? 'true' : 'false'}" aria-controls="${idFor(item.id, 'panel')}">`
+      + `<button type="button" class="d-erow-toggle" data-edit-row="${item.id}" data-edit-word="${attr(t('Edit'))}" aria-expanded="${isOpen ? 'true' : 'false'}" aria-controls="${idFor(item.id, 'panel')}">`
       + '<span class="d-erow-brush" aria-hidden="true"></span>'
       + `<span class="d-cap d-erow-label" id="${idFor(item.id, 'label')}">${escapeHtml(item.label)}</span>`
       + `<span class="d-erow-value${item.muted ? ' d-muted' : ''}">${value}</span>`

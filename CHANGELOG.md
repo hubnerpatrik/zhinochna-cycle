@@ -14,6 +14,7 @@ vMAJOR.MINOR.PATCH
 
 ## Unreleased
 
+- Variant D (`?ui=d`): the garden, the month flower and the day are one painted meadow (port of the approved v4.1 design, `garden/meadow/`). The garden is a watercolour meadow along one diagonal line: past months as lavender gerberas fading into the distance, next month as a bud, an info block on the left (days recorded, last record, open the flower) and the focused month with a coral brush. A click lifts the gerbera, its stem fades and the flower zooms into the half-flower month scene with an ink band on the right (date, cycle day, what was recorded). Opening a day lifts its petal onto a parchment sheet with the editable rows. One gerbera colour for every month; only the recorded data colours the petals. Textures (paper grain, parchment, watercolour, dry brush) are generated in code, no image files.
 - Variant D (`?ui=d`): the v3 flower look in the garden and the flower scene: notched ray petals that fade from a pale base to a deeper tip, a pale back row, a dark disc with yellow and pink florets, thin edges in the petal's own hue.
 - Variant D (`?ui=d`): a shared motion clock for scene transitions (`garden/motion-core.js`): the approved 0.5 tempo, and a click during a transition speeds up the rest of it.
 - Variant D (`?ui=d`): the day petal is calmer (four key rows, the rest under "More records"), the garden and the flower share one layered flower heart, and the month-end bud is a closed bud again.

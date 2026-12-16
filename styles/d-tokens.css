@@ -136,6 +136,35 @@
   --d-size-cap: 0.8125rem;
   --d-leading-body: 1.5;
   --d-tracking-cap: 0.14em;
+
+  /* Meadow (prototype v4, styles/d-meadow.css): one gerbera colour, data colours, ink, coral and butter brushes */
+  --dm-ink: #1f1a17;
+  --dm-ink-soft: #2a2024;
+  --dm-petal-info: #4a3d40;
+  --dm-ink-2: #5b4f4a;
+  --dm-stem-deep: #5f7f56;
+  --dm-mark: #5f8a4c;
+  --dm-petal-cycle: #6d5a5e;
+  --dm-stem: #6d8d62;
+  --dm-year: #7a6d67;
+  --dm-leaf: #7f9e74;
+  --dm-empty: #8b7f79;
+  --dm-mark-line: #8fb878;
+  --dm-leaf-fill: #a9c79a;
+  --dm-bleed: #b8324a;
+  --dm-petal-deep: #b9a3e8;
+  --dm-coral: #c84a32;
+  --dm-mark-soft: #cfe7b4;
+  --dm-future-edge: #d8cdc6;
+  --dm-on-band-soft: #eadfd8;
+  --dm-butter: #ecc77f;
+  --dm-ground-low: #f3eee6;
+  --dm-blush: #f4c7cf;
+  --dm-petal-light: #f6f1fd;
+  --dm-paper: #f8ece8;
+  --dm-ground-high: #fbe9ec;
+  --dm-paper-hi: #fffdf9;
+  --dm-petal-mid: #dccff5;
 }
 
 @media (prefers-contrast: more) {
