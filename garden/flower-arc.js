@@ -5,8 +5,6 @@
 // offset (the day index at the focus angle), `selected` the springing selection (the selected
 // petal grows). Positions -1 and `count` are the neighbour months at the arc ends.
 
-import { rayPetalPath } from './ray-petal.js';
-
 export const ARC = Object.freeze({
   cx: 56,
   cy: 846,
@@ -98,5 +96,9 @@ export function labelAnchor(place) {
 
 /** The petal outline, base at the origin, pointing up (-y). */
 export function petalPath(width = ARC.width, length = ARC.length) {
-  return rayPetalPath({ length, half: width * 0.62 });
+  const n = value => Math.round(value * 10) / 10;
+  const w = width;
+  const l = length;
+  return `M0 0C${n(-w * 0.26)} -46 ${n(-w * 0.64)} ${n(-l * 0.56)} ${n(-w * 0.46)} ${n(-l + 24)}Q${n(-w * 0.3)} ${-l} ${n(-w * 0.1)} ${-l + 7}`
+    + `L0 ${-l + 15}L${n(w * 0.1)} ${-l + 7}Q${n(w * 0.3)} ${-l} ${n(w * 0.46)} ${-l + 24}C${n(w * 0.64)} ${n(-l * 0.56)} ${n(w * 0.26)} -46 0 0Z`;
 }
