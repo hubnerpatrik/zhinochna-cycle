@@ -1,0 +1,378 @@
+/* Variant D garden scene (garden/garden-scene.js, Z-Garden-V1 "Diagonála"): one ink rod from
+   the bottom-left corner, every month a gerbera on a stem coiled around it. The scene fills
+   the window; the shell keeps only `Zahrada · Graf` and the account button over it.
+   Petal colours come from recorded data only; every fill has its drawn edge, the user's
+   mark also its hatching, the days to come their dashes. Positions are SVG attributes
+   written by the scene; CSS only paints and runs the hover brush. */
+
+/* ─── the frame: the garden takes the whole window ─── */
+
+html.theme-d.d-desktop .app.d-on-map.d-scene-garden .d-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  min-height: 0;
+}
+
+html.theme-d.d-desktop .app.d-scene-garden .d-band { display: none; }
+html.theme-d.d-desktop .app.d-scene-garden .d-emblem { visibility: hidden; }
+
+html.theme-d.d-desktop .app.d-scene-garden .d-shell-top {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding-top: 18px;
+  pointer-events: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-garden .d-switch-slot { pointer-events: auto; }
+
+.theme-d .d-stage[data-scene="garden"] .d-scene-garden {
+  position: absolute;
+  inset: 0;
+}
+
+.theme-d .d-garden {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--d-bone);
+  color: var(--d-ink);
+  touch-action: none;
+  user-select: none;
+}
+
+.theme-d .d-garden.is-pointing,
+.theme-d .d-scene-garden.is-pointing .d-garden { cursor: pointer; }
+
+.theme-d .d-garden-ground,
+.theme-d .d-garden-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ─── ground: light, the complement slab, the rings around the labelled month ─── */
+
+.theme-d .d-garden-light-in { stop-color: var(--d-paper); stop-opacity: 0.85; }
+.theme-d .d-garden-light-out { stop-color: var(--d-paper); stop-opacity: 0; }
+.theme-d .d-garden-light { fill: url(#d-garden-light); opacity: 0.9; }
+.theme-d .d-garden-slab { fill: var(--d-field-rose); }
+.theme-d .d-garden-slab-deep { fill: var(--d-garden-slab-deep); opacity: 0.55; }
+.theme-d .d-garden-rings circle { fill: none; stroke: var(--d-hair); stroke-width: 1; }
+.theme-d .d-garden-rings .d-gr-2 { stroke-dasharray: 1 9; }
+.theme-d .d-garden-rings .d-gr-3 { stroke-dasharray: 3 7; }
+
+/* ─── the rod ─── */
+
+.theme-d .d-garden-rod-shade { fill: var(--d-rose); }
+.theme-d .d-garden-rod-body { fill: var(--d-ink); }
+
+.theme-d .d-garden-rod-dry {
+  fill: none;
+  stroke: var(--d-bone);
+  stroke-width: 1;
+  stroke-dasharray: 60 30 24 80 40 120;
+  stroke-linecap: round;
+  opacity: 0.35;
+}
+
+.theme-d .d-garden-rod-tail {
+  fill: none;
+  stroke: var(--d-ink);
+  stroke-width: 1.6;
+  stroke-dasharray: 14 6 3 6;
+  stroke-linecap: round;
+}
+
+/* ─── cycle starts: notch, small leaf, "C6" ─── */
+
+.theme-d .d-gs-leaf { fill: var(--d-data-bleeding); stroke: var(--d-wine); stroke-width: 1.2; }
+.theme-d .d-gs-notch-halo { stroke: var(--d-paper-hi); stroke-width: 7; }
+.theme-d .d-gs-notch { stroke: var(--d-wine); stroke-width: 3.5; }
+
+.theme-d .d-gs-label {
+  fill: var(--d-garden-start-text);
+  font: 700 0.9375rem var(--d-font-body);
+}
+
+/* ─── a month: coil, rising stem, leaf, head ─── */
+
+.theme-d .d-gm path,
+.theme-d .d-gm-back path { stroke-linecap: round; stroke-linejoin: round; }
+.theme-d .d-gm-back path,
+.theme-d .d-gm-rise path,
+.theme-d .d-gm-front path { fill: none; }
+.theme-d .d-gm .d-gm-ink,
+.theme-d .d-gm-back .d-gm-ink { stroke: var(--d-ink); }
+.theme-d .d-gm-stem { stroke: var(--d-teal); }
+.theme-d .d-gm-back .d-gm-stem { stroke: var(--d-garden-stem-back); }
+.theme-d .d-gm .d-gm-halo { stroke: var(--d-bone); stroke-linecap: butt; }
+.theme-d .d-gm-hi { stroke: var(--d-mint); opacity: 0.8; }
+
+.theme-d .d-gm.is-bud .d-gm-ink,
+.theme-d .d-gm-back.is-bud .d-gm-ink { stroke: var(--d-faint); }
+.theme-d .d-gm.is-bud .d-gm-stem,
+.theme-d .d-gm-back.is-bud .d-gm-stem { stroke: var(--d-garden-bud-stem); }
+.theme-d .d-gm.is-bud .d-gm-hi { display: none; }
+
+.theme-d .d-gm-leaf-shade { fill: var(--d-teal); }
+.theme-d .d-gm-leaf-fill { fill: var(--d-mint); }
+
+.theme-d .d-gm-leaf-line {
+  fill: none;
+  stroke: var(--d-ink);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The gerbera placeholder is painted by its own attributes (garden/garden-art.js). */
+
+/* Day petals: the shape is one shared path; each <use> paints it from recorded data. */
+.theme-d .d-gm-shadows { fill: var(--d-teal); }
+
+.theme-d .d-gp {
+  fill: var(--d-garden-blank);
+  stroke: var(--d-rule);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.theme-d .d-gp.recorded { fill: var(--d-paper); stroke: var(--d-faint); }
+.theme-d .d-gp.bleed { fill: var(--d-data-bleeding); stroke: var(--d-wine); stroke-width: 1.3; }
+.theme-d .d-gp.bleed.heavy { fill: var(--d-garden-heavy); }
+.theme-d .d-gp.bleed.light { fill: var(--d-garden-light); }
+.theme-d .d-gp.spotting { fill: var(--d-garden-spotting); stroke: var(--d-wine); stroke-width: 1.3; }
+.theme-d .d-gp.mark { fill: var(--d-data-mark); stroke: var(--d-data-mark-edge); stroke-width: 1.3; }
+.theme-d .d-gp-hx { fill: url(#d-garden-hatch); stroke: none; opacity: 0.9; pointer-events: none; }
+.theme-d .d-garden-hatch-line { stroke: var(--d-teal-text); stroke-opacity: 0.35; stroke-width: 1.3; }
+.theme-d .d-gp.future { fill: var(--d-garden-future); stroke: var(--d-faint); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.theme-d .d-gp.today { stroke: var(--d-ink); stroke-width: 2.2; }
+.theme-d .d-gm.is-current .d-gp { stroke-width: 1.6; }
+.theme-d .d-gm.is-current .d-gp.today { stroke-width: 2.6; }
+
+/* The month to come: a closed bud with dashed edges. */
+.theme-d .d-gb-sheath { fill: var(--d-garden-bud); stroke: var(--d-faint); stroke-width: 1.5; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
+.theme-d .d-gb-petal { fill: var(--d-paper); stroke: var(--d-faint); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.theme-d .d-gb-calyx { fill: var(--d-teal); stroke: var(--d-ink); vector-effect: non-scaling-stroke; }
+
+.theme-d .d-gm-name { transition: opacity var(--d-dur-fast) var(--d-ease-out); }
+.theme-d .d-gm-num { fill: var(--d-ink); font: 400 20px var(--d-font-numeral); }
+.theme-d .d-gm-word { fill: var(--d-muted); font: italic 400 17px var(--d-font-body); }
+
+.theme-d .d-gm-today path { fill: var(--d-ink); }
+
+.theme-d .d-gm-today .d-cap {
+  fill: var(--d-paper-hi);
+  font-size: 0.75rem;
+}
+
+/* Keyboard focus on a month button rings its head (the buttons themselves are not drawn). */
+.theme-d .d-gm-ring {
+  fill: none;
+  stroke: var(--d-ink);
+  stroke-width: 3;
+  stroke-dasharray: 10 6;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+}
+
+.theme-d .d-gm.is-focus .d-gm-ring { opacity: 1; }
+
+/* ─── hover: the brush underlay behind the labelled month (old out 60 ms, new in 150 ms) ─── */
+
+.theme-d .d-gb {
+  fill: var(--d-field-rose);
+  transform: scaleX(0);
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  transition: transform 60ms linear;
+}
+
+.theme-d .d-gb.is-on {
+  transform: scaleX(1);
+  transition: transform 150ms var(--d-ease-overshoot);
+}
+
+.theme-d .d-gb-fray { fill: none; stroke: var(--d-field-rose); stroke-width: 3; }
+
+/* ─── the big label beside the labelled month ─── */
+
+.theme-d .d-garden-lead path { fill: none; stroke: var(--d-ink); stroke-width: 1.2; }
+.theme-d .d-garden-lead circle { fill: var(--d-ink); }
+
+.theme-d .d-gl {
+  white-space: nowrap;
+  color: var(--d-ink);
+}
+
+.theme-d .d-gl p { margin: 0; }
+
+.theme-d .d-gl-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.theme-d .d-gl-name { font: italic 900 52px / 1.05 var(--d-font-display); }
+.theme-d .d-gl-year { font: 400 44px / 1 var(--d-font-numeral); }
+
+.theme-d .d-gl-summary {
+  width: max-content;
+  margin-top: 10px !important;
+  padding: 7px 18px 8px 24px;
+  background: var(--d-ink);
+  color: var(--d-paper-hi);
+  font: 500 17px / 1.25 var(--d-font-body);
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.theme-d .d-gl-open,
+.theme-d .d-garden-cta {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  cursor: pointer;
+}
+
+.theme-d .d-gl-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 14px;
+  background: none;
+  color: var(--d-ink);
+  font: italic 700 19px var(--d-font-display);
+}
+
+.theme-d .d-gl-open::before {
+  content: "";
+  position: absolute;
+  inset: 6px -10px 6px -4px;
+  z-index: -1;
+  background: var(--d-blush);
+  clip-path: polygon(0 8%, 96% 0, 100% 30%, 95% 52%, 100% 74%, 94% 100%, 0 92%);
+  transform: skewX(-12deg) scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 60ms linear;
+}
+
+.theme-d .d-gl-open:focus-visible::before {
+  transform: skewX(-12deg) scaleX(1);
+  transition: transform 150ms var(--d-ease-overshoot);
+}
+
+@media (hover: hover) {
+  .theme-d .d-gl-open:hover::before {
+    transform: skewX(-12deg) scaleX(1);
+    transition: transform 150ms var(--d-ease-overshoot);
+  }
+}
+
+/* ─── top left: the map; bottom right: write today and the legend ─── */
+
+.theme-d .d-garden-head {
+  position: absolute;
+  left: 58px;
+  top: 24px;
+  z-index: 3;
+}
+
+.theme-d .d-garden-kicker { margin: 0 0 0 2px; color: var(--d-muted); }
+
+.theme-d .d-garden-map {
+  max-width: 44vw;
+  margin: 2px 0 0;
+  overflow: hidden;
+  font: italic 900 46px / 1.05 var(--d-font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.theme-d .d-garden-since {
+  margin: 6px 0 0;
+  color: var(--d-muted);
+  font: italic 400 17px var(--d-font-body);
+}
+
+.theme-d .d-garden-cta {
+  position: absolute;
+  right: 52px;
+  bottom: 62px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 14px 46px 16px 34px;
+  background: var(--d-ink);
+  color: var(--d-paper-hi);
+  text-align: left;
+  clip-path: polygon(3% 6%, 62% 0, 97% 4%, 100% 38%, 96% 62%, 100% 96%, 40% 100%, 0 94%, 2% 50%);
+  transition: background-color var(--d-dur-fast) var(--d-ease-out);
+}
+
+@media (hover: hover) {
+  .theme-d .d-garden-cta:hover { background: var(--d-garden-ink-hover); }
+}
+.theme-d .d-garden-cta-word { font: italic 900 32px / 1 var(--d-font-display); }
+.theme-d .d-garden-cta-day { margin-top: 6px; color: var(--d-bone); font: 500 15px var(--d-font-body); }
+
+.theme-d .d-garden .d-gl-open:focus-visible,
+.theme-d .d-garden-cta:focus-visible {
+  outline: 3px solid var(--d-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--d-paper-hi);
+}
+
+.theme-d .d-garden-legend {
+  position: absolute;
+  right: 52px;
+  bottom: 18px;
+  z-index: 3;
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  color: var(--d-ink);
+  font: italic 400 15px / 24px var(--d-font-body);
+  list-style: none;
+}
+
+.theme-d .d-gl-key {
+  width: 22px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  stroke-width: 1.5;
+}
+
+.theme-d .d-gl-key.bleed { fill: var(--d-data-bleeding); stroke: var(--d-wine); }
+.theme-d .d-gl-key.mark { fill: var(--d-data-mark); stroke: var(--d-teal-text); }
+.theme-d .d-gl-key.recorded { fill: var(--d-paper); stroke: var(--d-faint); }
+.theme-d .d-gl-key.future { fill: none; stroke: var(--d-faint); stroke-dasharray: 3 2; }
+.theme-d .d-gl-key.start { width: 14px; stroke: var(--d-wine); stroke-width: 3.5; }
+
+/* The months for keyboards and screen readers: real buttons, drawn by the art. */
+.theme-d .d-gm-list {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  list-style: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-d .d-gb,
+  .theme-d .d-gb.is-on,
+  .theme-d .d-gl-open::before,
+  .theme-d .d-garden-cta,
+  .theme-d .d-gm-name { transition: none; }
+}
