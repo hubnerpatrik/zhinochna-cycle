@@ -134,12 +134,38 @@ export function createMeadowStage({ root, document = globalThis.document, action
     ['--dm-brush-coral', brushImage(320, 56, '#c84a32', { seed: 6, amp: 0.05, inset: 0.08, frayEnd: 0.2, spatter: 6 })],
     ['--dm-brush-button', brushImage(340, 110, '#1f1a17', { seed: 12, amp: 0.04, inset: 0.08, frayStart: 0.05, frayEnd: 0.1, spatter: 5 })],
   ].map(([name, image]) => `${name}:${cssImage(image)}`).join(';');
+  const rasterUrls = new Map();
+  function rasterise(svgText, width, height) {
+    return new Promise(resolve => {
+      const picture = new view.Image();
+      picture.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d');
+        if (!context) return resolve(null);
+        context.drawImage(picture, 0, 0, width, height);
+        canvas.toBlob(blob => resolve(blob ? view.URL.createObjectURL(blob) : null));
+      };
+      picture.onerror = () => resolve(null);
+      picture.src = `data:image/svg+xml,${encodeURIComponent(svgText)}`;
+    });
+  }
   function paintTextures() {
     const w = Math.round(W);
     const h = Math.round(H);
     const image = (selector, svgText, x, y, width, height) => {
       const element = $(selector);
       element.setAttribute('href', `data:image/svg+xml,${encodeURIComponent(svgText)}`);
+      // The washes are filtered SVG; re-rendering their noise on every frame of a glide is what
+      // stutters. Rasterise each one once into a bitmap and paint that instead.
+      rasterise(svgText, Math.round(width), Math.round(height)).then(url => {
+        if (!url || !element.isConnected) return;
+        const previous = rasterUrls.get(element);
+        if (previous) view.URL.revokeObjectURL(previous);
+        rasterUrls.set(element, url);
+        element.setAttribute('href', url);
+      });
       element.setAttribute('x', String(x));
       element.setAttribute('y', String(y));
       element.setAttribute('width', String(width));

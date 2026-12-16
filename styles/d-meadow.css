@@ -59,6 +59,15 @@ html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .d-switch-link[aria-cur
 
 /* ─── painted grounds ─── */
 
+.theme-d .dm-bg,
+.theme-d .dm-grain,
+.theme-d .dm-garden-layer,
+.theme-d .dm-hero-layer,
+.theme-d .dm-fx-layer {
+  /* each painted plane gets its own compositor layer, so a moving flower never repaints the ground */
+  will-change: transform;
+}
+
 .theme-d .dm-bg {
   position: absolute;
   inset: 0;
