@@ -19,3 +19,11 @@ test('every scene draws its petals with the shared outline', () => {
     assert.match(read(file), /rayPetalPath/, `${file} uses the shared petal outline`);
   }
 });
+
+test('the Flower scene petals are the locked outline, with no notched tip left', async () => {
+  const { petalPath, ARC } = await import('../garden/flower-arc.js');
+  assert.equal(petalPath(), rayPetalPath({ length: ARC.length, half: ARC.width * 0.62 }));
+  for (const file of ['garden/flower-arc.js', 'garden/flower-markup.js', 'garden/garden-art.js', 'garden/bloom-art.js', 'garden/petal-art.js']) {
+    assert.doesNotMatch(read(file), /Q\$\{|Q-?\d|-w \* 0\.64|L0 \$\{-l \+ 15\}/, `${file} draws no notched petal`);
+  }
+});
