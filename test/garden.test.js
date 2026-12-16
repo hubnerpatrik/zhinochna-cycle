@@ -55,10 +55,16 @@ test('the day petals are the only flowers on the active map, and every petal is 
   const garden = new URL('../garden/', import.meta.url);
   const modules = readdirSync(garden).filter(name => name.endsWith('.js'));
   assert.ok(modules.includes('index.js'), 'garden/index.js is the lazy Variant D entry');
-  for (const name of modules.filter(file => file !== 'petal-art.js')) {
+  // The garden scene's month heads are gerberas whose petals are the month's days, drawn
+  // from recorded data inside a decorative (aria-hidden) picture; real buttons carry the months.
+  for (const name of modules.filter(file => !['petal-art.js', 'garden-art.js'].includes(file))) {
     const source = read(`garden/${name}`);
     assert.doesNotMatch(source, /gardenSprig|gardenBloom|gerbera|class=["'][^"']*\bpetal\b/, `${name} draws no decorative flowers`);
   }
+  const gardenArt = read('garden/garden-art.js');
+  assert.doesNotMatch(gardenArt, /gardenSprig|gardenBloom/);
+  assert.match(gardenArt, /<svg class="d-garden-art"[^>]*aria-hidden="true"/, 'the gerbera heads are a picture; the month buttons speak');
+  assert.match(gardenArt, /month\.petals\.map\(\(look, index\)/, 'every head petal is one day of the month, painted from its record');
   assert.doesNotMatch(read('garden/petal-art.js'), /gardenSprig|gardenBloom|gerbera/, 'the day petals are data, never decoration');
   const views = read('garden/scene-views.js');
   for (const attribute of ['data-day=', 'aria-label=', '<button type="button"']) {

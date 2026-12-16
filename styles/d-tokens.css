@@ -46,6 +46,20 @@
   --d-adjusted: #2b5690;
   --d-adjusted-on-ink: #6d8fbb;
 
+  /* Phase C garden scene: bleeding by intensity (spotting lightest), unrecorded and future
+     petal grounds, stem, bud and start-label inks, the deep slab and the ink hover. */
+  --d-garden-heavy: #b4606b;
+  --d-garden-light: #dcaab0;
+  --d-garden-spotting: #f1dcdb;
+  --d-garden-blank: #e9e1d4;
+  --d-garden-future: #f7f2e8;
+  --d-garden-stem-back: #46706c;
+  --d-garden-bud-stem: #a9c6bf;
+  --d-garden-bud: #e6efe9;
+  --d-garden-start-text: #5e2f37;
+  --d-garden-slab-deep: #dcb1b6;
+  --d-garden-ink-hover: #3a3034;
+
   /* Type roles (d-spec-v2 §2.2); sizes at the 1440×900 reference */
   --d-font-display: "D Playfair Display", "D Playfair Display fallback", Georgia, serif;
   --d-font-body: "D Alegreya", "D Alegreya fallback", Georgia, serif;

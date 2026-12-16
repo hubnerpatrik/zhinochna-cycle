@@ -16,7 +16,10 @@ import { monthFlower } from './month-flower-model.js';
 import { moveIndex } from './petal-geometry.js';
 import { PETAL_DEFS, PETAL_BOX, bigPetalMarkup, dayAnnouncement } from './petal-art.js';
 import { slipRows, slipHeader, detachedMarkup } from './petal-slip.js';
-import { gardenMonths, gardenSceneMarkup, flowerSceneMarkup } from './scene-views.js';
+import { flowerSceneMarkup } from './scene-views.js';
+// Phase C: the garden scene
+import { gardenScene } from './garden-model.js';
+import { createGardenScene } from './garden-scene.js';
 
 const FLY_MS = 300;
 const RETURN_MS = Math.round(FLY_MS * 0.7);
@@ -89,12 +92,12 @@ export function createSceneStage({
     return true;
   }
 
+  // Phase C: the garden scene draws and moves itself (garden/garden-scene.js).
+  let garden = null;
   function showGarden() {
-    const months = gardenMonths({ entries: store.entries, fertileRange: store.fertileRange, todayKey: todayKey() });
-    const focused = document.activeElement?.dataset?.month;
-    if (paint('garden', gardenSceneMarkup({ months, todayKey: todayKey() })) && focused) {
-      stage.querySelector(`[data-month="${focused}"]`)?.focus({ preventScroll: true });
-    }
+    garden ??= createGardenScene({ pane: panes.garden, document, reduced });
+    const map = store.getActiveMap?.();
+    garden.update(gardenScene({ entries: store.entries, fertileRange: store.fertileRange, todayKey: todayKey(), mapName: map?.name || t('Untitled map') }));
   }
 
   function showFlower(state) {
@@ -176,6 +179,7 @@ export function createSceneStage({
     const changed = previous?.scene !== state.scene || previous?.day !== state.day || previous?.month !== state.month;
     const returning = previous?.scene === 'day' && state.scene === 'flower' ? { key: previous.day, rect: bigPetal()?.getBoundingClientRect() } : null;
     if (state.scene === 'garden') showGarden();
+    else garden?.hide();
     if (state.scene === 'flower') showFlower(state);
     if (state.scene === 'day') showDay(state);
     stage.dataset.scene = state.scene;
