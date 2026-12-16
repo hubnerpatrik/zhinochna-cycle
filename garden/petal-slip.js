@@ -113,8 +113,12 @@ function rowsMarkup(rows) {
 
 const todayTag = header => (header.isToday ? `<span class="d-today-chip d-cap">${escapeHtml(t('today'))}</span>` : '');
 
-/** The detached petal: the day as its own scene (DD-Petal). The big petal shape is added by the stage. */
-export function detachedMarkup({ header, rows }) {
+/**
+ * The detached petal: the day as its own scene (DD-Petal). The big petal shape is added by the stage.
+ * With `editorSlot` the rows are left to the in-place editor (garden/day-editor.js) and the action
+ * reads `actionLabel`.
+ */
+export function detachedMarkup({ header, rows, editorSlot = false, actionLabel = 'Edit day' }) {
   return `<section class="d-detached-body" aria-labelledby="dDetachedTitle">
     <button type="button" class="d-back" data-action="close">‹ ${escapeHtml(t('Back to the flower'))}</button>
     <div class="d-detached-head">
@@ -124,9 +128,9 @@ export function detachedMarkup({ header, rows }) {
       ${cycleLine(header)}
       ${todayTag(header)}
     </div>
-    <dl class="d-rows d-detached-rows">${rowsMarkup(rows)}</dl>
+    ${editorSlot ? '<div class="d-detached-rows d-day-editor-slot"></div>' : `<dl class="d-rows d-detached-rows">${rowsMarkup(rows)}</dl>`}
     <div class="d-detached-actions">
-      <button type="button" class="d-line-button" data-action="edit">${escapeHtml(t('Edit day'))}</button>
+      <button type="button" class="d-line-button" data-action="edit">${escapeHtml(t(actionLabel))}</button>
       <button type="button" class="d-text-button" data-action="close">${escapeHtml(t('Close'))}</button>
     </div>
   </section>`;
