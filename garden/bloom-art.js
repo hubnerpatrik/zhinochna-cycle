@@ -5,8 +5,10 @@
 // Disc and inner ray florets only; the outer ray petals are the days, drawn by each scene
 // from recorded data.
 
+import { rayPetalPath } from './ray-petal.js';
+
 const round = value => Math.round(value * 10) / 10;
-const RAY = 'M0 -112C11 -132 10 -158 0 -176C-10 -158 -11 -132 0 -112Z';
+const RAY = rayPetalPath({ length: 64, half: 11, start: 112 });
 
 const rays = Array.from({ length: 26 }, (_, index) => `<g transform="rotate(${round((index * 360) / 26)})">`
   + `<path class="d-gb-ray" d="${RAY}" transform="translate(-4 3)"/><path class="d-gb-ray-line" d="${RAY}"/></g>`).join('');

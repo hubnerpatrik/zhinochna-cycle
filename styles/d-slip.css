@@ -174,8 +174,10 @@
 @keyframes d-petal-in { from { opacity: 0; } }
 
 .theme-d .d-body-shadow { fill: var(--d-field-rose); }
+.theme-d .d-sheen-base { stop-color: color-mix(in srgb, var(--d-field-rose) 62%, var(--d-paper-hi)); }
+.theme-d .d-sheen-tip { stop-color: color-mix(in srgb, var(--d-field-rose) 22%, var(--d-paper-hi)); }
 .theme-d .d-body-fill {
-  fill: color-mix(in srgb, var(--d-field-rose) 38%, var(--d-paper-hi));
+  fill: url(#d-body-sheen);
   stroke: var(--d-rose-ui);
   stroke-width: 1.5;
   stroke-linejoin: round;

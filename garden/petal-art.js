@@ -10,9 +10,10 @@ import { t, getLocale } from '../i18n.js';
 import { BLEEDING_LABELS } from '../ui/bleeding-icons.js';
 import { WHEEL } from './petal-geometry.js';
 import { formatTemperature } from './petal-slip.js';
+import { rayPetalPath } from './ray-petal.js';
 
 const { center: C, base: BASE } = WHEEL;
-const PETAL = 'c28 -15 100 -22 150 0c-50 22 -122 15 -150 0Z';
+const PETAL = rayPetalPath({ length: 150, half: 10, start: C + BASE, cross: C, axis: 'right' });
 const DROPS = { heavy: 3, medium: 2, light: 1 };
 
 /** The classes of a petal: recorded data, the calendar facts and the selection. */
@@ -58,7 +59,7 @@ function petalShape(day, idSuffix = '') {
   const bx = C + BASE;
   const drops = Array.from({ length: DROPS[day.intensity] && day.bleeding === 'menstruation' ? DROPS[day.intensity] : 0 }, (_, index) => drop(bx + 100 + 12 * index, C)).join('');
   return `<g class="${petalClasses(day).join(' ')}" id="d-pc-${day.key}${idSuffix}">`
-    + `<path class="d-ps" d="M${bx} ${C}${PETAL}"/><path class="d-hx" d="M${bx} ${C}${PETAL}"/>`
+    + `<path class="d-ps" d="${PETAL}"/><path class="d-hx" d="${PETAL}"/>`
     + `<circle class="d-tdot" cx="${bx + 78}" cy="${C}" r="3"/>${drops ? `<path class="d-drop" d="${drops}"/>` : ''}`
     + `<circle class="d-spot" cx="${bx + 112}" cy="${C}" r="3.2"/><circle class="d-mk" cx="${bx + 128}" cy="${C}" r="4"/>`
     + `<rect class="d-cs" x="${bx + 6}" y="${C - 9}" width="3" height="18"/></g>`;
@@ -83,7 +84,7 @@ export const bigPetalMarkup = day => `<svg class="d-big-petal" viewBox="${viewBo
 // ─── the petal of the day scene (DD-Petal) ───
 
 // A long ray petal: long and narrow, a short stalk at the base, sides nearly parallel, a rounded tip.
-const BODY_SHAPE = 'M10 170C90 162 150 14 300 12L760 12C900 12 975 100 992 170C975 240 900 328 760 328L300 328C150 326 90 178 10 170Z';
+const BODY_SHAPE = rayPetalPath({ length: 960, half: 162, start: 20, cross: 170, axis: 'right' });
 const MARK_BLOB = 'M900 156C922 148 944 154 952 170C944 186 922 192 900 184C892 176 892 164 900 156Z';
 const bodyDrop = (x, y) => `M${x} ${y - 5}C${x + 3} ${y - 1} ${x + 3} ${y + 3} ${x} ${y + 3}C${x - 3} ${y + 3} ${x - 3} ${y - 1} ${x} ${y - 5}Z`;
 const BODY_VEINS = ['M20 170C300 168 640 166 960 170',
@@ -102,17 +103,17 @@ export function petalBodyMarkup(day) {
     day.isCycleStart ? '<rect class="d-body-start" x="36" y="154" width="4" height="32"/>' : '',
   ].join('');
   return `<svg class="d-petal-body${day.isFuture ? ' is-future' : ''}" viewBox="0 0 1000 340" aria-hidden="true" focusable="false">`
-    + '<defs><pattern id="d-body-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="d-hatch-line" d="M0 0V6"/></pattern></defs>'
+    + '<defs><linearGradient id="d-body-sheen" x1="0" x2="1" y1="0" y2="0"><stop class="d-sheen-base" offset="0"/><stop class="d-sheen-tip" offset="1"/></linearGradient><pattern id="d-body-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="d-hatch-line" d="M0 0V6"/></pattern></defs>'
     + `<path class="d-body-shadow" d="${BODY_SHAPE}" transform="translate(10 12)"/><path class="d-body-fill" d="${BODY_SHAPE}"/>`
     + `<g class="d-body-veins"><path d="${BODY_VEINS[0]}"/><path d="${BODY_VEINS[1]}"/></g>${cues}</svg>`;
 }
 
-const LEAF = 'M4 24C20 6 60 4 80 22L74 24L80 27C60 44 20 42 4 24Z';
+const LEAF = rayPetalPath({ length: 78, half: 18, start: 3, cross: 24, axis: 'right' });
 
 /** The small petal on a neighbouring-day button, coloured by the day's own data. */
 export const leafMarkup = day => `<svg class="d-leaf-shape" viewBox="0 0 84 48" aria-hidden="true" focusable="false"><g class="${petalClasses({ ...day, isToday: false, isSelected: false }).join(' ')}"><path class="d-ps" d="${LEAF}"/></g></svg>`;
 
-const MINI_PETAL = 'M0 -28C-8 -44 -11 -94 0 -124C11 -94 8 -44 0 -28Z';
+const MINI_PETAL = rayPetalPath({ length: 96, half: 5.5, start: 28 });
 
 /** The month as a small flower, the selected day's petal missing: the way back to the flower. */
 export function miniFlowerMarkup(days, selectedKey) {
