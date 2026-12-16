@@ -82,11 +82,12 @@ export const bigPetalMarkup = day => `<svg class="d-big-petal" viewBox="${viewBo
 
 // ─── the petal of the day scene (DD-Petal) ───
 
-const BODY_SHAPE = 'M46 292C150 240 230 52 520 34C800 18 968 150 972 290L948 318L974 346C962 520 790 626 520 610C240 594 150 404 46 350L34 338L50 326L36 314L52 304Z';
-const MARK_BLOB = 'M896 292C924 280 950 290 958 316C950 342 924 352 896 340C886 326 886 306 896 292Z';
+// A long ray petal: long and narrow, a short stalk at the base, sides nearly parallel, a rounded tip.
+const BODY_SHAPE = 'M10 170C90 162 150 14 300 12L760 12C900 12 975 100 992 170C975 240 900 328 760 328L300 328C150 326 90 178 10 170Z';
+const MARK_BLOB = 'M900 156C922 148 944 154 952 170C944 186 922 192 900 184C892 176 892 164 900 156Z';
 const bodyDrop = (x, y) => `M${x} ${y - 5}C${x + 3} ${y - 1} ${x + 3} ${y + 3} ${x} ${y + 3}C${x - 3} ${y + 3} ${x - 3} ${y - 1} ${x} ${y - 5}Z`;
-const BODY_VEINS = ['M52 320C300 318 640 312 940 316',
-  'M60 312C260 250 520 130 860 120M60 330C260 392 520 512 860 522M70 306C220 200 360 90 560 60M70 336C220 440 360 550 560 582'];
+const BODY_VEINS = ['M20 170C300 168 640 166 960 170',
+  'M30 166C200 140 360 80 740 64M30 174C200 200 360 260 740 276M50 162C180 120 280 40 450 30M50 178C180 220 280 300 450 310'];
 
 /**
  * The big petal the day lies on: a soft rose body with veins. The day's recorded data sits on it as
@@ -95,12 +96,12 @@ const BODY_VEINS = ['M52 320C300 318 640 312 940 316',
 export function petalBodyMarkup(day) {
   const drops = day.bleeding === 'menstruation' ? DROPS[day.intensity] ?? 0 : 0;
   const cues = [
-    day.userMark && !day.isFuture ? `<path class="d-body-mark" d="${MARK_BLOB}"/><path class="d-body-mark-hatch" d="${MARK_BLOB}"/><circle class="d-body-mark-core" cx="922" cy="316" r="8"/>` : '',
-    day.hasTemp ? '<circle class="d-body-temp" cx="300" cy="319" r="4"/>' : '',
-    drops ? `<path class="d-body-drop" d="${Array.from({ length: drops }, (_, index) => bodyDrop(118 + index * 16, 322)).join('')}"/>` : '',
-    day.isCycleStart ? '<rect class="d-body-start" x="58" y="300" width="4" height="40"/>' : '',
+    day.userMark && !day.isFuture ? `<path class="d-body-mark" d="${MARK_BLOB}"/><path class="d-body-mark-hatch" d="${MARK_BLOB}"/><circle class="d-body-mark-core" cx="922" cy="170" r="7"/>` : '',
+    day.hasTemp ? '<circle class="d-body-temp" cx="330" cy="174" r="4"/>' : '',
+    drops ? `<path class="d-body-drop" d="${Array.from({ length: drops }, (_, index) => bodyDrop(110 + index * 16, 176)).join('')}"/>` : '',
+    day.isCycleStart ? '<rect class="d-body-start" x="36" y="154" width="4" height="32"/>' : '',
   ].join('');
-  return `<svg class="d-petal-body${day.isFuture ? ' is-future' : ''}" viewBox="0 0 1000 640" aria-hidden="true" focusable="false">`
+  return `<svg class="d-petal-body${day.isFuture ? ' is-future' : ''}" viewBox="0 0 1000 340" aria-hidden="true" focusable="false">`
     + '<defs><pattern id="d-body-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="d-hatch-line" d="M0 0V6"/></pattern></defs>'
     + `<path class="d-body-shadow" d="${BODY_SHAPE}" transform="translate(10 12)"/><path class="d-body-fill" d="${BODY_SHAPE}"/>`
     + `<g class="d-body-veins"><path d="${BODY_VEINS[0]}"/><path d="${BODY_VEINS[1]}"/></g>${cues}</svg>`;
