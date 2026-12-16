@@ -376,3 +376,6 @@ html.theme-d.d-desktop .app.d-scene-garden .d-switch-slot { pointer-events: auto
   .theme-d .d-garden-cta,
   .theme-d .d-gm-name { transition: none; }
 }
+
+/* A stem is tugged from its base on the rod before its flower opens. */
+.theme-d .d-gm { transform-box: fill-box; transform-origin: 50% 100%; }

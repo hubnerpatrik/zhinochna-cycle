@@ -167,8 +167,7 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  transform: rotate(-4deg);
-  animation: d-petal-in var(--d-dur-base) var(--d-ease-out) 300ms both;
+  animation: d-petal-in var(--d-dur-base) var(--d-ease-out) both;
 }
 
 @keyframes d-petal-in { from { opacity: 0; } }

@@ -104,8 +104,9 @@ export function petalBodyMarkup(day) {
   ].join('');
   return `<svg class="d-petal-body${day.isFuture ? ' is-future' : ''}" viewBox="0 0 1000 340" aria-hidden="true" focusable="false">`
     + '<defs><linearGradient id="d-body-sheen" x1="0" x2="0" y1="0" y2="1"><stop class="d-sheen-edge" offset="0"/><stop class="d-sheen-mid" offset="0.5"/><stop class="d-sheen-edge" offset="1"/></linearGradient><pattern id="d-body-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="d-hatch-line" d="M0 0V6"/></pattern></defs>'
+    + '<g transform="rotate(-4 500 170)">'
     + `<path class="d-body-shadow" d="${BODY_SHAPE}" transform="translate(10 12)"/><path class="d-body-fill" d="${BODY_SHAPE}"/>`
-    + `<g class="d-body-veins"><path d="${BODY_VEINS[0]}"/><path d="${BODY_VEINS[1]}"/></g>${cues}</svg>`;
+    + `<g class="d-body-veins"><path d="${BODY_VEINS[0]}"/><path d="${BODY_VEINS[1]}"/></g>${cues}</g></svg>`;
 }
 
 const LEAF = rayPetalPath({ length: 78, half: 20, start: 3, cross: 24, axis: 'right' });

@@ -13,7 +13,7 @@ import { escapeHtml } from '../views/view-utils.js';
 import { sceneRoute, sceneUp, neighbourMonth, neighbourDay } from '../shell/scene-route.js';
 import { routeHref } from '../shell/switcher.js';
 import { monthFlower } from './month-flower-model.js';
-import { PETAL_DEFS, PETAL_BOX, bigPetalMarkup, petalBodyMarkup, leafMarkup, miniFlowerMarkup, dayAnnouncement } from './petal-art.js';
+import { PETAL_DEFS, bigPetalMarkup, petalBodyMarkup, leafMarkup, miniFlowerMarkup, dayAnnouncement } from './petal-art.js';
 import { slipHeader, detachedMarkup } from './petal-slip.js';
 import { createFlowerScene } from './flower-scene.js';
 // Phase C: the garden scene
@@ -24,6 +24,9 @@ import { createDayEditor } from './day-editor.js';
 
 const FLY_MS = 300;
 const RETURN_MS = Math.round(FLY_MS * 0.7);
+const PEEL_MS = 520;
+const TUG_MS = 200;
+const ZOOM_MS = 420;
 const STEP_INTERVAL = 83; // a held key steps at most 12 times a second
 const EASE_OUT = 'cubic-bezier(0.2, 0.9, 0.25, 1)';
 
@@ -189,27 +192,76 @@ export function createSceneStage({
     flight = null;
   }
 
+  // The petal peels off its flower and pops onto the day: it grows from the small petal's place,
+  // overshoots a little (the "pup") and settles. Going back plays the same move in reverse.
+  const PEEL_TURN = -22;
+  const centre = rect => [rect.left + rect.width / 2, rect.top + rect.height / 2];
+
   function fly(from, to, { duration, landing }) {
     stopFlight();
-    if (reduced() || !from?.width || !to?.width || typeof art.animate !== 'function') return;
-    const shape = art.querySelector('.d-pc');
-    if (!shape) return;
-    const clone = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const body = art.querySelector('.d-petal-body');
+    if (reduced() || !from?.width || !to?.width || !body || typeof body.animate !== 'function') return;
+    const [fx, fy] = centre(from);
+    const [tx, ty] = centre(to);
+    const length = Math.max(from.width, from.height);
+    const small = Math.max(0.06, Math.min(0.5, length / to.width));
+    if (landing) {
+      const start = `translate(${(fx - tx).toFixed(1)}px, ${(fy - ty).toFixed(1)}px) rotate(${PEEL_TURN}deg) scale(${small.toFixed(3)})`;
+      const animation = body.animate([
+        { transform: start, opacity: 0.55, offset: 0 },
+        { transform: 'translate(0, 0) rotate(1.6deg) scale(1.05)', opacity: 1, offset: 0.72 },
+        { transform: 'none', opacity: 1, offset: 1 },
+      ], { duration: PEEL_MS, easing: EASE_OUT });
+      flight = { animation, clone: { remove() {} } };
+      animation.finished.then(() => { if (flight?.animation === animation) flight = null; }).catch(() => {});
+      return;
+    }
+    const clone = body.cloneNode(true);
+    clone.removeAttribute('class');
     clone.setAttribute('class', 'd-fly');
-    clone.setAttribute('aria-hidden', 'true');
-    clone.setAttribute('viewBox', `${PETAL_BOX.x} ${PETAL_BOX.y} ${PETAL_BOX.width} ${PETAL_BOX.height}`);
-    const big = landing ? to : from;
-    clone.setAttribute('width', String(big.width));
-    clone.setAttribute('height', String(big.height));
-    const copy = shape.cloneNode(true);
-    copy.removeAttribute('id');
-    clone.append(copy);
+    clone.setAttribute('width', String(from.width));
+    clone.setAttribute('height', String(from.height));
     document.body.append(clone);
-    const place = rect => `translate(${rect.left.toFixed(1)}px, ${rect.top.toFixed(1)}px) scale(${(rect.width / big.width).toFixed(4)})`;
-    if (landing) art.classList.add('is-landing');
-    const animation = clone.animate([{ transform: place(from) }, { transform: place(to) }], { duration, easing: EASE_OUT, fill: 'forwards' });
+    const place = (x, y, scale, turn) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn}deg) scale(${scale.toFixed(3)})`;
+    const origin = [from.left, from.top];
+    const end = [tx - (from.width * small) / 2, ty - (from.height * small) / 2];
+    const animation = clone.animate([
+      { transform: place(origin[0], origin[1], 1, 0), opacity: 1, offset: 0 },
+      { transform: place(origin[0] - 8, origin[1] - 4, 1.04, 1.6), opacity: 1, offset: 0.25 },
+      { transform: place(end[0], end[1], small, PEEL_TURN), opacity: 0.4, offset: 1 },
+    ], { duration, easing: EASE_OUT, fill: 'forwards' });
     flight = { animation, clone };
     animation.finished.then(() => { if (flight?.animation === animation) stopFlight(); }).catch(() => {});
+  }
+
+  // Garden → flower: the stem jerks, then the flower zooms from its head into the flower scene.
+  let zoomFrom = null;
+  function tugAndGo(control, next) {
+    const month = control.dataset.index;
+    const group = month == null ? null : panes.garden.querySelector(`.d-gm[data-index="${month}"]`);
+    zoomFrom = centre(control.getBoundingClientRect());
+    if (reduced() || !group || typeof group.animate !== 'function') { next(); return; }
+    group.classList.add('is-tugged');
+    const tug = group.animate([
+      { transform: 'rotate(0deg)' }, { transform: 'rotate(-3.2deg)', offset: 0.3 }, { transform: 'rotate(2.4deg)', offset: 0.62 },
+      { transform: 'rotate(-0.8deg)', offset: 0.85 }, { transform: 'rotate(0deg)' },
+    ], { duration: TUG_MS, easing: 'ease-in-out' });
+    const finish = () => { group.classList.remove('is-tugged'); next(); };
+    tug.finished.then(finish).catch(finish);
+  }
+
+  function zoomIn() {
+    const pane = panes.flower;
+    if (!zoomFrom || reduced() || typeof pane.animate !== 'function') { zoomFrom = null; return; }
+    const rect = pane.getBoundingClientRect();
+    const [x, y] = centre(rect);
+    const dx = zoomFrom[0] - x;
+    const dy = zoomFrom[1] - y;
+    zoomFrom = null;
+    pane.animate([
+      { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(0.3)`, opacity: 0 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: ZOOM_MS, easing: EASE_OUT });
   }
 
   const bigPetal = () => art.querySelector('.d-big-petal');
@@ -225,6 +277,7 @@ export function createSceneStage({
     if (state.scene === 'garden') showGarden();
     else garden?.hide();
     if (state.scene === 'flower') showFlower(state, previous?.scene ?? null);
+    if (state.scene === 'flower' && previous?.scene === 'garden') zoomIn();
     if (state.scene === 'day') showDay(state);
     stage.dataset.scene = state.scene;
     if (!changed) return;
@@ -289,7 +342,7 @@ export function createSceneStage({
   stage.addEventListener('click', event => {
     const control = event.target.closest?.('button');
     if (!control || !stage.contains(control) || !current) return;
-    if (control.dataset.month) go({ scene: 'flower', month: control.dataset.month });
+    if (control.dataset.month) tugAndGo(control, () => go({ scene: 'flower', month: control.dataset.month }));
     else if (control.dataset.monthStep) go({ scene: 'flower', month: neighbourMonth(current.month, Number(control.dataset.monthStep)) }, { replace: true });
     else if (control.dataset.action === 'today') go({ scene: 'day', day: control.dataset.day, month: control.dataset.day.slice(0, 7) });
     else if (control.dataset.step && current.scene === 'day') {
