@@ -12,15 +12,19 @@ import { escapeHtml } from '../views/view-utils.js';
 import { SCENE, HEAD_UNITS, petalTurn, rodOutline } from './garden-layout.js';
 import { monthLabel, titleLine, todayLine, monthNumber, monthName } from './garden-model.js';
 import { rayPetalPath } from './ray-petal.js';
-import { FLOWER_HEART } from './flower-heart.js';
+import { FLOWER_HEART, HEART_RADIUS } from './flower-heart.js';
 
 const round = value => Math.round(value * 100) / 100;
 
 // The gerbera heart (garden/flower-heart.js) inside a symbol the heads reuse.
 const GERBERA = `<symbol id="d-garden-gerbera" viewBox="-200 -200 400 400" overflow="visible">${FLOWER_HEART}</symbol>`;
 
-// One day petal of a head, in head units (outer radius 270), pointing up.
-const DAY_PETAL = rayPetalPath({ length: 124, half: 22, start: 140 });
+// One day petal of a head, in head units (outer radius 270), pointing up, in the v3 proportions
+// (base at 22 % of the radius); the back row is a little shorter and sits half a day aside.
+const PETAL_BASE = 58;
+const DAY_PETAL = rayPetalPath({ length: 206, half: 21, start: PETAL_BASE });
+const BACK_PETAL = rayPetalPath({ length: 196, half: 19.3, start: PETAL_BASE - 8 });
+const HEART_SIZE = round((400 * PETAL_BASE) / HEART_RADIUS);
 const LEAF = 'M0 0C68 -38 148 -34 220 8C148 18 68 18 0 0Z';
 const BUD = '<path class="d-gb-sheath" d="M0 -160C-26 -190 -30 -250 0 -300C30 -250 26 -190 0 -160Z"/>'
   + '<path class="d-gb-petal" d="M0 -164C-40 -184 -48 -232 -14 -272C-20 -230 -14 -196 0 -164ZM0 -164C40 -184 48 -232 14 -272C20 -230 14 -196 0 -164Z"/>'
@@ -30,7 +34,7 @@ const BRUSH = '<path d="M0 12C200 2 520 8 820 4C880 2 930 10 962 6L948 22L1000 3
 
 const defs = () => `<defs>${GERBERA}
   <path id="d-garden-day" d="${DAY_PETAL}" vector-effect="non-scaling-stroke"/>
-  <pattern id="d-garden-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="d-garden-hatch-line" d="M0 0V6"/></pattern>
+  <path id="d-garden-back" d="${BACK_PETAL}"/>
   <clipPath id="d-garden-reveal"><circle class="d-garden-reveal" cx="-40" cy="900" r="1900"/></clipPath>
 </defs>`;
 
@@ -56,13 +60,13 @@ export function monthMarkup(month, todayKey = `${month.key}-01`) {
   const count = month.petals.length;
   const turn = day => `rotate(${round(petalTurn(day, count))})`;
   const shadows = month.petals.map((_, index) => `<use href="#d-garden-day" transform="${turn(index + 1)}"/>`).join('');
-  const petals = month.petals.map((look, index) => `<use href="#d-garden-day" class="d-gp ${look}" transform="${turn(index + 1)}"/>`
-    + (look.startsWith('mark') ? `<use href="#d-garden-day" class="d-gp-hx" transform="${turn(index + 1)}"/>` : '')).join('');
+  const back = month.petals.map((_, index) => `<use href="#d-garden-back" transform="${turn(index + 1.5)}"/>`).join('');
+  const petals = month.petals.map((look, index) => `<use href="#d-garden-day" class="d-gp ${look}" transform="${turn(index + 1)}"/>`).join('');
   return `<g class="${classes}" data-index="${month.index}">${stemParts}`
     + `<g class="d-gm-leaf"><path class="d-gm-leaf-shade" transform="translate(-6 6)" d="${LEAF}"/><path class="d-gm-leaf-fill" d="${LEAF}"/>`
     + `<path class="d-gm-leaf-line" d="${LEAF}M0 0L188 6"/></g>`
-    + `<g class="d-gm-head"><g class="d-gm-shadows" transform="translate(-7 5)">${shadows}</g><g class="d-gm-petals">${petals}</g>`
-    + `<use href="#d-garden-gerbera" x="-200" y="-200" width="400" height="400"/><circle class="d-gm-ring" r="${HEAD_UNITS + 34}"/></g>`
+    + `<g class="d-gm-head"><g class="d-gm-shadows" transform="translate(-7 5)">${shadows}</g><g class="d-gm-back-row">${back}</g><g class="d-gm-petals">${petals}</g>`
+    + `<use href="#d-garden-gerbera" x="${-HEART_SIZE / 2}" y="${-HEART_SIZE / 2}" width="${HEART_SIZE}" height="${HEART_SIZE}"/><circle class="d-gm-ring" r="${HEAD_UNITS + 34}"/></g>`
     + (month.isCurrent && month.todayDay > 0 ? todayTag() : '')
     + `${name}</g>`;
 }

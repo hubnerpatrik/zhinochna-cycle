@@ -70,6 +70,49 @@
   --d-garden-start-text: #5e2f37;
   --d-garden-slab-deep: #dcb1b6;
   --d-garden-ink-hover: #3a3034;
+  /* v3 gerbera paint (2026-12-16): each petal tone runs from a pale base to a deeper tip
+     (garden/petal-paint.js), edged by a thin line of its own hue; ink edges only the selection. */
+  --d-pg-recorded-0: #fff7f1;
+  --d-pg-recorded-1: #f7dcd9;
+  --d-pg-recorded-2: #eab0b6;
+  --d-pg-recorded-edge: rgba(176, 96, 110, 0.55);
+  --d-pg-bleed-0: #f1c6c8;
+  --d-pg-bleed-1: #d27c88;
+  --d-pg-bleed-2: #9c4156;
+  --d-pg-bleed-edge: rgba(105, 30, 50, 0.55);
+  --d-pg-heavy-0: #e6a9b0;
+  --d-pg-heavy-1: #b85b6b;
+  --d-pg-heavy-2: #7c2a40;
+  --d-pg-light-0: #f7dfe0;
+  --d-pg-light-1: #e6a9b1;
+  --d-pg-light-2: #c47584;
+  --d-pg-spotting-0: #fcf3f1;
+  --d-pg-spotting-1: #f4dcdb;
+  --d-pg-spotting-2: #e4b6ba;
+  --d-pg-mark-0: #f3faf6;
+  --d-pg-mark-1: #c9e7dc;
+  --d-pg-mark-2: #83bbac;
+  --d-pg-mark-edge: rgba(50, 105, 96, 0.55);
+  --d-pg-empty-0: #fbf7f1;
+  --d-pg-empty-1: #f2e8e1;
+  --d-pg-empty-2: #ead9d4;
+  --d-pg-empty-edge: rgba(150, 120, 115, 0.38);
+  --d-pg-future-0: #faf6ef;
+  --d-pg-future-1: #f7f1e9;
+  --d-pg-future-2: #f4ece3;
+  --d-pg-future-edge: rgba(120, 100, 100, 0.5);
+  --d-pg-back-0: #f6ebe6;
+  --d-pg-back-1: #f1ddda;
+  --d-pg-back-2: #ecd0d1;
+  --d-pg-floret-0: #f7e9c2;
+  --d-pg-floret-1: #eccb8c;
+  --d-pg-floret-2: #e2b25f;
+  --d-pg-floret2-0: #f6c9cf;
+  --d-pg-floret2-1: #e8a1ad;
+  --d-pg-floret2-2: #d9798a;
+  --d-pg-disc: #2e2226;
+  --d-pg-disc-deep: #1c1618;
+  --d-pg-pollen: #f2e2bd;
 
   /* Type roles (d-spec-v2 §2.2); sizes at the 1440×900 reference */
   --d-font-display: "D Playfair Display", "D Playfair Display fallback", Georgia, serif;

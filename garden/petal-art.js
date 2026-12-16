@@ -11,6 +11,7 @@ import { BLEEDING_LABELS } from '../ui/bleeding-icons.js';
 import { WHEEL } from './petal-geometry.js';
 import { formatTemperature } from './petal-slip.js';
 import { rayPetalPath } from './ray-petal.js';
+import { PETAL_GRADIENTS } from './petal-paint.js';
 
 const { center: C, base: BASE } = WHEEL;
 const PETAL = rayPetalPath({ length: 150, half: 13, start: C + BASE, cross: C, axis: 'right' });
@@ -69,8 +70,9 @@ function petalShape(day, idSuffix = '') {
 export const PETAL_BOX = Object.freeze({ x: C + BASE - 4, y: C - 26, width: 158, height: 52 });
 const viewBox = `${PETAL_BOX.x} ${PETAL_BOX.y} ${PETAL_BOX.width} ${PETAL_BOX.height}`;
 
-/** Hatch patterns shared by every petal on the page; drawn once in a hidden SVG. */
+/** Gradients and hatch patterns shared by every petal on the page; drawn once in a hidden SVG. */
 export const PETAL_DEFS = '<svg class="d-defs" aria-hidden="true" focusable="false"><defs>'
+  + PETAL_GRADIENTS
   + '<pattern id="d-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="d-hatch-line" d="M0 0V5"/></pattern>'
   + '<pattern id="d-hatch-big" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="d-hatch-line" d="M0 0V2"/></pattern>'
   + '</defs></svg>';

@@ -14,6 +14,8 @@ vMAJOR.MINOR.PATCH
 
 ## Unreleased
 
+- Variant D (`?ui=d`): the v3 flower look in the garden and the flower scene: notched ray petals that fade from a pale base to a deeper tip, a pale back row, a dark disc with yellow and pink florets, thin edges in the petal's own hue.
+- Variant D (`?ui=d`): a shared motion clock for scene transitions (`garden/motion-core.js`): the approved 0.5 tempo, and a click during a transition speeds up the rest of it.
 - Variant D (`?ui=d`): the day petal is calmer (four key rows, the rest under "More records"), the garden and the flower share one layered flower heart, and the month-end bud is a closed bud again.
 - Variant D (`?ui=d`): the flower tug, the zoom into the month and the petal peel were reworked after the reference motion study (snap-back yank, bar wipe, hairline rings, 20 ms staggered entrances).
 

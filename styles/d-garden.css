@@ -1,8 +1,8 @@
 /* Variant D garden scene (garden/garden-scene.js, Z-Garden-V1 "Diagonála"): one ink rod from
    the bottom-left corner, every month a gerbera on a stem coiled around it. The scene fills
    the window; the shell keeps only `Zahrada · Graf` and the account button over it.
-   Petal colours come from recorded data only; every fill has its drawn edge, the user's
-   mark also its hatching, the days to come their dashes. Positions are SVG attributes
+   Petal colours come from recorded data only; every fill has its drawn edge, the days to
+   come their dashes. Positions are SVG attributes
    written by the scene; CSS only paints and runs the hover brush. */
 
 /* ─── the frame: the garden takes the whole window ─── */
@@ -134,24 +134,23 @@ html.theme-d.d-desktop .app.d-scene-garden .d-switch-slot { pointer-events: auto
 .theme-d .d-gm-shadows { fill: var(--d-teal); }
 
 .theme-d .d-gp {
-  fill: var(--d-garden-blank);
-  stroke: var(--d-rule);
-  stroke-width: 1;
+  fill: url(#d-pg-empty);
+  stroke: var(--d-pg-empty-edge);
+  stroke-width: 0.8;
   stroke-linejoin: round;
 }
 
-.theme-d .d-gp.recorded { fill: var(--d-paper); stroke: var(--d-faint); }
-.theme-d .d-gp.bleed { fill: var(--d-data-bleeding); stroke: var(--d-wine); stroke-width: 1.3; }
-.theme-d .d-gp.bleed.heavy { fill: var(--d-garden-heavy); }
-.theme-d .d-gp.bleed.light { fill: var(--d-garden-light); }
-.theme-d .d-gp.spotting { fill: var(--d-garden-spotting); stroke: var(--d-wine); stroke-width: 1.3; }
-.theme-d .d-gp.mark { fill: var(--d-data-mark); stroke: var(--d-data-mark-edge); stroke-width: 1.3; }
-.theme-d .d-gp-hx { fill: url(#d-garden-hatch); stroke: none; opacity: 0.9; pointer-events: none; }
-.theme-d .d-garden-hatch-line { stroke: var(--d-teal-text); stroke-opacity: 0.35; stroke-width: 1.3; }
-.theme-d .d-gp.future { fill: var(--d-garden-future); stroke: var(--d-faint); stroke-width: 1.2; stroke-dasharray: 6 4; }
-.theme-d .d-gp.today { stroke: var(--d-ink); stroke-width: 2.2; }
-.theme-d .d-gm.is-current .d-gp { stroke-width: 1.6; }
-.theme-d .d-gm.is-current .d-gp.today { stroke-width: 2.6; }
+/* v3 paint: a pale-base-to-deep-tip gradient per tone (garden/petal-paint.js), a thin edge of
+   the same hue; only today gets an ink edge. */
+.theme-d .d-gm-back-row { fill: url(#d-pg-back); opacity: 0.92; }
+.theme-d .d-gp.recorded { fill: url(#d-pg-recorded); stroke: var(--d-pg-recorded-edge); }
+.theme-d .d-gp.bleed { fill: url(#d-pg-bleed); stroke: var(--d-pg-bleed-edge); }
+.theme-d .d-gp.bleed.heavy { fill: url(#d-pg-heavy); }
+.theme-d .d-gp.bleed.light { fill: url(#d-pg-light); }
+.theme-d .d-gp.spotting { fill: url(#d-pg-spotting); stroke: var(--d-pg-bleed-edge); }
+.theme-d .d-gp.mark { fill: url(#d-pg-mark); stroke: var(--d-pg-mark-edge); }
+.theme-d .d-gp.future { fill: url(#d-pg-future); stroke: var(--d-pg-future-edge); stroke-dasharray: 6 4; }
+.theme-d .d-gp.today { stroke: var(--d-ink); stroke-width: 1.4; }
 
 /* The month to come: a closed bud with dashed edges. */
 .theme-d .d-gb-sheath { fill: var(--d-garden-bud); stroke: var(--d-faint); stroke-width: 1.5; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }

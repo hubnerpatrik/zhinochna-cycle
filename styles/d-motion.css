@@ -1,7 +1,11 @@
 /* Variant D motion tokens (d-spec-v2 §5). Exits ≤ 150 ms, entrances ≤ 480 ms,
-   no infinite loops. Reduced motion turns every D movement into a 120 ms fade. */
+   no infinite loops. Reduced motion turns every D movement into a 120 ms fade.
+   v3 (2026-12-16): scene motion is written at full length and multiplied by --d-tempo,
+   the same factor garden/motion-core.js uses (0.5 = Patrik's approved pace). */
 
 .theme-d {
+  --d-tempo: 0.5;
+  --d-ease-v3: cubic-bezier(0.22, 1, 0.36, 1);
   --d-dur-micro: 80ms;
   --d-dur-fast: 120ms;
   --d-dur-base: 180ms;
@@ -18,6 +22,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .theme-d {
+    --d-tempo: 0.3;
     --d-dur-micro: 120ms;
     --d-dur-fast: 120ms;
     --d-dur-base: 120ms;

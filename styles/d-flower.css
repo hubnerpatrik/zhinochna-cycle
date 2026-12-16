@@ -204,20 +204,22 @@ html.theme-d.d-desktop .app.d-scene-flower .d-stage[data-scene="flower"] {
   --fp-edge: var(--d-faint);
   --fp-ink: var(--d-ink);
   --fp-ink2: var(--d-muted);
-  --fp-width: 1.1px;
+  --fp-width: 0.8px;
   outline: none;
   cursor: pointer;
 }
 
-.theme-d .d-fp { --fp-fill: color-mix(in srgb, var(--d-blush) 30%, var(--d-paper-hi)); }
-.theme-d .d-fp.empty { --fp-fill: color-mix(in srgb, var(--d-blush) 18%, var(--d-paper-hi)); --fp-edge: var(--d-rule); --fp-ink: var(--d-muted); }
-.theme-d .d-fp.future { --fp-fill: var(--d-petal-future); --fp-edge: var(--d-faint); --fp-ink: var(--d-muted); --fp-width: 1.4px; }
-.theme-d .d-fp.bleed-heavy { --fp-fill: var(--d-data-bleeding-heavy); --fp-edge: var(--d-wine); --fp-ink: var(--d-paper-hi); --fp-ink2: var(--d-paper-hi); --fp-width: 1.5px; }
-.theme-d .d-fp.bleed-medium { --fp-fill: var(--d-data-bleeding); --fp-edge: var(--d-wine); --fp-ink2: var(--d-data-bleeding-ink); --fp-width: 1.5px; }
-.theme-d .d-fp.bleed-light { --fp-fill: var(--d-data-bleeding-light); --fp-edge: var(--d-wine); --fp-ink2: var(--d-data-bleeding-ink); --fp-width: 1.5px; }
-.theme-d .d-fp.spotting { --fp-fill: var(--d-data-spotting); --fp-edge: var(--d-wine); --fp-ink2: var(--d-data-bleeding-ink); --fp-width: 1.5px; }
-.theme-d .d-fp.mark { --fp-fill: var(--d-data-mark); --fp-edge: var(--d-data-mark-edge); --fp-ink2: var(--d-data-mark-ink); --fp-width: 1.5px; }
-.theme-d .d-fp.is-today { --fp-edge: var(--d-ink); --fp-width: 2.2px; }
+/* v3 paint: a pale-base-to-deep-tip gradient per tone (garden/petal-paint.js), a thin edge of
+   the same hue; ink edges only today and the selected day. */
+.theme-d .d-fp { --fp-fill: url(#d-pg-recorded); --fp-edge: var(--d-pg-recorded-edge); }
+.theme-d .d-fp.empty { --fp-fill: url(#d-pg-empty); --fp-edge: var(--d-pg-empty-edge); --fp-ink: var(--d-muted); }
+.theme-d .d-fp.future { --fp-fill: url(#d-pg-future); --fp-edge: var(--d-pg-future-edge); --fp-ink: var(--d-muted); --fp-width: 1.2px; }
+.theme-d .d-fp.bleed-heavy { --fp-fill: url(#d-pg-heavy); --fp-edge: var(--d-pg-bleed-edge); --fp-ink: var(--d-paper-hi); --fp-ink2: var(--d-paper-hi); }
+.theme-d .d-fp.bleed-medium { --fp-fill: url(#d-pg-bleed); --fp-edge: var(--d-pg-bleed-edge); --fp-ink: var(--d-paper-hi); --fp-ink2: var(--d-paper-hi); }
+.theme-d .d-fp.bleed-light { --fp-fill: url(#d-pg-light); --fp-edge: var(--d-pg-bleed-edge); --fp-ink2: var(--d-data-bleeding-ink); }
+.theme-d .d-fp.spotting { --fp-fill: url(#d-pg-spotting); --fp-edge: var(--d-pg-bleed-edge); --fp-ink2: var(--d-data-bleeding-ink); }
+.theme-d .d-fp.mark { --fp-fill: url(#d-pg-mark); --fp-edge: var(--d-pg-mark-edge); --fp-ink2: var(--d-data-mark-ink); }
+.theme-d .d-fp.is-today { --fp-edge: var(--d-ink); --fp-width: 2px; }
 .theme-d .d-fp.is-selected { --fp-edge: var(--d-ink); --fp-width: 2.6px; }
 
 .theme-d .d-fp-shadow { fill: var(--d-teal); opacity: 0; }
