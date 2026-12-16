@@ -14,6 +14,9 @@ vMAJOR.MINOR.PATCH
 
 ## Unreleased
 
+- Variant D (`?ui=d`): the day petal is calmer (four key rows, the rest under "More records"), the garden and the flower share one layered flower heart, and the month-end bud is a closed bud again.
+- Variant D (`?ui=d`): the flower tug, the zoom into the month and the petal peel were reworked after the reference motion study (snap-back yank, bar wipe, hairline rings, 20 ms staggered entrances).
+
 ### Added
 
 - Variant D day scene (Phase D): the day is written and edited in place. Each row (temperature with measurement time and influence factors, bleeding, mucus, cervix, sex, your mark, note) opens into segmented choices; the temperature is typed digit by digit on the 0,05 °C grid. Saving uses the classic editor's save path and shows an ink-blot "Uloženo" stamp; Esc closes an open row, then leaves the scene.

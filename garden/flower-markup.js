@@ -209,10 +209,10 @@ function petalMarkup(day, entry, index, selected, tabStop) {
 const monthDate = key => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1);
 const monthWords = (key, options) => new Intl.DateTimeFormat(getLocale(), options).format(monthDate(key));
 
-const BUD = '<path class="d-fb-stem" d="M0 0C6 -60 -6 -120 0 -170"/>'
-  + '<path class="d-fb-core" d="M0 -160C-26 -190 -30 -250 0 -300C30 -250 26 -190 0 -160Z"/>'
-  + '<path class="d-fb-sepals" d="M0 -164C-40 -184 -48 -232 -14 -272C-20 -230 -14 -196 0 -164ZM0 -164C40 -184 48 -232 14 -272C20 -230 14 -196 0 -164Z"/>'
-  + '<path class="d-fb-calyx" d="M-16 -160C-8 -150 8 -150 16 -160L8 -168L-8 -168Z"/>';
+const BUD = '<path class="d-fb-stem" d="M0 0C6 -50 -6 -100 0 -150"/>'
+  + '<path class="d-fb-core" d="M0 -150C-38 -170 -42 -240 0 -300C42 -240 38 -170 0 -150Z"/>'
+  + '<path class="d-fb-fold" d="M0 -158C-14 -200 -12 -250 0 -288M0 -158C14 -200 12 -250 0 -288"/>'
+  + '<path class="d-fb-calyx" d="M-20 -146C-8 -132 8 -132 20 -146L10 -166L-10 -166Z"/>';
 
 const LEGEND = [
   ['bleed', 'bleeding|legend', '<path d="M-9 0C-5-4 4-5 9 0C4 5-5 4-9 0Z"/>'],
@@ -287,8 +287,8 @@ export function flowerSceneMarkup(model, { entries = {}, previous, next } = {}) 
       </g>
       <g class="d-flower-stem" aria-hidden="true">
         <path class="d-fs-stem" d="M262 910C236 880 196 868 150 862"/>
-        <path class="d-fs-leaf-shadow" d="M232 884C300 846 380 850 452 892C380 902 300 902 232 884Z" transform="translate(-6 6)"/>
-        <path class="d-fs-leaf" d="M232 884C300 846 380 850 452 892C380 902 300 902 232 884ZM232 884L420 890"/>
+        <path class="d-fs-leaf-shadow" d="M232 884C300 846 380 850 452 892C380 902 300 902 232 884Z" transform="translate(-6 76)"/>
+        <path class="d-fs-leaf" d="M232 884C300 846 380 850 452 892C380 902 300 902 232 884ZM232 884L420 890" transform="translate(0 70)"/>
       </g>
       <g class="d-flower-ticks" aria-hidden="true">${ticks.join('')}</g>
       <g class="d-flower-brushes" aria-hidden="true">${brushes}</g>

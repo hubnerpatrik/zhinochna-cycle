@@ -385,3 +385,28 @@
   font-size: 0.75rem;
   clip-path: polygon(0 0, 92% 0, 100% 50%, 92% 100%, 0 100%, 6% 50%);
 }
+
+/* Transition overlays (garden/scene-motion.js) */
+.theme-d .d-wipe-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  width: 5vw;
+  height: 100vh;
+  background: var(--d-paper);
+  box-shadow: 0 0 0 2px var(--d-ink);
+  pointer-events: none;
+}
+
+.theme-d .d-wipe-ring {
+  position: fixed;
+  z-index: 59;
+  left: 0;
+  top: 0;
+  width: 120vmin;
+  height: 120vmin;
+  border: 1px solid var(--d-ink);
+  border-radius: 50%;
+  pointer-events: none;
+}

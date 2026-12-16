@@ -21,12 +21,13 @@ import { gardenScene } from './garden-model.js';
 import { createGardenScene } from './garden-scene.js';
 // Phase D: the day is edited in place
 import { createDayEditor } from './day-editor.js';
+import { EASE_SNAP, playBarWipe, playRings, staggerIn } from './scene-motion.js';
 
 const FLY_MS = 300;
 const RETURN_MS = Math.round(FLY_MS * 0.7);
-const PEEL_MS = 520;
-const TUG_MS = 200;
-const ZOOM_MS = 420;
+const PEEL_MS = 380;
+const TUG_MS = 170;
+const ZOOM_MS = 380;
 const STEP_INTERVAL = 83; // a held key steps at most 12 times a second
 const EASE_OUT = 'cubic-bezier(0.2, 0.9, 0.25, 1)';
 
@@ -209,9 +210,13 @@ export function createSceneStage({
       const start = `translate(${(fx - tx).toFixed(1)}px, ${(fy - ty).toFixed(1)}px) rotate(${PEEL_TURN}deg) scale(${small.toFixed(3)})`;
       const animation = body.animate([
         { transform: start, opacity: 0.55, offset: 0 },
-        { transform: 'translate(0, 0) rotate(1.6deg) scale(1.05)', opacity: 1, offset: 0.72 },
+        { transform: 'translate(0, 0) rotate(1deg) scale(1.03)', opacity: 1, offset: 0.62 },
         { transform: 'none', opacity: 1, offset: 1 },
       ], { duration: PEEL_MS, easing: EASE_OUT });
+      // R10: the wipe opens the panel 120 ms in, the rows arrive staggered, the title last
+      playBarWipe({ delay: 120, duration: 160 });
+      staggerIn(stage.querySelectorAll('.d-detached-rows .d-erow, .d-detached-rows .d-row'), { delay: 140 });
+      staggerIn(stage.querySelectorAll('.d-detached-head'), { delay: 260, distance: 12 });
       flight = { animation, clone: { remove() {} } };
       animation.finished.then(() => { if (flight?.animation === animation) flight = null; }).catch(() => {});
       return;
@@ -227,7 +232,6 @@ export function createSceneStage({
     const end = [tx - (from.width * small) / 2, ty - (from.height * small) / 2];
     const animation = clone.animate([
       { transform: place(origin[0], origin[1], 1, 0), opacity: 1, offset: 0 },
-      { transform: place(origin[0] - 8, origin[1] - 4, 1.04, 1.6), opacity: 1, offset: 0.25 },
       { transform: place(end[0], end[1], small, PEEL_TURN), opacity: 0.4, offset: 1 },
     ], { duration, easing: EASE_OUT, fill: 'forwards' });
     flight = { animation, clone };
@@ -242,10 +246,13 @@ export function createSceneStage({
     zoomFrom = centre(control.getBoundingClientRect());
     if (reduced() || !group || typeof group.animate !== 'function') { next(); return; }
     group.classList.add('is-tugged');
+    // Anticipation: a quick pull down and back (R1 snap), then the yank free with an overshoot.
     const tug = group.animate([
-      { transform: 'rotate(0deg)' }, { transform: 'rotate(-3.2deg)', offset: 0.3 }, { transform: 'rotate(2.4deg)', offset: 0.62 },
-      { transform: 'rotate(-0.8deg)', offset: 0.85 }, { transform: 'rotate(0deg)' },
-    ], { duration: TUG_MS, easing: 'ease-in-out' });
+      { transform: 'rotate(0deg) scaleY(1)' },
+      { transform: 'rotate(2.2deg) scaleY(0.96)', offset: 0.45 },
+      { transform: 'rotate(-4.5deg) scaleY(1.05)', offset: 0.8 },
+      { transform: 'rotate(-3deg) scaleY(1.04)' },
+    ], { duration: TUG_MS, easing: 'ease-in' });
     const finish = () => { group.classList.remove('is-tugged'); next(); };
     tug.finished.then(finish).catch(finish);
   }
@@ -258,10 +265,16 @@ export function createSceneStage({
     const dx = zoomFrom[0] - x;
     const dy = zoomFrom[1] - y;
     zoomFrom = null;
+    // The flower comes closer with a slight overshoot; hairline rings announce the arrival (R7),
+    // a bar wipe crosses at the same time (R4) and the petals arrive 20 ms apart (R5).
     pane.animate([
-      { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(0.3)`, opacity: 0 },
+      { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(0.35)`, opacity: 0 },
+      { transform: 'scale(1.03)', opacity: 1, offset: 0.7 },
       { transform: 'none', opacity: 1 },
-    ], { duration: ZOOM_MS, easing: EASE_OUT });
+    ], { duration: ZOOM_MS, easing: EASE_SNAP });
+    playBarWipe({ delay: 40, duration: 170 });
+    playRings(x + dx, y + dy);
+    staggerIn(pane.querySelectorAll('.d-fp'), { delay: 140, distance: 10 });
   }
 
   const bigPetal = () => art.querySelector('.d-big-petal');

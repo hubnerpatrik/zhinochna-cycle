@@ -167,7 +167,7 @@ html.theme-d.d-desktop .app.d-scene-flower .d-stage[data-scene="flower"] {
 
 /* ─── the brush underlay of the selected petal ─── */
 
-.theme-d .d-fbrush { pointer-events: none; opacity: 0.4; }
+.theme-d .d-fbrush { pointer-events: none; opacity: 0.22; }
 .theme-d .d-fbrush path { fill: var(--d-rose); }
 .theme-d .d-fbrush.is-teal path { fill: var(--d-teal); }
 
@@ -222,6 +222,8 @@ html.theme-d.d-desktop .app.d-scene-flower .d-stage[data-scene="flower"] {
 
 .theme-d .d-fp-shadow { fill: var(--d-teal); opacity: 0; }
 .theme-d .d-fp.is-selected .d-fp-shadow { opacity: 0.9; }
+.theme-d .d-fp.is-selected.future .d-fp-shadow { opacity: 0; }
+.theme-d .d-fp.is-selected.future .d-fp-shape { stroke-width: 2.2px; }
 
 .theme-d .d-fp-shape {
   fill: var(--fp-fill);
@@ -304,8 +306,8 @@ html.theme-d.d-desktop .app.d-scene-flower .d-stage[data-scene="flower"] {
 }
 
 .theme-d .d-fb-stem { fill: none; stroke: var(--d-ink); stroke-width: 2; }
-.theme-d .d-fb-core { fill: var(--d-bud); stroke: var(--d-faint); stroke-width: 1.5; stroke-dasharray: 5 3; }
-.theme-d .d-fb-sepals { fill: var(--d-paper); stroke: var(--d-faint); stroke-width: 1.5; }
+.theme-d .d-fb-core { fill: var(--d-bud); stroke: var(--d-ink); stroke-width: 1.5; stroke-linejoin: round; }
+.theme-d .d-fb-fold { fill: none; stroke: var(--d-faint); stroke-width: 1.2; }
 .theme-d .d-fb-calyx { fill: var(--d-teal); stroke: var(--d-ink); }
 
 .theme-d .d-flower-chip-slot { overflow: visible; }
