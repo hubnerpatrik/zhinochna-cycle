@@ -148,14 +148,16 @@ export function mountDShell({ document = globalThis.document, stage = null } = {
   installKeymap({
     document,
     isActive: () => document.documentElement.classList.contains('d-desktop'),
+    // Read only the scene here: viewState() also counts the cycle status, too slow per key.
     scope: () => {
-      const scene = viewState(host).scene?.scene;
+      const route = host?.currentRoute();
+      const scene = route?.screen === 'active-map' ? resolveScene(route.params, { todayKey: formatDateKey(new Date()) }).scene : null;
       return scene === 'flower' || scene === 'day' ? scene : null;
     },
     onAction: action => {
+      if (['day', 'month', 'open', 'edit'].includes(action.action)) { stage?.handle(action); return; }
       const state = viewState(host);
       if (action.action === 'up') { if (state.scene) stage?.up(); return; }
-      if (['day', 'month', 'open', 'edit'].includes(action.action)) { stage?.handle(action); return; }
       if (action.action === 'view' && host && state.mapId && state.scene?.scene !== action.view) go({ scene: action.view });
     },
   });
