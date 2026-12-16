@@ -18,11 +18,11 @@ export function rayPetalPath({ length, half, start = 0, cross = 0, axis = 'up' }
   const L = length;
   const side = sign => [
     `${point(L * 0.16, sign * half * 0.22)} ${point(L * 0.36, sign * half)} ${point(L * 0.62, sign * half)}`,
-    `${point(L * 0.78, sign * half)} ${point(L * 0.92, sign * half * 0.36)} ${point(L, 0)}`,
+    `${point(L * 0.82, sign * half)} ${point(L * 0.94, sign * half * 0.5)} ${point(L, sign * half * 0.1)}`,
   ];
   const up = side(-1);
   // Back along the other side: the same curves reversed.
-  const back = `C${point(L * 0.92, half * 0.36)} ${point(L * 0.78, half)} ${point(L * 0.62, half)}`
+  const back = `C${point(L * 0.94, half * 0.5)} ${point(L * 0.82, half)} ${point(L * 0.62, half)}`
     + `C${point(L * 0.36, half)} ${point(L * 0.16, half * 0.22)} ${point(0, 0)}Z`;
-  return `M${point(0, 0)}C${up[0]}C${up[1]}${back}`;
+  return `M${point(0, 0)}C${up[0]}C${up[1]}L${point(L, half * 0.1)}${back}`;
 }

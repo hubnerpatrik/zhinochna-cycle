@@ -13,7 +13,7 @@ import { formatTemperature } from './petal-slip.js';
 import { rayPetalPath } from './ray-petal.js';
 
 const { center: C, base: BASE } = WHEEL;
-const PETAL = 'c28 -15 100 -22 150 0c-50 22 -122 15 -150 0Z';
+const PETAL = rayPetalPath({ length: 150, half: 13, start: C + BASE, cross: C, axis: 'right' });
 const DROPS = { heavy: 3, medium: 2, light: 1 };
 
 /** The classes of a petal: recorded data, the calendar facts and the selection. */
@@ -59,7 +59,7 @@ function petalShape(day, idSuffix = '') {
   const bx = C + BASE;
   const drops = Array.from({ length: DROPS[day.intensity] && day.bleeding === 'menstruation' ? DROPS[day.intensity] : 0 }, (_, index) => drop(bx + 100 + 12 * index, C)).join('');
   return `<g class="${petalClasses(day).join(' ')}" id="d-pc-${day.key}${idSuffix}">`
-    + `<path class="d-ps" d="M${bx} ${C}${PETAL}"/><path class="d-hx" d="M${bx} ${C}${PETAL}"/>`
+    + `<path class="d-ps" d="${PETAL}"/><path class="d-hx" d="${PETAL}"/>`
     + `<circle class="d-tdot" cx="${bx + 78}" cy="${C}" r="3"/>${drops ? `<path class="d-drop" d="${drops}"/>` : ''}`
     + `<circle class="d-spot" cx="${bx + 112}" cy="${C}" r="3.2"/><circle class="d-mk" cx="${bx + 128}" cy="${C}" r="4"/>`
     + `<rect class="d-cs" x="${bx + 6}" y="${C - 9}" width="3" height="18"/></g>`;
@@ -108,12 +108,12 @@ export function petalBodyMarkup(day) {
     + `<g class="d-body-veins"><path d="${BODY_VEINS[0]}"/><path d="${BODY_VEINS[1]}"/></g>${cues}</svg>`;
 }
 
-const LEAF = 'M4 24C20 6 60 4 80 22L74 24L80 27C60 44 20 42 4 24Z';
+const LEAF = rayPetalPath({ length: 78, half: 20, start: 3, cross: 24, axis: 'right' });
 
 /** The small petal on a neighbouring-day button, coloured by the day's own data. */
 export const leafMarkup = day => `<svg class="d-leaf-shape" viewBox="0 0 84 48" aria-hidden="true" focusable="false"><g class="${petalClasses({ ...day, isToday: false, isSelected: false }).join(' ')}"><path class="d-ps" d="${LEAF}"/></g></svg>`;
 
-const MINI_PETAL = 'M0 -28C-8 -44 -11 -94 0 -124C11 -94 8 -44 0 -28Z';
+const MINI_PETAL = rayPetalPath({ length: 96, half: 7, start: 28 });
 
 /** The month as a small flower, the selected day's petal missing: the way back to the flower. */
 export function miniFlowerMarkup(days, selectedKey) {

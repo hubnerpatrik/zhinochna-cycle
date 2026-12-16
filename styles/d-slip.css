@@ -147,8 +147,8 @@
 .theme-d .d-day-stage {
   position: absolute;
   top: 50%;
-  left: clamp(100px, 7%, 160px);
-  right: 64px;
+  left: clamp(120px, 9%, 200px);
+  right: 120px;
   aspect-ratio: 1000 / 340;
   max-height: 100%;
   transform: translateY(-50%);
