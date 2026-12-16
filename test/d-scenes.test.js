@@ -191,3 +191,13 @@ test('while a D scene covers the stage, render() skips the hidden classic calend
   assert.match(render, /currentColumns = buildColumns\(\);[\s\S]*if \(shellCoversStage\(\)\)[\s\S]*return;[\s\S]*renderCalendar\(selectColumn\)[\s\S]*renderMapRows/);
   assert.match(read('garden/index.js'), /coversStage: \(\) =>[^;]*scene[^;]*!== 'chart'/);
 });
+
+test('entering a flower from the garden starts on today; coming back from a day keeps that day', async () => {
+  const { flowerEntryDay } = await import('../garden/scenes.js');
+  assert.equal(flowerEntryDay({ previousScene: 'garden', month: '2026-12', selectedKey: '2026-12-17', todayKey: '2026-12-16' }), '2026-12-16');
+  assert.equal(flowerEntryDay({ previousScene: null, month: '2026-12', selectedKey: '2026-12-17', todayKey: '2026-12-16' }), '2026-12-16');
+  assert.equal(flowerEntryDay({ previousScene: 'day', month: '2026-12', selectedKey: '2026-12-17', todayKey: '2026-12-16' }), '2026-12-17');
+  assert.equal(flowerEntryDay({ previousScene: 'flower', month: '2026-12', selectedKey: '2026-12-03', todayKey: '2026-12-16' }), '2026-12-03');
+  assert.equal(flowerEntryDay({ previousScene: 'garden', month: '2026-11', selectedKey: '2026-11-20', todayKey: '2026-12-16' }), '2026-11-20');
+  assert.equal(flowerEntryDay({ previousScene: 'garden', month: '2026-11', selectedKey: '2026-12-01', todayKey: '2026-12-16' }), null);
+});

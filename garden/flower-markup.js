@@ -263,7 +263,7 @@ export function flowerSceneMarkup(model, { entries = {}, previous, next } = {}) 
   };
   const word = monthWords(model.monthKey, { month: 'long' });
   const monthName = word.charAt(0).toLocaleUpperCase(getLocale()) + word.slice(1);
-  const legend = LEGEND.map(([kind, key, path]) => `<li class="is-${kind}"><svg viewBox="-11 -7 22 14" aria-hidden="true" focusable="false">${path}</svg>${escapeHtml(t(key))}</li>`).join('');
+  const legend = LEGEND.map(([kind, key, path]) => `<li class="is-${kind}"><svg viewBox="-11 -7 22 14" aria-hidden="true" focusable="false">${path}</svg>${escapeHtml(t(...key.split('|')))}</li>`).join('');
   const listLabel = `${t('Days of the month')}`;
   return `<section class="d-flower" aria-labelledby="dFlowerTitle">
     <header class="d-flower-head">

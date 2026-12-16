@@ -212,3 +212,12 @@ test('the label markup escapes its words and offers one action button', () => {
   assert.match(html, /<button type="button" class="d-flower-open d-underlay" data-action="open-day" data-day="2026-12-15"/);
   assert.doesNotMatch(html, /style=|<kbd/);
 });
+
+test('the legend shows plain words in every language, never a context-tagged key', () => {
+  for (const language of ['en', 'cs']) {
+    setLanguage(language);
+    const html = flowerSceneMarkup(december, { entries, ...neighbours });
+    assert.doesNotMatch(html, /\|legend/);
+  }
+  setLanguage('en');
+});

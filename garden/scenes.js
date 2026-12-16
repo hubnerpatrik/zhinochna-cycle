@@ -46,6 +46,16 @@ export function upNavigation({ parentHash, previousHash, depth }) {
   return depth > 0 && previousHash === parentHash ? 'back' : 'navigate';
 }
 
+/**
+ * The day a flower opens on: today when the month is entered from above (the garden or a
+ * fresh load), otherwise the day kept in the store when it lies in this month.
+ */
+export function flowerEntryDay({ previousScene, month, selectedKey, todayKey }) {
+  const fromAbove = previousScene !== 'day' && previousScene !== 'flower';
+  if (fromAbove && todayKey.startsWith(month)) return todayKey;
+  return selectedKey?.startsWith(month) ? selectedKey : null;
+}
+
 /** Mounts the stage into the active map screen. `getHost()` gives navigate, back and editDay. */
 export function createSceneStage({
   document = globalThis.document,
@@ -122,11 +132,12 @@ export function createSceneStage({
     garden.update(gardenScene({ entries: store.entries, fertileRange: store.fertileRange, todayKey: todayKey(), mapName: map?.name || t('Untitled map') }));
   }
 
-  function showFlower(state) {
+  function showFlower(state, previousScene) {
     const [year, month] = state.month.split('-').map(Number);
     store.year = year;
     store.month = month - 1;
-    const selectedKey = store.selectedKey?.startsWith(state.month) ? store.selectedKey : null;
+    const selectedKey = flowerEntryDay({ previousScene, month: state.month, selectedKey: store.selectedKey, todayKey: todayKey() });
+    if (selectedKey) store.selectedKey = selectedKey;
     const focused = panes.flower.contains(document.activeElement) ? document.activeElement.dataset?.day : null;
     const neighbour = direction => neighbourMonth(state.month, direction);
     const [py, pm] = neighbour(-1).split('-').map(Number);
@@ -210,7 +221,7 @@ export function createSceneStage({
     const returning = previous?.scene === 'day' && state.scene === 'flower' ? { key: previous.day, rect: bigPetal()?.getBoundingClientRect() } : null;
     if (state.scene === 'garden') showGarden();
     else garden?.hide();
-    if (state.scene === 'flower') showFlower(state);
+    if (state.scene === 'flower') showFlower(state, previous?.scene ?? null);
     if (state.scene === 'day') showDay(state);
     stage.dataset.scene = state.scene;
     if (!changed) return;
