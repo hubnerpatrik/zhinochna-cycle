@@ -85,28 +85,20 @@ export const bigPetalMarkup = day => `<svg class="d-big-petal" viewBox="${viewBo
 
 // A long ray petal: long and narrow, a short stalk at the base, sides nearly parallel, a rounded tip.
 const BODY_SHAPE = rayPetalPath({ length: 960, half: 168, start: 20, cross: 170, axis: 'right' });
-const MARK_BLOB = 'M900 156C922 148 944 154 952 170C944 186 922 192 900 184C892 176 892 164 900 156Z';
-const bodyDrop = (x, y) => `M${x} ${y - 5}C${x + 3} ${y - 1} ${x + 3} ${y + 3} ${x} ${y + 3}C${x - 3} ${y + 3} ${x - 3} ${y - 1} ${x} ${y - 5}Z`;
 const BODY_VEINS = ['M20 170C300 168 640 166 960 170',
   'M30 166C200 140 360 80 740 64M30 174C200 200 360 260 740 276M50 162C180 120 280 40 450 30M50 178C180 220 280 300 450 310'];
 
 /**
- * The big petal the day lies on: a soft rose body with veins. The day's recorded data sits on it as
- * the same cues the small petal uses (drops, mark blob, temperature dot, cycle-start bar).
+ * The big petal the day lies on: a soft rose body with one midline vein. Quiet on purpose; the
+ * facts of the day are text, not decoration.
  */
 export function petalBodyMarkup(day) {
-  const drops = day.bleeding === 'menstruation' ? DROPS[day.intensity] ?? 0 : 0;
-  const cues = [
-    day.userMark && !day.isFuture ? `<path class="d-body-mark" d="${MARK_BLOB}"/><path class="d-body-mark-hatch" d="${MARK_BLOB}"/><circle class="d-body-mark-core" cx="922" cy="170" r="7"/>` : '',
-    day.hasTemp ? '<circle class="d-body-temp" cx="330" cy="174" r="4"/>' : '',
-    drops ? `<path class="d-body-drop" d="${Array.from({ length: drops }, (_, index) => bodyDrop(110 + index * 16, 176)).join('')}"/>` : '',
-    day.isCycleStart ? '<rect class="d-body-start" x="36" y="154" width="4" height="32"/>' : '',
-  ].join('');
+
   return `<svg class="d-petal-body${day.isFuture ? ' is-future' : ''}" viewBox="0 0 1000 340" aria-hidden="true" focusable="false">`
     + '<defs><linearGradient id="d-body-sheen" x1="0" x2="0" y1="0" y2="1"><stop class="d-sheen-edge" offset="0"/><stop class="d-sheen-mid" offset="0.5"/><stop class="d-sheen-edge" offset="1"/></linearGradient><pattern id="d-body-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="d-hatch-line" d="M0 0V6"/></pattern></defs>'
     + '<g transform="rotate(-4 500 170)">'
     + `<path class="d-body-shadow" d="${BODY_SHAPE}" transform="translate(10 12)"/><path class="d-body-fill" d="${BODY_SHAPE}"/>`
-    + `<g class="d-body-veins"><path d="${BODY_VEINS[0]}"/><path d="${BODY_VEINS[1]}"/></g>${cues}</g></svg>`;
+    + `<g class="d-body-veins"><path d="${BODY_VEINS[0]}"/></g></g></svg>`;
 }
 
 const LEAF = rayPetalPath({ length: 78, half: 20, start: 3, cross: 24, axis: 'right' });

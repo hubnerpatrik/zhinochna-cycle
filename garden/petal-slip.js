@@ -87,6 +87,7 @@ export function slipHeader(day) {
     cycleDay: day.isFuture ? null : day.cycleDay,
     isToday: day.isToday,
     isFuture: day.isFuture,
+    userMark: Boolean(day.userMark) && !day.isFuture,
   };
 }
 
@@ -122,7 +123,6 @@ export function detachedMarkup({ header, rows, mini = '', editorSlot = false, ac
   return `<section class="d-detached-body" aria-labelledby="dDetachedTitle">
     <button type="button" class="d-back" data-action="close">${mini}<span class="d-back-label">‹ ${escapeHtml(t('Back to the flower'))}</span></button>
     <div class="d-detached-head">
-      <p class="d-cap d-detached-kicker">${escapeHtml(t('Detached petal'))}</p>
       <h2 class="d-detached-title" id="dDetachedTitle" tabindex="-1"><span class="d-detached-day">${escapeHtml(String(header.day))}.</span>`
     + `<span class="d-detached-date">${escapeHtml(`${header.month} ${header.year}`)} <i>${escapeHtml(header.weekday)}</i></span></h2>
       ${cycleLine(header)}
@@ -131,7 +131,6 @@ export function detachedMarkup({ header, rows, mini = '', editorSlot = false, ac
     ${editorSlot ? '<div class="d-detached-rows d-day-editor-slot"></div>' : `<dl class="d-rows d-detached-rows">${rowsMarkup(rows)}</dl>`}
     <div class="d-detached-actions">
       <button type="button" class="d-line-button" data-action="edit">${escapeHtml(t(actionLabel))}</button>
-      <button type="button" class="d-text-button" data-action="close">${escapeHtml(t('Close'))}</button>
     </div>
   </section>`;
 }

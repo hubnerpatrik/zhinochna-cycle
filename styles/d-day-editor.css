@@ -5,10 +5,6 @@
 
 .theme-d .d-day-editor-slot {
   position: relative;
-  max-height: calc(100svh - 300px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .theme-d .d-erows {
@@ -423,3 +419,6 @@
 
 .theme-d .d-erow-panel .d-text { caret-color: var(--d-ink); }
 .theme-d .d-erow-panel .d-temp-input { caret-color: transparent; }
+
+.theme-d .d-erows-more { padding: 10px 0 0; border: 0; }
+.theme-d .d-erows-more .d-text-button { min-height: 40px; padding: 0 8px; color: var(--d-muted); font-size: 1.0625rem; }

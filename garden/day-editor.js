@@ -145,8 +145,12 @@ const stamp = () => `<span class="d-stamp" aria-hidden="true">${BLOT}<span class
  * The rows of the day. `open` is { row, draft } or null; `saved` names the row just saved;
  * `error` is the open row's problem ('incomplete' or 'range').
  */
-export function dayEditorMarkup({ entry = {}, context = {}, open = null, saved = null, error = null }) {
-  const rows = editorRows(entry, context).map(item => {
+export function dayEditorMarkup({ entry = {}, context = {}, open = null, saved = null, error = null, more = false }) {
+  const all = editorRows(entry, context);
+  // The three quiet rows stay folded away until asked for, unless they hold a record or are open.
+  const quiet = item => EDITOR_ROWS.indexOf(item.id) >= PRIMARY_ROWS && item.muted && open?.row !== item.id && saved !== item.id;
+  const hidden = all.filter(quiet);
+  const rows = all.filter(item => more || !quiet(item)).map(item => {
     const isOpen = open?.row === item.id;
     const value = item.id === 'mark' && !item.muted ? `${MARK_GLYPH}${escapeHtml(item.value)}` : escapeHtml(item.value);
     return `<li class="d-erow${isOpen ? ' is-open' : ''}${saved === item.id ? ' is-saved' : ''}" data-row="${item.id}">`
@@ -161,11 +165,16 @@ export function dayEditorMarkup({ entry = {}, context = {}, open = null, saved =
       + (isOpen ? panel(item.id, open.draft, { usualMeasurementTime: context.usualMeasurementTime, error }) : '')
       + '</li>';
   }).join('');
-  return `<ul class="d-erows" aria-label="${attr(t('Day records'))}">${rows}</ul>`
+  const toggleMore = hidden.length || more
+    ? `<li class="d-erows-more"><button type="button" class="d-text-button" data-editor-more aria-expanded="${more ? 'true' : 'false'}">${escapeHtml(more ? t('Fewer records') : t('More records'))} <span aria-hidden="true">${more ? '‹' : '›'}</span></button></li>`
+    : '';
+  return `<ul class="d-erows" aria-label="${attr(t('Day records'))}">${rows}${toggleMore}</ul>`
     + `<p class="d-sr-only" aria-live="polite" data-editor-status>${saved ? escapeHtml(t('Saved')) : ''}</p>`;
 }
 
 // ─── the controller ───
+
+const PRIMARY_ROWS = 4; // temperature, bleeding, mucus, cervix
 
 const ARROWS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
 
@@ -182,13 +191,14 @@ export function createDayEditor({ root, onSaved = () => {} }) {
   let open = null; // { row, initial, draft }
   let saved = null;
   let error = null;
+  let more = false;
 
   const isEditable = target => ['INPUT', 'TEXTAREA'].includes(target?.tagName);
 
   function render(focusSelector = null) {
     if (!container) return;
     const keepFocus = focusSelector ?? (container.contains(document.activeElement) ? selectorOf(document.activeElement) : null);
-    container.innerHTML = dayEditorMarkup({ entry, context, open, saved, error });
+    container.innerHTML = dayEditorMarkup({ entry, context, open, saved, error, more });
     if (keepFocus) container.querySelector(keepFocus)?.focus({ preventScroll: true });
   }
 
@@ -203,7 +213,7 @@ export function createDayEditor({ root, onSaved = () => {} }) {
 
   function show(target, value) {
     const changedDay = value.key !== key;
-    if (changedDay) { open = null; saved = null; error = null; }
+    if (changedDay) { open = null; saved = null; error = null; more = false; }
     key = value.key;
     entry = store.entries[key] ?? {};
     context = value.context ?? {};
@@ -283,6 +293,7 @@ export function createDayEditor({ root, onSaved = () => {} }) {
       if (open?.row === control.dataset.editRow) { if (commit()) render(`[data-edit-row="${control.dataset.editRow}"]`); } else openRow(control.dataset.editRow);
       return;
     }
+    if ('editorMore' in control.dataset) { more = !more; render('[data-editor-more]'); return; }
     if (!open) return;
     if (control.dataset.editorAction === 'save') save();
     else if (control.dataset.editorAction === 'cancel') close();

@@ -178,7 +178,8 @@
 .theme-d .d-body-fill {
   fill: url(#d-body-sheen);
   stroke: var(--d-rose-ui);
-  stroke-width: 1.5;
+  stroke-opacity: 0.45;
+  stroke-width: 1;
   stroke-linejoin: round;
 }
 .theme-d .d-petal-body.is-future .d-body-fill { stroke: var(--d-faint); stroke-dasharray: 10 6; }
@@ -280,7 +281,6 @@
   left: 38%;
   right: 19%;
   top: 10%;
-  max-height: 82cqh;
   margin: 0;
   padding: 0;
   background: none;
@@ -375,3 +375,13 @@
 
 /* Inside the narrow petal the rows are a little tighter. */
 .theme-d .d-detached-rows .d-erow-toggle { min-height: 40px; padding: 2px 0; }
+
+.theme-d .d-mark-chip {
+  display: inline-block;
+  margin: 10px 0 0 8px;
+  padding: 2px 12px;
+  background: var(--d-mint);
+  color: var(--d-data-mark-ink);
+  font-size: 0.75rem;
+  clip-path: polygon(0 0, 92% 0, 100% 50%, 92% 100%, 0 100%, 6% 50%);
+}

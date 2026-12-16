@@ -317,7 +317,12 @@ test('the editor markup: rows are buttons that expand in place; every value is e
   setLanguage('cs');
   const entry = { temp: 36.55, other: '<img src=x onerror=alert(1)>' };
   const closed = dayEditorMarkup({ entry, context: { usualMeasurementTime: '', userMark: false }, open: null });
-  assert.equal((closed.match(/aria-expanded="false"/g) ?? []).length, model.EDITOR_ROWS.length);
+  // Sex and the user mark hold nothing here, so they stay folded behind "More records".
+  assert.equal((closed.match(/data-edit-row=/g) ?? []).length, model.EDITOR_ROWS.length - 2);
+  assert.match(closed, /data-editor-more[^>]*aria-expanded="false"/);
+  const unfolded = dayEditorMarkup({ entry, context: { usualMeasurementTime: '', userMark: false }, open: null, more: true });
+  assert.equal((unfolded.match(/data-edit-row=/g) ?? []).length, model.EDITOR_ROWS.length);
+  assert.match(unfolded, /data-editor-more[^>]*aria-expanded="true"/);
   assert.ok(!closed.includes('<img'), 'the note is escaped');
   assert.ok(!/<select/.test(closed));
   const open = dayEditorMarkup({ entry, context: { usualMeasurementTime: '', userMark: false }, open: { row: 'temp', draft: model.draftFor('temp', entry) } });

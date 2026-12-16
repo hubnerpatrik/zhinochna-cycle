@@ -12,6 +12,8 @@ export const gardenMessages = {
     'Лише на комп’ютері, ширина від 1024 px. Діє лише на цьому пристрої.',
   ],
   'Detached petal': ['Lístek dne', 'Lístok dňa', 'Пелюстка дня'],
+  'More records': ['Další záznamy', 'Ďalšie záznamy', 'Інші записи'],
+  'Fewer records': ['Méně záznamů', 'Menej záznamov', 'Менше записів'],
   'Back to the flower': ['Zpět do květu', 'Späť do kvetu', 'Назад до квітки'],
   'Mark': ['Značka', 'Značka', 'Позначка'],
   'Note': ['Poznámka', 'Poznámka', 'Нотатка'],
