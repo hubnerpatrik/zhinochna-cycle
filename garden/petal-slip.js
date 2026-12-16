@@ -118,12 +118,12 @@ const todayTag = header => (header.isToday ? `<span class="d-today-chip d-cap">$
  * With `editorSlot` the rows are left to the in-place editor (garden/day-editor.js) and the action
  * reads `actionLabel`.
  */
-export function detachedMarkup({ header, rows, editorSlot = false, actionLabel = 'Edit day' }) {
+export function detachedMarkup({ header, rows, mini = '', editorSlot = false, actionLabel = 'Edit day' }) {
   return `<section class="d-detached-body" aria-labelledby="dDetachedTitle">
-    <button type="button" class="d-back" data-action="close">‹ ${escapeHtml(t('Back to the flower'))}</button>
+    <button type="button" class="d-back" data-action="close">${mini}<span class="d-back-label">‹ ${escapeHtml(t('Back to the flower'))}</span></button>
     <div class="d-detached-head">
       <p class="d-cap d-detached-kicker">${escapeHtml(t('Detached petal'))}</p>
-      <h2 class="d-detached-title" id="dDetachedTitle" tabindex="-1"><span class="d-detached-day">${escapeHtml(String(header.day))}</span>`
+      <h2 class="d-detached-title" id="dDetachedTitle" tabindex="-1"><span class="d-detached-day">${escapeHtml(String(header.day))}.</span>`
     + `<span class="d-detached-date">${escapeHtml(`${header.month} ${header.year}`)} <i>${escapeHtml(header.weekday)}</i></span></h2>
       ${cycleLine(header)}
       ${todayTag(header)}

@@ -13,7 +13,7 @@ import { escapeHtml } from '../views/view-utils.js';
 import { sceneRoute, sceneUp, neighbourMonth, neighbourDay } from '../shell/scene-route.js';
 import { routeHref } from '../shell/switcher.js';
 import { monthFlower } from './month-flower-model.js';
-import { PETAL_DEFS, PETAL_BOX, bigPetalMarkup, dayAnnouncement } from './petal-art.js';
+import { PETAL_DEFS, PETAL_BOX, bigPetalMarkup, petalBodyMarkup, leafMarkup, miniFlowerMarkup, dayAnnouncement } from './petal-art.js';
 import { slipHeader, detachedMarkup } from './petal-slip.js';
 import { createFlowerScene } from './flower-scene.js';
 // Phase C: the garden scene
@@ -31,10 +31,12 @@ const STAGE = `${PETAL_DEFS}
   <div class="d-scene d-scene-garden"></div>
   <div class="d-scene d-scene-flower"></div>
   <div class="d-scene d-scene-day">
-    <div class="d-detached-art" aria-hidden="true"></div>
-    <button type="button" class="d-leaf-step is-prev" data-step="-1"></button>
-    <button type="button" class="d-leaf-step is-next" data-step="1"></button>
-    <div class="d-detached-slot"></div>
+    <div class="d-day-stage">
+      <div class="d-detached-art" aria-hidden="true"></div>
+      <button type="button" class="d-leaf-step is-prev" data-step="-1"></button>
+      <button type="button" class="d-leaf-step is-next" data-step="1"></button>
+      <div class="d-detached-slot"></div>
+    </div>
   </div>`;
 
 /**
@@ -161,18 +163,19 @@ export function createSceneStage({
       userMark: day.userMark,
     };
     const refocus = slot.contains(document.activeElement) && document.activeElement.classList.contains('d-detached-title');
-    const markup = detachedMarkup({ header: slipHeader(day), editorSlot: true, actionLabel: day.hasRecord ? 'Edit day' : 'Write day' });
+    const markup = detachedMarkup({ header: slipHeader(day), mini: miniFlowerMarkup(modelFor(state.month, state.day).days, state.day), editorSlot: true, actionLabel: day.hasRecord ? 'Edit day' : 'Write day' });
     const painted = paint('day', markup);
     if (painted) editor.mount(slot.querySelector('.d-day-editor-slot'), { key: day.key, context });
     else editor.update({ key: day.key, context });
     if (!painted) return;
-    art.innerHTML = bigPetalMarkup(day);
+    art.innerHTML = petalBodyMarkup(day) + bigPetalMarkup(day);
     for (const button of stage.querySelectorAll('.d-leaf-step')) {
       const direction = Number(button.dataset.step);
       const target = neighbourDay(state.day, direction);
       const words = `${Number(target.slice(8))}.`;
-      button.innerHTML = direction < 0 ? `<span aria-hidden="true">‹</span> ${escapeHtml(words)}` : `${escapeHtml(words)} <span aria-hidden="true">›</span>`;
       const neighbour = modelFor(target.slice(0, 7), target).days[Number(target.slice(8)) - 1];
+      const label = `<span class="d-leaf-label">${direction < 0 ? '<span aria-hidden="true">‹</span> ' : ''}${escapeHtml(words)}${direction > 0 ? ' <span aria-hidden="true">›</span>' : ''}</span>`;
+      button.innerHTML = leafMarkup(neighbour) + label;
       button.setAttribute('aria-label', `${t(direction < 0 ? 'Previous day' : 'Next day')}, ${dayAnnouncement(neighbour)}`);
     }
     if (refocus) $('.d-detached-title')?.focus({ preventScroll: true });

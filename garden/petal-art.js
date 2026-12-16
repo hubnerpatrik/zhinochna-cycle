@@ -79,3 +79,48 @@ export const smallPetalMarkup = day => `<svg class="d-small-petal" viewBox="${vi
 
 /** The big petal of the day scene: outline, fill and hatch only. */
 export const bigPetalMarkup = day => `<svg class="d-big-petal" viewBox="${viewBox}" aria-hidden="true" focusable="false">${petalShape({ ...day, isSelected: false }, '-big')}</svg>`;
+
+// ─── the petal of the day scene (DD-Petal) ───
+
+const BODY_SHAPE = 'M46 292C150 240 230 52 520 34C800 18 968 150 972 290L948 318L974 346C962 520 790 626 520 610C240 594 150 404 46 350L34 338L50 326L36 314L52 304Z';
+const MARK_BLOB = 'M896 292C924 280 950 290 958 316C950 342 924 352 896 340C886 326 886 306 896 292Z';
+const bodyDrop = (x, y) => `M${x} ${y - 5}C${x + 3} ${y - 1} ${x + 3} ${y + 3} ${x} ${y + 3}C${x - 3} ${y + 3} ${x - 3} ${y - 1} ${x} ${y - 5}Z`;
+const BODY_VEINS = ['M52 320C300 318 640 312 940 316',
+  'M60 312C260 250 520 130 860 120M60 330C260 392 520 512 860 522M70 306C220 200 360 90 560 60M70 336C220 440 360 550 560 582'];
+
+/**
+ * The big petal the day lies on: a soft rose body with veins. The day's recorded data sits on it as
+ * the same cues the small petal uses (drops, mark blob, temperature dot, cycle-start bar).
+ */
+export function petalBodyMarkup(day) {
+  const drops = day.bleeding === 'menstruation' ? DROPS[day.intensity] ?? 0 : 0;
+  const cues = [
+    day.userMark && !day.isFuture ? `<path class="d-body-mark" d="${MARK_BLOB}"/><path class="d-body-mark-hatch" d="${MARK_BLOB}"/><circle class="d-body-mark-core" cx="922" cy="316" r="8"/>` : '',
+    day.hasTemp ? '<circle class="d-body-temp" cx="300" cy="319" r="4"/>' : '',
+    drops ? `<path class="d-body-drop" d="${Array.from({ length: drops }, (_, index) => bodyDrop(118 + index * 16, 322)).join('')}"/>` : '',
+    day.isCycleStart ? '<rect class="d-body-start" x="58" y="300" width="4" height="40"/>' : '',
+  ].join('');
+  return `<svg class="d-petal-body${day.isFuture ? ' is-future' : ''}" viewBox="0 0 1000 640" aria-hidden="true" focusable="false">`
+    + '<defs><pattern id="d-body-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="d-hatch-line" d="M0 0V6"/></pattern></defs>'
+    + `<path class="d-body-shadow" d="${BODY_SHAPE}" transform="translate(10 12)"/><path class="d-body-fill" d="${BODY_SHAPE}"/>`
+    + `<g class="d-body-veins"><path d="${BODY_VEINS[0]}"/><path d="${BODY_VEINS[1]}"/></g>${cues}</svg>`;
+}
+
+const LEAF = 'M4 24C20 6 60 4 80 22L74 24L80 27C60 44 20 42 4 24Z';
+
+/** The small petal on a neighbouring-day button, coloured by the day's own data. */
+export const leafMarkup = day => `<svg class="d-leaf-shape" viewBox="0 0 84 48" aria-hidden="true" focusable="false"><g class="${petalClasses({ ...day, isToday: false, isSelected: false }).join(' ')}"><path class="d-ps" d="${LEAF}"/></g></svg>`;
+
+const MINI_PETAL = 'M0 -28C-8 -44 -11 -94 0 -124C11 -94 8 -44 0 -28Z';
+
+/** The month as a small flower, the selected day's petal missing: the way back to the flower. */
+export function miniFlowerMarkup(days, selectedKey) {
+  const step = 360 / days.length;
+  const selected = Math.max(0, days.findIndex(day => day.key === selectedKey));
+  const petals = days.map((day, index) => (index === selected ? ''
+    : `<g class="${petalClasses({ ...day, isSelected: false, isToday: false }).join(' ')}" transform="rotate(${((index - selected) * step + 59).toFixed(1)})"><path class="d-ps" d="${MINI_PETAL}"/></g>`)).join('');
+  return `<svg class="d-mini-flower" viewBox="-136 -136 272 272" aria-hidden="true" focusable="false">`
+    + `<circle class="d-mini-ring" r="132"/>${petals}`
+    + `<path class="d-mini-gap" d="${MINI_PETAL}" transform="rotate(59)"/><circle class="d-mini-core" r="24"/>`
+    + `<text class="d-mini-day" y="8" text-anchor="middle">${Number(selectedKey.slice(8))}</text></svg>`;
+}

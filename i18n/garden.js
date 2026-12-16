@@ -11,7 +11,7 @@ export const gardenMessages = {
     'Len na počítači, šírka aspoň 1024 px. Platí len pre toto zariadenie.',
     'Лише на комп’ютері, ширина від 1024 px. Діє лише на цьому пристрої.',
   ],
-  'Detached petal': ['Utržený lístek', 'Odtrhnutý lístok', 'Відірвана пелюстка'],
+  'Detached petal': ['Lístek dne', 'Lístok dňa', 'Пелюстка дня'],
   'Back to the flower': ['Zpět do květu', 'Späť do kvetu', 'Назад до квітки'],
   'Mark': ['Značka', 'Značka', 'Позначка'],
   'Note': ['Poznámka', 'Poznámka', 'Нотатка'],
