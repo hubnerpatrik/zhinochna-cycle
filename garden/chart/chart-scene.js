@@ -17,7 +17,7 @@ import { buildColumns, activeCycleModel, getCycleCoverlineValues, setCycleCoverl
 import { TEMP_FACTORS } from '../../core.js';
 import { calculateSummary, buildCycleHistory, summaryRows } from '../../cycle-summary.js';
 import { openCycleSummary } from '../../ui/cycle-summary.js';
-import { openProfileInfo, profileInfoRows, canEditActiveMapSettings, openMapSettingsDialog } from '../../ui/profile-info-modal.js';
+import { profileInfoRows, canEditActiveMapSettings, openMapSettingsDialog } from '../../ui/profile-info-modal.js';
 import { openMarkersModal } from '../../ui/observation-modals.js';
 import { openFertileRangeModal } from '../../ui/fertile-range-modal.js';
 import { openDayInfoModal } from '../../ui/day-info-modal.js';
