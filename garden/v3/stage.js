@@ -35,6 +35,7 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const lerp = (a, b, t) => a + (b - a) * t;
 const WHEEL_STEP = 55;
 const DRAG_START = 6;
+const BUD_SCALE = 1.3; // the next month's bud, a little larger than drawn
 const PAINTS = [
   ...PETAL_STATES.flatMap(state => [`${state}-0`, `${state}-1`, `${state}-2`, `${state}-edge`]),
   'stem', 'ring', 'speck-bleed', 'speck-bleed-2', 'speck-mark', 'speck-mark-2', 'speck-rec', 'speck-rec-2', 'speck-stem', 'speck-leaf', 'pollen',
@@ -185,7 +186,7 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
         counts.add(flower.count);
       }
       const name = document.createElement('span');
-      name.className = 'v3-name';
+      name.className = month.isBud ? 'v3-name is-bud' : 'v3-name';
       name.dataset.month = month.key;
       const monthName = new Intl.DateTimeFormat(getLocale(), month.year === Number(data.todayKey.slice(0, 4)) ? { month: 'long' } : { month: 'long', year: 'numeric' })
         .format(new Date(month.year, month.month - 1, 1));
@@ -286,13 +287,16 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
     const rules = [];
     const { x, y } = shift();
     rules.push(`.v3-track{transform:translate(${x.toFixed(2)}px,${y.toFixed(2)}px)}`);
-    rules.push(`.v3-rodlight{transform:translate(${(-3 * K).toFixed(2)}px,${(5 * K).toFixed(2)}px)}.v3-bud-head{transform:scale(${K.toFixed(4)})}`);
+    rules.push(`.v3-rodlight{transform:translate(${(-3 * K).toFixed(2)}px,${(5 * K).toFixed(2)}px)}.v3-bud-head{transform:scale(${(BUD_SCALE * K).toFixed(4)})}`);
     months.forEach((month, index) => {
       const slot = slotFor(index);
       if (month.isBud) {
         if (bud?.pos) {
           rules.push(`.v3-bud{transform:translate(${bud.pos.x.toFixed(2)}px,${bud.pos.y.toFixed(2)}px)}`);
-          rules.push(`.v3-name[data-month="${month.key}"]{transform:translate(${(bud.pos.x - 28 * K).toFixed(1)}px,${(bud.pos.y - 40 * K).toFixed(1)}px)}`);
+          // the bud's name keeps inside the window, whatever its width (it may hold a year)
+          const width = layers.names.querySelector(`[data-month="${month.key}"]`)?.offsetWidth ?? 0;
+          const x = Math.min(bud.pos.x - 28 * K, W - shift().x - width - 16 * K);
+          rules.push(`.v3-name[data-month="${month.key}"]{transform:translate(${x.toFixed(1)}px,${(bud.pos.y - 54 * K).toFixed(1)}px)}`);
         }
         return;
       }
@@ -1060,7 +1064,7 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
     } else if (control.classList.contains('v3-petal') && shown.scene === 'flower' && !clock.busy && control.closest('.is-ready')) {
       actions.openDay?.(control.dataset.day);
     } else if (control.classList.contains('v3-bud-hit') && !clock.busy) {
-      motion.move(bud.head, 1400, (e, p) => ({ transform: `scale(${K}) rotate(${(7 * Math.exp(-3.5 * p) * Math.sin(p * 16)).toFixed(2)}deg)` }), EASE.linear);
+      motion.move(bud.head, 1400, (e, p) => ({ transform: `scale(${BUD_SCALE * K}) rotate(${(7 * Math.exp(-3.5 * p) * Math.sin(p * 16)).toFixed(2)}deg)` }), EASE.linear);
     }
   });
   root.addEventListener('pointerover', event => {

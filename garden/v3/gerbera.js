@@ -21,6 +21,24 @@ const HALO_D = petalPath(PETAL_LENGTH + 4, PETAL_WIDTH + 4);
 const BACK_D = petalPath(PETAL_LENGTH * 0.95, PETAL_WIDTH * 0.92);
 const FLORET_D = petalPath(10, 3.4);
 const FLORET2_D = petalPath(6.5, 3);
+/**
+ * A gerbera bud, local units with the stem at (0, 6): a tight cone of the gerbera's own petals
+ * (same gradient as a recorded petal, so it reads as the next flower) rising from a green cup
+ * ringed with pointed bracts.
+ */
+const BUD_HEAD = (() => {
+  const petal = (length, width, x, y, turn, cls) => `<path class="${cls}" d="${petalPath(length, width)}" transform="translate(${x} ${y}) rotate(${turn})"/>`;
+  const back = [-14, -7, 0, 7, 14].map(turn => petal(30 - Math.abs(turn) * 0.3, 7.5, turn * 0.3, -12, turn, 'v3-bud-petal is-back')).join('');
+  const front = [-9, -3, 3, 9].map(turn => petal(25 - Math.abs(turn) * 0.3, 8, turn * 0.35, -12, turn, 'v3-bud-petal')).join('');
+  const cup = '<path class="v3-bud-cup" d="M-13,-15 C-16,-4 -9,6 0,6 C9,6 16,-4 13,-15 C7,-18 -7,-18 -13,-15Z"/>';
+  // overlapping green scales on the cup, two rows, all pointing up
+  const scale = (x, y, length) => petal(length, 5.4, x, y, x * 1.6, 'v3-bud-bract');
+  const bracts = [-9, -4.5, 0, 4.5, 9].map(x => scale(x, -6 + Math.abs(x) * 0.25, 10)).join('')
+    + [-6.5, -2, 2, 6.5].map(x => scale(x, 2, 9)).join('');
+  const sheen = '<path class="v3-bud-sheen" d="M-9,-8 C-9,-1 -5,3 -1,4"/>';
+  return back + front + cup + bracts + sheen;
+})();
+
 export const LABEL_RADIUS = HEART + PETAL_LENGTH * 0.6;
 
 /** The paint servers of every petal look; colours come from the --d-pg-* tokens (d-v3.css). */
@@ -31,7 +49,7 @@ export function gradientDefs(prefix = 'v3') {
     + linear('bleed', three('bleed')) + linear('spot', three('spot')) + linear('mark', three('mark'))
     + linear('empty', [['empty-0', 0], ['empty-1', 0.6], ['empty-2', 1]]) + linear('future', [['future-0', 0], ['future-2', 1]])
     + linear('back', [['back-0', 0], ['back-2', 1]]) + linear('floret', [['floret-0', 0], ['floret-2', 1]])
-    + linear('floret2', [['floret2-0', 0], ['floret2-2', 1]]) + linear('bud', [['bud-0', 0], ['bud-1', 1]])
+    + linear('floret2', [['floret2-0', 0], ['floret2-2', 1]]) + linear('bud', [['bud-0', 0], ['bud-1', 1]]) + linear('bud-cup', [['calyx', 0], ['bud-0', 1]])
     + `<radialGradient id="${prefix}-disk" cx="50%" cy="45%" r="55%"><stop offset="0" class="v3-s-disk-0"/><stop offset=".7" class="v3-s-disk-1"/><stop offset="1" class="v3-s-disk-2"/></radialGradient>`
     + `<linearGradient id="${prefix}-sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="v3-s-sheen" stop-opacity="0"/><stop offset=".5" class="v3-s-sheen" stop-opacity=".7"/><stop offset="1" class="v3-s-sheen" stop-opacity="0"/></linearGradient>`;
 }
@@ -168,8 +186,7 @@ export function buildBud(document, parent, month) {
   root.className = 'v3-bud';
   root.dataset.month = month.key;
   root.innerHTML = `<svg class="v3-bud-art" ${BOX} aria-hidden="true" focusable="false"><path class="v3-bud-stem"/>`
-    + '<g class="v3-bud-head"><path class="v3-bud-body" d="M0,6 C-14,-6 -12,-34 0,-46 C12,-34 14,-6 0,6Z"/><path class="v3-bud-vein" d="M0,6 C-8,-4 -9,-22 -3,-34"/>'
-    + '<path class="v3-bud-calyx" d="M-9,4 C-14,-6 -6,-12 0,-4 C6,-12 14,-6 9,4Z"/></g></svg>'
+    + `<g class="v3-bud-head">${BUD_HEAD}</g></svg>`
     + `<button type="button" class="v3-bud-hit" tabindex="-1" aria-label="${escapeHtml(monthTitle(month.key))}"></button>`;
   parent.append(root);
   return { root, stem: root.querySelector('.v3-bud-stem'), head: root.querySelector('.v3-bud-head'), hit: root.querySelector('.v3-bud-hit'), month };

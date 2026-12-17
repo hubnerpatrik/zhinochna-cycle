@@ -11,7 +11,7 @@ import { petalState } from './petal-look.js';
 
 const FROM = -162; // the arc's ends, in degrees (−90 = straight up)
 const TO = -18;
-const LEAF = [12, 5]; // leaf length and width, in garden units
+const LEAF = [15, 6.2]; // leaf length and width, in garden units
 const fixed = value => value.toFixed(1);
 const rad = degrees => (degrees * Math.PI) / 180;
 
@@ -44,18 +44,18 @@ export function rulerMarkup(ruler, todayWord) {
   if (!ruler.marks.length) return '';
   const { marks, today, arc, unit: u } = ruler;
   // smaller heads have a shorter arc: their leaves shrink with it so days never crowd
-  const fit = Math.max(0.6, Math.min(1, arc.radius / (130 * u)));
+  const fit = Math.max(0.75, Math.min(1, arc.radius / (130 * u)));
   const leaf = petalPath(LEAF[0] * u * fit, LEAF[1] * u * fit, 0);
   const [x0, y0] = arcPoint(arc, FROM - 3);
   const [x1, y1] = arcPoint(arc, TO + 3);
   // two thin halo rings behind the head, the outer one with a tick scale (every 6°, longer every 30°)
-  const inner = arc.radius - 18 * u;
-  const outer = arc.radius + 13 * u;
+  const inner = arc.radius - 26 * u;
+  const outer = arc.radius + 20 * u;
   const ticks = [];
   for (let degrees = 0; degrees < 360; degrees += 6) {
     const long = degrees % 30 === 0;
-    const [ax, ay] = arcPoint(arc, degrees, 13 * u);
-    const [bx, by] = arcPoint(arc, degrees, (long ? 20 : 17) * u);
+    const [ax, ay] = arcPoint(arc, degrees, 20 * u);
+    const [bx, by] = arcPoint(arc, degrees, (long ? 28 : 24) * u);
     ticks.push(`M${fixed(ax)},${fixed(ay)}L${fixed(bx)},${fixed(by)}`);
   }
   const halo = `<circle class="v3-dial" cx="${fixed(arc.x)}" cy="${fixed(arc.y)}" r="${fixed(inner)}"/><circle class="v3-dial" cx="${fixed(arc.x)}" cy="${fixed(arc.y)}" r="${fixed(outer)}"/><path class="v3-dial-ticks" d="${ticks.join('')}"/>`;
@@ -66,16 +66,17 @@ export function rulerMarkup(ruler, todayWord) {
     parts.push(`<path class="v3-mark is-${mark.state}" d="${leaf}" transform="translate(${fixed(mark.x)} ${fixed(mark.y)}) rotate(${fixed(turn)})"/>`);
   }
   if (today) {
-    const [cx, cy] = arcPoint(arc, today.angle, 6 * u);
-    const [lx, ly] = arcPoint(arc, today.angle, 24 * u);
-    const anchor = lx < arc.x - 4 * u ? 'end' : lx > arc.x + 4 * u ? 'start' : 'middle';
-    parts.push(`<circle class="v3-ruler-ring" cx="${fixed(cx)}" cy="${fixed(cy)}" r="${fixed(7.5 * u)}"/><circle class="v3-ruler-ring" cx="${fixed(cx)}" cy="${fixed(cy)}" r="${fixed(4.4 * u)}"/>`);
+    const [cx, cy] = arcPoint(arc, today.angle, 8 * u);
+    // the label sits just inside the arc, between it and the head, clear of the window's top
+    const [lx, ly] = arcPoint(arc, today.angle, -13 * u);
+    const anchor = lx < arc.x - 40 * u ? 'start' : lx > arc.x + 40 * u ? 'end' : 'middle';
+    parts.push(`<circle class="v3-ruler-ring" cx="${fixed(cx)}" cy="${fixed(cy)}" r="${fixed(9 * u)}"/><circle class="v3-ruler-ring" cx="${fixed(cx)}" cy="${fixed(cy)}" r="${fixed(5.2 * u)}"/>`);
     parts.push(`<text class="v3-ruler-today" x="${fixed(lx)}" y="${fixed(ly)}" text-anchor="${anchor}" dominant-baseline="middle"><tspan class="v3-ruler-tn">${today.day}</tspan> · ${todayWord}</text>`);
   }
   const first = marks[0];
   const last = marks[marks.length - 1];
-  const [fx, fy] = arcPoint(arc, FROM - 7);
-  const [lx2, ly2] = arcPoint(arc, TO + 7);
+  const [fx, fy] = arcPoint(arc, FROM - 9);
+  const [lx2, ly2] = arcPoint(arc, TO + 9);
   parts.push(`<text class="v3-ruler-n" x="${fixed(fx)}" y="${fixed(fy)}" text-anchor="middle" dominant-baseline="middle">${first.day}</text>`);
   parts.push(`<text class="v3-ruler-n" x="${fixed(lx2)}" y="${fixed(ly2)}" text-anchor="middle" dominant-baseline="middle">${last.day}</text>`);
   return `<g class="v3-ruler-g">${parts.join('')}</g>`;

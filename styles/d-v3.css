@@ -239,6 +239,7 @@ html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-me
 .theme-d .v3-s-floret2-2 { stop-color: var(--d-pg-floret2-2); }
 .theme-d .v3-s-bud-0 { stop-color: var(--d-v3-bud-0); }
 .theme-d .v3-s-bud-1 { stop-color: var(--d-v3-bud-1); }
+.theme-d .v3-s-calyx { stop-color: var(--d-v3-coil); }
 .theme-d .v3-s-disk-0 { stop-color: var(--d-v3-disk-0); }
 .theme-d .v3-s-disk-1 { stop-color: var(--d-v3-disk-1); }
 .theme-d .v3-s-disk-2 { stop-color: var(--d-v3-disk-2); }
@@ -340,20 +341,20 @@ html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-me
 .theme-d .v3-stage.is-entering .v3-ruler { opacity: 0; transition: none; }
 .theme-d .v3-ruler-g { animation: v3-ruler-in calc(900ms * var(--v3-tempo)) var(--v3-ease) both; }
 @keyframes v3-ruler-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.theme-d .v3-ruler-stem { fill: none; stroke: var(--d-v3-stem); stroke-width: 1.4; stroke-linecap: round; }
-.theme-d .v3-mark { stroke-width: .9; }
-.theme-d .v3-mark.is-bleed { fill: var(--d-pg-bleed-1); stroke: var(--d-pg-bleed-edge); }
-.theme-d .v3-mark.is-spot { fill: var(--d-pg-spotting-1); stroke: var(--d-pg-bleed-edge); stroke-dasharray: 1.5 1.5; }
-.theme-d .v3-mark.is-mark { fill: var(--d-pg-mark-1); stroke: var(--d-pg-mark-edge); }
+.theme-d .v3-ruler-stem { fill: none; stroke: var(--d-v3-stem); stroke-width: 2; stroke-linecap: round; }
+.theme-d .v3-mark { stroke-width: 1.2; }
+.theme-d .v3-mark.is-bleed { fill: var(--d-pg-bleed-1); stroke: var(--d-pg-bleed-2); }
+.theme-d .v3-mark.is-spot { fill: var(--d-pg-spotting-2); stroke: var(--d-pg-bleed-1); stroke-dasharray: 2 1.5; }
+.theme-d .v3-mark.is-mark { fill: var(--d-pg-mark-1); stroke: var(--d-pg-mark-2); }
 .theme-d .v3-mark.is-rec { fill: var(--d-pg-recorded-1); stroke: var(--d-pg-recorded-edge); }
-.theme-d .v3-mark.is-empty { fill: var(--d-pg-empty-0); stroke: var(--d-pg-empty-edge); }
-.theme-d .v3-mark.is-future { fill: none; stroke: var(--d-pg-future-edge); stroke-dasharray: 2 2; }
-.theme-d .v3-dial { fill: none; stroke: var(--d-ink); stroke-width: 1; opacity: .4; }
-.theme-d .v3-dial-ticks { fill: none; stroke: var(--d-ink); stroke-width: .9; opacity: .4; }
-.theme-d .v3-ruler-ring { fill: none; stroke: var(--d-ink); stroke-width: 1.2; }
+.theme-d .v3-mark.is-empty { fill: var(--d-pg-empty-1); stroke: var(--d-muted); stroke-opacity: .45; }
+.theme-d .v3-mark.is-future { fill: var(--d-v3-paper); stroke: var(--d-muted); stroke-opacity: .55; stroke-dasharray: 2.5 2; }
+.theme-d .v3-dial { fill: none; stroke: var(--d-ink); stroke-width: 1; opacity: .28; }
+.theme-d .v3-dial-ticks { fill: none; stroke: var(--d-ink); stroke-width: .9; opacity: .3; }
+.theme-d .v3-ruler-ring { fill: none; stroke: var(--d-wine); stroke-width: 1.6; }
 .theme-d .v3-ruler-today,
-.theme-d .v3-ruler-n { fill: var(--d-muted); font-family: var(--d-font-display); font-size: .875rem; font-weight: 900; paint-order: stroke; stroke: var(--d-v3-paper); stroke-width: 3px; stroke-linejoin: round; }
-.theme-d .v3-ruler-today { fill: var(--d-wine); font-style: italic; font-weight: 700; }
+.theme-d .v3-ruler-n { fill: var(--d-ink); font-family: var(--d-font-display); font-size: 1rem; font-weight: 700; paint-order: stroke; stroke: var(--d-v3-paper); stroke-width: 4px; stroke-linejoin: round; }
+.theme-d .v3-ruler-today { fill: var(--d-wine); font-size: 1.0625rem; font-style: italic; }
 .theme-d .v3-ruler-tn { font-style: normal; font-weight: 900; }
 
 .theme-d .v3-rod { fill: none; stroke: var(--d-ink); stroke-linecap: round; }
@@ -380,6 +381,8 @@ html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-me
 .theme-d .v3-name.is-on { color: var(--d-wine); }
 /* the focused month's name gives way to its day arc (the head below says the month in words) */
 .theme-d .v3-garden.has-ruler .v3-name.is-on { opacity: 0; }
+/* the next month's bud says its name only while it is the one shown (it would crowd December's dial) */
+.theme-d .v3-name.is-bud:not(.is-on) { opacity: 0; }
 .theme-d .v3-stage.is-open .v3-names { opacity: 0; }
 
 /* ─── one gerbera: HTML layers holding small drawings, 1 unit = 1 px at scale 1 ─── */
@@ -563,9 +566,11 @@ html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-me
 
 /* the bud of the next month */
 .theme-d .v3-bud-stem { fill: none; stroke: var(--d-v3-stem); stroke-linecap: round; }
-.theme-d .v3-bud-body { fill: url(#v3-bud); stroke: var(--d-v3-bud-edge); stroke-width: .8; }
-.theme-d .v3-bud-vein { fill: none; stroke: var(--d-v3-bud-edge); stroke-width: .6; }
-.theme-d .v3-bud-calyx { fill: var(--d-v3-calyx); }
+.theme-d .v3-bud-petal { fill: url(#v3-rec); stroke: var(--d-pg-recorded-edge); stroke-width: .7; }
+.theme-d .v3-bud-petal.is-back { fill: var(--d-pg-recorded-2); }
+.theme-d .v3-bud-cup { fill: url(#v3-bud-cup); stroke: var(--d-v3-bud-edge); stroke-width: .8; }
+.theme-d .v3-bud-bract { fill: var(--d-v3-calyx); stroke: var(--d-v3-bud-edge); stroke-width: .6; }
+.theme-d .v3-bud-sheen { fill: none; stroke: var(--d-v3-bud-0); stroke-width: 1.2; stroke-linecap: round; opacity: .8; }
 
 .theme-d .v3-bud-hit {
   position: absolute;
