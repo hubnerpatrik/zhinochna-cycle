@@ -1,55 +1,83 @@
 // garden/v3/day-ruler.js — the garden's day overview and its month-by-month wheel. Pure.
 // ─────────────────────────────────────────────
-// Beside the focused garden head a thin stem rises with one small leaf per day of that
-// month: day 1 at the bottom, the last day at the top, leaves alternating sides. A leaf
-// takes the same look as the day's petal (only what the user recorded), future days are
-// dashed, and today carries a double ring and its label. The wheel moves the garden one
-// whole month per gesture, so a fast spin or a trackpad fling never skips months.
+// Above the focused garden head a thin stem arches over the flower with one small leaf per
+// day of that month: day 1 on the left, the last day on the right. A leaf takes the same
+// look as the day's petal (only what the user recorded), future days are dashed, and today
+// carries a double ring and its label. The wheel moves the garden one whole month per
+// gesture, so a fast spin or a trackpad fling never skips months.
 
 import { petalPath } from './geometry.js';
 import { petalState } from './petal-look.js';
 
-const GAP = 8; // stem length per day, in garden units
-const LEAF = [13, 5.2]; // leaf length and width, in garden units
+const FROM = -162; // the arc's ends, in degrees (−90 = straight up)
+const TO = -18;
+const LEAF = [12, 5]; // leaf length and width, in garden units
 const fixed = value => value.toFixed(1);
+const rad = degrees => (degrees * Math.PI) / 180;
 
-/** The overview of a month's `days` beside the head at `pose` (gardenPose), `unit` = unitOf. */
+/** The overview of a month's `days` above the head at `pose` (gardenPose), `unit` = unitOf. */
 export function dayRuler(days, pose, unit) {
   if (!days?.length) return { marks: [], today: null };
-  const radius = pose.s * 100;
-  const x = pose.x - radius * 1.5;
-  const bottom = pose.y + radius * 0.7;
+  const radius = pose.s * 100 * 1.2 + 12 * unit;
+  const span = TO - FROM;
   const marks = days.map((day, i) => {
+    const angle = FROM + (span * (i + 0.5)) / days.length;
     const side = i % 2 ? 1 : -1;
-    return { key: day.key, day: day.day, x, y: bottom - (6 + i * GAP) * unit, side, state: petalState(day), isToday: Boolean(day.isToday) };
+    return {
+      key: day.key,
+      day: day.day,
+      x: pose.x + Math.cos(rad(angle)) * radius,
+      y: pose.y + Math.sin(rad(angle)) * radius,
+      angle,
+      side,
+      state: petalState(day),
+      isToday: Boolean(day.isToday),
+    };
   });
-  return {
-    marks,
-    today: marks.find(mark => mark.isToday) ?? null,
-    stem: { x, from: bottom, to: marks[marks.length - 1].y - 6 * unit },
-    unit,
-  };
+  return { marks, today: marks.find(mark => mark.isToday) ?? null, arc: { x: pose.x, y: pose.y, radius }, unit };
 }
+
+const arcPoint = (arc, angle, grow = 0) => [arc.x + Math.cos(rad(angle)) * (arc.radius + grow), arc.y + Math.sin(rad(angle)) * (arc.radius + grow)];
 
 /** The overview as SVG markup (aria-hidden decoration; the head text says it in words). */
 export function rulerMarkup(ruler, todayWord) {
   if (!ruler.marks.length) return '';
-  const { marks, today, stem, unit: u } = ruler;
-  const leaf = petalPath(LEAF[0] * u, LEAF[1] * u, 0);
-  const parts = [`<path class="v3-ruler-stem" d="M${fixed(stem.x)},${fixed(stem.from)}V${fixed(stem.to)}"/>`];
+  const { marks, today, arc, unit: u } = ruler;
+  // smaller heads have a shorter arc: their leaves shrink with it so days never crowd
+  const fit = Math.max(0.6, Math.min(1, arc.radius / (130 * u)));
+  const leaf = petalPath(LEAF[0] * u * fit, LEAF[1] * u * fit, 0);
+  const [x0, y0] = arcPoint(arc, FROM - 3);
+  const [x1, y1] = arcPoint(arc, TO + 3);
+  // two thin halo rings behind the head, the outer one with a tick scale (every 6°, longer every 30°)
+  const inner = arc.radius - 18 * u;
+  const outer = arc.radius + 13 * u;
+  const ticks = [];
+  for (let degrees = 0; degrees < 360; degrees += 6) {
+    const long = degrees % 30 === 0;
+    const [ax, ay] = arcPoint(arc, degrees, 13 * u);
+    const [bx, by] = arcPoint(arc, degrees, (long ? 20 : 17) * u);
+    ticks.push(`M${fixed(ax)},${fixed(ay)}L${fixed(bx)},${fixed(by)}`);
+  }
+  const halo = `<circle class="v3-dial" cx="${fixed(arc.x)}" cy="${fixed(arc.y)}" r="${fixed(inner)}"/><circle class="v3-dial" cx="${fixed(arc.x)}" cy="${fixed(arc.y)}" r="${fixed(outer)}"/><path class="v3-dial-ticks" d="${ticks.join('')}"/>`;
+  const parts = [halo, `<path class="v3-ruler-stem" d="M${fixed(x0)},${fixed(y0)}A${fixed(arc.radius)},${fixed(arc.radius)} 0 0 1 ${fixed(x1)},${fixed(y1)}"/>`];
   for (const mark of marks) {
-    parts.push(`<path class="v3-mark is-${mark.state}" d="${leaf}" transform="translate(${fixed(mark.x)} ${fixed(mark.y)}) rotate(${mark.side * 58})"/>`);
+    // the leaf grows outward from the stem, tilted along it to alternate sides
+    const turn = mark.angle + 90 + mark.side * 34;
+    parts.push(`<path class="v3-mark is-${mark.state}" d="${leaf}" transform="translate(${fixed(mark.x)} ${fixed(mark.y)}) rotate(${fixed(turn)})"/>`);
   }
   if (today) {
-    const cx = today.x + today.side * 7 * u;
-    const cy = today.y - 5 * u;
+    const [cx, cy] = arcPoint(arc, today.angle, 6 * u);
+    const [lx, ly] = arcPoint(arc, today.angle, 24 * u);
+    const anchor = lx < arc.x - 4 * u ? 'end' : lx > arc.x + 4 * u ? 'start' : 'middle';
     parts.push(`<circle class="v3-ruler-ring" cx="${fixed(cx)}" cy="${fixed(cy)}" r="${fixed(7.5 * u)}"/><circle class="v3-ruler-ring" cx="${fixed(cx)}" cy="${fixed(cy)}" r="${fixed(4.4 * u)}"/>`);
-    parts.push(`<text class="v3-ruler-today" x="${fixed(stem.x - 22 * u)}" y="${fixed(today.y)}" text-anchor="end" dominant-baseline="middle">${today.day} · ${todayWord}</text>`);
+    parts.push(`<text class="v3-ruler-today" x="${fixed(lx)}" y="${fixed(ly)}" text-anchor="${anchor}" dominant-baseline="middle"><tspan class="v3-ruler-tn">${today.day}</tspan> · ${todayWord}</text>`);
   }
   const first = marks[0];
   const last = marks[marks.length - 1];
-  parts.push(`<text class="v3-ruler-n" x="${fixed(stem.x + 12 * u)}" y="${fixed(first.y + 4 * u)}">${first.day}</text>`);
-  parts.push(`<text class="v3-ruler-n" x="${fixed(stem.x + 12 * u)}" y="${fixed(last.y - 2 * u)}">${last.day}</text>`);
+  const [fx, fy] = arcPoint(arc, FROM - 7);
+  const [lx2, ly2] = arcPoint(arc, TO + 7);
+  parts.push(`<text class="v3-ruler-n" x="${fixed(fx)}" y="${fixed(fy)}" text-anchor="middle" dominant-baseline="middle">${first.day}</text>`);
+  parts.push(`<text class="v3-ruler-n" x="${fixed(lx2)}" y="${fixed(ly2)}" text-anchor="middle" dominant-baseline="middle">${last.day}</text>`);
   return `<g class="v3-ruler-g">${parts.join('')}</g>`;
 }
 

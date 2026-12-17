@@ -144,7 +144,7 @@ test('showing the scene already on its way does not hurry it; a new destination 
   assert.match(run, /if \(running\) \{ if \(!sameScene\(wanted, heading\)\) motion\.boost\(\); return; \}/);
 });
 
-test('the garden shows a day overview of the focused month: one leaf per day, bottom to top, today ringed', async () => {
+test('the garden shows a day overview of the focused month: one leaf per day in an arc above it, today ringed', async () => {
   const { dayRuler, rulerMarkup } = await import('../garden/v3/day-ruler.js');
   const days = Array.from({ length: 31 }, (_, i) => ({
     key: `2026-12-${String(i + 1).padStart(2, '0')}`,
@@ -157,7 +157,8 @@ test('the garden shows a day overview of the focused month: one leaf per day, bo
   const pose = geometry.gardenPose(geometry.slotOf(0), W, H);
   const ruler = dayRuler(days, pose, geometry.unitOf(W, H));
   assert.equal(ruler.marks.length, 31);
-  assert.ok(ruler.marks.every((mark, i) => i === 0 || mark.y < ruler.marks[i - 1].y), 'day 1 at the bottom, the last day at the top');
+  assert.ok(ruler.marks.every((mark, i) => i === 0 || mark.x > ruler.marks[i - 1].x), 'an arc from day 1 on the left to the last day on the right');
+  assert.ok(ruler.marks.every(mark => mark.y < pose.y), 'above the flower, never beside or below it');
   assert.ok(ruler.marks.every((mark, i) => i === 0 || mark.side !== ruler.marks[i - 1].side), 'leaves alternate sides');
   assert.ok(ruler.marks.every(mark => mark.y > 0 && mark.y < H), 'inside the window');
   const radius = pose.s * 100;
@@ -167,10 +168,12 @@ test('the garden shows a day overview of the focused month: one leaf per day, bo
   assert.equal(ruler.today.day, 16);
   const svg = rulerMarkup(ruler, 'dnes');
   assert.equal((svg.match(/class="v3-mark /g) || []).length, 31);
-  assert.match(svg, /16 · dnes/);
+  assert.match(svg, /<tspan class="v3-ruler-tn">16<\/tspan> · dnes/);
   assert.match(svg, />1</);
   assert.match(svg, />31</);
   assert.doesNotMatch(svg, /style=/, 'no inline styles');
+  assert.equal((svg.match(/class="v3-dial"/g) || []).length, 2, 'two thin halo rings around the head');
+  assert.match(svg, /class="v3-dial-ticks"/, 'a tick scale on the outer ring');
   assert.equal(rulerMarkup(dayRuler([], pose, 1), 'dnes'), '', 'a bud has no overview');
 });
 

@@ -299,7 +299,7 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
       const pose = gardenPose(slot, W, H);
       const r = slot.rad * K;
       rules.push(`.v3-flowers .v3-flower[data-month="${month.key}"]{transform:${poseTransform(pose)}}`);
-      rules.push(`.v3-name[data-month="${month.key}"]{transform:translate(${(pose.x - r * 0.95).toFixed(1)}px,${(pose.y - r - 12 * K).toFixed(1)}px)}`);
+      rules.push(`.v3-name[data-month="${month.key}"]{transform:translate(${(pose.x - r * 0.9).toFixed(1)}px,${(pose.y - r - 26 * K).toFixed(1)}px)}`);
     });
     const hero = S.hero;
     if (hero && S.heroPose) {
@@ -348,6 +348,7 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
     rulerShown = markup;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = markup;
+    layers.garden.classList.toggle('has-ruler', Boolean(markup));
   }
 
   function rovingMonth(key) {

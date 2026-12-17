@@ -348,10 +348,13 @@ html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-me
 .theme-d .v3-mark.is-rec { fill: var(--d-pg-recorded-1); stroke: var(--d-pg-recorded-edge); }
 .theme-d .v3-mark.is-empty { fill: var(--d-pg-empty-0); stroke: var(--d-pg-empty-edge); }
 .theme-d .v3-mark.is-future { fill: none; stroke: var(--d-pg-future-edge); stroke-dasharray: 2 2; }
+.theme-d .v3-dial { fill: none; stroke: var(--d-ink); stroke-width: 1; opacity: .4; }
+.theme-d .v3-dial-ticks { fill: none; stroke: var(--d-ink); stroke-width: .9; opacity: .4; }
 .theme-d .v3-ruler-ring { fill: none; stroke: var(--d-ink); stroke-width: 1.2; }
 .theme-d .v3-ruler-today,
-.theme-d .v3-ruler-n { fill: var(--d-muted); font-family: var(--d-font-body); font-size: .8125rem; font-style: italic; }
-.theme-d .v3-ruler-today { fill: var(--d-wine); }
+.theme-d .v3-ruler-n { fill: var(--d-muted); font-family: var(--d-font-display); font-size: .875rem; font-weight: 900; paint-order: stroke; stroke: var(--d-v3-paper); stroke-width: 3px; stroke-linejoin: round; }
+.theme-d .v3-ruler-today { fill: var(--d-wine); font-style: italic; font-weight: 700; }
+.theme-d .v3-ruler-tn { font-style: normal; font-weight: 900; }
 
 .theme-d .v3-rod { fill: none; stroke: var(--d-ink); stroke-linecap: round; }
 .theme-d .v3-rodlight { fill: none; stroke: var(--d-rose); stroke-linecap: round; opacity: .7; }
@@ -371,9 +374,12 @@ html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-me
   transition: color calc(500ms * var(--v3-tempo)), opacity calc(600ms * var(--v3-tempo));
 }
 
-.theme-d .v3-name-n { font-size: 1.0625rem; }
-.theme-d .v3-name-m { font-family: var(--d-font-body); font-size: .9375rem; font-style: italic; }
+.theme-d .v3-name { text-shadow: 0 0 3px var(--d-v3-paper), 0 0 6px var(--d-v3-paper), 0 0 10px var(--d-v3-paper); }
+.theme-d .v3-name-n { margin-right: .125rem; font-size: 1rem; font-weight: 900; }
+.theme-d .v3-name-m { font-size: 1rem; font-style: italic; font-weight: 700; }
 .theme-d .v3-name.is-on { color: var(--d-wine); }
+/* the focused month's name gives way to its day arc (the head below says the month in words) */
+.theme-d .v3-garden.has-ruler .v3-name.is-on { opacity: 0; }
 .theme-d .v3-stage.is-open .v3-names { opacity: 0; }
 
 /* ─── one gerbera: HTML layers holding small drawings, 1 unit = 1 px at scale 1 ─── */
