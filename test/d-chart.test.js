@@ -1,0 +1,216 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { MemoryStorage } from './setup.js';
+import { cycleModel } from '../cycle-model.js';
+import {
+  monthWindow, monthColumns, monthEnd, shownCycles, cycleNumber, temperatureRange, rangeValues, SCALE,
+} from '../garden/chart/chart-model.js';
+import {
+  createGeometry, coverlineShape, coverlineTarget, dragValues, placeValues, pointAt, anchorAt, grabOffset, COVERLINE_TOP_TEMP,
+} from '../garden/chart/chart-geometry.js';
+
+globalThis.localStorage ??= new MemoryStorage();
+
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const columnsOf = list => list.map(([key, cycleId], index) => ({ key, cycleId, index }));
+
+test('a month chart shows whole cycles: from the cycle the month begins in to the one it ends in', () => {
+  const columns = columnsOf([
+    ['2026-10-28', 'cycle-1'], ['2026-10-29', 'cycle-2'], ['2026-10-30', 'cycle-2'], ['2026-11-01', 'cycle-2'],
+    ['2026-11-20', 'cycle-3'], ['2026-12-02', 'cycle-3'], ['2026-12-03', 'cycle-4'], ['2026-12-20', 'cycle-4'],
+  ]);
+  assert.deepEqual(monthWindow(columns, '2026-11'), { start: 1, end: 5 }, 'November: from 29 October to the end of the cycle from 20 November');
+  assert.deepEqual(monthWindow(columns, '2026-12'), { start: 4, end: 7 });
+  assert.deepEqual(monthWindow(columns, '2027-03'), { start: 6, end: 7 }, 'after the records: the last cycle');
+  assert.deepEqual(monthWindow(columns, '2026-01'), { start: 0, end: 0 }, 'before the records: the first cycle');
+  assert.equal(monthWindow([], '2026-12'), null);
+  assert.equal(monthEnd('2026-02'), '2026-02-28');
+  assert.equal(monthEnd('2028-02'), '2028-02-29');
+});
+
+test('the month is always shown to its last day; an empty map shows the month itself', () => {
+  const entries = { '2026-12-01': { bleeding: 'menstruation' }, '2026-12-10': { temp: 36.5, isFertile: true } };
+  const model = cycleModel({ entries });
+  const columns = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']
+    .map((key, index) => ({ key, cycleId: model.cycleId(key), index, temp: entries[key]?.temp ?? null }));
+  const shown = monthColumns(columns, '2026-12', model);
+  assert.equal(shown.length, 31);
+  assert.equal(shown.at(-1).key, '2026-12-31');
+  assert.equal(shown.at(-1).blank, true);
+  assert.equal(shown.at(-1).cycleDay, 31);
+  assert.deepEqual(shown.map(column => column.index), [...shown.keys()]);
+  const empty = monthColumns([], '2027-02', cycleModel({ entries: {} }));
+  assert.equal(empty.length, 28);
+  assert.equal(empty[0].cycleDay, null);
+});
+
+test('cycle numbers count from the first recorded start; days before it have none', () => {
+  const starts = ['2026-10-04', '2026-11-04'];
+  assert.equal(cycleNumber('2026-10-01', starts), null);
+  assert.equal(cycleNumber('2026-10-04', starts), 1);
+  assert.equal(cycleNumber('2026-11-30', starts), 2);
+  assert.deepEqual(shownCycles([{ key: '2026-10-01' }, { key: '2026-10-20' }, { key: '2026-11-05' }], starts), [1, 2]);
+});
+
+test('the plot fits the shown temperatures within the classic scale, at least one degree wide', () => {
+  assert.deepEqual(temperatureRange([36.25, 36.8]), { min: 36.0, max: 37.0 });
+  assert.deepEqual(temperatureRange([36.65, 36.95]), { min: 36.3, max: 37.3 }, 'widened evenly around the readings');
+  assert.deepEqual(temperatureRange([36.05, 37.35]), { min: 36.0, max: 37.4 });
+  assert.deepEqual(temperatureRange([37.3]), { min: 36.4, max: 37.4 }, 'never above the classic scale');
+  assert.deepEqual(temperatureRange([]), { min: 36.2, max: 37.2 });
+  assert.deepEqual(temperatureRange([35.2, 38.9, 36.6, 36.7]), { min: 36.2, max: 37.2 }, 'out-of-scale readings stay arrows');
+  const values = rangeValues([{ key: 'a', temp: 36.4, adjustedTemp: 36.5 }, { key: 'b', temp: null, adjustedTemp: null }],
+    { b: { crossedChartTemps: [36.9] } }, { horizontalTemp: 36.3 });
+  assert.deepEqual(values.sort(), [36.3, 36.4, 36.5, 36.9]);
+  assert.equal(SCALE.max, 37.4);
+});
+
+const columns = columnsOf([['2026-11-01', 'cycle-1'], ['2026-11-02', 'cycle-1'], ['2026-11-03', 'cycle-1'], ['2026-11-04', 'cycle-2']]);
+const geometry = createGeometry({ columns, colWidth: 20, top: 10, step: 18, range: { min: 36.0, max: 37.0 } });
+
+test('readings sit in the middle of their 0.05 °C cell, coverlines on its lower edge', () => {
+  assert.equal(geometry.slots, 21);
+  assert.equal(geometry.height, 21 * 18);
+  assert.equal(geometry.pointY(37.0), 10 + 9);
+  assert.equal(geometry.pointY(36.95), 10 + 18 + 9);
+  assert.equal(geometry.lineY(37.0), 28);
+  assert.equal(geometry.lineY(37.05), 10, 'one step above the range is the top edge');
+  assert.equal(geometry.lineY(36.0), geometry.bottom);
+  assert.equal(geometry.cellTempAt(12), 37.0);
+  assert.equal(geometry.cellTempAt(29), 36.95);
+  assert.equal(geometry.cellTempAt(9), null);
+  assert.equal(geometry.lineTempAt(29), 37.0);
+  assert.equal(geometry.lineTempAt(10), 37.0, 'a horizontal coverline stays inside the range');
+  assert.equal(geometry.lineTempAt(10, true), 37.05, 'a vertical end may reach the top edge');
+  assert.equal(geometry.lineTempAt(geometry.bottom + 40), 36.0);
+  assert.equal(geometry.columnAt(45).key, '2026-11-03');
+  assert.equal(geometry.columnAt(-1), null);
+  assert.equal(geometry.dayX('2026-10-30'), -40, 'days outside the shown ones still have a place');
+});
+
+test('coverlines keep the classic stored format: placing, hitting and dragging', () => {
+  const placed = placeValues(geometry, 31, geometry.lineY(36.5) + 2);
+  assert.deepEqual(placed, {
+    horizontalTemp: 36.5, horizontalStartKey: '2026-11-02', horizontalStartPosition: 'center',
+    horizontalEndKey: '2026-11-04', horizontalEndPosition: 'end', verticalKey: '2026-11-02', verticalPosition: 'center',
+    verticalTopTemp: COVERLINE_TOP_TEMP, verticalBottomTemp: 36.5,
+  });
+  assert.equal(COVERLINE_TOP_TEMP, 37.45);
+  const shape = coverlineShape(placed, geometry);
+  assert.deepEqual(shape.horizontal, { startX: 30, endX: 80, y: geometry.lineY(36.5) });
+  assert.deepEqual(shape.vertical, { x: 30, topY: 10, bottomY: geometry.lineY(36.5) });
+  assert.equal(coverlineTarget(placed, geometry, 80, shape.horizontal.y + 3), 'horizontal-end');
+  assert.equal(coverlineTarget(placed, geometry, 55, shape.horizontal.y + 3), 'horizontal');
+  assert.equal(coverlineTarget(placed, geometry, 32, 100), 'vertical');
+  assert.equal(coverlineTarget(placed, geometry, 30, 12), 'vertical-top');
+  assert.equal(coverlineTarget(placed, geometry, 60, 60), null);
+  assert.equal(coverlineTarget({}, geometry, 30, 30), null);
+  assert.deepEqual(dragValues('horizontal', geometry, 0, geometry.lineY(36.8)), { horizontalTemp: 36.8 });
+  assert.deepEqual(dragValues('vertical', geometry, 59, 0), { verticalKey: '2026-11-04', verticalPosition: 'start' });
+  assert.deepEqual(dragValues('horizontal-end', geometry, 78, 0), { horizontalEndKey: '2026-11-04', horizontalEndPosition: 'end' });
+  assert.deepEqual(dragValues('vertical-top', geometry, 0, 10), { verticalTopTemp: 37.05 });
+  assert.deepEqual(grabOffset('horizontal', placed, geometry, 50, shape.horizontal.y + 4), { dx: 0, dy: 4 });
+  assert.deepEqual(anchorAt(500, geometry), { key: '2026-11-04', position: 'end' });
+  const legacy = coverlineShape({ horizontalTemp: 36.4 }, geometry);
+  assert.deepEqual(legacy.horizontal, { startX: 0, endX: 80, y: geometry.lineY(36.4) }, 'a bare horizontal line spans the chart');
+  assert.equal(legacy.vertical, null);
+});
+
+test('a click finds the nearest measured or adjusted reading', () => {
+  const shown = [{ key: 'a', temp: 36.5, adjustedTemp: 36.7 }, { key: 'b', temp: null, adjustedTemp: null }];
+  const plot = createGeometry({ columns: shown, colWidth: 30, top: 0, step: 18, range: { min: 36.0, max: 37.0 } });
+  assert.deepEqual(pointAt(plot, 15, plot.pointY(36.5) + 3), { key: 'a', type: 'temp' });
+  assert.deepEqual(pointAt(plot, 16, plot.pointY(36.7)), { key: 'a', type: 'adjusted' });
+  assert.equal(pointAt(plot, 45, 40), null);
+});
+
+test('the sheet draws what the user recorded and placed, and escapes user text', async () => {
+  const { sheetMarkup, gutterMarkup, ledgerLayout, visibleGroups } = await import('../garden/chart/chart-draw.js');
+  const day = (key, extra = {}) => ({
+    key, date: new Date(`${key}T00:00:00`), cycleId: 'cycle-1', cycleDay: Number(key.slice(8)), temp: null, adjustedTemp: null, timeAdjustment: 0,
+    measurementTime: '', tempFactors: '', bleeding: 'none', isFertile: false, isPeak: false, markers: { bbt: { value: '' }, mucus: { value: '' }, cervix: { value: '' } }, ...extra,
+  });
+  const columns = [
+    day('2026-11-01', { temp: 36.4, bleeding: 'menstruation', bleedingIntensity: 'heavy' }),
+    day('2026-11-02', { temp: 36.5, measurementTime: '08:30', timeAdjustment: -0.15, adjustedTemp: 36.35, tempFactors: 'stress', other: 'headache <script>' }),
+    day('2026-11-03', { temp: 36.5, measurementTime: '07:00', isFertile: true, markers: { bbt: { value: '<b>1</b>' }, mucus: { value: 'P' }, cervix: { value: '' } } }),
+    day('2026-11-05', { temp: 38.9, isPeak: true }),
+    day('2026-11-07', { temp: 36.6 }),
+    day('2026-11-09', { temp: 36.7 }),
+  ].map((column, index) => ({ ...column, index }));
+  const entries = { '2026-11-03': { crossedChartTemps: [36.6], sensation: 'wet' }, '2026-11-02': { other: 'headache <script>' } };
+  const geometry = createGeometry({ columns, colWidth: 40, top: 30, step: 18, range: { min: 36.0, max: 37.0 } });
+  const { markup, layout } = sheetMarkup(geometry, {
+    entries, coverline: { horizontalTemp: 36.45 }, selectedKey: '2026-11-01', month: '2026-11', starts: ['2026-11-01'], todayKey: '2026-11-03',
+  });
+  assert.match(markup, /&lt;b&gt;1&lt;\/b&gt;/, 'a marker value is text, never markup');
+  assert.doesNotMatch(markup, /<b>|<script>/);
+  assert.match(markup, /headache &lt;script&gt;/);
+  assert.equal((markup.match(/class="dc-pt[ "]/g) || []).length, 5, 'one ring per reading in scale');
+  assert.match(markup, /class="dc-over"/, 'an out-of-scale reading is an arrow');
+  assert.match(markup, /class="dc-adj"/);
+  assert.match(markup, /class="dc-factor"/);
+  assert.match(markup, /class="dc-line-gap"[^>]*d="M[\d.]+,[\d.]+L/, 'days without a reading are a dashed hair');
+  assert.match(markup, /class="dc-cross"/);
+  assert.match(markup, /class="dc-fertile"/);
+  assert.match(markup, /class="dc-led-bleed"/);
+  assert.match(markup, /class="dc-led-mark"/);
+  assert.match(markup, /class="dc-cover"/);
+  assert.match(markup, />08:30</, 'a reading moved by its time shows that time');
+  assert.doesNotMatch(markup, />07:00</, 'the usual time is not repeated on every day');
+  assert.match(markup, /dc-day[^"]*is-today/);
+  assert.ok(layout.ledger.rows.length >= 10);
+  assert.deepEqual(visibleGroups({ a: { temp: 36.5 } }), { cervix: false, symptoms: false });
+  assert.equal(ledgerLayout({ a: { sex: true } }).rows.some(row => row.id === 'sexRow'), true);
+  assert.equal(ledgerLayout({}).rows.some(row => row.group === 'cervix'), false, 'unrecorded groups stay hidden, as on the classic chart');
+  const gutter = gutterMarkup(geometry, layout, 150);
+  assert.match(gutter, />36.5</);
+  assert.match(gutter, />°C</);
+});
+
+test('the chart scene keeps to the D rules: tokens, hover, no loops, no inline styles, translated', async () => {
+  const css = read('styles/d-chart.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, 'colours come from the D tokens');
+  assert.doesNotMatch(css.replace(/@media \(hover: hover\)\s*\{[\s\S]*?\n\}/g, ''), /:hover/, 'hover only where it exists');
+  assert.doesNotMatch(css, /\binfinite\b/);
+  assert.doesNotMatch(css, /font-size:\s*[\d.]+px/, 'type sizes in rem');
+  assert.match(css, /prefers-reduced-motion: reduce/);
+  const { messages } = await import('../i18n/catalog.js');
+  const missing = [];
+  for (const file of ['chart-scene.js', 'chart-draw.js', 'chart-model.js', 'chart-geometry.js']) {
+    const source = read(`garden/chart/${file}`);
+    assert.doesNotMatch(source, /\.style\.|\.style\s*=|setProperty\(|<kbd|aria-keyshortcuts|\binfinite\b/, file);
+    for (const [, key] of source.matchAll(/\bt\(\s*'([^']+)'/g)) if (messages[key.trim()]?.length !== 3) missing.push(`${file}: ${key}`);
+    for (const [, key] of source.matchAll(/^\s*\['?\w+'?, '([^']+)'\]/gm)) if (messages[key.trim()]?.length !== 3) missing.push(`${file}: ${key}`);
+    for (const [, key] of source.matchAll(/label: '([^']+)'/g)) if (messages[key.trim()]?.length !== 3) missing.push(`${file}: ${key}`);
+  }
+  assert.deepEqual(missing, []);
+});
+
+test('the scene stage hands the chart scene to its module and keeps no classic chart paint', () => {
+  const scenes = read('garden/scenes.js');
+  assert.match(scenes, /createChartScene\(/);
+  assert.match(scenes, /chart\.show\(/);
+  assert.match(scenes, /chart\.hide\(\)/);
+  assert.match(scenes, /chart\.cancelTool\(\)/);
+  assert.doesNotMatch(scenes, /setChartThemeSource|map-scroll|action-toast/);
+  assert.doesNotMatch(read('chart-palette.js'), /themeSource|refreshChartTheme/, 'the classic palette has no variant hook');
+});
+
+test('zoom keeps a day readable and the 0.05 °C cell at least 18 px', async () => {
+  const { columnWidth, cellHeight, ZOOM_LEVELS } = await import('../garden/chart/chart-scene.js');
+  assert.equal(columnWidth(1240, 31, 0), 40);
+  assert.equal(columnWidth(1240, 200, 0), 14, 'a long window scrolls instead of shrinking below 14 px');
+  assert.equal(columnWidth(1240, 31, 1), 60);
+  assert.ok(columnWidth(1240, 10, ZOOM_LEVELS.length - 1) <= 104);
+  assert.equal(cellHeight(21), 18.095238095238095);
+  assert.equal(cellHeight(29), 18);
+  assert.equal(cellHeight(10), 24);
+});
+
+test('cancelling a coverline tool that changed nothing writes nothing to the store', () => {
+  const chart = read('garden/chart/chart-scene.js');
+  assert.match(chart, /const changed = JSON\.stringify\(store\.coverlines\) !== JSON\.stringify\(coverDraft\)/);
+  assert.match(chart, /if \(changed\) persist\(\)/);
+});

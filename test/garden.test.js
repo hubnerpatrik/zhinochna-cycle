@@ -51,6 +51,23 @@ test('each screen title carries a small decorative sprig; the empty map list sho
   assert.match(read('views/my-maps.js'), /empty-state">\s*\$\{gardenBloom\(\)\}/);
 });
 
+test('the day petals are the only flowers on the active map, and every petal is a labelled day button', () => {
+  const garden = new URL('../garden/', import.meta.url);
+  const modules = readdirSync(garden).filter(name => name.endsWith('.js'));
+  assert.ok(modules.includes('index.js'), 'garden/index.js is the lazy Variant D entry');
+  // Only the v3 gerbera draws flowers; its petals are the month's days, painted from records.
+  for (const name of modules) {
+    assert.doesNotMatch(read(`garden/${name}`), /gardenSprig|gardenBloom|class=["'][^"']*\bpetal\b/, `${name} draws no decorative flowers`);
+  }
+  const gerbera = read('garden/v3/gerbera.js');
+  assert.match(gerbera, /month\.days\.map\(/, 'every petal is one day of the month');
+  assert.match(gerbera, /paintPetal\(petal, day, entries\[day\.key\]\)/, 'painted from its record');
+  assert.match(gerbera, /data-day="\$\{day\.key\}"/);
+  assert.match(gerbera, / role="button" tabindex="-1"/);
+  assert.match(gerbera, /setAttribute\('aria-label', dayLabel/);
+  assert.match(read('DESIGN.md'), /garden\/v3\/gerbera\.js/);
+});
+
 test('the active map stays clear of flowers: only its frame changes', () => {
   const html = read('index.html');
   const activeMap = html.slice(html.indexOf('<section id="activeMapScreen"'), html.indexOf('</main>'));

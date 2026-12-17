@@ -1,5 +1,5 @@
 import { MAP_NAME_MAX_LENGTH } from './form-limits.js';
-import { ISO_DATE_KEY_LENGTH } from './date-utils.js';
+import { ISO_DATE_KEY_LENGTH, formatDateKey } from './date-utils.js';
 import { store } from "./store.js";
 import { t } from "./i18n.js";
 import { renderMenuView } from "./views/menu.js";
@@ -16,6 +16,8 @@ import { createNavigation } from "./navigation.js";
 import { changeScreen } from "./ui/screen-transition.js";
 import { downloadFile } from './browser-download.js';
 import { exportMap, readMapImport } from './map-transfer.js';
+import { currentUiVariant, setUiVariant } from './ui-variant.js';
+import { resolveScene, sceneParams } from './shell/scene-route.js';
 
 const BACKUP_URL_LIFETIME_MS = 0;
 
@@ -25,7 +27,7 @@ export const MODAL_ROUTES = Object.freeze({
   markersModal: "markers", fertileRangeModal: "fertile-range", dayInfoModal: "day-info",
 });
 
-export function createRouter({ root, showStandaloneScreen, openActiveMap, openMapPage, showMessage, auth, preferActiveMapOnResume, browser = window }) {
+export function createRouter({ root, showStandaloneScreen, openActiveMap, openMapPage, showMessage, auth, preferActiveMapOnResume, onRoute, browser = window }) {
   let rendering = false;
   let createMapDialog = null;
 
@@ -90,6 +92,9 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
       }
     }
     const clean = new URLSearchParams({ map: mapId });
+    // The Variant D scene (shell/scene-route.js); the default garden adds nothing to the URL.
+    const scene = resolveScene(params, { todayKey: formatDateKey(new Date()) });
+    for (const [key, value] of sceneParams(scene)) clean.set(key, value);
     const page = params.get("page");
     const day = params.get("day");
     const date = day && new Date(`${day}T12:00:00Z`);
@@ -105,6 +110,21 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
   }
 
   let shownScreen = null;
+
+  /** Downloads one map as PDF, XLSX or JSON (each embeds the backup); My Maps and Variant D use it. */
+  async function exportMapFile(mapId, format = 'json') {
+    try {
+      const map = store.getMap(mapId);
+      if (!map) throw new Error("Map not found");
+      const { contents, mimeType, filename } = await exportMap(map, format, {
+        accountProfile: store.getProfile(), active: store.getActiveMapId() === mapId,
+      });
+      downloadFile(contents, mimeType, filename, format === 'json' ? { urlLifetimeMs: BACKUP_URL_LIFETIME_MS } : undefined);
+      showMessage?.(`“${map.name || "Untitled map"}” exported ✓`);
+    } catch {
+      showMessage?.("Map export failed. Your data was not changed.");
+    }
+  }
 
   function renderRoute(route) {
     const from = shownScreen;
@@ -134,6 +154,7 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
     } finally {
       rendering = false;
     }
+    onRoute?.(route);
   }
 
   function render(screen) {
@@ -171,6 +192,7 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
           subtitle: "Manage your name, consultant and profile photo.",
           profile: store.getProfile(),
           submitLabel: "Save profile",
+          preferences: { variant: currentUiVariant(), onVariantChange: setUiVariant },
           onSave: profile => {
             if (!runStoreAction(() => store.saveProfile(profile)).ok) return;
             showMessage?.("Profile saved ✓");
@@ -228,19 +250,7 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
             isListShown: () => navigation.current?.screen === "my-maps",
             syncNavigation: () => syncHeaderNavigation(navigation.current?.screen),
           }),
-          onExport: async (mapId, format = 'json') => {
-            try {
-              const map = store.getMap(mapId);
-              if (!map) throw new Error("Map not found");
-              const { contents, mimeType, filename } = await exportMap(map, format, {
-                accountProfile: store.getProfile(), active: store.getActiveMapId() === mapId,
-              });
-              downloadFile(contents, mimeType, filename, format === 'json' ? { urlLifetimeMs: BACKUP_URL_LIFETIME_MS } : undefined);
-              showMessage?.(`“${map.name || "Untitled map"}” exported ✓`);
-            } catch {
-              showMessage?.("Map export failed. Your data was not changed.");
-            }
-          },
+          onExport: exportMapFile,
           onOpen: mapId => {
             const result = runStoreAction(() => store.setActiveMapId(mapId));
             if (!result.ok || !result.value) return;
@@ -286,7 +296,15 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
   }
 
   function modalRoute(modalId) {
-    const params = new URLSearchParams({ map: store.getActiveMapId(), page: MODAL_ROUTES[modalId] });
+    const params = new URLSearchParams({ map: store.getActiveMapId() });
+    // Editors keep the Variant D scene under them (classic routes carry none).
+    const current = navigation.current?.params;
+    const view = current?.get("view");
+    if (view) params.set("view", view);
+    for (const key of view === "day" ? ["month", "day"] : ["month"]) {
+      if (current?.get(key)) params.set(key, current.get(key));
+    }
+    params.set("page", MODAL_ROUTES[modalId]);
     if (store.selectedKey) params.set("day", store.selectedKey);
     if (store.selectedPointType === "adjusted") params.set("point", "adjusted");
     return { screen: "active-map", params };
@@ -308,6 +326,7 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
     navigate,
     back,
     start,
+    exportMap: exportMapFile,
     modalOpened(modalId) {
       if (rendering || !MODAL_ROUTES[modalId]) return;
       navigate(modalRoute(modalId), { silent: true });
@@ -321,6 +340,14 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
     },
     get currentScreen() {
       return navigation.current?.screen;
+    },
+    get currentRoute() {
+      return navigation.current;
+    },
+    /** The active map's Variant D scene, or null on any other screen. */
+    get currentView() {
+      const route = navigation.current;
+      return route?.screen === "active-map" ? resolveScene(route.params, { todayKey: formatDateKey(new Date()) }).scene : null;
     },
   };
 }

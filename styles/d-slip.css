@@ -1,0 +1,78 @@
+.theme-d .d-muted { color: var(--d-muted); }
+
+.theme-d .d-adjusted {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: var(--d-adjusted);
+  font: 500 1.0625rem var(--d-font-body);
+}
+
+.theme-d .d-adjusted-glyph {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--d-adjusted);
+  stroke-width: 2;
+}
+
+.theme-d .d-brush-button,
+.theme-d .d-text-button,
+.theme-d .d-back {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1.5px solid var(--d-ink);
+  background: transparent;
+  color: var(--d-ink);
+  font: italic 700 1.1875rem / 1 var(--d-font-display);
+  cursor: pointer;
+  transition: background-color var(--d-dur-fast) var(--d-ease-out);
+}
+
+.theme-d .d-brush-button {
+  position: relative;
+  border-color: transparent;
+  background: var(--d-rose);
+  clip-path: polygon(0 6%, 96% 0, 100% 50%, 95% 100%, 2% 94%, 4% 50%);
+}
+
+.theme-d .d-brush-button span {
+  display: inline-block;
+  padding: 6px 12px;
+  background: var(--d-paper-hi);
+}
+
+.theme-d .d-text-button,
+.theme-d .d-back { border-color: transparent; }
+
+@media (hover: hover) {
+.theme-d .d-brush-button:hover { background: var(--d-wine); }
+
+.theme-d .d-text-button:hover,
+.theme-d .d-back:hover { background: var(--d-field-rose); }
+
+}
+
+/* The way back is the month itself, a small flower with this day's petal gone. */
+.theme-d .d-back {
+  position: absolute;
+  left: -17%;
+  bottom: -30%;
+  width: clamp(150px, 30cqh, 230px);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  clip-path: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+.theme-d .d-brush-button,
+.theme-d .d-text-button,
+.theme-d .d-back { transition-property: opacity; }
+
+}

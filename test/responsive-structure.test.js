@@ -16,7 +16,8 @@ test('there are no catch-up stylesheets layered over the main ones', () => {
 
 // Layout tiers: phone up to 560, mid 561-900, wide above 900. The rest fit content, not devices:
 // 359 and 380 are the narrowest phones (calendar cells, four-way switches), 1100 is the app's maximum width.
-const ALLOWED_WIDTHS = new Set([359, 380, 560, 561, 900, 1100]);
+// Variant D: 1024 is where the desktop shell starts (D_DESKTOP_QUERY), 1279/1280 split compact from primary.
+const ALLOWED_WIDTHS = new Set([359, 380, 560, 561, 900, 1100, 1024, 1279, 1280]);
 
 test('width breakpoints come from one small set', () => {
   const found = [...css.matchAll(/\((?:min|max)-width:\s*(\d+)px\)/g)].map(match => Number(match[1]));
@@ -58,4 +59,9 @@ test('on phones the calendar dots sit in their own strip below the day number', 
   assert.match(day, /padding-bottom:\s*5px/);
   const marks = phone.match(/\.day-marks\s*\{([^}]*)\}/);
   assert.ok(marks && /bottom:\s*3px/.test(marks[1]), 'dots sit 3 px above the cell edge');
+});
+
+test('the D desktop query in core.js uses the allowed 1024 px breakpoint', () => {
+  const core = readFileSync(new URL('../core.js', import.meta.url), 'utf8');
+  assert.match(core, /export const D_DESKTOP_QUERY = "\(min-width: 1024px\)";/);
 });

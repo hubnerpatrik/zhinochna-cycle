@@ -2,6 +2,7 @@ import { setText } from './i18n.js';
 import { setChartWidth } from './ui/layout-classes.js';
 import { initializeFieldErrors } from './ui/field-errors.js';
 import { setupReleaseNotes } from './ui/release-notes.js';
+import { notifyShell, provideShellHost, shellCoversStage } from './ui/variant-bridge.js';
 // Application bootstrap and top-level active-map rendering.
 
 import { store } from "./store.js";
@@ -95,15 +96,19 @@ function renderMonthView() {
 }
 
 export function render() {
+  // The Variant D frame first, so a view's panels are visible before they are drawn.
+  notifyShell();
   mobileMap.prepare();
+  currentColumns = buildColumns();
+  // The D flower hides the classic calendar, rows, chart and sidebar; they are drawn when shown again.
+  if (shellCoversStage()) return;
+  renderProfileInfo();
+  renderActiveMapMeta();
   renderMonth();
   renderCalendar(selectColumn);
   renderTempScale();
-  currentColumns = buildColumns();
   renderMapRows(currentColumns, selectColumn, hoverColumn, clearHover);
   chartInteractions.render();
-  renderProfileInfo();
-  renderActiveMapMeta();
   mobileMap.update();
 }
 
@@ -202,6 +207,16 @@ export function startApplication(auth) {
       pages[page]?.();
     },
     showMessage,
+    onRoute: notifyShell,
+  });
+  provideShellHost({
+    navigate: (route, options) => router.navigate(route, options),
+    currentRoute: () => router.currentRoute,
+    currentView: () => router.currentView,
+    render: () => render(),
+    editDay: () => openActionModal(),
+    back: () => router.back(),
+    exportActiveMap: format => router.exportMap(store.getActiveMapId(), format),
   });
   bindNavigation();
   configureModalNavigation(router);

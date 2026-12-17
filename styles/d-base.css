@@ -1,0 +1,15 @@
+/* Variant D base: page ground and shared type recipes. Phase 0 changes only the ground;
+   the D shell and its screens arrive in later phases. */
+
+html.theme-d.d-desktop body {
+  background: var(--d-bone);
+}
+
+/* Label caps (d-spec-v2 §2.2): the one place D sets capitals and tracking on UI text. */
+.theme-d .d-cap {
+  font-family: var(--d-font-body);
+  font-size: var(--d-size-cap);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}

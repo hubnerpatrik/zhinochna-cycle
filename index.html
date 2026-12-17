@@ -21,6 +21,30 @@
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Cycle">
 
+  <!-- UI variant (mirrors ui-variant.js): marks the root and preloads Variant D fonts before the first paint. -->
+  <script>
+    (function () {
+      try {
+        var k = 'cycle-app-ui', u = new URLSearchParams(location.search).get('ui'), r = document.documentElement, s;
+        try {
+          if (u === 'd' || u === 'classic') localStorage.setItem(k, u);
+          else u = localStorage.getItem(k);
+          s = localStorage.getItem('cycle-app-language') === 'uk' ? 'cyrillic' : 'latin';
+        } catch (e) { s = 'latin'; }
+        if (u !== 'd') return;
+        r.classList.add('theme-d');
+        if (!matchMedia('(min-width: 1024px)').matches) return;
+        r.classList.add('d-desktop');
+        ['alegreya', 'playfair-900'].forEach(function (n) {
+          var l = document.createElement('link');
+          l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous';
+          l.href = '/fonts/d/' + n + '-' + s + '.v1.woff2';
+          document.head.appendChild(l);
+        });
+      } catch (e) { /* Storage may be blocked: the classic UI still starts. */ }
+    })();
+  </script>
+
   <link
     rel="stylesheet"
     href="styles/index.css"
