@@ -1,8 +1,8 @@
 // shell/scene-route.js — the Variant D scenes as URL state. Pure; the router imports it too.
 // ─────────────────────────────────────────────
 // One stage, four scenes: the garden (all months, the default), one month's flower
-// (`view=flower&month=YYYY-MM`), one day's petal (`view=day&day=YYYY-MM-DD`) and the classic
-// chart (`view=chart`). The classic UI ignores these parameters.
+// (`view=flower&month=YYYY-MM`), one day's petal (`view=day&day=YYYY-MM-DD`) and that month's
+// chart (`view=chart&month=YYYY-MM`). The classic UI ignores these parameters.
 
 export const SCENES = Object.freeze(['garden', 'flower', 'day', 'chart']);
 export const DEFAULT_SCENE = 'garden';
@@ -24,7 +24,7 @@ export function isDayKey(value) {
 /**
  * The scene a URL asks for. An unknown view is the garden; a flower without a valid month
  * shows the month of the editor day, else this month; a day scene without a valid day shows
- * its month flower instead.
+ * its month flower instead. The chart always belongs to a month, found the same way.
  */
 export function resolveScene(params, { todayKey }) {
   const view = params.get('view');
@@ -32,9 +32,9 @@ export function resolveScene(params, { todayKey }) {
   const month = params.get('month');
   const day = params.get('day');
   if (name === 'day' && isDayKey(day)) return scene('day', day.slice(0, 7), day);
-  if (name === 'flower' || name === 'day') {
+  if (name === 'flower' || name === 'day' || name === 'chart') {
     const fallback = isDayKey(day) ? day.slice(0, 7) : todayKey.slice(0, 7);
-    return scene('flower', isMonthKey(month) ? month : fallback);
+    return scene(name === 'chart' ? 'chart' : 'flower', isMonthKey(month) ? month : fallback);
   }
   return scene(name);
 }
@@ -44,7 +44,7 @@ export function sceneParams({ scene: name, month = null, day = null }) {
   const params = new URLSearchParams();
   if (name === DEFAULT_SCENE || !SCENES.includes(name)) return params;
   params.set('view', name);
-  if (name === 'flower') params.set('month', month);
+  if (name === 'flower' || name === 'chart') params.set('month', month);
   if (name === 'day') params.set('day', day);
   return params;
 }
@@ -57,10 +57,11 @@ export function sceneRoute(mapId, state) {
   return { screen: 'active-map', params };
 }
 
-/** One scene up (Esc): day → its month flower → garden; the chart also returns to the garden. */
+/** One scene up (Esc): day or chart → its month flower → garden. */
 export function sceneUp(state) {
   if (state.scene === 'day') return scene('flower', state.month ?? state.day.slice(0, 7));
-  if (state.scene === 'flower' || state.scene === 'chart') return scene('garden');
+  if (state.scene === 'chart') return scene('flower', state.month);
+  if (state.scene === 'flower') return scene('garden');
   return null;
 }
 

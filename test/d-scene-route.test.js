@@ -26,7 +26,15 @@ test('the URL resolves to a scene: garden by default, flower with its month, day
   assert.deepEqual(resolve('view=garden'), { scene: 'garden', month: null, day: null });
   assert.deepEqual(resolve('view=flower&month=2026-11'), { scene: 'flower', month: '2026-11', day: null });
   assert.deepEqual(resolve('view=day&day=2026-12-03'), { scene: 'day', month: '2026-12', day: '2026-12-03' });
-  assert.deepEqual(resolve('view=chart'), { scene: 'chart', month: null, day: null });
+  assert.deepEqual(resolve('view=chart&month=2026-11'), { scene: 'chart', month: '2026-11', day: null });
+});
+
+test('the chart always belongs to one open month', () => {
+  assert.deepEqual(resolve('view=chart'), { scene: 'chart', month: '2026-12', day: null }, 'no month: this month');
+  assert.deepEqual(resolve('view=chart&month=2026-13'), { scene: 'chart', month: '2026-12', day: null }, 'a bad month: this month');
+  assert.deepEqual(resolve('view=chart&day=2026-09-05'), { scene: 'chart', month: '2026-09', day: null }, 'an editor day names the month');
+  assert.equal(sceneParams({ scene: 'chart', month: '2026-11' }).toString(), 'view=chart&month=2026-11');
+  assert.equal(sceneRoute('m', { scene: 'chart', month: '2026-11' }).params.toString(), 'map=m&view=chart&month=2026-11');
 });
 
 test('invalid scene values fall back sensibly', () => {
@@ -46,17 +54,16 @@ test('a scene writes canonical URL parameters; garden stays out of the URL', () 
   assert.equal(sceneParams({ scene: 'garden' }).toString(), '');
   assert.equal(sceneParams({ scene: 'flower', month: '2026-12' }).toString(), 'view=flower&month=2026-12');
   assert.equal(sceneParams({ scene: 'day', day: '2026-12-15', month: '2026-12' }).toString(), 'view=day&day=2026-12-15');
-  assert.equal(sceneParams({ scene: 'chart' }).toString(), 'view=chart');
   const route = sceneRoute('map-1', { scene: 'flower', month: '2026-11' });
   assert.equal(route.screen, 'active-map');
   assert.equal(route.params.toString(), 'map=map-1&view=flower&month=2026-11');
-  assert.equal(sceneRoute(null, { scene: 'chart' }).screen, 'my-maps', 'without a map a scene leads to My Maps');
+  assert.equal(sceneRoute(null, { scene: 'chart', month: '2026-12' }).screen, 'my-maps', 'without a map a scene leads to My Maps');
 });
 
-test('one scene up: day to its month flower, flower to the garden, chart to the garden, garden stays', () => {
+test('one scene up: day and chart to their month flower, flower to the garden, garden stays', () => {
   assert.deepEqual(sceneUp({ scene: 'day', day: '2026-12-15', month: '2026-12' }), { scene: 'flower', month: '2026-12', day: null });
   assert.deepEqual(sceneUp({ scene: 'flower', month: '2026-11' }), { scene: 'garden', month: null, day: null });
-  assert.deepEqual(sceneUp({ scene: 'chart' }), { scene: 'garden', month: null, day: null });
+  assert.deepEqual(sceneUp({ scene: 'chart', month: '2026-11' }), { scene: 'flower', month: '2026-11', day: null });
   assert.equal(sceneUp({ scene: 'garden' }), null);
 });
 

@@ -342,9 +342,11 @@ test("the Variant D scene is a route parameter: garden by default, month and day
   assert.equal(router.currentView, "garden");
   assert.equal(browser.location.hash.includes("view="), false, "an unknown view falls back to the garden");
   router.navigate(scene("view=chart"));
+  assert.match(browser.location.hash, /view=chart&month=\d{4}-\d{2}$/, "the chart always belongs to a month");
+  router.navigate(scene("view=chart&month=2026-09"));
   store.selectedKey = "2026-09-05";
   router.modalOpened("actionModal");
-  assert.match(browser.location.hash, /view=chart&page=edit-day&day=2026-09-05/);
+  assert.match(browser.location.hash, /view=chart&month=2026-09&page=edit-day&day=2026-09-05/);
   router.navigate("my-maps");
   assert.equal(router.currentView, null, "only the active map has a scene");
 });

@@ -95,10 +95,10 @@ export function mountDShell({ document = globalThis.document, stage = null } = {
     ghost.textContent = (SCENE_WORDS[scene] || state.screen !== 'active-map') ? t(word) : word;
     emblemSub.textContent = state.mapName;
     // Rebuild the switcher only when it changes, so a focused link keeps focus.
-    const nextKey = `${scene}|${state.mapId}|${document.documentElement.lang}`;
+    const nextKey = `${scene}|${state.scene?.month}|${state.mapId}|${document.documentElement.lang}`;
     if (nextKey !== switchKey) {
       switchKey = nextKey;
-      switchSlot.innerHTML = switcherMarkup({ scene, mapId: state.mapId });
+      switchSlot.innerHTML = switcherMarkup({ scene, mapId: state.mapId, month: state.scene?.month ?? null });
       account.innerHTML = accountMenuMarkup({ hasMap: Boolean(state.mapId), canSignOut: Boolean(signOutButton()) });
     }
     const runKey = state.firstRun ? document.documentElement.lang : '';
@@ -121,7 +121,7 @@ export function mountDShell({ document = globalThis.document, stage = null } = {
     if (!link || !host) return;
     event.preventDefault();
     if (link.getAttribute('aria-current') === 'page' && viewState(host).scene?.scene === link.dataset.scene) return;
-    go({ scene: link.dataset.scene });
+    go({ scene: link.dataset.scene, month: link.dataset.month ?? null });
   });
 
   account.addEventListener('click', event => {
@@ -158,7 +158,10 @@ export function mountDShell({ document = globalThis.document, stage = null } = {
       if (['day', 'month', 'open', 'edit'].includes(action.action)) { stage?.handle(action); return; }
       const state = viewState(host);
       if (action.action === 'up') { if (state.scene) stage?.up(); return; }
-      if (action.action === 'view' && host && state.mapId && state.scene?.scene !== action.view) go({ scene: action.view });
+      if (action.action !== 'view' || !host || !state.mapId || state.scene?.scene === action.view) return;
+      // The chart belongs to an open month: 2 works from a flower or a day, not from the garden.
+      if (action.view === 'chart') { if (state.scene?.month) go({ scene: 'chart', month: state.scene.month }); return; }
+      go({ scene: action.view });
     },
   });
   onLanguageChange(() => { switchKey = ''; firstRunKey = ''; update(); });

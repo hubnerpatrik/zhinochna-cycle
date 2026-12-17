@@ -38,19 +38,28 @@ test('numerals dim their padding zeros but read as plain numbers', () => {
 
 test('the switcher offers Zahrada · Graf as real links, the current one marked, no key numbers', () => {
   const links = html => [...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>/g)];
-  const garden = switcherMarkup({ scene: 'garden', mapId: 'map-1' });
-  assert.deepEqual(links(garden).map(([, href]) => href), ['#/active-map?map=map-1', '#/active-map?map=map-1&amp;view=chart']);
-  assert.match(garden, /<nav class="d-switch" aria-label="Views">/);
+  const flower = switcherMarkup({ scene: 'flower', mapId: 'map-1', month: '2026-11' });
+  assert.deepEqual(links(flower).map(([, href]) => href), ['#/active-map?map=map-1', '#/active-map?map=map-1&amp;view=chart&amp;month=2026-11']);
+  assert.match(flower, /<nav class="d-switch" aria-label="Views">/);
+  assert.match(flower, /data-scene="chart" data-month="2026-11"/, 'the chart link carries its month');
   const current = html => [...html.matchAll(/<a [^>]*data-scene="(\w+)"[^>]*aria-current="page"/g)].map(([, scene]) => scene);
-  assert.deepEqual(current(garden), ['garden']);
-  assert.deepEqual(current(switcherMarkup({ scene: 'flower', mapId: 'm' })), ['garden'], 'a flower lives in the garden');
-  assert.deepEqual(current(switcherMarkup({ scene: 'day', mapId: 'm' })), ['garden']);
-  assert.deepEqual(current(switcherMarkup({ scene: 'chart', mapId: 'm' })), ['chart']);
+  assert.deepEqual(current(flower), ['garden'], 'a flower lives in the garden');
+  assert.deepEqual(current(switcherMarkup({ scene: 'day', mapId: 'm', month: '2026-11' })), ['garden']);
+  assert.deepEqual(current(switcherMarkup({ scene: 'chart', mapId: 'm', month: '2026-11' })), ['chart']);
   assert.deepEqual(current(switcherMarkup({ scene: null, mapId: 'm' })), [], 'nothing is current off the map');
-  assert.deepEqual(links(switcherMarkup({ scene: null, mapId: null })).map(([, href]) => href), ['#/my-maps', '#/my-maps'],
-    'without a map both lead to My Maps');
-  assert.doesNotMatch(garden, /[123]</);
-  assert.match(garden, /<button type="button" class="d-account d-underlay"[^>]*popovertarget="dAccountMenu"[^>]*aria-label="Account"/);
+  assert.doesNotMatch(flower, /[123]</);
+  assert.match(flower, /<button type="button" class="d-account d-underlay"[^>]*popovertarget="dAccountMenu"[^>]*aria-label="Account"/);
+});
+
+test('Graf exists only for an open month: hidden in the garden and off the map', () => {
+  const scenes = html => [...html.matchAll(/<a [^>]*data-scene="(\w+)"/g)].map(([, scene]) => scene);
+  const garden = switcherMarkup({ scene: 'garden', mapId: 'map-1' });
+  assert.deepEqual(scenes(garden), ['garden']);
+  assert.doesNotMatch(garden, /d-switch-dot/, 'no lone separator');
+  assert.deepEqual(scenes(switcherMarkup({ scene: null, mapId: 'm' })), ['garden']);
+  assert.deepEqual(scenes(switcherMarkup({ scene: 'flower', mapId: 'm' })), ['garden'], 'no month, no chart');
+  assert.deepEqual([...switcherMarkup({ scene: null, mapId: null }).matchAll(/href="([^"]+)"/g)].map(([, href]) => href), ['#/my-maps'],
+    'without a map the garden leads to My Maps');
 });
 
 test('the account menu holds Mapy · Záloha · Profil · Odhlásit; Záloha opens the export, not Maps', () => {
