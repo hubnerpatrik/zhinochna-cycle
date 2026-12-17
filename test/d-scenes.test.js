@@ -164,3 +164,12 @@ test('entering a flower from the garden starts on today; coming back from a day 
   assert.equal(flowerEntryDay({ previousScene: 'garden', month: '2026-11', selectedKey: '2026-11-20', todayKey: '2026-12-16' }), '2026-11-20');
   assert.equal(flowerEntryDay({ previousScene: 'garden', month: '2026-11', selectedKey: '2026-12-01', todayKey: '2026-12-16' }), null);
 });
+
+test('leaving the day never drops a typed row: Back and Done save it, a route change saves it without a redraw', () => {
+  const scenes = read('garden/scenes.js');
+  assert.match(scenes, /toGarden: \(\) => \{ if \(editor\.commit\(\)\) up\(\); \}/);
+  assert.match(scenes, /toFlower: \(\) => \{ if \(editor\.commit\(\)\) up\(\); \}/);
+  assert.match(scenes, /current\?\.scene === 'day' && \(state\.scene !== 'day' \|\| state\.day !== current\.day\)\) editor\.commit\(\{ notify: false \}\)/);
+  const editor = read('garden/day-editor.js');
+  assert.match(editor, /if \(result\.status === 'saved' && notify\) onSaved\(\)/);
+});

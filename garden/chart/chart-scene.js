@@ -318,9 +318,11 @@ export function createChartScene({ document = globalThis.document, parent, getHo
   function cancelTool() {
     if (!tool) return false;
     if (tool === 'coverline' && coverDraft) {
+      // Leaving with nothing dragged writes nothing.
+      const changed = JSON.stringify(store.coverlines) !== JSON.stringify(coverDraft);
       Object.keys(store.coverlines).forEach(key => delete store.coverlines[key]);
       Object.assign(store.coverlines, coverDraft);
-      persist();
+      if (changed) persist();
     }
     if (tool === 'cross') store.cancelCrossCellSelection();
     endTool();
