@@ -1,0 +1,253 @@
+/* Variant D sign-in screen and its flight into the garden (prototype v3, Patrik 2026-12-17).
+   views/auth.js wraps the usual form in .dl-screen while D is on a desktop window;
+   garden/v3/login-scene.js paints the v3 paper ground and the gerbera into .dl-art and writes
+   --v3-tempo and the gerbera's place into its own style element. The gerbera then flies on in
+   the garden (garden/v3/stage.js); this sheet only fades the form away.
+   Motion: transform and opacity only, finite, scaled by --v3-tempo. */
+
+.theme-d .dl-art { display: none; }
+
+html.theme-d.d-desktop #authRoot:has(> .dl-screen) {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+html.theme-d.d-desktop .dl-screen {
+  --dl-ease: cubic-bezier(.22, 1, .36, 1);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  color: var(--d-ink);
+  font-family: var(--d-font-body);
+}
+
+html.theme-d.d-desktop .dl-screen.hidden { display: none; }
+
+/* ─── painted ground and gerbera ─── */
+
+html.theme-d.d-desktop .dl-art {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+html.theme-d.d-desktop .dl-ground,
+html.theme-d.d-desktop .dl-flower {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+html.theme-d.d-desktop .dl-flower .v3-flower { position: absolute; left: 0; top: 0; }
+
+html.theme-d.d-desktop .dl-flower {
+  animation: dl-bloom calc(2200ms * var(--v3-tempo, .5)) var(--dl-ease) both;
+}
+
+/* The garden took the gerbera: ground and flower step aside at once (the garden paints the same). */
+html.theme-d.d-desktop .dl-screen.is-flown .dl-art { visibility: hidden; }
+
+/* ─── the form ─── */
+
+html.theme-d.d-desktop .dl-screen .auth-card {
+  position: relative;
+  z-index: 2;
+  grid-column: 2;
+  width: min(26.25rem, 80%);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html.theme-d.d-desktop .dl-screen .auth-card > * {
+  animation: dl-rise calc(1100ms * var(--v3-tempo, .5)) var(--dl-ease) both;
+}
+
+html.theme-d.d-desktop .dl-screen .auth-card > :nth-child(1) { animation-delay: calc(200ms * var(--v3-tempo, .5)); }
+html.theme-d.d-desktop .dl-screen .auth-card > :nth-child(2) { animation-delay: calc(320ms * var(--v3-tempo, .5)); }
+html.theme-d.d-desktop .dl-screen .auth-card > :nth-child(3) { animation-delay: calc(440ms * var(--v3-tempo, .5)); }
+html.theme-d.d-desktop .dl-screen .auth-card > :nth-child(4) { animation-delay: calc(560ms * var(--v3-tempo, .5)); }
+html.theme-d.d-desktop .dl-screen .auth-card > :nth-child(n + 5) { animation-delay: calc(780ms * var(--v3-tempo, .5)); }
+
+html.theme-d.d-desktop .dl-screen .auth-brand.d-cap {
+  margin: 0;
+  color: var(--d-muted);
+  font-size: 0.75rem;
+  letter-spacing: .18em;
+}
+
+html.theme-d.d-desktop .dl-screen .auth-card h1 {
+  margin: 0.625rem 0 0.375rem;
+  font-family: var(--d-font-display);
+  font-size: 4rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: normal;
+}
+
+html.theme-d.d-desktop .dl-screen .auth-description {
+  margin: 0 0 2.125rem;
+  color: var(--d-muted);
+  font-size: 1.1875rem;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+html.theme-d.d-desktop .dl-screen .auth-form {
+  gap: 1.375rem;
+  margin: 0;
+}
+
+html.theme-d.d-desktop .dl-screen .auth-field { gap: 0.125rem; }
+
+html.theme-d.d-desktop .dl-screen .auth-field > .d-cap {
+  color: var(--d-muted);
+  font-size: 0.75rem;
+  letter-spacing: .18em;
+}
+
+/* Inputs are a single ink stroke (Patrik): no box, no fill, no radius. */
+html.theme-d.d-desktop .dl-screen .auth-field input {
+  height: auto;
+  padding: 0.5rem 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--d-ink);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--d-ink);
+  font-family: var(--d-font-body);
+  font-size: 1.25rem;
+}
+
+html.theme-d.d-desktop .dl-screen .auth-field input:focus,
+html.theme-d.d-desktop .dl-screen .auth-field input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--d-wine);
+  box-shadow: 0 1.5px 0 var(--d-wine);
+}
+
+html.theme-d.d-desktop .dl-screen .password-input > input { padding-right: 2.75rem; }
+html.theme-d.d-desktop .dl-screen .password-input > .password-toggle { right: 0; color: var(--d-muted); }
+html.theme-d.d-desktop .dl-screen .password-toggle[aria-pressed="true"] { color: var(--d-ink); }
+
+/* The ink brush button of the garden's "Write today". */
+html.theme-d.d-desktop .dl-screen .auth-form .btn.primary {
+  justify-self: start;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin-top: 1rem;
+  padding: 0.875rem 3rem 0.75rem 2.25rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--d-ink);
+  clip-path: polygon(0 6%, 97% 0, 100% 50%, 97% 100%, 2% 94%);
+  color: var(--d-paper);
+  font-family: var(--d-font-display);
+  font-size: 1.625rem;
+  font-style: italic;
+  font-weight: 400;
+  transition: transform calc(600ms * var(--v3-tempo, .5)) var(--dl-ease), background-color calc(400ms * var(--v3-tempo, .5));
+}
+
+html.theme-d.d-desktop .dl-screen .auth-form .btn.primary:disabled { opacity: .7; cursor: progress; }
+
+html.theme-d.d-desktop .dl-screen .auth-form .btn.primary:focus-visible {
+  outline: 2px solid var(--d-wine);
+  outline-offset: 4px;
+}
+
+@media (hover: hover) {
+  html.theme-d.d-desktop .dl-screen .auth-form .btn.primary:hover:not(:disabled) {
+    background: var(--d-v3-hover-ink);
+    transform: translateY(-2px);
+  }
+
+  html.theme-d.d-desktop .dl-screen .auth-link:hover { color: var(--d-ink); text-decoration-thickness: 2px; }
+}
+
+html.theme-d.d-desktop .dl-screen .auth-feedback { color: var(--d-muted); font-size: 1rem; }
+html.theme-d.d-desktop .dl-screen .auth-feedback[data-error="true"] { color: var(--d-wine); }
+html.theme-d.d-desktop .dl-screen .auth-feedback:empty { display: none; }
+
+html.theme-d.d-desktop .dl-screen .auth-links { gap: 0.25rem 1.5rem; margin-top: 1.75rem; }
+
+html.theme-d.d-desktop .dl-screen .auth-link {
+  padding: 0.25rem 0;
+  color: var(--d-muted);
+  font-family: var(--d-font-display);
+  font-size: 1.0625rem;
+  font-style: italic;
+  text-decoration-thickness: 1px;
+}
+
+/* No disclaimer line on the D sign-in (Patrik). */
+html.theme-d.d-desktop .dl-screen .auth-note { display: none; }
+
+html.theme-d.d-desktop .dl-screen .auth-language {
+  position: absolute;
+  top: 20px;
+  right: 30px;
+  z-index: 3;
+  margin: 0;
+}
+
+html.theme-d.d-desktop .dl-screen .language-picker-trigger {
+  border-color: transparent;
+  background: transparent;
+  color: var(--d-ink);
+}
+
+html.theme-d.d-desktop .dl-screen .auth-field input.field-invalid {
+  border-color: var(--d-wine) !important;
+  background-color: transparent !important;
+  box-shadow: 0 1.5px 0 var(--d-wine) !important;
+}
+
+html.theme-d.d-desktop .dl-screen .field-error { color: var(--d-wine); font-size: 0.9375rem; font-style: italic; }
+
+/* A re-render (another mode, an error) keeps still: only the first visit blooms in. */
+html.theme-d.d-desktop .dl-screen.is-again .dl-flower,
+html.theme-d.d-desktop .dl-screen.is-again .auth-card > * { animation: none; }
+
+/* ─── leaving: the form fades over the garden while the gerbera flies on ─── */
+
+html.theme-d.d-desktop .dl-screen.is-leaving { pointer-events: none; }
+
+html.theme-d.d-desktop .dl-screen.is-leaving .auth-card > *,
+html.theme-d.d-desktop .dl-screen.is-leaving .auth-language,
+html.theme-d.d-desktop .dl-screen.is-leaving.is-fading .dl-art {
+  animation: dl-leave calc(900ms * var(--v3-tempo, .5)) ease both;
+}
+
+@keyframes dl-rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes dl-bloom {
+  from { opacity: 0; transform: rotate(-18deg) scale(.86); }
+}
+
+@keyframes dl-leave {
+  from { opacity: 1; }
+  to { opacity: 0; transform: translateY(-10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-d.d-desktop .dl-flower,
+  html.theme-d.d-desktop .dl-screen .auth-card > * { animation: none; }
+}

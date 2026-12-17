@@ -13,7 +13,8 @@ let draft = null;
 let drag = null;
 const clickGuard = createClickGuard();
 
-function collectFertileDays() {
+/** Every day the user marked: the per-day marks plus an older map's stored range. */
+export function collectFertileDays() {
   const selected = new Set(Object.keys(store.entries).filter(key => store.entries[key]?.isFertile === true));
   const legacyRange = getFertileRange();
   if (!legacyRange) return selected;
@@ -157,17 +158,22 @@ export function closeFertileRangeModal() {
   hideModal("fertileRangeModal");
 }
 
-export function saveFertileRangeModal(render) {
-  if (!draft) return;
+/** Makes `selectedKeys` the marked days: per-day marks only, an older stored range is cleared. Does not persist. */
+export function applyFertileDays(selectedKeys) {
   Object.keys(store.entries).forEach(key => {
     if (store.entries[key]?.isFertile === true) delete store.entries[key].isFertile;
   });
-  draft.selectedKeys.forEach(key => store.updateEntry(key, { isFertile: true }));
+  selectedKeys.forEach(key => store.updateEntry(key, { isFertile: true }));
   // An unmarked day that held nothing else must not keep stretching the map and chart.
   Object.keys(store.entries).forEach(key => {
     if (isBlankEntry(store.entries[key])) delete store.entries[key];
   });
   clearFertileRange();
+}
+
+export function saveFertileRangeModal(render) {
+  if (!draft) return;
+  applyFertileDays(draft.selectedKeys);
   if (!persistStore()) {
     render();
     return;

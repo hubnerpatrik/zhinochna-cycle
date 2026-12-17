@@ -1,0 +1,19 @@
+/* Variant D stylesheet entry, imported only by garden/index.js (a lazy chunk). */
+@import url("./d-fonts.css");
+@import url("./d-tokens.css");
+@import url("./d-motion.css");
+@import url("./d-base.css");
+@import url("./d-shell.css");
+@import url("./d-scenes.css");
+@import url("./d-slip.css");
+@import url("./d-flower.css");
+/* Phase C: the garden scene */
+@import url("./d-garden.css");
+/* Phase D: the day editor */
+@import url("./d-day-editor.css");
+/* The v3 garden, flower and day stage */
+@import url("./d-v3.css");
+/* The chart in the meadow style */
+@import url("./d-chart.css");
+/* Sign-in and the flight into the garden */
+@import url("./d-login.css");

@@ -1,0 +1,604 @@
+// garden/chart/chart-scene.js — the Variant D chart scene: one open month's temperature chart.
+// ─────────────────────────────────────────────
+// Its own full-window page over warm paper with the diagonal rose band: the month as a big
+// italic title, the selected day read out beside it, the plot and the ledger of observations on
+// one SVG sheet (garden/chart/chart-draw.js), and an ink dock with the chart's tools. It keeps
+// every classic chart tool and saves through the same store paths: coverlines are edited as a
+// draft and saved or cancelled, markers and fertile marks open the classic editors, crossed
+// cells use the store's draft, the day opens the classic day editor or the D petal. The plot
+// never moves on its own: zoom settles with a short transform, scrolling is native.
+
+import { store } from '../../store.js';
+import { t, getLocale, onLanguageChange } from '../../i18n.js';
+import { escapeHtml } from '../../views/view-utils.js';
+import { formatDateKey } from '../../date-utils.js';
+import { applyLayoutClass } from '../../ui/layout-classes.js';
+import { buildColumns, activeCycleModel, getCycleCoverlineValues, setCycleCoverlineValues, clearCycleCoverlineValues } from '../../domain.js';
+import { TEMP_FACTORS } from '../../core.js';
+import { calculateSummary, buildCycleHistory, summaryRows } from '../../cycle-summary.js';
+import { openCycleSummary } from '../../ui/cycle-summary.js';
+import { profileInfoRows, canEditActiveMapSettings, openMapSettingsDialog } from '../../ui/profile-info-modal.js';
+import { openMarkersModal } from '../../ui/observation-modals.js';
+import { openFertileRangeModal } from '../../ui/fertile-range-modal.js';
+import { openDayInfoModal } from '../../ui/day-info-modal.js';
+import { showMessage } from '../../ui/toast.js';
+import { saveActiveMap } from '../../active-map/bindings.js';
+import { OBSERVATION_LABELS } from '../../ui/observation-labels.js';
+import { BLEEDING_LABELS } from '../../ui/bleeding-icons.js';
+import { monthColumns, shownCycles, cycleNumber, temperatureRange, rangeValues } from './chart-model.js';
+import { createGeometry, coverlineTarget, grabOffset, dragValues, placeValues, pointAt } from './chart-geometry.js';
+import { sheetMarkup, gutterMarkup, coverMarkup, formatTemp } from './chart-draw.js';
+
+export const ZOOM_LEVELS = Object.freeze([1, 1.5, 2, 3, 4]);
+const GUTTER = 150;
+const PLOT_TOP = 30;
+const MIN_COLUMN = 14;
+const MAX_FIT_COLUMN = 46;
+const MAX_COLUMN = 104;
+const TARGET_PLOT = 380;
+const MIN_STEP = 18;
+const MAX_STEP = 24;
+const PAN_THRESHOLD = 4;
+const ENTER_MS = 2600;
+
+/** The width of one day at a zoom level: the fitted width times the level, within bounds. */
+export function columnWidth(available, count, level) {
+  const fit = Math.min(MAX_FIT_COLUMN, Math.max(MIN_COLUMN, available / Math.max(1, count)));
+  return Math.min(MAX_COLUMN, Math.round(fit * ZOOM_LEVELS[level] * 100) / 100);
+}
+
+/** The height of one 0.05 °C cell: the plot fills about TARGET_PLOT px, never under 18 px a step. */
+export const cellHeight = slots => Math.min(MAX_STEP, Math.max(MIN_STEP, TARGET_PLOT / slots));
+
+const capitalise = text => text.charAt(0).toLocaleUpperCase(getLocale()) + text.slice(1);
+const monthName = (month, options = { month: 'long' }) => new Intl.DateTimeFormat(getLocale(), options).format(new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1));
+const dateOf = key => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8)));
+
+const TOOLS = [
+  ['coverline', 'Coverlines'],
+  ['markers', 'Markers'],
+  ['cross', 'Cross cells'],
+  ['fertile', 'Fertile range'],
+];
+
+const SCENE_MARKUP = `
+  <div class="dc-ground" aria-hidden="true"><i class="dc-band"></i><i class="dc-band-line"></i></div>
+  <div class="dc-page">
+    <header class="dc-head">
+      <div class="dc-heading">
+        <a class="dc-back dc-stg" href="#"><span aria-hidden="true">←</span> <span class="dc-back-month"></span></a>
+        <p class="dc-kicker d-cap dc-stg"></p>
+        <h1 class="dc-title dc-stg"></h1>
+        <p class="dc-sub dc-stg"></p>
+      </div>
+      <section class="dc-readout dc-stg" aria-live="polite"></section>
+    </header>
+    <div class="dc-chart dc-stg">
+      <svg class="dc-gutter" aria-hidden="true"></svg>
+      <div class="dc-scroll" tabindex="0">
+        <svg class="dc-sheet" role="img"><g class="dc-sheet-body"></g></svg>
+      </div>
+    </div>
+    <section class="dc-foot">
+      <div class="dc-summary"></div>
+      <div class="dc-info"></div>
+    </section>
+  </div>
+  <div class="dc-dock" role="toolbar"></div>`;
+
+/**
+ * Builds the chart scene into `parent` (hidden until shown). `getHost()` gives the app host
+ * (navigate, render, editDay); `onUp()` climbs to the month's flower.
+ */
+export function createChartScene({ document = globalThis.document, parent, getHost = () => null, onUp = () => {} }) {
+  const view = document.defaultView;
+  const root = document.createElement('div');
+  root.className = 'dc-scene';
+  root.hidden = true;
+  root.innerHTML = SCENE_MARKUP;
+  parent?.append(root);
+  const $ = selector => root.querySelector(selector);
+  const sheet = $('.dc-sheet');
+  const body = $('.dc-sheet-body');
+  const gutter = $('.dc-gutter');
+  const scroll = $('.dc-scroll');
+  const dock = $('.dc-dock');
+  const readout = $('.dc-readout');
+
+  let mapId = null;
+  let month = null;
+  let shown = false;
+  let level = 0;
+  let geometry = null;
+  let columns = [];
+  let starts = [];
+  /** null | 'coverline' | 'markers' | 'cross' */
+  let tool = null;
+  let coverDraft = null;
+  let coverEditing = false;
+  let drag = null;
+  let pan = null;
+  let suppressClick = false;
+  let enterTimer = 0;
+
+  // ─── drawing ───
+
+  function draw() {
+    if (!shown || !month) return;
+    const model = activeCycleModel();
+    starts = model.starts;
+    columns = monthColumns(buildColumns(), month, model);
+    const coverline = getCycleCoverlineValues();
+    const crossDraft = tool === 'cross' ? store.crossCellDraft : null;
+    const range = temperatureRange(rangeValues(columns, store.entries, coverline, crossDraft));
+    const slots = Math.round((range.max - range.min) / 0.05) + 1;
+    const available = Math.max(320, scroll.clientWidth || view.innerWidth - GUTTER - 120);
+    const colWidth = columnWidth(available, columns.length, level);
+    geometry = createGeometry({ columns, colWidth, top: PLOT_TOP, step: cellHeight(slots), range });
+    const { markup, height, layout } = sheetMarkup(geometry, {
+      entries: store.entries, coverline, editingCoverline: coverEditing, crossDraft,
+      selectedKey: store.selectedKey, todayKey: formatDateKey(new Date()), month, starts,
+    });
+    body.innerHTML = markup;
+    sheet.setAttribute('width', String(Math.ceil(geometry.width)));
+    sheet.setAttribute('height', String(Math.ceil(height)));
+    sheet.setAttribute('viewBox', `0 0 ${Math.ceil(geometry.width)} ${Math.ceil(height)}`);
+    gutter.setAttribute('width', String(GUTTER));
+    gutter.setAttribute('height', String(Math.ceil(height)));
+    gutter.innerHTML = gutterMarkup(geometry, layout, GUTTER);
+    root.classList.toggle('is-zoomed', geometry.width > scroll.clientWidth + 1);
+    root.dataset.tool = tool ?? '';
+    drawHeading();
+    drawReadout();
+    drawFoot();
+    drawDock();
+  }
+
+  function drawCoverOnly() {
+    const layer = body.querySelector('.dc-cover-layer');
+    if (layer && geometry) layer.innerHTML = coverMarkup(geometry, getCycleCoverlineValues(), coverEditing);
+  }
+
+  function drawHeading() {
+    const year = month.slice(0, 4);
+    const cycles = shownCycles(columns, starts);
+    $('.dc-back-month').textContent = monthName(month);
+    $('.dc-back').setAttribute('aria-label', t('Back to the flower'));
+    $('.dc-kicker').textContent = t('Temperature chart');
+    $('.dc-title').textContent = `${capitalise(monthName(month))} ${year}`;
+    $('.dc-sub').textContent = !cycles.length ? '' : cycles.length > 1
+      ? `${t('cycles')} ${cycles[0]} – ${cycles.at(-1)}` : `${t('cycle')} ${cycles[0]}`;
+    sheet.setAttribute('aria-label', `${t('Temperature chart')} · ${monthName(month)} ${year}`);
+    scroll.setAttribute('aria-label', t('Cycle chart'));
+    const map = store.getActiveMap();
+  }
+
+  function dayFacts(key) {
+    const column = columns.find(item => item.key === key);
+    const entry = store.entries[key] ?? {};
+    const facts = [];
+    if (entry.bleeding === 'menstruation') facts.push([t('Period'), BLEEDING_LABELS[entry.bleedingIntensity] && t(BLEEDING_LABELS[entry.bleedingIntensity]).toLocaleLowerCase(getLocale())].filter(Boolean).join(' · '));
+    if (entry.bleeding === 'spotting') facts.push(t('Spotting'));
+    for (const field of ['sensation', 'consistency', 'color']) {
+      const label = OBSERVATION_LABELS[field][entry[field]];
+      if (entry[field] && label) facts.push(`${t(field === 'sensation' ? 'Sensation' : field === 'consistency' ? 'Consistency' : 'Color')}: ${t(label)}`);
+    }
+    if (entry.cervixFirmness) facts.push(`${t('Firmness')}: ${t(OBSERVATION_LABELS.cervixFirmness[entry.cervixFirmness])}`);
+    for (const type of ['bbt', 'mucus', 'cervix']) {
+      const value = column?.markers?.[type]?.value;
+      if (value) facts.push(`${t(type === 'bbt' ? 'BBT Marker' : type === 'mucus' ? 'Mucus Marker' : 'Cervix Marker')} ${value}`);
+    }
+    if (column?.isFertile) facts.push(t('Fertile'));
+    if (entry.sex === true) facts.push(t('Sex'));
+    return { column, entry, facts };
+  }
+
+  function drawReadout() {
+    const key = store.selectedKey;
+    if (!key || !columns.some(column => column.key === key)) {
+      readout.innerHTML = `<p class="dc-readout-empty">${escapeHtml(t('Select a day'))}</p>`;
+      return;
+    }
+    const { column, entry, facts } = dayFacts(key);
+    const date = dateOf(key);
+    const cycleDay = cycleNumber(key, starts) == null ? null : column.cycleDay;
+    const kicker = [new Intl.DateTimeFormat(getLocale(), { weekday: 'long' }).format(date), cycleDay == null ? '' : `${t('Cycle day')} ${cycleDay}`].filter(Boolean).join(' · ');
+    const values = [];
+    if (entry.temp != null) {
+      values.push(`${formatTemp(entry.temp)} °C`);
+      if (entry.measurementTime) values.push(entry.measurementTime);
+      if (column.adjustedTemp != null) values.push(`${t('adjusted')} ${formatTemp(column.adjustedTemp)} °C`);
+      if (entry.tempFactors) values.push(entry.tempFactors === 'other' && entry.tempFactorsOther ? entry.tempFactorsOther : t(TEMP_FACTORS[entry.tempFactors] ?? entry.tempFactors));
+    } else values.push(t('No temperature'));
+    readout.innerHTML = `
+      <p class="dc-readout-kicker d-cap">${escapeHtml(kicker)}</p>
+      <p class="dc-readout-date">${escapeHtml(new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'long' }).format(date))}</p>
+      <p class="dc-readout-values">${values.map(value => `<span>${escapeHtml(value)}</span>`).join('<span class="dc-readout-sep" aria-hidden="true">·</span>')}</p>
+      ${facts.length ? `<p class="dc-readout-facts">${escapeHtml(facts.join(' · '))}</p>` : ''}
+      <p class="dc-readout-actions">
+        <button type="button" class="dc-link" data-day="edit">${escapeHtml(t('Edit Day'))}</button>
+        <button type="button" class="dc-link" data-day="petal">${escapeHtml(t('Open the petal'))}</button>
+        <button type="button" class="dc-link" data-day="info">${escapeHtml(t('Day Info'))}</button>
+      </p>`;
+  }
+
+  function drawFoot() {
+    const map = store.getActiveMap();
+    const summary = $('.dc-summary');
+    const info = $('.dc-info');
+    if (!map) { summary.innerHTML = ''; info.innerHTML = ''; return; }
+    const selected = store.selectedKey;
+    const start = starts.filter(key => !selected || key <= selected).at(-1) ?? starts.at(-1);
+    if (start) {
+      const manual = map.cycleSummaries?.[start] ?? {};
+      const { maps, activeMapId } = store.getPersistentState();
+      const result = calculateSummary(store.entries, start, manual, buildCycleHistory(maps, activeMapId));
+      const rows = summaryRows(manual, result);
+      summary.innerHTML = `
+        <p class="dc-foot-kicker d-cap">${escapeHtml(`${t('Cycle')} ${cycleNumber(start, starts)}`)}</p>
+        <h2 class="dc-foot-title">${escapeHtml(t('Cycle summary'))}</h2>
+        <p class="dc-foot-note">${escapeHtml(t(`From ${start} · history ${result.available}/${result.count}${result.historyIncomplete ? ' · incomplete records' : ''}`))}</p>
+        <dl class="dc-rows">${rows.map(([label, value]) => `<div><dt>${escapeHtml(t(label))}</dt><dd>${escapeHtml(t(value))}</dd></div>`).join('')}</dl>
+        <button type="button" class="dc-link" data-foot="summary">${escapeHtml(t('Open cycle summary'))}</button>`;
+    } else {
+      summary.innerHTML = `<h2 class="dc-foot-title">${escapeHtml(t('Cycle summary'))}</h2><p class="dc-foot-note">${escapeHtml(t('Record menstruation to start a cycle'))}</p>`;
+    }
+    const rows = profileInfoRows(store.getActiveMapProfile()).filter(([, value]) => value);
+    info.innerHTML = `
+      <p class="dc-foot-kicker d-cap">${escapeHtml(map.name || t('Untitled map'))}</p>
+      <h2 class="dc-foot-title">${escapeHtml(t('Map info'))}</h2>
+      ${map.profileSnapshotLocked ? `<p class="dc-foot-note">${escapeHtml(t("Shared map: these are the author's details and measurement settings."))}</p>` : ''}
+      <dl class="dc-rows">${rows.map(([label, value]) => `<div><dt>${escapeHtml(t(label))}</dt><dd>${escapeHtml(label === 'Measurement method' ? t(value) : value)}</dd></div>`).join('')}</dl>
+      ${canEditActiveMapSettings() ? `<button type="button" class="dc-link" data-foot="settings">${escapeHtml(t('Edit map settings'))}</button>` : ''}`;
+  }
+
+  function drawDock() {
+    dock.setAttribute('aria-label', t('Tools'));
+    if (tool) {
+      const prompts = {
+        coverline: coverEditing || hasCoverline() ? 'Drag a line or endpoint, then save or cancel.' : 'Tap the chart to place coverlines, then save or cancel.',
+        markers: 'Tap a day on the chart to add or change its marker.',
+        cross: 'Select cells directly in the temperature chart.',
+      };
+      const actions = tool === 'markers'
+        ? [['cancel', 'Cancel'], ['done', 'Done']]
+        : tool === 'coverline'
+          ? [['cancel', 'Cancel'], ['delete', 'Delete'], ['save', 'Save']]
+          : [['cancel', 'Cancel'], ['save', 'Save']];
+      dock.innerHTML = `<p class="dc-prompt">${escapeHtml(t(prompts[tool]))}</p>${actions.map(([action, label]) => `<button type="button" class="dc-dock-btn dc-dock-${action}" data-act="${action}"${action === 'delete' && !hasCoverline() ? ' disabled' : ''}>${escapeHtml(t(label))}</button>`).join('')}`;
+      dock.classList.add('is-prompt');
+      return;
+    }
+    dock.classList.remove('is-prompt');
+    const closed = store.getActiveMap()?.status === 'closed';
+    dock.innerHTML = `${TOOLS.map(([id, label]) => `<button type="button" class="dc-tool" data-tool="${id}">${escapeHtml(t(label))}</button>`).join('<span class="dc-dock-dot" aria-hidden="true">·</span>')}
+      <span class="dc-zoom">
+        <button type="button" class="dc-zoom-btn" data-zoom="-1" aria-label="${escapeHtml(t('Zoom out'))}"${level === 0 ? ' disabled' : ''}>−</button>
+        <span class="dc-zoom-label">${Math.round(ZOOM_LEVELS[level] * 100)} %</span>
+        <button type="button" class="dc-zoom-btn" data-zoom="1" aria-label="${escapeHtml(t('Zoom in'))}"${level === ZOOM_LEVELS.length - 1 ? ' disabled' : ''}>+</button>
+      </span>
+      <button type="button" class="dc-save" data-act="save-map"${closed ? ' disabled' : ''}>${escapeHtml(t('Save Map'))}</button>`;
+  }
+
+  const hasCoverline = () => Object.keys(getCycleCoverlineValues()).length > 0;
+
+  // ─── tools ───
+
+  function persist() {
+    try {
+      store.save();
+      return true;
+    } catch {
+      showMessage('Changes could not be saved. Please try again.');
+      return false;
+    }
+  }
+
+  function startTool(id) {
+    cancelTool();
+    if (id === 'fertile') { openFertileRangeModal(); return; }
+    tool = id;
+    if (id === 'coverline') {
+      coverDraft = structuredClone(store.coverlines);
+      coverEditing = hasCoverline();
+    }
+    if (id === 'cross') store.beginCrossCellSelection();
+    draw();
+    dock.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  function endTool() {
+    tool = null;
+    coverDraft = null;
+    coverEditing = false;
+    drag = null;
+  }
+
+  /** Cancels the active tool as its Cancel does. True when a tool was on. */
+  function cancelTool() {
+    if (!tool) return false;
+    if (tool === 'coverline' && coverDraft) {
+      // Leaving with nothing dragged writes nothing.
+      const changed = JSON.stringify(store.coverlines) !== JSON.stringify(coverDraft);
+      Object.keys(store.coverlines).forEach(key => delete store.coverlines[key]);
+      Object.assign(store.coverlines, coverDraft);
+      if (changed) persist();
+    }
+    if (tool === 'cross') store.cancelCrossCellSelection();
+    endTool();
+    if (shown) draw();
+    return true;
+  }
+
+  function dockAction(action) {
+    if (action === 'cancel') { cancelTool(); return; }
+    if (action === 'done') { endTool(); draw(); return; }
+    if (action === 'save-map') { saveActiveMap({ renderApp: () => getHost()?.render?.() }); return; }
+    if (tool === 'coverline' && action === 'save') {
+      if (!persist()) return;
+      endTool();
+      draw();
+      return;
+    }
+    if (tool === 'coverline' && action === 'delete') {
+      if (!clearCycleCoverlineValues() || !persist()) { draw(); return; }
+      endTool();
+      draw();
+      showMessage('Coverline deleted.');
+      return;
+    }
+    if (tool === 'cross' && action === 'save') {
+      try {
+        store.commitCrossCellSelection();
+      } catch {
+        showMessage('Changes could not be saved. Please try again.');
+        draw();
+        return;
+      }
+      endTool();
+      draw();
+      showMessage('Crossed cells saved.');
+    }
+  }
+
+  // ─── zoom ───
+
+  function zoomTo(next, anchorClientX = null) {
+    const target = Math.max(0, Math.min(ZOOM_LEVELS.length - 1, next));
+    if (target === level || !geometry) return;
+    const box = scroll.getBoundingClientRect();
+    const anchor = anchorClientX == null ? box.width / 2 : anchorClientX - box.left;
+    const dayAt = (scroll.scrollLeft + anchor) / geometry.colWidth;
+    const before = geometry.colWidth;
+    level = target;
+    draw();
+    const ratio = before / geometry.colWidth;
+    scroll.scrollLeft = Math.max(0, dayAt * geometry.colWidth - anchor);
+    if (view.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    // The new drawing starts at the old scale around the anchor and settles: transform only.
+    applyLayoutClass(sheet, 'dc-zoom', { '--dc-zoom-from': String(ratio), '--dc-zoom-origin': `${Math.round(dayAt * geometry.colWidth)}px` });
+    sheet.classList.remove('is-zooming');
+    void sheet.getBoundingClientRect();
+    sheet.classList.add('is-zooming');
+  }
+
+  // ─── pointer on the sheet ───
+
+  const pointOf = event => {
+    const box = sheet.getBoundingClientRect();
+    return { x: event.clientX - box.left, y: event.clientY - box.top };
+  };
+
+  function setCursor(target, dragging = false) {
+    sheet.classList.toggle('is-grab-h', target === 'horizontal');
+    sheet.classList.toggle('is-grab-v', target === 'vertical');
+    sheet.classList.toggle('is-resize-h', Boolean(target?.startsWith('horizontal-')));
+    sheet.classList.toggle('is-resize-v', Boolean(target?.startsWith('vertical-')));
+    sheet.classList.toggle('is-dragging', dragging);
+  }
+
+  function hover(x) {
+    const rect = body.querySelector('.dc-hover');
+    const column = geometry?.columnAt(x);
+    if (!rect) return;
+    rect.classList.toggle('is-on', Boolean(column) && column.key !== store.selectedKey);
+    if (column) rect.setAttribute('x', String(column.index * geometry.colWidth));
+  }
+
+  function select(key, pointType = 'temp') {
+    store.selectedKey = key;
+    store.selectedPointType = pointType;
+    draw();
+  }
+
+  sheet.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !geometry) return;
+    suppressClick = false;
+    const { x, y } = pointOf(event);
+    const placing = tool === 'coverline' && !coverEditing;
+    const target = !placing && (tool === null || tool === 'coverline') ? coverlineTarget(getCycleCoverlineValues(), geometry, x, y) : null;
+    if (target) {
+      event.preventDefault();
+      if (tool !== 'coverline') {
+        tool = 'coverline';
+        coverDraft = structuredClone(store.coverlines);
+      }
+      coverEditing = true;
+      draw();
+      drag = { id: event.pointerId, target, x, y, moved: false, grab: grabOffset(target, getCycleCoverlineValues(), geometry, x, y) };
+      sheet.setPointerCapture?.(event.pointerId);
+      setCursor(target, true);
+      return;
+    }
+    if (root.classList.contains('is-zoomed') && event.pointerType === 'mouse') {
+      pan = { id: event.pointerId, startX: event.clientX, scroll: scroll.scrollLeft, moved: false };
+    }
+  });
+
+  sheet.addEventListener('pointermove', event => {
+    if (!geometry) return;
+    const { x, y } = pointOf(event);
+    if (drag?.id === event.pointerId) {
+      event.preventDefault();
+      if (Math.hypot(x - drag.x, y - drag.y) >= 3) drag.moved = true;
+      if (!drag.moved) return;
+      const values = dragValues(drag.target, geometry, x - drag.grab.dx, y - drag.grab.dy);
+      if (values) { setCycleCoverlineValues(values); drawCoverOnly(); }
+      return;
+    }
+    if (pan?.id === event.pointerId) {
+      const dx = event.clientX - pan.startX;
+      if (!pan.moved && Math.abs(dx) < PAN_THRESHOLD) return;
+      if (!pan.moved) { pan.moved = true; sheet.setPointerCapture?.(event.pointerId); sheet.classList.add('is-panning'); }
+      scroll.scrollLeft = pan.scroll - dx;
+      return;
+    }
+    hover(x);
+    setCursor(tool === null || (tool === 'coverline' && coverEditing) ? coverlineTarget(getCycleCoverlineValues(), geometry, x, y) : null);
+  });
+
+  const endPointer = event => {
+    if (drag?.id === event.pointerId) {
+      const moved = drag.moved;
+      drag = null;
+      sheet.releasePointerCapture?.(event.pointerId);
+      setCursor(null);
+      if (event.type === 'pointerup') suppressClick = true;
+      if (moved) draw();
+      return;
+    }
+    if (pan?.id === event.pointerId) {
+      if (pan.moved) { suppressClick = true; sheet.releasePointerCapture?.(event.pointerId); }
+      pan = null;
+      sheet.classList.remove('is-panning');
+    }
+  };
+  sheet.addEventListener('pointerup', endPointer);
+  sheet.addEventListener('pointercancel', endPointer);
+  sheet.addEventListener('pointerleave', () => { body.querySelector('.dc-hover')?.classList.remove('is-on'); });
+
+  sheet.addEventListener('click', event => {
+    if (suppressClick && event.detail !== 0) { suppressClick = false; return; }
+    suppressClick = false;
+    if (!geometry) return;
+    const { x, y } = pointOf(event);
+    const column = geometry.columnAt(x);
+    if (tool === 'coverline') {
+      if (coverEditing) return;
+      const values = placeValues(geometry, x, y);
+      if (!values) return;
+      setCycleCoverlineValues(values);
+      coverEditing = true;
+      draw();
+      return;
+    }
+    if (tool === 'cross') {
+      const temp = geometry.cellTempAt(y);
+      if (column && temp != null) { store.toggleCrossedCell(column.key, temp); draw(); }
+      return;
+    }
+    if (!column) return;
+    const hit = y < geometry.bottom ? pointAt(geometry, x, y) : null;
+    select(hit?.key ?? column.key, hit?.type ?? 'temp');
+    // Marker mode stays on: every chosen day opens its marker editor until Done.
+    if (tool === 'markers') openMarkersModal();
+  });
+
+  sheet.addEventListener('dblclick', event => {
+    if (tool || !geometry) return;
+    const column = geometry.columnAt(pointOf(event).x);
+    if (column) getHost()?.editDay?.();
+  });
+
+  scroll.addEventListener('wheel', event => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    zoomTo(level + (event.deltaY < 0 ? 1 : -1), event.clientX);
+  }, { passive: false });
+
+  scroll.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'].includes(event.key) || !columns.length) return;
+    event.preventDefault();
+    if (event.key === 'Enter') { if (!tool) getHost()?.editDay?.(); return; }
+    const index = Math.max(0, columns.findIndex(column => column.key === store.selectedKey));
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? columns.length - 1
+      : Math.max(0, Math.min(columns.length - 1, index + (event.key === 'ArrowLeft' ? -1 : 1)));
+    select(columns[next].key);
+    const left = next * geometry.colWidth;
+    if (left < scroll.scrollLeft || left + geometry.colWidth > scroll.scrollLeft + scroll.clientWidth) {
+      scroll.scrollLeft = Math.max(0, left - scroll.clientWidth / 2);
+    }
+  });
+
+  // ─── buttons ───
+
+  root.addEventListener('click', event => {
+    const control = event.target.closest?.('button, a');
+    if (!control || !root.contains(control)) return;
+    if (control.classList.contains('dc-back')) { event.preventDefault(); onUp(); return; }
+    const { tool: toolId, act, zoom, day, foot } = control.dataset;
+    if (toolId) startTool(toolId);
+    else if (act) dockAction(act);
+    else if (zoom) zoomTo(level + Number(zoom));
+    else if (day === 'edit') getHost()?.editDay?.();
+    else if (day === 'info') openDayInfoModal(buildColumns());
+    else if (day === 'petal' && store.selectedKey) {
+      getHost()?.navigate?.(petalRoute(store.selectedKey));
+    } else if (foot === 'summary') {
+      openCycleSummary(control);
+      // The summary editor saves into the map; redraw this page when it closes.
+      document.querySelector('dialog.cycle-summary-dialog')?.addEventListener('close', () => draw(), { once: true });
+    } else if (foot === 'settings') openMapSettingsDialog();
+  });
+
+  let petalRoute = () => null;
+
+  // Past the heading the page slides under the top bar: a paper veil keeps the bar readable.
+  root.addEventListener('scroll', () => root.classList.toggle('is-scrolled', root.scrollTop > 24), { passive: true });
+  view.addEventListener('resize', () => { if (shown) { draw(); } });
+  onLanguageChange(() => { if (shown) { draw(); } });
+
+  return {
+    /**
+     * Shows the chart of `month` ("YYYY-MM") of map `mapId`. `routeOf(key)` gives the route of a
+     * day's petal. A new month or map starts fitted, at the cycle the month begins in.
+     */
+    show({ mapId: id, month: next, routeOf = null }) {
+      if (routeOf) petalRoute = routeOf;
+      const changed = id !== mapId || next !== month;
+      const entering = !shown;
+      mapId = id;
+      month = next;
+      if (changed) { level = 0; if (tool) cancelTool(); }
+      if (!store.selectedKey?.startsWith(month)) {
+        const today = formatDateKey(new Date());
+        store.selectedKey = today.startsWith(month) ? today : `${month}-01`;
+      }
+      shown = true;
+      root.hidden = false;
+      if (entering) {
+        root.classList.remove('is-entering');
+        void root.getBoundingClientRect();
+        root.classList.add('is-entering');
+        view.clearTimeout(enterTimer);
+        enterTimer = view.setTimeout(() => root.classList.remove('is-entering'), ENTER_MS);
+        root.scrollTop = 0;
+      }
+      draw();
+      if (changed) scroll.scrollLeft = 0;
+    },
+    /** Leaves the scene: an open tool is cancelled. */
+    hide() {
+      if (!shown) return;
+      cancelTool();
+      shown = false;
+      root.hidden = true;
+      root.classList.remove('is-entering');
+    },
+    cancelTool,
+    get tool() { return tool; },
+    get shown() { return shown; },
+    /** For tests and the scene stage: redraws from the store. */
+    refresh: draw,
+  };
+}

@@ -40,7 +40,7 @@ The app records and displays observations; the user decides how to interpret the
 
 ## Product Principles
 - The user owns the interpretation; the app records and shows, it does not conclude.
-- Design for the phone first: one-handed, touch-friendly recording; desktop extends it.
+- Design for the phone first: one-handed, touch-friendly recording; desktop extends it. Exception: Variant D (opt-in `?ui=d`, see DESIGN.md) is designed desktop-first, with a 1440×900 reference held from 1024 to 1920 px; below 1024 px the classic phone principles apply unchanged until D's own mobile phase.
 - Record a day with as few taps as possible; the chart is the product's core view.
 - Data stays intact and portable: exports must remain importable.
 - Educational framing only; no fertility or contraception advice in any surface.
