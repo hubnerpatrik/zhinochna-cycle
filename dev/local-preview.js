@@ -17,6 +17,37 @@ export async function startLocalPreview({ app, root }) {
     renderWelcomeView(root, { onMode: () => { location.hash = ""; location.reload(); } });
     return;
   }
+  // /#/signin-preview shows the sign-in screen (Variant D with ?ui=d); any submit opens the demo,
+  // exactly as bootstrap.js does after a real sign-in, so the flight into the garden can be seen.
+  if (location.hash === "#/signin-preview") {
+    const { renderAuthView, leaveAuthView } = await import("../views/auth.js");
+    document.body.classList.add("auth-locked");
+    root.classList.remove("hidden");
+    const preview = (mode, failure = {}) => renderAuthView(root, {
+      mode,
+      ...failure,
+      onMode: next => { if (next !== "welcome") preview(next); },
+      onRetry: () => {},
+      onSubmit: async (mode, values) => {
+        await new Promise(resolve => setTimeout(resolve, 300));
+        // An email starting with "error" previews a failed sign-in.
+        if (values.email?.startsWith("error")) {
+          preview(mode, { email: values.email, message: "The email or password is incorrect.", error: true, fieldErrors: ["password"] });
+          return;
+        }
+        history.replaceState(null, "", `/${location.search}#/sign-in`);
+        await openDemo({ app });
+        if (!leaveAuthView(root)) root.classList.add("hidden");
+      },
+    });
+    preview("sign-in");
+    return;
+  }
+  await openDemo({ app });
+  root.classList.add("hidden");
+}
+
+async function openDemo({ app }) {
   // Select isolated local persistence before the application constructs its store.
   const demo = demoChoice(location.search);
   configurePersistence(() => new LocalStorageAdapter(globalThis.localStorage, demoNamespace(demo)));
@@ -27,7 +58,6 @@ export async function startLocalPreview({ app, root }) {
   document.getElementById("accountEmail").textContent = "Local development · data saved in this browser";
   document.getElementById("signOutBtn").remove();
   document.getElementById("cloudStatusPanel").remove();
-  root.classList.add("hidden");
   app.classList.remove("hidden");
   app.inert = false;
   document.body.classList.remove("auth-locked");

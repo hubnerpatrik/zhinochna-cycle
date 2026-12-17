@@ -64,4 +64,5 @@ export const authMessages = {
   'If an account exists for this email, a reset link will arrive shortly.': ['Pokud k tomuto e-mailu existuje účet, brzy dorazí odkaz pro obnovu hesla.', 'Ak k tomuto e-mailu existuje účet, čoskoro príde odkaz na obnovu hesla.', 'Якщо обліковий запис із цією адресою існує, незабаром надійде посилання для відновлення.'],
   'Your password has been updated. Sign in with your new password.': ['Heslo bylo změněno. Přihlas se novým heslem.', 'Heslo bolo zmenené. Prihlás sa novým heslom.', 'Пароль змінено. Увійдіть із новим паролем.'],
   'If verification is needed, a link will arrive in your email shortly.': ['Pokud je potřeba ověření, brzy ti přijde e-mail s odkazem.', 'Ak je potrebné overenie, čoskoro ti príde e-mail s odkazom.', 'Якщо потрібне підтвердження, незабаром надійде лист із посиланням.'],
+  'Your cycle, day by day, as a garden.': ['Tvůj cyklus, den po dni, jako zahrada.', 'Tvoj cyklus, deň po dni, ako záhrada.', 'Твій цикл, день за днем, як сад.'],
 };

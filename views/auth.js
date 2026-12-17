@@ -16,16 +16,26 @@ const AUTH_SCREENS = {
   "loading": ["Checking your session…", "", ""],
 };
 
+// Variant D (desktop) paints the same form over a watercolour meadow with a gerbera that flies
+// into the garden after sign-in. Its code is a lazy chunk, loaded only while D is on.
+const D_TAGLINE = "Your cycle, day by day, as a garden.";
+let dLogin = null;
+const dLoginWanted = () => document.documentElement.classList.contains("d-desktop");
+const loadDLogin = () => import("../garden/meadow/login-scene.js");
+
 export function renderAuthView(root, { mode, email = "", message = "", error = false, fieldErrors = [], onSubmit, onMode, onRetry }) {
   initializeFieldErrors();
-  const [title, description, action] = AUTH_SCREENS[mode] || AUTH_SCREENS["sign-in"];
+  dLogin?.disarmLoginFlight();
+  const d = dLoginWanted();
+  const [title, plainDescription, action] = AUTH_SCREENS[mode] || AUTH_SCREENS["sign-in"];
+  const description = d && mode === "sign-in" ? D_TAGLINE : plainDescription;
   const hasForm = ["sign-in", "sign-up", "forgot-password", "reset-password", "verify-email", "resend-code"].includes(mode);
   const emailField = hasForm && mode !== "reset-password";
   const passwordField = ["sign-in", "sign-up", "reset-password"].includes(mode);
-  root.innerHTML = `
+  const screen = `
     <div class="auth-language"><details class="language-picker"></details></div>
     <section class="auth-card" aria-labelledby="authTitle">
-      <p class="auth-brand">MARTA ZHINOCHNA STM</p>
+      <p class="auth-brand${d ? " d-cap" : ""}">MARTA ZHINOCHNA STM</p>
       <h1 id="authTitle" tabindex="-1" data-i18n>${escapeHtml(title)}</h1>
       <p class="auth-description" data-i18n>${escapeHtml(description)}</p>
       ${hasForm ? `<form class="auth-form">
@@ -45,8 +55,20 @@ export function renderAuthView(root, { mode, email = "", message = "", error = f
         ${hasForm && mode !== "sign-in" ? '<button type="button" class="auth-link" data-auth-mode="sign-in" data-i18n>Back to sign in</button>' : ""}
         ${mode === "sign-in" || mode === "sign-up" ? '<button type="button" class="auth-link" data-auth-mode="welcome" data-i18n>Back to home</button>' : ""}
       </div>
-      ${mode === "sign-in" || mode === "sign-up" ? '<p class="auth-note" data-i18n>Your maps sync with your account. A local copy is kept on this device.</p>' : ""}
+      ${!d && (mode === "sign-in" || mode === "sign-up") ? '<p class="auth-note" data-i18n>Your maps sync with your account. A local copy is kept on this device.</p>' : ""}
     </section>`;
+  root.innerHTML = d ? `<div class="dl-screen hidden" data-screen="${escapeHtml(mode)}"><div class="dl-art" aria-hidden="true"></div>${screen}</div>` : screen;
+  if (d) {
+    const dScreen = root.firstElementChild;
+    dScreen.querySelectorAll(".auth-field > span, .auth-field > label").forEach(label => label.classList.add("d-cap"));
+    const reveal = module => {
+      dLogin = module;
+      if (dScreen.isConnected) module.mountLoginScene(dScreen);
+    };
+    if (dLogin) reveal(dLogin);
+    // Without the D chunk the screen still works: it shows the plain form.
+    else loadDLogin().then(reveal, () => dScreen.classList.remove("hidden"));
+  }
   setText(root.querySelector(".auth-feedback"), message);
   translateDOM(root);
   mountLanguagePicker(root.querySelector(".language-picker"));
@@ -69,6 +91,7 @@ export function renderAuthView(root, { mode, email = "", message = "", error = f
       showFieldError(form.querySelector('[name="confirmPassword"]'), 'Passwords do not match.', { focus: true });
       return;
     }
+    if (d && dLogin) dLogin.armLoginFlight(root.firstElementChild);
     form.setAttribute("aria-busy", "true");
     const controls = root.querySelectorAll("input, button");
     controls.forEach(control => { control.disabled = true; });
@@ -80,4 +103,14 @@ export function renderAuthView(root, { mode, email = "", message = "", error = f
       form.querySelectorAll('input[type="password"], input[name="otp"]').forEach(input => { input.value = ""; });
     }
   });
+}
+
+/**
+ * The account opened: Variant D fades its sign-in out over the garden (the gerbera flies on in
+ * the garden). Returns false when the caller should hide `root` itself.
+ */
+export function leaveAuthView(root) {
+  const screen = root.firstElementChild;
+  if (!dLogin || root.classList.contains("hidden") || !screen?.classList.contains("dl-screen")) return false;
+  return dLogin.leaveLoginScene(root, screen);
 }

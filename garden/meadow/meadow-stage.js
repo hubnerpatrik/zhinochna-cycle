@@ -18,6 +18,7 @@ import { PETAL_DEFS, PETAL_SPARKS, PETAL_PAINT } from './day-look.js';
 import { petalPath, HEART } from './petal-shape.js';
 import { buildGerbera, setPose, setSpin, turnLabelsUpright, drawStem, petalInWindow } from './gerbera.js';
 import { unitOf, measureLine, headPlace, offsetAt, scaleAt, opacityAt } from './meadow-line.js';
+import { takeFlight, flightPoint, loginMonth } from './handoff.js';
 import { monthTitle, monthAfterDay, weekday, longDate, shortDate, cycleWords, monthFacts, dayFacts } from './meadow-words.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -949,9 +950,12 @@ export function createMeadowStage({ root, document = globalThis.document, action
   }
 
   // ─── garden entrance after sign-in: the line draws itself, heads bloom one by one ───
-  async function enterGarden() {
+  // With `from` (the sign-in gerbera's window pose, handoff.js) a copy of that gerbera flies to
+  // today's month while the month's stem grows up to meet it; the copy then fades over the head.
+  async function enterGarden(from = null) {
     clock.begin();
     const focus = flowers[S.focusTarget];
+    const target = from ? flowerOf(data.todayKey.slice(0, 7)) ?? focus : null;
     const strokes = [$('.dm-line'), $('.dm-line2')];
     for (const stroke of strokes) {
       stroke.setAttribute('pathLength', '1');
@@ -968,7 +972,8 @@ export function createMeadowStage({ root, document = globalThis.document, action
       for (const stroke of strokes) stroke.setAttribute('stroke-dashoffset', String(-(1 - e)));
       for (const extra of extras) extra.setAttribute('opacity', String(clamp(e * 1.4 - 0.3, 0, 1)));
     }, EASE.sine)];
-    const order = [...flowers].sort((a, b) => Math.abs(a.index - focus.index) - Math.abs(b.index - focus.index));
+    if (target) growing.push(flyIn(from, target));
+    const order = [...flowers].filter(flower => flower !== target).sort((a, b) => Math.abs(a.index - focus.index) - Math.abs(b.index - focus.index));
     order.forEach((flower, rank) => {
       growing.push(clock.wait(380 + rank * 170).then(() => clock.tween(1100, (e, p) => {
         flower.grow.setAttribute('transform', `scale(${(0.15 + 0.85 * EASE.back(p)).toFixed(3)})`);
@@ -986,6 +991,32 @@ export function createMeadowStage({ root, document = globalThis.document, action
     buildFocus();
     showUI('garden', true);
     clock.end();
+  }
+
+  async function flyIn(from, flower) {
+    const copy = buildGerbera(document, layers.hero, loginMonth(data.todayKey));
+    copy.stem.remove();
+    copy.group.setAttribute('aria-hidden', 'true');
+    setPose(copy, from);
+    // the month's head waits hidden at its place; only its stem shows, growing out of the line
+    const { stem, sway } = flower;
+    flower.group.setAttribute('opacity', String(flower.gardenOpacity));
+    sway.setAttribute('opacity', '0');
+    stem.setAttribute('pathLength', '1');
+    stem.setAttribute('stroke-dasharray', '1 1');
+    stem.setAttribute('stroke-dashoffset', '-1');
+    const to = flower.gardenPose;
+    await clock.wait(380);
+    await clock.tween(2100, (e, p) => {
+      stem.setAttribute('stroke-dashoffset', String(-clamp(1 - (p - 0.62) / 0.38, 0, 1)));
+      flower.name.setAttribute('opacity', String(clamp((p - 0.6) / 0.4, 0, 1) * flower.gardenOpacity));
+      setPose(copy, flightPoint(from, to, 0.08 * H, e));
+    }, EASE.camera);
+    ['pathLength', 'stroke-dasharray', 'stroke-dashoffset'].forEach(name => stem.removeAttribute(name));
+    sway.removeAttribute('opacity');
+    flower.hiding = false;
+    await clock.tween(800, e => copy.group.setAttribute('opacity', String(1 - e)), EASE.sine);
+    copy.group.remove();
   }
 
   // A short, finite breeze through the meadow whenever the garden comes to rest.
@@ -1100,11 +1131,14 @@ export function createMeadowStage({ root, document = globalThis.document, action
       if (S.hero && shown?.scene === 'flower' && !clock.busy) fillFlowerUI(S.sel);
       if (shown?.scene === 'garden' && !clock.busy) { headShown = ''; setGardenHead(flowers[S.focusTarget]?.index ?? 0); buildFocus(); }
       wanted = { ...state };
-      if (!shown && state.scene === 'garden' && !entered && clock.tempo !== REDUCED_TEMPO) {
+      const entrance = !shown && !entered && state.scene === 'garden' && clock.tempo !== REDUCED_TEMPO;
+      // the sign-in gerbera (if one was just sent) is taken by the first scene, flown or not
+      const from = !shown && !entered ? takeFlight({ fly: entrance }) : null;
+      if (entrance) {
         entered = true;
         placeDirectly(state);
         shown = { scene: 'garden', month: state.month };
-        enterGarden();
+        enterGarden(from);
         return;
       }
       entered = true;

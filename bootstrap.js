@@ -5,7 +5,7 @@ import { authErrorFields, authErrorMessage, isEmailUnverified, readAuthCallback,
 import { configurePersistence, useAccountStorage } from "./storage/local-storage-adapter.js";
 import { CloudStorageAdapter, createCloudTransport } from "./storage/cloud-storage-adapter.js";
 import { setupCloudStatus } from "./views/cloud-status.js";
-import { renderAuthView } from "./views/auth.js";
+import { leaveAuthView, renderAuthView } from "./views/auth.js";
 import { renderWelcomeView } from "./views/welcome.js";
 import { setupFeedback, concealFeedback } from './ui/feedback.js';
 import { initializeFieldErrors } from './ui/field-errors.js';
@@ -133,7 +133,8 @@ async function enter(session, epoch = sessionEpoch) {
   clearTimeout(expiryTimer);
   const untilExpiry = new Date(session.session.expiresAt).getTime() - Date.now();
   expiryTimer = setTimeout(() => { concealApp(); void checkSession(); }, Math.min(untilExpiry, MAX_TIMER_DELAY_MS));
-  root.classList.add("hidden");
+  // Variant D fades its sign-in out over the garden; everything else hides it at once.
+  if (!leaveAuthView(root)) root.classList.add("hidden");
   document.body.classList.remove("auth-locked");
   document.body.classList.toggle("mobile-map-active", mapModeBeforeLock);
   app.inert = false;
