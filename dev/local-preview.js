@@ -8,7 +8,7 @@ export const demoChoice = search => (new URLSearchParams(search).get("demo") ===
 // Each demo keeps its own storage, so switching never mixes or overwrites the other's data.
 export const demoNamespace = choice => (choice === "garden" ? GARDEN_DEMO_NAMESPACE : DEVELOPMENT_NAMESPACE);
 
-export async function startLocalPreview({ app, root }) {
+export async function startLocalPreview({ app, root, storeReady }) {
   // /#/welcome previews the public welcome page that signed-out visitors see.
   if (location.hash === "#/welcome") {
     const { renderWelcomeView } = await import("../views/welcome.js");
@@ -36,21 +36,22 @@ export async function startLocalPreview({ app, root }) {
           return;
         }
         history.replaceState(null, "", `/${location.search}#/sign-in`);
-        await openDemo({ app });
+        await openDemo({ app, storeReady });
         if (!leaveAuthView(root)) root.classList.add("hidden");
       },
     });
     preview("sign-in");
     return;
   }
-  await openDemo({ app });
+  await openDemo({ app, storeReady });
   root.classList.add("hidden");
 }
 
-async function openDemo({ app }) {
+async function openDemo({ app, storeReady }) {
   // Select isolated local persistence before the application constructs its store.
   const demo = demoChoice(location.search);
   configurePersistence(() => new LocalStorageAdapter(globalThis.localStorage, demoNamespace(demo)));
+  storeReady?.();
   const { store } = await import("../store.js");
   if (demo === "garden") (await import("./demo-garden.js")).seedGardenDemo(store);
   else (await import("./demo-data.js")).seedDemoData(store);
