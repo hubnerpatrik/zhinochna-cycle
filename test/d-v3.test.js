@@ -144,7 +144,7 @@ test('showing the scene already on its way does not hurry it; a new destination 
   assert.match(run, /if \(running\) \{ if \(!sameScene\(wanted, heading\)\) motion\.boost\(\); return; \}/);
 });
 
-test('the garden shows a day overview of the focused month: one leaf per day in an arc above it, today ringed', async () => {
+test('the garden shows a day overview of the focused month: one dot per day in an arc above it, today ringed', async () => {
   const { dayRuler, rulerMarkup } = await import('../garden/v3/day-ruler.js');
   const days = Array.from({ length: 31 }, (_, i) => ({
     key: `2026-12-${String(i + 1).padStart(2, '0')}`,
