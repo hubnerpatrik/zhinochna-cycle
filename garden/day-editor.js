@@ -253,7 +253,7 @@ export function createDayEditor({ root, onSaved = () => {} }) {
   }
 
   /** Saves the open row. False when it could not be saved and stays open. */
-  function save({ focus = true } = {}) {
+  function save({ focus = true, notify = true } = {}) {
     if (!open) return true;
     const row = open.row;
     const result = saveDayRow({ key, row, initial: open.initial, draft: open.draft });
@@ -268,16 +268,16 @@ export function createDayEditor({ root, onSaved = () => {} }) {
     saved = result.status === 'saved' ? row : null;
     entry = store.entries[key] ?? {};
     snapshot = JSON.stringify([entry, context]);
-    if (result.status === 'saved') onSaved();
+    if (result.status === 'saved' && notify) onSaved();
     render(focus ? `[data-edit-row="${row}"]` : null);
     return true;
   }
 
   /** Before leaving the row or the day: an unchanged row just closes, a changed one is saved. */
-  function commit() {
+  function commit({ notify = true } = {}) {
     if (!open) return true;
     if (isDraftUnchanged(open.initial, open.draft)) { open = null; error = null; return true; }
-    return save({ focus: false });
+    return save({ focus: false, notify });
   }
 
   function setDraft(draft, focusSelector) {

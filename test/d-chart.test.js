@@ -208,3 +208,9 @@ test('zoom keeps a day readable and the 0.05 °C cell at least 18 px', async () 
   assert.equal(cellHeight(29), 18);
   assert.equal(cellHeight(10), 24);
 });
+
+test('cancelling a coverline tool that changed nothing writes nothing to the store', () => {
+  const chart = read('garden/chart/chart-scene.js');
+  assert.match(chart, /const changed = JSON\.stringify\(store\.coverlines\) !== JSON\.stringify\(coverDraft\)/);
+  assert.match(chart, /if \(changed\) persist\(\)/);
+});

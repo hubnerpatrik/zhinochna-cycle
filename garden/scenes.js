@@ -94,8 +94,9 @@ export function createSceneStage({
     actions: {
       openMonth: month => go({ scene: 'flower', month }),
       openDay: key => { store.selectedKey = key; go({ scene: 'day', day: key, month: key.slice(0, 7) }); },
-      toGarden: () => up(),
-      toFlower: () => up(),
+      // The Back and Done links finish the day: a typed row is saved, never dropped (Esc is the one that cancels).
+      toGarden: () => { if (editor.commit()) up(); },
+      toFlower: () => { if (editor.commit()) up(); },
       selectDay: key => { store.selectedKey = key; },
       writeToday: () => { const day = todayKey(); store.selectedKey = day; go({ scene: 'day', day, month: day.slice(0, 7) }); },
       stepMonth: (direction, which) => {
@@ -120,6 +121,8 @@ export function createSceneStage({
   /** Shows the scene of the shown route. `route` is the router's current route. */
   function update(state, { route, mapId: id }) {
     mapId = id;
+    // Leaving the day by history, a link or a key saves a typed row instead of dropping it. No redraw here: this runs inside one.
+    if (current?.scene === 'day' && (state.scene !== 'day' || state.day !== current.day)) editor.commit({ notify: false });
     if (route && !route.params.has('page')) hashAtDepth[historyDepth()] = routeHref(route);
     current = state;
     stage.dataset.scene = state.scene;
