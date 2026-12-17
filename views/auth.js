@@ -1,6 +1,6 @@
 import { AUTH_NAME_MAX_LENGTH, EMAIL_MAX_LENGTH, VERIFICATION_CODE_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '../form-limits.js';
 import { escapeHtml } from "./view-utils.js";
-import { mountLanguagePicker, setText, translateDOM } from "../i18n.js";
+import { mountLanguagePicker, setText, t, translateDOM } from "../i18n.js";
 import { showFieldError, initializeFieldErrors } from '../ui/field-errors.js';
 import { passwordInput, mountPasswordToggles, hidePasswords } from '../ui/password-toggle.js';
 
@@ -27,6 +27,11 @@ export function renderAuthView(root, { mode, email = "", message = "", error = f
   initializeFieldErrors();
   dLogin?.disarmLoginFlight();
   const d = dLoginWanted();
+  if (d && mode === "loading") {
+    // The session check is quiet in D: no gerbera, no unstyled text before the D sheet has loaded.
+    root.innerHTML = `<div class="dl-screen hidden" data-screen="loading" role="status" aria-label="${escapeHtml(t("Checking your session…"))}"></div>`;
+    return;
+  }
   const [title, plainDescription, action] = AUTH_SCREENS[mode] || AUTH_SCREENS["sign-in"];
   const description = d && mode === "sign-in" ? D_TAGLINE : plainDescription;
   const hasForm = ["sign-in", "sign-up", "forgot-password", "reset-password", "verify-email", "resend-code"].includes(mode);
@@ -53,7 +58,7 @@ export function renderAuthView(root, { mode, email = "", message = "", error = f
         ${mode === "resend-code" ? '<button type="button" class="auth-link" data-auth-mode="verify-email" data-i18n>I already have a code</button>' : ""}
         ${mode === "sign-in" ? '<button type="button" class="auth-link" data-auth-mode="sign-up" data-i18n>Create account</button><button type="button" class="auth-link" data-auth-mode="forgot-password" data-i18n>Forgot your password?</button><button type="button" class="auth-link" data-auth-mode="verify-email" data-i18n>Verify your email</button>' : ""}
         ${hasForm && mode !== "sign-in" ? '<button type="button" class="auth-link" data-auth-mode="sign-in" data-i18n>Back to sign in</button>' : ""}
-        ${mode === "sign-in" || mode === "sign-up" ? '<button type="button" class="auth-link" data-auth-mode="welcome" data-i18n>Back to home</button>' : ""}
+        ${!d && (mode === "sign-in" || mode === "sign-up") ? '<button type="button" class="auth-link" data-auth-mode="welcome" data-i18n>Back to home</button>' : ""}
       </div>
       ${!d && (mode === "sign-in" || mode === "sign-up") ? '<p class="auth-note" data-i18n>Your maps sync with your account. A local copy is kept on this device.</p>' : ""}
     </section>`;

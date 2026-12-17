@@ -10,6 +10,7 @@ import { renderWelcomeView } from "./views/welcome.js";
 import { setupFeedback, concealFeedback } from './ui/feedback.js';
 import { initializeFieldErrors } from './ui/field-errors.js';
 import { startUiVariant } from "./ui-variant.js";
+import { createStoreGate, gatedLoad, landingMode } from "./auth/d-entry.js";
 
 const MAX_TIMER_DELAY_MS = 2_147_483_647;
 const CLOUD_CHECK_INTERVAL_MS = 45_000;
@@ -38,9 +39,14 @@ let cloudReady;
 let cloudUserId;
 
 // Variant D is opt-in (?ui=d): its code and styles are a separate chunk that classic never loads.
+// The chunk imports the singleton store, so it loads only once the account's storage is chosen.
+const storeGate = createStoreGate();
+let gardenLoaded = Promise.resolve();
 startUiVariant({
-  load: () => import("./garden/index.js").then(({ startGarden }) => startGarden())
-    .catch(error => console.error("Variant D failed to load", error)),
+  load: () => {
+    gardenLoaded = gatedLoad(storeGate.ready, () => import("./garden/index.js").then(({ startGarden }) => startGarden()))()
+      .catch(error => console.error("Variant D failed to load", error));
+  },
 });
 initializeLanguage();
 initializeHelp();
@@ -60,7 +66,8 @@ function concealApp() {
   document.body.classList.remove("mobile-map-active");
 }
 
-function show(modeName, message = "", error = false, fieldErrors = []) {
+function show(requestedMode, message = "", error = false, fieldErrors = []) {
+  const modeName = landingMode(requestedMode, document.documentElement.classList.contains("d-desktop"));
   mode = modeName;
   concealApp();
   root.classList.remove("hidden");
@@ -118,6 +125,8 @@ async function enter(session, epoch = sessionEpoch) {
     if (signingOut || epoch !== sessionEpoch) return;
     configurePersistence(() => cloud);
     // The store is constructed only after selecting the verified account's namespace.
+    storeGate.release();
+    await gardenLoaded;
     const { startApplication } = await import("./app.js");
     if (signingOut || epoch !== sessionEpoch) return;
     activeUserId = user.id;
@@ -231,7 +240,7 @@ setInterval(() => {
 setInterval(() => { if (activeUserId && document.visibilityState === "visible") void checkSession(); }, SESSION_CHECK_INTERVAL_MS);
 
 if (developmentAccess) {
-  import("./dev/local-preview.js").then(({ startLocalPreview }) => startLocalPreview({ app, root }))
+  import("./dev/local-preview.js").then(({ startLocalPreview }) => startLocalPreview({ app, root, storeReady: storeGate.release }))
     .catch(error => { console.error("Local preview failed", error); show("error"); });
 } else if (!auth) show("configuration");
 else if (callback.reset) {
