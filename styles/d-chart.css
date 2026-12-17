@@ -1,1 +1,564 @@
-/* Variant D chart scene (owned by the chart port). */
+/* Variant D chart scene: the classic chart of one open month (`view=chart&month=YYYY-MM`) in
+   the meadow look. Every classic control stays (zoom, coverlines, markers, cross cells, save,
+   Edit Day, Day Info, Fertile range, map info, the cycle summary); only the paint changes:
+   a watercolour ground, a black ink brush band, a parchment sheet, ink and coral brushes.
+   The painted images are drawn once by garden/scenes.js into --dc-* custom properties; the
+   canvas reads its colours from the --dc-chart-* tokens below while this scene is shown.
+   Everything is scoped to html.theme-d.d-desktop .app.d-scene-chart, so classic and a narrowed
+   window keep the classic chart. Motion is transform and opacity only. */
+
+/* ─── canvas palette (read by garden/scenes.js through the swatches) ─── */
+
+.theme-d .dc-swatches {
+  --dc-chart-ink: var(--dm-ink);
+  --dc-chart-ink-muted: var(--dm-ink-2);
+  --dc-chart-paper: var(--dm-paper-hi);
+  --dc-chart-grid-major: color-mix(in srgb, var(--dm-ink) 24%, transparent);
+  --dc-chart-grid-minor: color-mix(in srgb, var(--dm-ink) 8%, transparent);
+  --dc-chart-selection: color-mix(in srgb, var(--dm-coral) 10%, transparent);
+  --dc-chart-hover: color-mix(in srgb, var(--dm-coral) 45%, transparent);
+  --dc-chart-adjusted: var(--d-adjusted);
+  --dc-chart-fertile: var(--dm-stem-deep);
+  --dc-chart-fertile-fill: color-mix(in srgb, var(--dm-mark-soft) 42%, transparent);
+  --dc-chart-fertile-line: color-mix(in srgb, var(--dm-mark) 80%, transparent);
+  --dc-chart-peak-ring: color-mix(in srgb, var(--dm-mark) 80%, transparent);
+  --dc-chart-coverline: var(--dm-coral);
+  --dc-chart-coverline-muted: color-mix(in srgb, var(--dm-coral) 82%, transparent);
+  --dc-chart-coverline-glow: color-mix(in srgb, var(--dm-coral) 35%, transparent);
+  --dc-chart-overflow: var(--dm-bleed);
+  --dc-chart-influence: var(--dm-bleed);
+  display: none;
+  font-family: var(--d-font-body);
+}
+
+.theme-d .dc-swatches [data-swatch="ink"] { color: var(--dc-chart-ink); }
+.theme-d .dc-swatches [data-swatch="ink-muted"] { color: var(--dc-chart-ink-muted); }
+.theme-d .dc-swatches [data-swatch="paper"] { color: var(--dc-chart-paper); }
+.theme-d .dc-swatches [data-swatch="grid-major"] { color: var(--dc-chart-grid-major); }
+.theme-d .dc-swatches [data-swatch="grid-minor"] { color: var(--dc-chart-grid-minor); }
+.theme-d .dc-swatches [data-swatch="selection"] { color: var(--dc-chart-selection); }
+.theme-d .dc-swatches [data-swatch="hover"] { color: var(--dc-chart-hover); }
+.theme-d .dc-swatches [data-swatch="adjusted"] { color: var(--dc-chart-adjusted); }
+.theme-d .dc-swatches [data-swatch="fertile"] { color: var(--dc-chart-fertile); }
+.theme-d .dc-swatches [data-swatch="fertile-fill"] { color: var(--dc-chart-fertile-fill); }
+.theme-d .dc-swatches [data-swatch="fertile-line"] { color: var(--dc-chart-fertile-line); }
+.theme-d .dc-swatches [data-swatch="peak-ring"] { color: var(--dc-chart-peak-ring); }
+.theme-d .dc-swatches [data-swatch="coverline"] { color: var(--dc-chart-coverline); }
+.theme-d .dc-swatches [data-swatch="coverline-muted"] { color: var(--dc-chart-coverline-muted); }
+.theme-d .dc-swatches [data-swatch="coverline-glow"] { color: var(--dc-chart-coverline-glow); }
+.theme-d .dc-swatches [data-swatch="overflow"] { color: var(--dc-chart-overflow); }
+.theme-d .dc-swatches [data-swatch="influence"] { color: var(--dc-chart-influence); }
+
+/* ─── the scene's own heading: hidden everywhere but the chart scene ─── */
+
+.theme-d .dc-head {
+  display: none;
+}
+
+/* ─── ground and band ─── */
+
+html.theme-d.d-desktop .app.d-scene-chart {
+  position: relative;
+  isolation: isolate;
+  background: var(--dm-ground-low);
+  /* The classic tokens, repainted for everything the classic chart draws in HTML. */
+  --card: var(--dm-paper-hi);
+  --surface: var(--dm-paper-hi);
+  --surface-alt: var(--dm-paper);
+  --ink: var(--dm-ink);
+  --text: var(--dm-ink);
+  --muted: var(--dm-ink-2);
+  --ink-muted: var(--dm-ink-2);
+  --hairline: color-mix(in srgb, var(--dm-ink) 12%, transparent);
+  --line: color-mix(in srgb, var(--dm-ink) 26%, transparent);
+  --line-soft: color-mix(in srgb, var(--dm-ink) 10%, transparent);
+  --action: var(--dm-coral);
+  --focus-ring: var(--dm-coral);
+  --green: var(--dm-mark);
+  --font-sans: var(--d-font-body);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--dc-wash);
+  background-size: 100% 100%;
+  opacity: 0.9;
+  pointer-events: none;
+  will-change: transform;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .d-shell-top[data-band="chart"] .d-band {
+  border-bottom: 0;
+  background: transparent;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .d-shell-top[data-band="chart"] .d-band::before {
+  content: "";
+  position: absolute;
+  inset: -18px -2% 6px -2%;
+  background-image: var(--dc-band);
+  background-size: 100% 100%;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .d-shell-top[data-band="chart"] .d-ghost {
+  z-index: 1;
+  color: color-mix(in srgb, var(--dm-paper-hi) 16%, transparent);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .d-switch-link[aria-current="page"]::before {
+  inset: 0 -10px;
+  background: var(--dc-brush-ink) center / 100% 100% no-repeat;
+  transform: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .d-emblem-sub {
+  color: var(--dm-ink-2);
+}
+
+/* The status chip sits in the heading row, clear of the ledger. */
+html.theme-d.d-desktop .app.d-scene-chart .d-shell-status:not(:empty) {
+  position: absolute;
+  top: 204px;
+  left: 50%;
+  bottom: auto;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+/* ─── layout: the sheet with the chart, the ledger of actions beside it ─── */
+
+html.theme-d.d-desktop .app.d-scene-chart #activeMapScreen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(264px, 21vw, 300px);
+  align-items: start;
+  gap: 18px 40px;
+  padding-bottom: 72px;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart #activeMapScreen > * {
+  grid-column: 1 / -1;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 4px 6px 0;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-title {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  color: var(--dm-ink);
+  font-family: var(--d-font-display);
+  font-size: 3rem;
+  font-weight: 900;
+  line-height: 1.05;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-title-month::first-letter {
+  text-transform: capitalize;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-title::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  right: 30%;
+  bottom: -2px;
+  height: 0.42em;
+  z-index: -1;
+  background: var(--dc-brush-title) center / 100% 100% no-repeat;
+  opacity: 0.85;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-title-year {
+  color: var(--dm-ink-2);
+  font-weight: 400;
+  font-style: italic;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-back {
+  order: 2;
+  padding: 8px 6px;
+  color: var(--dm-ink);
+  font-family: var(--d-font-display);
+  font-size: 1.25rem;
+  font-style: italic;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-back::after {
+  content: " ›";
+}
+
+html.theme-d.d-desktop .app.d-scene-chart #mobileGraphPanel {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart #mobileCalendarPanel {
+  display: block;
+  grid-column: 2;
+  grid-row: 2;
+  position: sticky;
+  top: 20px;
+  margin: 0;
+  padding: 0;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart #mobileCalendarPanel .calendar-card {
+  display: none;
+}
+
+/* ─── the parchment sheet ─── */
+
+html.theme-d.d-desktop .app.d-scene-chart .chart-card,
+html.theme-d.d-desktop .app.d-scene-chart .info-card {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .chart-card {
+  padding: 26px 30px 34px;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .chart-card::before,
+html.theme-d.d-desktop .app.d-scene-chart .info-card::before {
+  content: "";
+  position: absolute;
+  inset: -26px -30px -46px;
+  z-index: -1;
+  background: var(--dc-sheet) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .info-card::before {
+  background-image: var(--dc-ledger);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .cycle-map {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* ─── tools: ink words, an ink brush when on, coral for Save ─── */
+
+html.theme-d.d-desktop .app.d-scene-chart .chart-tools {
+  align-items: center;
+  padding: 0 0 18px;
+  border: 0;
+  background: transparent;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .active-map-name {
+  font-family: var(--d-font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .map-pill {
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--dm-ink-2);
+  font-family: var(--d-font-body);
+  font-size: 0.875rem;
+  font-style: italic;
+  font-weight: 400;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .tool-btn,
+html.theme-d.d-desktop .app.d-scene-chart .chart-save-btn {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--dm-ink);
+  font-family: var(--d-font-display);
+  font-size: 1.0625rem;
+  font-style: italic;
+  font-weight: 700;
+  transition: transform var(--d-dur-fast) var(--d-ease-out);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .tool-btn::before,
+html.theme-d.d-desktop .app.d-scene-chart .chart-save-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0 -12px;
+  z-index: -1;
+  background: var(--dc-brush-ink) center / 100% 100% no-repeat;
+  opacity: 0;
+  transform: scaleX(0.9);
+  transition: opacity var(--d-dur-fast) var(--d-ease-out), transform var(--d-dur-fast) var(--d-ease-out);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .tool-btn.active,
+html.theme-d.d-desktop .app.d-scene-chart .tool-btn[aria-pressed="true"],
+html.theme-d.d-desktop .app.d-scene-chart .chart-save-btn {
+  color: var(--dm-paper-hi);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .tool-btn.active::before,
+html.theme-d.d-desktop .app.d-scene-chart .tool-btn[aria-pressed="true"]::before,
+html.theme-d.d-desktop .app.d-scene-chart .chart-save-btn::before {
+  opacity: 1;
+  transform: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .chart-save-btn::before {
+  background-image: var(--dc-brush-coral);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .tool-btn svg,
+html.theme-d.d-desktop .app.d-scene-chart .chart-save-btn svg {
+  color: currentColor;
+  stroke: currentColor;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .zoom-controls .tool-btn {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-family: var(--d-font-body);
+  font-style: normal;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .zoom-controls .tool-btn::before {
+  display: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart #zoomLabel {
+  color: var(--dm-ink-2);
+  font-style: italic;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .tool-btn:active,
+html.theme-d.d-desktop .app.d-scene-chart .chart-save-btn:active {
+  transform: scale(var(--press-scale));
+}
+
+html.theme-d.d-desktop .app.d-scene-chart :is(.tool-btn, .chart-save-btn, .action-btn, .cycle-summary-card, .profile-info-edit, .dc-back):focus-visible {
+  outline: 2px solid var(--dm-coral);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  html.theme-d.d-desktop .app.d-scene-chart .tool-btn:not(.active, [aria-pressed="true"]):hover::before {
+    opacity: 0.12;
+    transform: none;
+  }
+
+  html.theme-d.d-desktop .app.d-scene-chart .zoom-controls .tool-btn:hover {
+    border-color: var(--dm-ink);
+  }
+
+  html.theme-d.d-desktop .app.d-scene-chart .action-btn:hover .action-label,
+  html.theme-d.d-desktop .app.d-scene-chart .cycle-summary-card:hover .cycle-summary-heading {
+    color: var(--dm-coral);
+  }
+}
+
+/* ─── the grid: day numbers, scale and rows in ink on paper ─── */
+
+html.theme-d.d-desktop .app.d-scene-chart .map-day {
+  font-family: var(--d-font-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .map-side-label {
+  font-family: var(--d-font-body);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .temp-scale-label {
+  font-family: var(--d-font-body);
+  font-size: 0.8125rem;
+  color: var(--dm-ink-2);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .selected-column {
+  background: color-mix(in srgb, var(--dm-coral) 12%, transparent);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .map-cell.fertility-cell,
+html.theme-d.d-desktop .app.d-scene-chart .map-day.fertility-cell {
+  background: color-mix(in srgb, var(--dm-mark-soft) 40%, transparent);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .map-cells-group-red {
+  background: color-mix(in srgb, var(--dm-blush) 22%, transparent);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .map-cells-group-mucus {
+  background: color-mix(in srgb, var(--dm-petal-mid) 22%, transparent);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .map-cells-group-cervix {
+  background: color-mix(in srgb, var(--dm-mark-soft) 22%, transparent);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .map-cells-group-symptoms {
+  background: color-mix(in srgb, var(--dm-butter) 18%, transparent);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .map-row-group-red::before { background: var(--dm-bleed); }
+html.theme-d.d-desktop .app.d-scene-chart .map-row-group-mucus::before { background: var(--dm-petal-deep); }
+html.theme-d.d-desktop .app.d-scene-chart .map-row-group-cervix::before { background: var(--dm-mark); }
+html.theme-d.d-desktop .app.d-scene-chart .map-row-group-symptoms::before { background: var(--dm-butter); }
+
+/* ─── the ledger: actions, map info and the cycle summary ─── */
+
+html.theme-d.d-desktop .app.d-scene-chart .info-card {
+  padding: 22px 20px 26px;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .info-title,
+html.theme-d.d-desktop .app.d-scene-chart .profile-info-title,
+html.theme-d.d-desktop .app.d-scene-chart .cycle-summary-heading {
+  color: var(--dm-ink);
+  font-family: var(--d-font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .action-list {
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .action-btn {
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--dm-ink);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart #sidebarActions #editBtn {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  box-shadow: none;
+  color: var(--dm-paper-hi);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart #sidebarActions #editBtn :is(.action-icon, .action-chevron) {
+  background: transparent;
+  color: var(--dm-paper-hi);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart #sidebarActions #editBtn::before {
+  content: "";
+  position: absolute;
+  inset: 0 -8px;
+  z-index: -1;
+  background: var(--dc-brush-ink) center / 100% 100% no-repeat;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .action-label {
+  font-family: var(--d-font-display);
+  font-size: 1.0625rem;
+  font-style: italic;
+  font-weight: 700;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .action-icon {
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .profile-info-card,
+html.theme-d.d-desktop .app.d-scene-chart .cycle-summary-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .cycle-summary-card {
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .profile-info-edit {
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--dm-ink);
+  font-family: var(--d-font-body);
+  font-style: italic;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .profile-info-label,
+html.theme-d.d-desktop .app.d-scene-chart .cycle-summary-row span,
+html.theme-d.d-desktop .app.d-scene-chart .cycle-summary-note {
+  color: var(--dm-ink-2);
+  font-family: var(--d-font-body);
+  font-size: 0.875rem;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .profile-info-value,
+html.theme-d.d-desktop .app.d-scene-chart .cycle-summary-row strong {
+  color: var(--dm-ink);
+  font-family: var(--d-font-body);
+  font-size: 0.9375rem;
+}
+
+/* ─── arrival: the sheet and the ledger rise in (transform and opacity only) ─── */
+
+html.theme-d.d-desktop .app.d-scene-chart #mobileGraphPanel,
+html.theme-d.d-desktop .app.d-scene-chart .info-card,
+html.theme-d.d-desktop .app.d-scene-chart .dc-head {
+  animation: dc-rise calc(900ms * var(--d-tempo, 0.5)) var(--d-ease-out) both;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .info-card {
+  animation-delay: calc(160ms * var(--d-tempo, 0.5));
+}
+
+@keyframes dc-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-d.d-desktop .app.d-scene-chart #mobileGraphPanel,
+  html.theme-d.d-desktop .app.d-scene-chart .info-card,
+  html.theme-d.d-desktop .app.d-scene-chart .dc-head {
+    animation: none;
+  }
+
+  html.theme-d.d-desktop .app.d-scene-chart :is(.tool-btn, .chart-save-btn, .tool-btn::before) {
+    transition: none;
+  }
+}
+
+/* The rows clip instead of hiding overflow, so their sticky side labels stay in view when the
+   sheet is scrolled to the open month. */
+html.theme-d.d-desktop .app.d-scene-chart .map-row {
+  overflow: clip;
+}

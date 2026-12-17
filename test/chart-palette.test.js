@@ -35,3 +35,24 @@ test('observation colours in the chart match the data tokens used by the interfa
   assert.equal(CHART_COLORS.coverline, token('--data-coverline'));
   assert.equal(CHART_COLORS.overflow, token('--data-overflow'));
 });
+
+test('a variant may repaint the chart through a theme source; without one the classic palette stays', async () => {
+  const palette = await import('../chart-palette.js');
+  const classic = palette.CHART_COLORS;
+  const classicFont = palette.CHART_FONT;
+  palette.refreshChartTheme();
+  assert.equal(palette.CHART_COLORS, classic, 'no source: the classic palette, untouched');
+  let theme = { colors: { coverline: '#c84a32' }, font: '"D Alegreya", serif' };
+  palette.setChartThemeSource(() => theme);
+  palette.refreshChartTheme();
+  assert.equal(palette.CHART_COLORS.coverline, '#c84a32');
+  assert.equal(palette.CHART_COLORS.ink, classic.ink, 'unset colours keep the classic value');
+  assert.equal(palette.CHART_FONT, '"D Alegreya", serif');
+  theme = null;
+  palette.refreshChartTheme();
+  assert.equal(palette.CHART_COLORS, classic, 'a source returning nothing restores the classic palette');
+  assert.equal(palette.CHART_FONT, classicFont);
+  palette.setChartThemeSource(null);
+  const source = readFileSync(new URL('../chart.js', import.meta.url), 'utf8');
+  assert.match(source.slice(source.indexOf('export function renderChart')), /^[^]*?\{\s*refreshChartTheme\(\);/, 'every draw reads the current theme first');
+});

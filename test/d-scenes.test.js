@@ -159,3 +159,25 @@ test('entering a flower from the garden starts on today; coming back from a day 
   assert.equal(flowerEntryDay({ previousScene: 'garden', month: '2026-11', selectedKey: '2026-11-20', todayKey: '2026-12-16' }), '2026-11-20');
   assert.equal(flowerEntryDay({ previousScene: 'garden', month: '2026-11', selectedKey: '2026-12-01', todayKey: '2026-12-16' }), null);
 });
+
+test('the chart of a month opens at the start of the cycle that the month begins in', async () => {
+  const { chartMonthColumn } = await import('../garden/scenes.js');
+  const columns = [
+    ['2026-10-28', null], ['2026-10-29', 'c1'], ['2026-10-30', 'c1'], ['2026-11-01', 'c1'], ['2026-11-20', 'c2'], ['2026-12-02', 'c2'], ['2026-12-03', 'c3'],
+  ].map(([key, cycleId]) => ({ key, cycleId }));
+  assert.equal(chartMonthColumn(columns, '2026-11'), 1, 'November begins inside the cycle from 29 October');
+  assert.equal(chartMonthColumn(columns, '2026-12'), 4, 'December begins inside the cycle from 20 November');
+  assert.equal(chartMonthColumn(columns, '2026-10'), 0, 'days before the first cycle stand alone');
+  assert.equal(chartMonthColumn(columns, '2027-02'), 6, 'a month after the records shows the last cycle');
+  assert.equal(chartMonthColumn([], '2026-12'), 0);
+});
+
+test('the chart scene keeps the classic chart and paints it from D palette tokens only while shown', () => {
+  const css = read('styles/d-chart.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, 'colours come from the D tokens');
+  assert.doesNotMatch(css.replace(/@media \(hover: hover\)\s*\{[\s\S]*?\n\}/g, ''), /:hover/, 'hover only where it exists');
+  assert.match(css, /--dc-chart-coverline:/);
+  const scenes = read('garden/scenes.js');
+  assert.match(scenes, /setChartThemeSource\(/);
+  assert.doesNotMatch(scenes, /\.style\.|setProperty\(/);
+});
