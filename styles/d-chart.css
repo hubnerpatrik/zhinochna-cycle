@@ -1,564 +1,658 @@
-/* Variant D chart scene: the classic chart of one open month (`view=chart&month=YYYY-MM`) in
-   the meadow look. Every classic control stays (zoom, coverlines, markers, cross cells, save,
-   Edit Day, Day Info, Fertile range, map info, the cycle summary); only the paint changes:
-   a watercolour ground, a black ink brush band, a parchment sheet, ink and coral brushes.
-   The painted images are drawn once by garden/scenes.js into --dc-* custom properties; the
-   canvas reads its colours from the --dc-chart-* tokens below while this scene is shown.
-   Everything is scoped to html.theme-d.d-desktop .app.d-scene-chart, so classic and a narrowed
-   window keep the classic chart. Motion is transform and opacity only. */
+/* Variant D chart scene (garden/chart/): one open month's temperature chart on its own page,
+   after the v3 prototype (Patrik, 2026-12-16): warm paper, the diagonal rose band on the right,
+   a big italic Playfair title with its kicker, the plot as open ink rings on a fine 0.05 °C grid,
+   the ledger of observations on the same day columns, an ink dock with the tools (the Metaphor
+   command strip). Colours come from styles/d-tokens.css only. Everything is scoped to
+   html.theme-d.d-desktop .app.d-scene-chart, so classic and a narrowed window keep the classic
+   chart. Motion: the page enters once (opacity, transform, the line drawn by a clip); zoom
+   settles with a transform; nothing loops. */
 
-/* ─── canvas palette (read by garden/scenes.js through the swatches) ─── */
-
-.theme-d .dc-swatches {
-  --dc-chart-ink: var(--dm-ink);
-  --dc-chart-ink-muted: var(--dm-ink-2);
-  --dc-chart-paper: var(--dm-paper-hi);
-  --dc-chart-grid-major: color-mix(in srgb, var(--dm-ink) 24%, transparent);
-  --dc-chart-grid-minor: color-mix(in srgb, var(--dm-ink) 8%, transparent);
-  --dc-chart-selection: color-mix(in srgb, var(--dm-coral) 10%, transparent);
-  --dc-chart-hover: color-mix(in srgb, var(--dm-coral) 45%, transparent);
-  --dc-chart-adjusted: var(--d-adjusted);
-  --dc-chart-fertile: var(--dm-stem-deep);
-  --dc-chart-fertile-fill: color-mix(in srgb, var(--dm-mark-soft) 42%, transparent);
-  --dc-chart-fertile-line: color-mix(in srgb, var(--dm-mark) 80%, transparent);
-  --dc-chart-peak-ring: color-mix(in srgb, var(--dm-mark) 80%, transparent);
-  --dc-chart-coverline: var(--dm-coral);
-  --dc-chart-coverline-muted: color-mix(in srgb, var(--dm-coral) 82%, transparent);
-  --dc-chart-coverline-glow: color-mix(in srgb, var(--dm-coral) 35%, transparent);
-  --dc-chart-overflow: var(--dm-bleed);
-  --dc-chart-influence: var(--dm-bleed);
-  display: none;
-  font-family: var(--d-font-body);
-}
-
-.theme-d .dc-swatches [data-swatch="ink"] { color: var(--dc-chart-ink); }
-.theme-d .dc-swatches [data-swatch="ink-muted"] { color: var(--dc-chart-ink-muted); }
-.theme-d .dc-swatches [data-swatch="paper"] { color: var(--dc-chart-paper); }
-.theme-d .dc-swatches [data-swatch="grid-major"] { color: var(--dc-chart-grid-major); }
-.theme-d .dc-swatches [data-swatch="grid-minor"] { color: var(--dc-chart-grid-minor); }
-.theme-d .dc-swatches [data-swatch="selection"] { color: var(--dc-chart-selection); }
-.theme-d .dc-swatches [data-swatch="hover"] { color: var(--dc-chart-hover); }
-.theme-d .dc-swatches [data-swatch="adjusted"] { color: var(--dc-chart-adjusted); }
-.theme-d .dc-swatches [data-swatch="fertile"] { color: var(--dc-chart-fertile); }
-.theme-d .dc-swatches [data-swatch="fertile-fill"] { color: var(--dc-chart-fertile-fill); }
-.theme-d .dc-swatches [data-swatch="fertile-line"] { color: var(--dc-chart-fertile-line); }
-.theme-d .dc-swatches [data-swatch="peak-ring"] { color: var(--dc-chart-peak-ring); }
-.theme-d .dc-swatches [data-swatch="coverline"] { color: var(--dc-chart-coverline); }
-.theme-d .dc-swatches [data-swatch="coverline-muted"] { color: var(--dc-chart-coverline-muted); }
-.theme-d .dc-swatches [data-swatch="coverline-glow"] { color: var(--dc-chart-coverline-glow); }
-.theme-d .dc-swatches [data-swatch="overflow"] { color: var(--dc-chart-overflow); }
-.theme-d .dc-swatches [data-swatch="influence"] { color: var(--dc-chart-influence); }
-
-/* ─── the scene's own heading: hidden everywhere but the chart scene ─── */
-
-.theme-d .dc-head {
+.theme-d .dc-scene {
   display: none;
 }
 
-/* ─── ground and band ─── */
+/* ─── the page and its ground ─── */
 
-html.theme-d.d-desktop .app.d-scene-chart {
-  position: relative;
-  isolation: isolate;
-  background: var(--dm-ground-low);
-  /* The classic tokens, repainted for everything the classic chart draws in HTML. */
-  --card: var(--dm-paper-hi);
-  --surface: var(--dm-paper-hi);
-  --surface-alt: var(--dm-paper);
-  --ink: var(--dm-ink);
-  --text: var(--dm-ink);
-  --muted: var(--dm-ink-2);
-  --ink-muted: var(--dm-ink-2);
-  --hairline: color-mix(in srgb, var(--dm-ink) 12%, transparent);
-  --line: color-mix(in srgb, var(--dm-ink) 26%, transparent);
-  --line-soft: color-mix(in srgb, var(--dm-ink) 10%, transparent);
-  --action: var(--dm-coral);
-  --focus-ring: var(--dm-coral);
-  --green: var(--dm-mark);
-  --font-sans: var(--d-font-body);
-}
-
-html.theme-d.d-desktop .app.d-scene-chart::before {
-  content: "";
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene:not([hidden]) {
+  --dc-ease: cubic-bezier(.22, 1, .36, 1);
+  --dc-paper: var(--d-paper);
+  --dc-grid: color-mix(in srgb, var(--d-ink) 9%, transparent);
+  --dc-grid-major: color-mix(in srgb, var(--d-ink) 22%, transparent);
   position: fixed;
   inset: 0;
-  z-index: -1;
-  background-image: var(--dc-wash);
-  background-size: 100% 100%;
-  opacity: 0.9;
-  pointer-events: none;
-  will-change: transform;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .d-shell-top[data-band="chart"] .d-band {
-  border-bottom: 0;
-  background: transparent;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .d-shell-top[data-band="chart"] .d-band::before {
-  content: "";
-  position: absolute;
-  inset: -18px -2% 6px -2%;
-  background-image: var(--dc-band);
-  background-size: 100% 100%;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .d-shell-top[data-band="chart"] .d-ghost {
-  z-index: 1;
-  color: color-mix(in srgb, var(--dm-paper-hi) 16%, transparent);
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .d-switch-link[aria-current="page"]::before {
-  inset: 0 -10px;
-  background: var(--dc-brush-ink) center / 100% 100% no-repeat;
-  transform: none;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .d-emblem-sub {
-  color: var(--dm-ink-2);
-}
-
-/* The status chip sits in the heading row, clear of the ledger. */
-html.theme-d.d-desktop .app.d-scene-chart .d-shell-status:not(:empty) {
-  position: absolute;
-  top: 204px;
-  left: 50%;
-  bottom: auto;
-  margin: 0;
-  transform: translateX(-50%);
-}
-
-/* ─── layout: the sheet with the chart, the ledger of actions beside it ─── */
-
-html.theme-d.d-desktop .app.d-scene-chart #activeMapScreen {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(264px, 21vw, 300px);
-  align-items: start;
-  gap: 18px 40px;
-  padding-bottom: 72px;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart #activeMapScreen > * {
-  grid-column: 1 / -1;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .dc-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 4px 6px 0;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .dc-title {
-  position: relative;
-  isolation: isolate;
-  margin: 0;
-  color: var(--dm-ink);
-  font-family: var(--d-font-display);
-  font-size: 3rem;
-  font-weight: 900;
-  line-height: 1.05;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .dc-title-month::first-letter {
-  text-transform: capitalize;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .dc-title::before {
-  content: "";
-  position: absolute;
-  left: -14px;
-  right: 30%;
-  bottom: -2px;
-  height: 0.42em;
-  z-index: -1;
-  background: var(--dc-brush-title) center / 100% 100% no-repeat;
-  opacity: 0.85;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .dc-title-year {
-  color: var(--dm-ink-2);
-  font-weight: 400;
-  font-style: italic;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .dc-back {
-  order: 2;
-  padding: 8px 6px;
-  color: var(--dm-ink);
-  font-family: var(--d-font-display);
-  font-size: 1.25rem;
-  font-style: italic;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .dc-back::after {
-  content: " ›";
-}
-
-html.theme-d.d-desktop .app.d-scene-chart #mobileGraphPanel {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart #mobileCalendarPanel {
+  z-index: 20;
   display: block;
-  grid-column: 2;
-  grid-row: 2;
-  position: sticky;
-  top: 20px;
+  overflow: hidden auto;
+  color: var(--d-ink);
+  font-family: var(--d-font-body);
+  background: var(--d-bone);
+  scrollbar-gutter: stable;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart #activeMapScreen,
+html.theme-d.d-desktop .app.d-scene-chart #cloudStatusPanel {
+  display: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-ground {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-band {
+  position: absolute;
+  top: -15%;
+  right: -14%;
+  width: 40%;
+  height: 135%;
+  background: var(--d-field-rose);
+  opacity: 0.55;
+  transform: skewX(-17deg);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-band-line {
+  position: absolute;
+  top: -15%;
+  right: 21%;
+  width: 1px;
+  height: 135%;
+  background: var(--d-rose);
+  opacity: 0.35;
+  transform: skewX(-17deg);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2;
+  pointer-events: none;
+  height: 64px;
+  background: var(--d-bone);
+  box-shadow: 0 12px 18px 4px var(--d-bone);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene.is-scrolled::after {
+  opacity: 0.94;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-page {
+  position: relative;
+  padding: 26px 40px 132px 58px;
+}
+
+/* ─── the shell steps back: no band or emblem; the switcher and account sit top right ─── */
+
+html.theme-d.d-desktop .app.d-scene-chart .d-band,
+html.theme-d.d-desktop .app.d-scene-chart .d-emblem,
+html.theme-d.d-desktop .app.d-scene-chart .d-shell-status {
+  display: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .d-shell-top {
+  position: relative;
+  z-index: 30;
   margin: 0;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .d-context {
+  position: fixed;
+  top: 20px;
+  right: 30px;
+  z-index: 40;
+  min-height: 0;
   padding: 0;
 }
 
-html.theme-d.d-desktop .app.d-scene-chart #mobileCalendarPanel .calendar-card {
-  display: none;
+html.theme-d.d-desktop .app.d-scene-chart .d-switch-link[aria-current="page"] {
+  color: var(--d-paper-hi);
 }
 
-/* ─── the parchment sheet ─── */
-
-html.theme-d.d-desktop .app.d-scene-chart .chart-card,
-html.theme-d.d-desktop .app.d-scene-chart .info-card {
-  position: relative;
-  isolation: isolate;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+html.theme-d.d-desktop .app.d-scene-chart .d-switch-link[aria-current="page"]::before {
+  inset: 3px -10px;
+  background: var(--d-ink);
+  clip-path: polygon(3% 8%, 100% 0, 97% 92%, 0 100%);
 }
 
-html.theme-d.d-desktop .app.d-scene-chart .chart-card {
-  padding: 26px 30px 34px;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .chart-card::before,
-html.theme-d.d-desktop .app.d-scene-chart .info-card::before {
-  content: "";
-  position: absolute;
-  inset: -26px -30px -46px;
-  z-index: -1;
-  background: var(--dc-sheet) center / 100% 100% no-repeat;
-  pointer-events: none;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .info-card::before {
-  background-image: var(--dc-ledger);
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .cycle-map {
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-/* ─── tools: ink words, an ink brush when on, coral for Save ─── */
-
-html.theme-d.d-desktop .app.d-scene-chart .chart-tools {
+html.theme-d.d-desktop .app.d-scene-chart .dc-map-chip {
+  position: fixed;
+  top: 28px;
+  right: var(--dc-chip-right, 340px);
+  z-index: 40;
+  display: inline-flex;
   align-items: center;
-  padding: 0 0 18px;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 16px 6px 18px;
   border: 0;
-  background: transparent;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .active-map-name {
-  font-family: var(--d-font-display);
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .map-pill {
-  border: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  color: var(--dm-ink-2);
+  border-radius: 999px;
+  background: var(--d-paper);
+  color: var(--d-ink);
   font-family: var(--d-font-body);
-  font-size: 0.875rem;
-  font-style: italic;
-  font-weight: 400;
+  font-size: 1.0625rem;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--d-ink) 18%, transparent), 0 6px 16px -10px color-mix(in srgb, var(--d-ink) 50%, transparent);
+  cursor: pointer;
+  transition: background-color 180ms ease;
 }
 
-html.theme-d.d-desktop .app.d-scene-chart .tool-btn,
-html.theme-d.d-desktop .app.d-scene-chart .chart-save-btn {
-  position: relative;
-  isolation: isolate;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--dm-ink);
+html.theme-d.d-desktop .app.d-scene-chart .dc-map-caret {
+  opacity: 0.7;
+  font-size: 0.8125rem;
+}
+
+/* ─── heading: back link, kicker, the month, its cycles; the selected day beside it ─── */
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-head {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(380px, 560px);
+  align-items: end;
+  gap: 24px 56px;
+  min-height: 168px;
+  padding-right: 300px;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-back {
+  display: inline-flex;
+  gap: 6px;
+  padding: 6px 4px;
+  margin-left: -4px;
+  color: var(--d-muted);
+  font-size: 1.125rem;
+  font-style: italic;
+  text-decoration: none;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-kicker {
+  margin: 12px 0 0;
+  color: var(--d-muted);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-title {
+  margin: 4px 0 0;
   font-family: var(--d-font-display);
+  font-size: 3.25rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.04;
+  white-space: nowrap;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-sub {
+  min-height: 1.4em;
+  margin: 4px 0 0;
+  color: var(--d-muted);
   font-size: 1.0625rem;
   font-style: italic;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-readout {
+  align-self: end;
+  min-width: 0;
+  padding-bottom: 2px;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-readout p {
+  margin: 0;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-readout-kicker {
+  color: var(--d-muted);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-readout-date {
+  margin-top: 2px;
+  font-family: var(--d-font-display);
+  font-size: 1.875rem;
+  font-style: italic;
   font-weight: 700;
-  transition: transform var(--d-dur-fast) var(--d-ease-out);
+  line-height: 1.1;
 }
 
-html.theme-d.d-desktop .app.d-scene-chart .tool-btn::before,
-html.theme-d.d-desktop .app.d-scene-chart .chart-save-btn::before {
-  content: "";
-  position: absolute;
-  inset: 0 -12px;
-  z-index: -1;
-  background: var(--dc-brush-ink) center / 100% 100% no-repeat;
-  opacity: 0;
-  transform: scaleX(0.9);
-  transition: opacity var(--d-dur-fast) var(--d-ease-out), transform var(--d-dur-fast) var(--d-ease-out);
+html.theme-d.d-desktop .app.d-scene-chart .dc-readout-values {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 8px;
+  padding: 5px 18px 6px 14px;
+  background: var(--d-ink);
+  color: var(--d-paper-hi);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  clip-path: polygon(0 0, 100% 0, 97% 100%, 1% 100%);
 }
 
-html.theme-d.d-desktop .app.d-scene-chart .tool-btn.active,
-html.theme-d.d-desktop .app.d-scene-chart .tool-btn[aria-pressed="true"],
-html.theme-d.d-desktop .app.d-scene-chart .chart-save-btn {
-  color: var(--dm-paper-hi);
+html.theme-d.d-desktop .app.d-scene-chart .dc-readout-sep {
+  opacity: 0.55;
 }
 
-html.theme-d.d-desktop .app.d-scene-chart .tool-btn.active::before,
-html.theme-d.d-desktop .app.d-scene-chart .tool-btn[aria-pressed="true"]::before,
-html.theme-d.d-desktop .app.d-scene-chart .chart-save-btn::before {
-  opacity: 1;
-  transform: none;
+html.theme-d.d-desktop .app.d-scene-chart .dc-readout-facts {
+  margin-top: 6px;
+  color: var(--d-muted);
+  font-size: 0.9375rem;
+  font-style: italic;
+  line-height: 1.35;
 }
 
-html.theme-d.d-desktop .app.d-scene-chart .chart-save-btn::before {
-  background-image: var(--dc-brush-coral);
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .tool-btn svg,
-html.theme-d.d-desktop .app.d-scene-chart .chart-save-btn svg {
-  color: currentColor;
-  stroke: currentColor;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .zoom-controls .tool-btn {
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  font-family: var(--d-font-body);
-  font-style: normal;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .zoom-controls .tool-btn::before {
-  display: none;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart #zoomLabel {
-  color: var(--dm-ink-2);
+html.theme-d.d-desktop .app.d-scene-chart .dc-readout-empty {
+  color: var(--d-muted);
+  font-size: 1.125rem;
   font-style: italic;
 }
 
-html.theme-d.d-desktop .app.d-scene-chart .tool-btn:active,
-html.theme-d.d-desktop .app.d-scene-chart .chart-save-btn:active {
-  transform: scale(var(--press-scale));
+html.theme-d.d-desktop .app.d-scene-chart .dc-readout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 6px;
 }
 
-html.theme-d.d-desktop .app.d-scene-chart :is(.tool-btn, .chart-save-btn, .action-btn, .cycle-summary-card, .profile-info-edit, .dc-back):focus-visible {
-  outline: 2px solid var(--dm-coral);
-  outline-offset: 3px;
-}
-
-@media (hover: hover) {
-  html.theme-d.d-desktop .app.d-scene-chart .tool-btn:not(.active, [aria-pressed="true"]):hover::before {
-    opacity: 0.12;
-    transform: none;
-  }
-
-  html.theme-d.d-desktop .app.d-scene-chart .zoom-controls .tool-btn:hover {
-    border-color: var(--dm-ink);
-  }
-
-  html.theme-d.d-desktop .app.d-scene-chart .action-btn:hover .action-label,
-  html.theme-d.d-desktop .app.d-scene-chart .cycle-summary-card:hover .cycle-summary-heading {
-    color: var(--dm-coral);
-  }
-}
-
-/* ─── the grid: day numbers, scale and rows in ink on paper ─── */
-
-html.theme-d.d-desktop .app.d-scene-chart .map-day {
-  font-family: var(--d-font-body);
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .map-side-label {
-  font-family: var(--d-font-body);
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .temp-scale-label {
-  font-family: var(--d-font-body);
-  font-size: 0.8125rem;
-  color: var(--dm-ink-2);
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .selected-column {
-  background: color-mix(in srgb, var(--dm-coral) 12%, transparent);
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .map-cell.fertility-cell,
-html.theme-d.d-desktop .app.d-scene-chart .map-day.fertility-cell {
-  background: color-mix(in srgb, var(--dm-mark-soft) 40%, transparent);
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .map-cells-group-red {
-  background: color-mix(in srgb, var(--dm-blush) 22%, transparent);
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .map-cells-group-mucus {
-  background: color-mix(in srgb, var(--dm-petal-mid) 22%, transparent);
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .map-cells-group-cervix {
-  background: color-mix(in srgb, var(--dm-mark-soft) 22%, transparent);
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .map-cells-group-symptoms {
-  background: color-mix(in srgb, var(--dm-butter) 18%, transparent);
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .map-row-group-red::before { background: var(--dm-bleed); }
-html.theme-d.d-desktop .app.d-scene-chart .map-row-group-mucus::before { background: var(--dm-petal-deep); }
-html.theme-d.d-desktop .app.d-scene-chart .map-row-group-cervix::before { background: var(--dm-mark); }
-html.theme-d.d-desktop .app.d-scene-chart .map-row-group-symptoms::before { background: var(--dm-butter); }
-
-/* ─── the ledger: actions, map info and the cycle summary ─── */
-
-html.theme-d.d-desktop .app.d-scene-chart .info-card {
-  padding: 22px 20px 26px;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .info-title,
-html.theme-d.d-desktop .app.d-scene-chart .profile-info-title,
-html.theme-d.d-desktop .app.d-scene-chart .cycle-summary-heading {
-  color: var(--dm-ink);
-  font-family: var(--d-font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .action-list {
-  gap: 2px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .action-btn {
-  border: 0;
-  border-bottom: 1px solid var(--hairline);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--dm-ink);
-}
-
-html.theme-d.d-desktop .app.d-scene-chart #sidebarActions #editBtn {
+html.theme-d.d-desktop .app.d-scene-chart .dc-link {
   position: relative;
   isolation: isolate;
-  background: transparent;
-  box-shadow: none;
-  color: var(--dm-paper-hi);
+  min-height: 32px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--d-ink);
+  font-family: var(--d-font-display);
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 700;
+  cursor: pointer;
 }
 
-html.theme-d.d-desktop .app.d-scene-chart #sidebarActions #editBtn :is(.action-icon, .action-chevron) {
-  background: transparent;
-  color: var(--dm-paper-hi);
+html.theme-d.d-desktop .app.d-scene-chart .dc-link::after {
+  content: " ›";
 }
 
-html.theme-d.d-desktop .app.d-scene-chart #sidebarActions #editBtn::before {
+html.theme-d.d-desktop .app.d-scene-chart .dc-link::before {
   content: "";
   position: absolute;
-  inset: 0 -8px;
+  inset: 7px -4px 5px;
   z-index: -1;
-  background: var(--dc-brush-ink) center / 100% 100% no-repeat;
+  background: transparent;
+  transform: skewX(-12deg);
+  transition: background-color 180ms ease;
 }
 
-html.theme-d.d-desktop .app.d-scene-chart .action-label {
+/* ─── the chart: the gutter with labels, the sheet with plot, axis and ledger ─── */
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-chart {
+  display: flex;
+  align-items: flex-start;
+  margin: 14px 0 0 -92px;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-gutter {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--d-ink) 30%, transparent) transparent;
+  outline-offset: 4px;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-sheet {
+  display: block;
+  overflow: visible;
+  user-select: none;
+  touch-action: pan-x pan-y;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene.is-zoomed .dc-sheet { cursor: grab; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-sheet.is-panning { cursor: grabbing; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene[data-tool="coverline"] .dc-sheet,
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene[data-tool="cross"] .dc-sheet,
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene[data-tool="markers"] .dc-sheet { cursor: crosshair; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-sheet.is-grab-h { cursor: ns-resize; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-sheet.is-grab-v { cursor: ew-resize; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-sheet.is-resize-h { cursor: ew-resize; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-sheet.is-resize-v { cursor: ns-resize; }
+
+/* zoom settles from the old scale to the new one: transform only */
+html.theme-d.d-desktop .app.d-scene-chart .dc-sheet.is-zooming .dc-sheet-body {
+  transform-origin: var(--dc-zoom-origin, 0) 0;
+  animation: dc-zoom 320ms var(--dc-ease) both;
+}
+
+@keyframes dc-zoom {
+  from { transform: scaleX(var(--dc-zoom-from, 1)); }
+}
+
+/* SVG paint */
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-grid { fill: none; stroke: var(--dc-grid); stroke-width: 1; shape-rendering: crispEdges; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-grid-major { stroke: var(--dc-grid-major); }
+html.theme-d.d-desktop .app.d-scene-chart .dc-led-rule { fill: none; stroke: color-mix(in srgb, var(--d-ink) 6%, transparent); shape-rendering: crispEdges; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-fertile { fill: color-mix(in srgb, var(--d-mint) 24%, transparent); }
+html.theme-d.d-desktop .app.d-scene-chart .dc-sel { fill: color-mix(in srgb, var(--d-rose) 18%, transparent); stroke: color-mix(in srgb, var(--d-wine) 45%, transparent); stroke-width: 1; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-hover { fill: color-mix(in srgb, var(--d-ink) 5%, transparent); opacity: 0; transition: opacity 120ms ease; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-hover.is-on { opacity: 1; }
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-cycle-sep { fill: none; stroke: var(--d-wine); stroke-width: 1.2; stroke-dasharray: 4 4; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-cycle-label { fill: var(--d-wine); font-family: var(--d-font-body); font-size: 0.8125rem; font-style: italic; }
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-line { fill: none; stroke: var(--d-ink); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-line-gap { fill: none; stroke: color-mix(in srgb, var(--d-ink) 55%, transparent); stroke-width: 1.4; stroke-dasharray: 3 5; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-pt { fill: var(--d-paper); stroke: var(--d-ink); stroke-width: 2; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-pt.is-selected { fill: var(--d-ink); }
+html.theme-d.d-desktop .app.d-scene-chart .dc-factor { fill: none; stroke: var(--d-wine); stroke-width: 1.4; stroke-dasharray: 2.5 2.5; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-peak { fill: none; stroke: var(--d-teal-text); stroke-width: 1.8; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-adj { fill: var(--d-adjusted); }
+html.theme-d.d-desktop .app.d-scene-chart .dc-adj-link { fill: none; stroke: var(--d-adjusted); stroke-width: 1.2; stroke-dasharray: 3 3; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-over { fill: var(--d-wine); font-family: var(--d-font-body); font-size: 0.6875rem; font-weight: 700; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-over-adjusted { fill: var(--d-adjusted); }
+html.theme-d.d-desktop .app.d-scene-chart .dc-time { fill: var(--d-muted); font-family: var(--d-font-body); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-bbt-mark { fill: var(--d-teal-text); font-family: var(--d-font-display); font-size: 0.875rem; font-weight: 700; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-cross { fill: none; stroke: var(--d-teal-text); stroke-width: 1.5; stroke-linecap: round; }
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-cover { fill: none; stroke: var(--d-coverline); stroke-width: 1.6; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-cover.is-editing { stroke-width: 2.6; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-cover-label { fill: var(--d-coverline); font-family: var(--d-font-body); font-size: 0.75rem; font-weight: 700; paint-order: stroke; stroke: var(--d-paper); stroke-width: 4px; stroke-linejoin: round; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-handle { fill: var(--d-paper-hi); stroke: var(--d-coverline); stroke-width: 2; }
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-day { fill: var(--d-muted); font-family: var(--d-font-body); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-day.is-outside { opacity: 0.5; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-day.is-today { fill: var(--d-wine); font-weight: 700; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-day.is-selected { fill: var(--d-ink); font-weight: 700; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-today { fill: var(--d-wine); }
+html.theme-d.d-desktop .app.d-scene-chart .dc-cd { fill: color-mix(in srgb, var(--d-muted) 75%, transparent); font-family: var(--d-font-body); font-size: 0.6875rem; font-style: italic; }
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-tick,
+html.theme-d.d-desktop .app.d-scene-chart .dc-unit { fill: var(--d-muted); font-family: var(--d-font-body); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-axis-name { fill: color-mix(in srgb, var(--d-muted) 80%, transparent); font-family: var(--d-font-body); font-size: 0.75rem; font-style: italic; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-row-name { fill: var(--d-muted); font-family: var(--d-font-body); font-size: 0.8125rem; font-style: italic; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-row-name-bleeding { fill: var(--d-wine); }
+html.theme-d.d-desktop .app.d-scene-chart .dc-row-name-marks { fill: var(--d-teal-text); }
+
+/* the ledger: data colours always with their edge */
+html.theme-d.d-desktop .app.d-scene-chart .dc-led-bleed { fill: var(--d-data-bleeding); stroke: var(--d-data-bleeding-edge); stroke-width: 1; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-led-spot { fill: var(--d-data-spotting); stroke: var(--d-data-bleeding-edge); stroke-width: 1.2; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-led-mark { fill: var(--d-data-mark); stroke: var(--d-data-mark-edge); stroke-width: 1; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-led-dot { fill: var(--d-ink); }
+html.theme-d.d-desktop .app.d-scene-chart .dc-led-bleeding .dc-led-dot { fill: var(--d-wine); }
+html.theme-d.d-desktop .app.d-scene-chart .dc-led-mucus .dc-led-dot { fill: var(--d-teal-text); }
+html.theme-d.d-desktop .app.d-scene-chart .dc-led-word { fill: var(--d-ink); font-family: var(--d-font-body); font-size: 0.75rem; font-weight: 700; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-led-peak { fill: var(--d-teal-text); font-family: var(--d-font-display); }
+html.theme-d.d-desktop .app.d-scene-chart .dc-led .observation-duotone { --observation-icon-fill: var(--d-mint); --observation-icon-paper: var(--d-paper); color: var(--d-teal-text); }
+html.theme-d.d-desktop .app.d-scene-chart .dc-led-cervix .observation-duotone { --observation-icon-fill: var(--d-field-rose); color: var(--d-wine); }
+
+/* ─── the foot: the cycle summary and the map ─── */
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 40px 72px;
+  max-width: 1040px;
+  margin-top: 44px;
+  padding-top: 26px;
+  border-top: 1px solid color-mix(in srgb, var(--d-ink) 14%, transparent);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-foot-kicker {
+  margin: 0;
+  color: var(--d-muted);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-foot-title {
+  margin: 4px 0 2px;
   font-family: var(--d-font-display);
-  font-size: 1.0625rem;
+  font-size: 1.75rem;
   font-style: italic;
   font-weight: 700;
 }
 
-html.theme-d.d-desktop .app.d-scene-chart .action-icon {
-  border: 0;
-  background: transparent;
-  color: inherit;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .profile-info-card,
-html.theme-d.d-desktop .app.d-scene-chart .cycle-summary-card {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .cycle-summary-card {
-  padding: 16px 0 0;
-  border-top: 1px solid var(--line);
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .profile-info-edit {
-  border: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  color: var(--dm-ink);
-  font-family: var(--d-font-body);
+html.theme-d.d-desktop .app.d-scene-chart .dc-foot-note {
+  margin: 0 0 12px;
+  color: var(--d-muted);
+  font-size: 0.9375rem;
   font-style: italic;
 }
 
-html.theme-d.d-desktop .app.d-scene-chart .profile-info-label,
-html.theme-d.d-desktop .app.d-scene-chart .cycle-summary-row span,
-html.theme-d.d-desktop .app.d-scene-chart .cycle-summary-note {
-  color: var(--dm-ink-2);
-  font-family: var(--d-font-body);
-  font-size: 0.875rem;
+html.theme-d.d-desktop .app.d-scene-chart .dc-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0 32px;
+  margin: 0 0 10px;
 }
 
-html.theme-d.d-desktop .app.d-scene-chart .profile-info-value,
-html.theme-d.d-desktop .app.d-scene-chart .cycle-summary-row strong {
-  color: var(--dm-ink);
-  font-family: var(--d-font-body);
+html.theme-d.d-desktop .app.d-scene-chart .dc-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 5px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--d-ink) 8%, transparent);
   font-size: 0.9375rem;
 }
 
-/* ─── arrival: the sheet and the ledger rise in (transform and opacity only) ─── */
+html.theme-d.d-desktop .app.d-scene-chart .dc-rows dt { color: var(--d-muted); }
+html.theme-d.d-desktop .app.d-scene-chart .dc-rows dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 
-html.theme-d.d-desktop .app.d-scene-chart #mobileGraphPanel,
-html.theme-d.d-desktop .app.d-scene-chart .info-card,
-html.theme-d.d-desktop .app.d-scene-chart .dc-head {
-  animation: dc-rise calc(900ms * var(--d-tempo, 0.5)) var(--d-ease-out) both;
+/* ─── the dock: an ink strip with the tools, or the prompt of the open tool ─── */
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 80px);
+  min-height: 52px;
+  padding: 6px 30px 6px 26px;
+  background: var(--d-ink);
+  color: var(--d-paper-hi);
+  clip-path: polygon(1.2% 0, 100% 4%, 98.8% 100%, 0 94%);
+  transform: translateX(-50%);
+  box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--d-ink) 80%, transparent);
 }
 
-html.theme-d.d-desktop .app.d-scene-chart .info-card {
-  animation-delay: calc(160ms * var(--d-tempo, 0.5));
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock button {
+  position: relative;
+  isolation: isolate;
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--d-font-display);
+  font-size: 1.125rem;
+  font-style: italic;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
 }
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock button::before {
+  content: "";
+  position: absolute;
+  inset: 6px -2px;
+  z-index: -1;
+  background: transparent;
+  transform: skewX(-12deg);
+  transition: background-color 180ms ease;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock-dot {
+  opacity: 0.5;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-zoom {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 14px;
+  padding-left: 14px;
+  border-left: 1px solid color-mix(in srgb, var(--d-paper-hi) 30%, transparent);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock .dc-zoom-btn {
+  min-width: 40px;
+  font-family: var(--d-font-body);
+  font-style: normal;
+  font-size: 1.375rem;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-zoom-label {
+  min-width: 4.2em;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock .dc-save,
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock .dc-dock-save,
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock .dc-dock-done {
+  margin-left: 12px;
+  color: var(--d-ink);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock .dc-save::before,
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock .dc-dock-save::before,
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock .dc-dock-done::before {
+  background: var(--d-blush);
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-prompt {
+  margin: 0 16px 0 0;
+  max-width: 34rem;
+  color: var(--d-paper-hi);
+  font-size: 1.0625rem;
+  font-style: italic;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock.is-prompt {
+  border-left: 0;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-link:focus-visible,
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock button:focus-visible,
+html.theme-d.d-desktop .app.d-scene-chart .dc-map-chip:focus-visible,
+html.theme-d.d-desktop .app.d-scene-chart .dc-back:focus-visible,
+html.theme-d.d-desktop .app.d-scene-chart .dc-scroll:focus-visible {
+  outline: 2px solid var(--d-wine);
+  outline-offset: 3px;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-dock button:focus-visible {
+  outline-color: var(--d-paper-hi);
+}
+
+@media (hover: hover) {
+  html.theme-d.d-desktop .app.d-scene-chart .dc-map-chip:hover { background: var(--d-blush); }
+  html.theme-d.d-desktop .app.d-scene-chart .dc-link:hover::before { background: var(--d-blush); }
+  html.theme-d.d-desktop .app.d-scene-chart .dc-back:hover { color: var(--d-ink); }
+  html.theme-d.d-desktop .app.d-scene-chart .dc-dock button:hover:not(:disabled)::before { background: color-mix(in srgb, var(--d-rose) 55%, transparent); }
+  html.theme-d.d-desktop .app.d-scene-chart .dc-dock .dc-save:hover:not(:disabled)::before,
+  html.theme-d.d-desktop .app.d-scene-chart .dc-dock .dc-dock-save:hover::before,
+  html.theme-d.d-desktop .app.d-scene-chart .dc-dock .dc-dock-done:hover::before { background: var(--d-paper-hi); }
+}
+
+/* ─── the classic editors the chart opens (markers, fertile marks, the day, its info, the
+   cycle summary, map info): the same dialogs, set in the page's paper, ink and type ─── */
+
+html.theme-d.d-desktop body:has(.app.d-scene-chart) {
+  --surface: var(--d-paper-hi);
+  --surface-alt: var(--d-bone);
+  --card: var(--d-paper-hi);
+  --ink: var(--d-ink);
+  --text: var(--d-ink);
+  --muted: var(--d-muted);
+  --ink-muted: var(--d-muted);
+  --line: color-mix(in srgb, var(--d-ink) 18%, transparent);
+  --line-soft: color-mix(in srgb, var(--d-ink) 8%, transparent);
+  --hairline: color-mix(in srgb, var(--d-ink) 14%, transparent);
+  --action: var(--d-ink);
+  --action-hover: var(--d-ink-deep);
+  --action-ink: var(--d-paper-hi);
+  --action-soft: var(--d-rose);
+  --action-tint: var(--d-blush);
+  --action-fill: var(--d-ink);
+  --action-fill-hover: var(--d-ink-deep);
+  --action-fill-ink: var(--d-paper-hi);
+  --font-sans: var(--d-font-body);
+}
+
+/* Messages rise above the dock. */
+html.theme-d.d-desktop body:has(.app.d-scene-chart) #toast {
+  bottom: 96px;
+  font-family: var(--d-font-body);
+}
+
+html.theme-d.d-desktop body:has(.app.d-scene-chart) .modal-card,
+html.theme-d.d-desktop body:has(.app.d-scene-chart) dialog {
+  font-family: var(--d-font-body);
+}
+
+html.theme-d.d-desktop body:has(.app.d-scene-chart) .modal-card h2,
+html.theme-d.d-desktop body:has(.app.d-scene-chart) dialog h2 {
+  font-family: var(--d-font-display);
+  font-style: italic;
+  font-weight: 700;
+}
+
+html.theme-d.d-desktop body:has(.app.d-scene-chart) .modal-card .btn,
+html.theme-d.d-desktop body:has(.app.d-scene-chart) dialog .btn {
+  font-family: var(--d-font-display);
+  font-style: italic;
+  font-weight: 700;
+}
+
+/* ─── entrance: frame, then content, the line drawn last ─── */
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene.is-entering .dc-stg {
+  animation: dc-rise 900ms var(--dc-ease) both;
+}
+
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene.is-entering .dc-kicker { animation-delay: 60ms; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene.is-entering .dc-title { animation-delay: 120ms; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene.is-entering .dc-sub { animation-delay: 240ms; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene.is-entering .dc-readout { animation-delay: 320ms; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene.is-entering .dc-chart { animation-name: dc-fade; animation-duration: 800ms; animation-delay: 200ms; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene.is-entering .dc-line-group { animation: dc-draw 1800ms cubic-bezier(.45, 0, .55, 1) 500ms both; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene.is-entering .dc-points { animation: dc-fade 700ms ease 1100ms both; }
+html.theme-d.d-desktop .app.d-scene-chart .dc-scene.is-entering .dc-dock { animation: dc-dock 800ms var(--dc-ease) 600ms both; }
 
 @keyframes dc-rise {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translateX(26px); }
+}
+
+@keyframes dc-fade {
+  from { opacity: 0; }
+}
+
+@keyframes dc-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes dc-dock {
+  from { opacity: 0; transform: translate(-50%, 24px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.theme-d.d-desktop .app.d-scene-chart #mobileGraphPanel,
-  html.theme-d.d-desktop .app.d-scene-chart .info-card,
-  html.theme-d.d-desktop .app.d-scene-chart .dc-head {
+  html.theme-d.d-desktop .app.d-scene-chart .dc-scene.is-entering :is(.dc-stg, .dc-line-group, .dc-points, .dc-dock),
+  html.theme-d.d-desktop .app.d-scene-chart .dc-sheet.is-zooming .dc-sheet-body {
     animation: none;
-  }
-
-  html.theme-d.d-desktop .app.d-scene-chart :is(.tool-btn, .chart-save-btn, .tool-btn::before) {
-    transition: none;
   }
 }
 
-/* The rows clip instead of hiding overflow, so their sticky side labels stay in view when the
-   sheet is scrolled to the open month. */
-html.theme-d.d-desktop .app.d-scene-chart .map-row {
-  overflow: clip;
+@media (prefers-contrast: more) {
+  html.theme-d.d-desktop .app.d-scene-chart .dc-scene:not([hidden]) { --dc-grid: color-mix(in srgb, var(--d-ink) 30%, transparent); --dc-grid-major: var(--d-ink); }
 }

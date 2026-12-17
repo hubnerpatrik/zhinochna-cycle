@@ -1,7 +1,7 @@
 // garden/index.js — lazy entry of Variant D (Fantazie), imported only while D is active.
 // ─────────────────────────────────────────────
 // It mounts the desktop shell (title band, `Zahrada · Graf`, account menu, keyboard) and the
-// scene stage (garden, flower, day; the chart scene reuses the classic chart). Its JS and CSS
+// scene stage (garden, flower, day and the month's chart). Its JS and CSS
 // are a separate chunk, so the classic app never downloads any of it.
 
 import '../styles/d-index.css';
@@ -27,12 +27,11 @@ export function startGarden({ document = globalThis.document, storage = globalTh
   const stage = createSceneStage({ document, getHost: () => host });
   const shell = mountDShell({ document, stage });
   const root = document.documentElement;
-  const sceneOf = () => host?.currentView();
   attachShell({
     connect(value) { host = value; shell.connect(value); },
     update: () => shell.update(),
-    // Every scene but the chart covers the classic calendar, rows and chart, so render() may skip them.
-    coversStage: () => root.classList.contains('d-desktop') && host?.currentRoute()?.screen === 'active-map' && sceneOf() !== 'chart',
+    // Every scene, the chart included, covers the classic calendar, rows and chart, so render() may skip them.
+    coversStage: () => root.classList.contains('d-desktop') && host?.currentRoute()?.screen === 'active-map',
   });
   // Narrowing the window shows the classic panels again: draw them fresh.
   globalThis.matchMedia?.(D_DESKTOP_QUERY).addEventListener?.('change', () => {

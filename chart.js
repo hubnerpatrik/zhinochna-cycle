@@ -9,7 +9,10 @@ import { store } from "./store.js";
 import { LAYOUT, getElementById, chartY, chartPointY, isChartTemperature, chartLineY, chartGridY, tempSlotCount, graphHeight, chartWidth, pixelYToTemp } from "./core.js";
 import { getCycleCoverlineValues, setCycleCoverlineValues } from "./domain.js";
 import { calendarDayDifference } from './date-utils.js';
-import { CHART_COLORS, CHART_FONT, refreshChartTheme } from './chart-palette.js';
+import { CHART_COLORS } from './chart-palette.js';
+
+// Same stack as the page (--font-sans) so canvas labels match the HTML text.
+const CHART_FONT = '"Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
 const GRID_MAJOR_INTERVAL = 5;
 const GRID_PIXEL_OFFSET = 0.5;
@@ -458,7 +461,6 @@ export function drawMarkers(context, columns) {
 
 /** Main chart render — sets up canvas, scales for DPR, and runs the full draw pipeline. */
 export function renderChart(columns, { coverlineSelected = false } = {}) {
-  refreshChartTheme();
   const canvas = getElementById("tempChart");
   if (!canvas) return;
 
