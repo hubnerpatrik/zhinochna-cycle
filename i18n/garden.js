@@ -5,7 +5,9 @@ export const gardenMessages = {
   'Views': ['Pohledy', 'Zobrazenia', 'Подання'],
   'cycle|status': ['cyklus', 'cyklus', 'цикл'],
   'day|status': ['den', 'deň', 'день'],
-  'Variant D preview': ['Náhled varianty D', 'Náhľad varianty D', 'Попередній перегляд варіанта D'],
+  // The look switch (Profile and the D account menu).
+  'New look': ['Nový vzhled', 'Nový vzhľad', 'Новий вигляд'],
+  'Classic look': ['Klasický vzhled', 'Klasický vzhľad', 'Класичний вигляд'],
   'Desktop only, at least 1024 px wide. Applies to this device only.': [
     'Jen na počítači, šířka aspoň 1024 px. Platí jen pro toto zařízení.',
     'Len na počítači, šírka aspoň 1024 px. Platí len pre toto zariadenie.',

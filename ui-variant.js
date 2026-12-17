@@ -44,6 +44,7 @@ export function startUiVariant({
   storage = globalThis.localStorage,
   matchMedia = globalThis.matchMedia,
   document = globalThis.document,
+  reload = () => globalThis.location?.reload(),
   load,
 } = {}) {
   const resolved = resolveUiVariant({
@@ -89,6 +90,9 @@ export function startUiVariant({
       variant = next;
       try { storage?.setItem(UI_VARIANT_STORAGE_KEY, next); } catch { /* The choice lasts for this page only. */ }
       apply();
+      // D adds scene and shell markup that classic knows nothing about; a reload is the
+      // only clean way out once it has mounted (the hash keeps the screen).
+      if (next === 'classic' && loaded) reload();
     },
   };
   return controller;

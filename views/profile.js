@@ -3,14 +3,14 @@ import { makeSheetDialog } from '../ui/sheet-dialog.js';
 import { prepareProfilePhoto, isStoredProfilePhoto } from '../profile-photo.js';
 import { mountLanguagePicker, setText } from '../i18n.js';
 
-// Device preferences under My Profile: the Variant D preview switch, plus language and sign-out,
+// Device preferences under My Profile: the new-look switch, plus language and sign-out,
 // which Variant D shows here because its frame has no classic header (`.d-only`).
 function preferencesMarkup({ variant }) {
   return `
-        <section class="screen-card profile-preferences" aria-label="Variant D preview" data-i18n-aria-label="Variant D preview">
+        <section class="screen-card profile-preferences" aria-label="New look" data-i18n-aria-label="New look">
           <label class="variant-switch">
             <input type="checkbox" role="switch" id="uiVariantSwitch"${variant === 'd' ? ' checked' : ''}>
-            <span data-i18n>Variant D preview</span>
+            <span data-i18n>New look</span>
           </label>
           <p class="field-hint" data-i18n>Desktop only, at least 1024 px wide. Applies to this device only.</p>
           <div class="profile-account d-only">

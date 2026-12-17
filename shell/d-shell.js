@@ -6,6 +6,7 @@
 // Without any map, My Maps becomes the first-run state: one bud and the create-map flow.
 // Built once and updated in place, so a focused control keeps its focus across renders.
 
+import { setUiVariant } from '../ui-variant.js';
 import { store } from '../store.js';
 import { t, getLocale, onLanguageChange } from '../i18n.js';
 import { formatDateKey } from '../date-utils.js';
@@ -139,6 +140,7 @@ export function mountDShell({ document = globalThis.document, stage = null } = {
     const menu = account.querySelector('.d-account-menu');
     menu?.hidePopover?.();
     if (action?.type === 'route') host.navigate(action.route);
+    else if (action?.type === 'variant') setUiVariant(action.variant);
     else if (action?.type === 'export') {
       const trigger = top.querySelector('.d-account');
       if (trigger) openExportMenu(trigger, format => host.exportActiveMap(format));

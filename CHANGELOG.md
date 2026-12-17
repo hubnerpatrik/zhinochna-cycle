@@ -14,6 +14,7 @@ vMAJOR.MINOR.PATCH
 
 ## Unreleased
 
+- Look switch: My Profile offers "New look" (cs "Nový vzhled"), and the new look's account menu has "Classic look" (cs "Klasický vzhled") to go back. Leaving the new look reloads the page once so none of its markup stays behind classic; the choice is kept on this device.
 - Variant D (`?ui=d`): back to the approved v3 design, ported faithfully. The painted sign-in flies its gerbera into the diagonal garden while the stem grows; the garden scrolls by wheel or drag; a month zooms into the half flower (wheel and hover pick a day); a petal tears off into a parchment day sheet with editable rows. Motion runs at the approved 0.5 tempo. The v4 "meadow" is removed.
 - Variant D (`?ui=d`): the focused garden month stands in two thin halo rings with a tick scale; the month names above the flowers are larger and set clear of the petals; the next month is a proper gerbera bud (petal tips in a scaled green cup) whose name shows on hover, and the mouse wheel moves the garden exactly one month per notch or gesture.
 - Variant D (`?ui=d`): the chart is its own month page after the v3 design (paper, ink rings on a 0.05 °C grid, cycle separators, the full observation ledger, cycle summary, map info) with every classic tool: coverlines, markers, cross cells, fertile range, zoom, edit day, save. The classic chart is unchanged.

@@ -60,11 +60,13 @@ function fakeWindow({ search = '', stored = null, wide = true, language = null }
     head: { appendChild: node => preloads.push(node) },
     createElement: () => ({}),
   };
-  return {
-    storage, media, queries, preloads, root, document,
+  const win = {
+    storage, media, queries, preloads, root, document, reloads: 0,
+    reload: () => { win.reloads += 1; },
     location: { search },
     matchMedia: query => { queries.push(query); return media; },
   };
+  return win;
 }
 
 test('starting the classic variant changes nothing and loads no D code', async () => {
@@ -119,6 +121,7 @@ test('the Profile switch turns D on and off live and remembers the choice on thi
   assert.equal(currentUiVariant(), 'd');
   setUiVariant('classic');
   assert.equal(win.storage.getItem(UI_VARIANT_STORAGE_KEY), 'classic');
+  assert.equal(win.reloads, 1, 'leaving a mounted D reloads, so no D markup stays behind the classic UI');
   assert.deepEqual([...win.root.classList.names], [], 'classic leaves no D class behind');
   win.media.listeners.forEach(listener => listener());
   assert.deepEqual([...win.root.classList.names], [], 'a later resize does not bring D back');
@@ -127,6 +130,14 @@ test('the Profile switch turns D on and off live and remembers the choice on thi
   assert.equal(win.media.listeners.length, 1, 'one width listener, however often it is switched');
   setUiVariant('fancy');
   assert.equal(currentUiVariant(), 'd', 'unknown values are ignored');
+});
+
+test('switching to classic does not reload when D never mounted (a narrow window)', () => {
+  const win = fakeWindow({ stored: 'd', wide: false });
+  startUiVariant({ ...win, load: () => assert.fail('D must not load') });
+  setUiVariant('classic');
+  assert.equal(win.reloads, 0);
+  assert.deepEqual([...win.root.classList.names], []);
 });
 
 function headScript() {

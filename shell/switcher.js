@@ -21,6 +21,7 @@ export const ACCOUNT_ITEMS = Object.freeze([
   { id: 'maps', label: 'Maps' },
   { id: 'backup', label: 'Backup' },
   { id: 'profile', label: 'Profile' },
+  { id: 'classic-look', label: 'Classic look' },
   { id: 'sign-out', label: 'Sign out', context: 'account' },
 ].map(Object.freeze));
 
@@ -29,6 +30,8 @@ const ACCOUNT_ACTIONS = {
   // Backup is the active map's export (PDF, XLSX, JSON with the embedded backup).
   backup: { type: 'export' },
   profile: { type: 'route', route: 'my-profile' },
+  // The way back to the classic UI, in place (the same device preference as the Profile switch).
+  'classic-look': { type: 'variant', variant: 'classic' },
   'sign-out': { type: 'sign-out' },
 };
 

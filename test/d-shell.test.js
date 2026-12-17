@@ -75,10 +75,11 @@ test('Graf exists only for an open month: hidden in the garden and off the map',
 });
 
 test('the account menu holds Mapy · Záloha · Profil · Odhlásit; Záloha opens the export, not Maps', () => {
-  assert.deepEqual(ACCOUNT_ITEMS.map(item => item.id), ['maps', 'backup', 'profile', 'sign-out']);
+  assert.deepEqual(ACCOUNT_ITEMS.map(item => item.id), ['maps', 'backup', 'profile', 'classic-look', 'sign-out']);
   assert.deepEqual(accountAction('maps'), { type: 'route', route: 'my-maps' });
   assert.deepEqual(accountAction('backup'), { type: 'export' });
   assert.deepEqual(accountAction('profile'), { type: 'route', route: 'my-profile' });
+  assert.deepEqual(accountAction('classic-look'), { type: 'variant', variant: 'classic' });
   assert.deepEqual(accountAction('sign-out'), { type: 'sign-out' });
   assert.equal(accountAction('nonsense'), null);
   setLanguage('cs');
@@ -86,7 +87,7 @@ test('the account menu holds Mapy · Záloha · Profil · Odhlásit; Záloha ope
   setLanguage('en');
   assert.match(html, /<div class="d-account-menu" id="dAccountMenu" popover aria-label="Účet">/);
   const words = [...html.matchAll(/data-account="([^"]+)"[^>]*>([^<]+)</g)].map(([, id, word]) => `${id}:${word}`);
-  assert.deepEqual(words, ['maps:Mapy', 'backup:Záloha', 'profile:Profil', 'sign-out:Odhlásit']);
+  assert.deepEqual(words, ['maps:Mapy', 'backup:Záloha', 'profile:Profil', 'classic-look:Klasický vzhled', 'sign-out:Odhlásit']);
   assert.ok([...html.matchAll(/<button [^>]*class="([^"]+)"/g)].every(([, classes]) => classes.includes('d-underlay')));
   const bare = accountMenuMarkup({ hasMap: false, canSignOut: false });
   assert.match(bare, /data-account="backup" disabled/, 'nothing to back up without a map');
@@ -133,10 +134,10 @@ test('the D shell paints selection and hover as an accent underlay, never red', 
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 });
 
-test('My Profile has the Variant D preview switch; language and sign-out sit there for D', () => {
+test('My Profile has the new-look switch; language and sign-out sit there for D', () => {
   const profile = read('views/profile.js');
   assert.match(profile, /type="checkbox" role="switch" id="uiVariantSwitch"/);
-  assert.match(profile, /data-i18n>Variant D preview</);
+  assert.match(profile, /data-i18n>New look</);
   assert.match(profile, /class="profile-account d-only"[^>]*>[\s\S]*class="language-picker"[\s\S]*id="profileSignOutBtn"/);
   const router = read('router.js');
   const setup = router.slice(router.indexOf('case "profile-setup"'), router.indexOf('case "menu"'));
@@ -145,4 +146,14 @@ test('My Profile has the Variant D preview switch; language and sign-out sit the
   assert.match(mine, /preferences: \{[^}]*variant: currentUiVariant\(\)[^}]*onVariantChange: setUiVariant/);
   assert.match(read('styles/base.css'), /\.d-only\s*\{\s*display:\s*none/);
   assert.match(read('styles/d-shell.css'), /html\.theme-d\.d-desktop \.d-only/);
+});
+
+test('the D account menu offers a way back to the classic look; it switches live in the shell', () => {
+  assert.match(accountMenuMarkup({ hasMap: true, canSignOut: true }), /data-account="classic-look"[^>]*>Classic look</);
+  assert.match(read('shell/d-shell.js'), /action\?\.type === 'variant'[\s\S]*setUiVariant\(action\.variant\)/);
+  for (const key of ['New look', 'Classic look']) {
+    assert.equal(messages[key]?.length, 3, `${key} has cs, sk and uk`);
+  }
+  assert.equal(messages['New look'][0], 'Nový vzhled');
+  assert.equal(messages['Classic look'][0], 'Klasický vzhled');
 });
