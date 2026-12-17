@@ -29,7 +29,7 @@ import { cssImage, brushImage, parchmentImage, seededRandom } from './textures.j
 import { takeFlight, loginMonth } from './handoff.js';
 import { monthTitle, monthAfterDay, weekday, longDate, cycleWords, dayFacts } from './words.js';
 import { PETAL_STATES } from './petal-look.js';
-import { dayRuler, rulerMarkup, createMonthGate } from './day-ruler.js';
+import { dialMarkup, createMonthGate } from './focus-dial.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -50,7 +50,7 @@ const SKELETON = `
   <div class="v3-garden">
     <div class="v3-track">
       <div class="v3-reveal" aria-hidden="true"><div class="v3-reveal-in"><svg class="v3-line" focusable="false"><g class="v3-coil-back"></g><path class="v3-rodlight"/><path class="v3-rod"/><g class="v3-coil-front"></g><g class="v3-leaves"></g><g class="v3-stubs"></g></svg></div></div>
-      <svg class="v3-ruler" aria-hidden="true" focusable="false"></svg>
+      <svg class="v3-dial-svg" aria-hidden="true" focusable="false"></svg>
       <div class="v3-flowers" role="group"></div>
       <div class="v3-names" aria-hidden="true"></div>
     </div>
@@ -129,7 +129,7 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
   let pan = 0;
   let wheelSum = 0;
   const gardenWheel = createMonthGate({ step: WHEEL_STEP });
-  let rulerShown = '';
+  let dialShown = '';
   let headShown = '';
   let clone = null; // { at, state }
   const bursts = new Set();
@@ -160,7 +160,7 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
     const next = signature(garden);
     if (next === gardenKey) {
       for (const flower of flowers.values()) paintGerbera(flower, data.monthOf(flower.month.key), data.entries);
-      drawRuler();
+      drawDial();
       return;
     }
     gardenKey = next;
@@ -278,7 +278,7 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
     }
     paintSurfaces();
     place();
-    drawRuler();
+    drawDial();
     if (S.hero && shown?.scene === 'day' && clone) { clone.at = dayPose(W, H); drawClone(); }
   }
 
@@ -338,21 +338,19 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
     $('.v3-head-stats').textContent = [label.cycles, label.summary].filter(Boolean).join(' · ');
     $('[data-v3="open-month"]').hidden = month.isBud;
     for (const name of layers.names.children) name.classList.toggle('is-on', name.dataset.month === month.key);
-    drawRuler();
+    drawDial();
   }
 
-  /** The day overview beside the head the garden is showing (redrawn on focus, size or data change). */
-  function drawRuler() {
+  /** The halo dial behind the head the garden is showing (redrawn on focus, size or data change). */
+  function drawDial() {
     const index = months.findIndex(month => month.key === headShown);
     const month = months[index];
-    const svg = $('.v3-ruler');
-    const days = month && !month.isBud ? data.monthOf(month.key).days : [];
-    const markup = rulerMarkup(dayRuler(days, gardenPose(slotFor(index), W, H), K), escapeHtml(t('today')));
-    if (markup === rulerShown) return;
-    rulerShown = markup;
+    const markup = month && !month.isBud ? dialMarkup(gardenPose(slotFor(index), W, H), K) : '';
+    if (markup === dialShown) return;
+    dialShown = markup;
+    const svg = $('.v3-dial-svg');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = markup;
-    layers.garden.classList.toggle('has-ruler', Boolean(markup));
   }
 
   function rovingMonth(key) {

@@ -144,41 +144,18 @@ test('showing the scene already on its way does not hurry it; a new destination 
   assert.match(run, /if \(running\) \{ if \(!sameScene\(wanted, heading\)\) motion\.boost\(\); return; \}/);
 });
 
-test('the garden shows a day overview of the focused month: one dot per day in an arc above it, today ringed', async () => {
-  const { dayRuler, rulerMarkup } = await import('../garden/v3/day-ruler.js');
-  const days = Array.from({ length: 31 }, (_, i) => ({
-    key: `2026-12-${String(i + 1).padStart(2, '0')}`,
-    day: i + 1,
-    isToday: i === 15,
-    isFuture: i > 15,
-    hasRecord: i < 16,
-    bleeding: i < 4 ? 'menstruation' : null,
-  }));
+test('the focused garden head stands in a halo dial: two thin rings and a tick scale, no day tracker', async () => {
+  const { dialMarkup } = await import('../garden/v3/focus-dial.js');
   const pose = geometry.gardenPose(geometry.slotOf(0), W, H);
-  const ruler = dayRuler(days, pose, geometry.unitOf(W, H));
-  assert.equal(ruler.marks.length, 31);
-  assert.ok(ruler.marks.every((mark, i) => i === 0 || mark.x > ruler.marks[i - 1].x), 'an arc from day 1 on the left to the last day on the right');
-  assert.ok(ruler.marks.every(mark => mark.y < pose.y), 'above the flower, never beside or below it');
-  assert.ok(ruler.marks.every((mark, i) => i === 0 || mark.side !== ruler.marks[i - 1].side), 'leaves alternate sides');
-  assert.ok(ruler.marks.every(mark => mark.y > 0 && mark.y < H), 'inside the window');
-  const radius = pose.s * 100;
-  assert.ok(ruler.marks.every(mark => Math.hypot(mark.x - pose.x, mark.y - pose.y) > radius * 1.2), 'never over the head');
-  assert.deepEqual(ruler.marks.map(mark => mark.state).slice(0, 5), ['bleed', 'bleed', 'bleed', 'bleed', 'rec']);
-  assert.equal(ruler.marks[20].state, 'future');
-  assert.equal(ruler.today.day, 16);
-  const svg = rulerMarkup(ruler, 'dnes');
-  assert.equal((svg.match(/class="v3-mark /g) || []).length, 31);
-  assert.match(svg, /<tspan class="v3-ruler-tn">16<\/tspan> · dnes/);
-  assert.match(svg, />1</);
-  assert.match(svg, />31</);
-  assert.doesNotMatch(svg, /style=/, 'no inline styles');
+  const svg = dialMarkup(pose, geometry.unitOf(W, H));
   assert.equal((svg.match(/class="v3-dial"/g) || []).length, 2, 'two thin halo rings around the head');
-  assert.match(svg, /class="v3-dial-ticks"/, 'a tick scale on the outer ring');
-  assert.equal(rulerMarkup(dayRuler([], pose, 1), 'dnes'), '', 'a bud has no overview');
+  assert.equal((svg.match(/M/g) || []).length, 60, 'a tick every 6 degrees');
+  assert.doesNotMatch(svg, /style=|<text|v3-mark/, 'decoration only: no inline styles, no day marks or labels');
+  assert.doesNotMatch(read('garden/v3/stage.js'), /dayRuler|rulerMarkup|v3-ruler/, 'the day tracker is gone');
 });
 
 test('the garden wheel moves exactly one month per gesture', async () => {
-  const { createMonthGate } = await import('../garden/v3/day-ruler.js');
+  const { createMonthGate } = await import('../garden/v3/focus-dial.js');
   const gate = createMonthGate();
   assert.equal(gate(100, 0), 1, 'one mouse notch down: one month back');
   assert.equal(gate(100, 40), 0, 'a fast spin keeps moving only that one month');

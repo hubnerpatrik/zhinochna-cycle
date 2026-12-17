@@ -329,33 +329,19 @@ html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-me
   overflow: visible;
 }
 
-/* the day overview beside the focused head: a stem with one leaf per day, today ringed */
-.theme-d .v3-ruler {
+/* the halo dial behind the focused head: two thin rings, the outer one with a tick scale */
+.theme-d .v3-dial-svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
-  transition: opacity calc(700ms * var(--v3-tempo)) var(--v3-ease);
 }
-.theme-d .v3-stage.is-entering .v3-ruler { opacity: 0; transition: none; }
-.theme-d .v3-ruler-g { animation: v3-ruler-in calc(900ms * var(--v3-tempo)) var(--v3-ease) both; }
-@keyframes v3-ruler-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.theme-d .v3-ruler-stem { fill: none; stroke: var(--d-v3-stem); stroke-width: 2; stroke-linecap: round; }
-.theme-d .v3-mark { stroke-width: 1.2; }
-.theme-d .v3-mark.is-bleed { fill: var(--d-pg-bleed-1); stroke: var(--d-pg-bleed-2); }
-.theme-d .v3-mark.is-spot { fill: var(--d-pg-spotting-2); stroke: var(--d-pg-bleed-1); stroke-dasharray: 2 1.5; }
-.theme-d .v3-mark.is-mark { fill: var(--d-pg-mark-1); stroke: var(--d-pg-mark-2); }
-.theme-d .v3-mark.is-rec { fill: var(--d-pg-recorded-1); stroke: var(--d-pg-recorded-edge); }
-.theme-d .v3-mark.is-empty { fill: var(--d-pg-empty-1); stroke: var(--d-muted); stroke-opacity: .45; }
-.theme-d .v3-mark.is-future { fill: var(--d-v3-paper); stroke: var(--d-muted); stroke-opacity: .55; stroke-dasharray: 2.5 2; }
+.theme-d .v3-stage.is-entering .v3-dial-svg { opacity: 0; }
+.theme-d .v3-dial-g { animation: v3-dial-in calc(900ms * var(--v3-tempo)) var(--v3-ease) both; }
+@keyframes v3-dial-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .theme-d .v3-dial { fill: none; stroke: var(--d-ink); stroke-width: 1; opacity: .28; }
 .theme-d .v3-dial-ticks { fill: none; stroke: var(--d-ink); stroke-width: .9; opacity: .3; }
-.theme-d .v3-ruler-ring { fill: none; stroke: var(--d-wine); stroke-width: 1.6; }
-.theme-d .v3-ruler-today,
-.theme-d .v3-ruler-n { fill: var(--d-ink); font-family: var(--d-font-display); font-size: 1rem; font-weight: 700; paint-order: stroke; stroke: var(--d-v3-paper); stroke-width: 4px; stroke-linejoin: round; }
-.theme-d .v3-ruler-today { fill: var(--d-wine); font-size: 1.0625rem; font-style: italic; }
-.theme-d .v3-ruler-tn { font-style: normal; font-weight: 900; }
 
 .theme-d .v3-rod { fill: none; stroke: var(--d-ink); stroke-linecap: round; }
 .theme-d .v3-rodlight { fill: none; stroke: var(--d-rose); stroke-linecap: round; opacity: .7; }
@@ -379,8 +365,6 @@ html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-me
 .theme-d .v3-name-n { margin-right: .125rem; font-size: 1rem; font-weight: 900; }
 .theme-d .v3-name-m { font-size: 1rem; font-style: italic; font-weight: 700; }
 .theme-d .v3-name.is-on { color: var(--d-wine); }
-/* the focused month's name gives way to its day arc (the head below says the month in words) */
-.theme-d .v3-garden.has-ruler .v3-name.is-on { opacity: 0; }
 /* the next month's bud says its name only while it is the one shown (it would crowd December's dial) */
 .theme-d .v3-name.is-bud:not(.is-on) { opacity: 0; }
 .theme-d .v3-stage.is-open .v3-names { opacity: 0; }
@@ -927,6 +911,6 @@ html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-me
   .theme-d .v3-mband,
   .theme-d .v3-track.is-gliding,
   .theme-d .v3-rows .d-erow-brush { transition-duration: 1ms; transition-delay: 0s; }
-  .theme-d .v3-ruler-g { animation: none; }
+  .theme-d .v3-dial-g { animation: none; }
   .theme-d .v3-rows .d-erow-panel { animation: none; }
 }
