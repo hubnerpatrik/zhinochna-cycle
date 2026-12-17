@@ -55,3 +55,7 @@ export function dayFacts(day, entry) {
   if (day.userMark) facts.push({ text: t('your mark'), kind: 'mark' });
   return facts;
 }
+
+/** What a screen reader hears for one petal: the date, the cycle day and what was recorded. */
+export const dayLabel = (day, entry) => [longDate(day.key), cycleWords(day), ...dayFacts(day, entry).map(fact => fact.text)]
+  .filter(Boolean).join(', ');

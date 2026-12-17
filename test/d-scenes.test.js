@@ -8,10 +8,10 @@ const { messages } = await import('../i18n/catalog.js');
 const { setLanguage } = await import('../i18n.js');
 const { createGardenEntries, GARDEN_TODAY_KEY } = await import('../dev/demo-garden.js');
 const { monthFlower } = await import('../garden/month-flower-model.js');
-const { petalClasses, dayOptionLabel, dayAnnouncement, smallPetalMarkup, bigPetalMarkup } = await import('../garden/petal-art.js');
-const { gardenMonths, gardenSceneMarkup, flowerSceneMarkup } = await import('../garden/scene-views.js');
+const { gardenMonths } = await import('../garden/garden-model.js');
+const { dayLabel } = await import('../garden/meadow/meadow-words.js');
 const { firstRunMarkup } = await import('../shell/first-run.js');
-const { slipRows, slipHeader, detachedMarkup } = await import('../garden/petal-slip.js');
+const { slipRows } = await import('../garden/petal-slip.js');
 const { upNavigation } = await import('../garden/scenes.js');
 const sourcesIn = dir => readdirSync(new URL(`../${dir}/`, import.meta.url), { withFileTypes: true })
   .filter(entry => entry.isFile() && entry.name.endsWith('.js')).map(entry => `${dir}/${entry.name}`);
@@ -33,68 +33,34 @@ test('the garden lists the map months oldest first, today marked, the next month
     'a map without records still has this month and the next');
 });
 
-test('the garden scene is a labelled list of month buttons with the hover underlay', () => {
-  setLanguage('cs');
-  const html = gardenSceneMarkup({ months: gardenMonths({ entries, todayKey: GARDEN_TODAY_KEY }), todayKey: GARDEN_TODAY_KEY });
-  setLanguage('en');
-  const buttons = [...html.matchAll(/<button type="button" class="([^"]*)" data-month="([^"]+)"[^>]*>/g)];
-  assert.equal(buttons.length, 8);
-  assert.ok(buttons.every(([, classes]) => classes.includes('d-underlay')), 'hover paints the coloured underlay');
-  assert.equal((html.match(/aria-current="date"/g) || []).length, 1, 'this month is marked');
-  assert.match(html, /data-month="2026-12"[^>]*aria-current="date"/);
-  assert.match(html, /prosinec 2026/);
-  assert.match(html, /cyklus 6–7/);
-  assert.match(html, /data-action="today" data-day="2026-12-15"><span>Zapsat dnes</, 'one click writes today');
-  assert.match(html, /<h2[^>]*id="dGardenTitle"/);
-  assert.doesNotMatch(html, /style=|<kbd/);
-});
-
-test('the flower scene lists the month days as buttons in calendar order, one in the tab order', () => {
-  setLanguage('cs');
-  const html = flowerSceneMarkup(december);
-  setLanguage('en');
-  const buttons = [...html.matchAll(/<button type="button" class="d-day-button[^"]*"[^>]*>/g)].map(([tag]) => tag);
-  assert.equal(buttons.length, 31);
-  assert.deepEqual(buttons.map(tag => tag.match(/data-day="([^"]+)"/)[1]), december.days.map(item => item.key));
-  assert.ok(buttons.every(tag => /aria-label="[^"]+"/.test(tag) && tag.includes('d-underlay')));
-  assert.equal(buttons.filter(tag => tag.includes('tabindex="0"')).length, 1, 'a roving tab stop');
-  assert.match(buttons[14], /tabindex="0"/, 'the selected day is the tab stop');
-  assert.match(buttons[14], /aria-current="date"/, 'today is marked');
-  assert.match(html, /data-month-step="-1"[^>]*aria-label="Předchozí měsíc: listopad"/);
-  assert.match(html, /<h2[^>]*id="dFlowerTitle"[^>]*>prosinec 2026</);
-  assert.doesNotMatch(html, /style=|<kbd/);
-});
-
-test('petal classes encode recorded data only, and every state has a non-colour cue', () => {
-  assert.deepEqual(petalClasses(day(2)).sort(), ['bleed', 'd-pc', 'heavy', 'start', 'temp']);
-  assert.deepEqual(petalClasses(day(6)).sort(), ['d-pc', 'spotting', 'temp']);
-  assert.deepEqual(petalClasses(day(15)).sort(), ['d-pc', 'mark', 'selected', 'temp', 'today']);
-  assert.deepEqual(petalClasses(day(16)).sort(), ['d-pc', 'future', 'mark']);
-  assert.deepEqual(petalClasses(day(8)).sort(), ['d-pc']);
-  const css = read('styles/d-scenes.css');
-  assert.match(css, /\.d-pc\.future \.d-ps\s*\{[^}]*stroke-dasharray/, 'future days are dashed');
-  assert.match(css, /\.d-pc\.mark \.d-mk/, 'the user mark has its ring');
-  assert.match(css, /\.d-pc\.today \.d-ps\s*\{[^}]*stroke:\s*var\(--d-ink\)/, 'today has an ink outline');
-  for (const html of [smallPetalMarkup(day(15)), bigPetalMarkup(day(15))]) {
-    assert.match(html, /^<svg [^>]*aria-hidden="true"/, 'the petal art is decoration; the button carries the label');
+test('the meadow names every month and every day for assistive tech, and draws the rest as decoration', () => {
+  const stage = read('garden/meadow/meadow-stage.js');
+  const gerbera = read('garden/meadow/gerbera.js');
+  assert.doesNotMatch(stage, /dm-garden-layer" aria-hidden/, 'the month buttons live in the garden layer, so it is not hidden');
+  for (const decoration of ['dm-helix', 'dm-line', 'dm-leaves', 'dm-focus', 'dm-names']) {
+    assert.match(stage, new RegExp(`class="${decoration}" aria-hidden="true"`), `${decoration} is decoration`);
   }
+  assert.match(stage, /hit\.setAttribute\('role', 'button'\)/);
+  assert.match(stage, /hit\.setAttribute\('aria-label'/);
+  assert.match(stage, /item\.hit\.setAttribute\('tabindex', item === flower \? '0' : '-1'\)/, 'one month is the tab stop');
+  assert.match(gerbera, /petalGroup\.setAttribute\('role', 'button'\)/);
+  assert.match(gerbera, /setAttribute\('aria-label', dayLabel\(day, entry\)\)/, 'every petal is a labelled day');
+  assert.match(gerbera, /'aria-hidden': 'true', class: 'dm-spin'/, 'garden heads hide their petals until the flower opens');
+  assert.match(stage, /petal\.index === index \? '0' : '-1'/, 'the selected day is the roving tab stop');
+  assert.match(stage, /dm-day-title[^"]*" tabindex="-1"/, 'the day heading takes focus when the petal opens');
 });
 
-test('day labels and the short summary are plain facts in the reader’s language', () => {
+test('day labels are plain facts in the reader’s language', () => {
   setLanguage('cs');
-  const label = dayOptionLabel(day(15));
-  const live = dayAnnouncement(day(15));
-  const future = dayOptionLabel(day(16));
+  const label = dayLabel(day(15), entries['2026-12-15']);
+  const future = dayLabel(day(16), entries['2026-12-16']);
   setLanguage('en');
-  assert.match(label, /^út 15\. 12\./i);
-  assert.match(label, /cyklus 7, den 14/);
+  assert.match(label, /15\. prosince 2026/);
+  assert.match(label, /cyklus 7 · den 14/);
   assert.match(label, /36,55 °C/);
   assert.match(label, /tvoje značka/);
-  assert.match(label, /dnes/);
   assert.doesNotMatch(label, /plodn/i);
-  assert.match(live, /^út 15\. 12\., cyklus 7, den 14$/i);
-  assert.match(future, /zatím nic/);
-  assert.match(dayOptionLabel(day(3)), /Period · Heavy/);
+  assert.doesNotMatch(future, /°C/, 'a day still to come shows no record');
 });
 
 test('the day scene lists the existing Day Info facts for a full day', () => {
@@ -110,16 +76,6 @@ test('the day scene lists the existing Day Info facts for a full day', () => {
   assert.deepEqual(rows.filter(row => row.muted).map(row => row.id), ['bleeding']);
   const future = slipRows({ isFertile: true }, { isFuture: true, userMark: true });
   assert.equal(future.find(row => row.id === 'temp').value, 'nothing yet');
-});
-
-test('the day scene escapes user text and labels its heading', () => {
-  const header = slipHeader(day(15));
-  const html = detachedMarkup({ header, rows: slipRows({ other: '<img src=x onerror=alert(1)>' }, { isFuture: false, userMark: false }) });
-  assert.doesNotMatch(html, /<img/);
-  assert.match(html, /&lt;img src=x/);
-  assert.match(html, /aria-labelledby="([^"]+)"[\s\S]*id="\1"/);
-  assert.match(html, /tabindex="-1"/, 'the heading takes focus when the petal opens');
-  assert.doesNotMatch(html, /style=|<kbd/);
 });
 
 test('a first-time user without a map sees one bud that starts the existing create-map flow', () => {

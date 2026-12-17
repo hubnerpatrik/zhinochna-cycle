@@ -2,7 +2,6 @@
    and one day's petal; the chart scene shows the classic chart in the D frame. Phase A
    placeholders: plain buttons with the brush underlay. Petals carry recorded data only; every
    fill has its drawn edge and a shape cue (drops, ring + hatch, dashes, the start bar). */
-
 .theme-d .d-stage,
 .theme-d .d-scene {
   display: none;
@@ -41,12 +40,6 @@ html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .d-stage {
   to { opacity: 1; }
 }
 
-.theme-d .d-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-}
-
 .theme-d .d-sr-only {
   position: absolute;
   width: 1px;
@@ -56,213 +49,13 @@ html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .d-stage {
   white-space: nowrap;
 }
 
-/* ─── garden: the map's months in a row ─── */
-
-.theme-d .d-garden-body {
-  display: grid;
-  gap: 40px;
-  padding: 48px 0 0;
-}
-
-.theme-d .d-garden-months {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.theme-d .d-month-button {
-  display: grid;
-  gap: 6px;
-  min-width: 132px;
-  min-height: 88px;
-  padding: 14px 20px;
-  border: 1.5px solid var(--d-ink);
-  background: var(--d-paper);
-  color: var(--d-ink);
-  text-align: left;
-  cursor: pointer;
-}
-
-.theme-d .d-month-button::before { inset: -6px -10px; }
-.theme-d .d-month-button.is-bud { border-style: dashed; background: transparent; }
-.theme-d .d-month-button[aria-current="date"] { border-width: 3px; }
-
-.theme-d .d-month-name {
-  font: italic 700 1.375rem / 1.1 var(--d-font-display);
-  text-transform: lowercase;
-}
-
-.theme-d .d-month-cycles {
-  color: var(--d-muted);
-  font: italic 400 1rem var(--d-font-body);
-}
-
-.theme-d .d-write-today { justify-self: start; }
-
-/* ─── flower: one month's days as petal buttons ─── */
-
-.theme-d .d-flower-body {
-  display: grid;
-  gap: 28px;
-  padding: 32px 0 0;
-}
-
-.theme-d .d-flower-head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.theme-d .d-flower-title {
-  margin: 0 12px;
-  font: 400 var(--d-size-title) / 1 var(--d-font-numeral);
-}
-
-.theme-d .d-month-step {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  background: transparent;
-  color: var(--d-muted);
-  font: italic 400 1.125rem / 1 var(--d-font-body);
-  cursor: pointer;
-}
-
-.theme-d .d-flower-days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px 10px;
-  max-width: 1120px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.theme-d .d-day-button {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  align-items: center;
-  column-gap: 10px;
-  width: 100%;
-  min-height: 64px;
-  padding: 6px 10px;
-  border: 0;
-  background: transparent;
-  color: var(--d-ink);
-  text-align: left;
-  cursor: pointer;
-}
-
-.theme-d .d-day-button::before { inset: 2px 0; }
-.theme-d .d-day-button[tabindex="0"]::before { background: var(--d-paper-hi); }
-
-.theme-d .d-day-number {
-  grid-row: 1 / span 2;
-  min-width: 1.6em;
-  font: 400 1.75rem / 1 var(--d-font-numeral);
-  text-align: right;
-}
-
-.theme-d .d-day-button.is-future .d-day-number { color: var(--d-muted); }
-.theme-d .d-day-button[aria-current="date"] .d-day-number { text-decoration: underline 2px; text-underline-offset: 4px; }
-
-.theme-d .d-small-petal {
-  grid-column: 2;
-  width: 100%;
-  max-width: 104px;
-  height: auto;
-  aspect-ratio: 158 / 52;
-  overflow: visible;
-}
-
-.theme-d .d-day-temp {
-  grid-column: 2;
-  color: var(--d-muted);
-  font: 400 0.9375rem var(--d-font-body);
-}
-
-.theme-d .d-stage button:focus-visible,
-.theme-d .d-stage .d-detached-title:focus-visible {
+.theme-d .d-stage button:focus-visible {
   outline: 3px solid var(--d-ink);
   outline-offset: 2px;
   box-shadow: 0 0 0 5px var(--d-paper-hi);
 }
 
-/* ─── petal states: classes sit on the .d-pc group, so the flying copy keeps them ─── */
-
-.theme-d .d-ps {
-  fill: var(--d-paper);
-  stroke: var(--d-faint);
-  stroke-width: 1;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.theme-d .d-hx,
-.theme-d .d-tdot,
-.theme-d .d-mk,
-.theme-d .d-spot,
-.theme-d .d-cs,
-.theme-d .d-drop { display: none; }
-
-.theme-d .d-hatch-line { stroke: var(--d-hair); stroke-width: 1.2; }
-.theme-d .d-pc.temp .d-tdot { display: inline; fill: var(--d-ink); }
-
-.theme-d .d-pc.bleed .d-ps {
-  fill: var(--d-data-bleeding);
-  stroke: var(--d-data-bleeding-edge);
-  stroke-width: 1.5;
-}
-
-.theme-d .d-pc.bleed .d-drop { display: inline; fill: var(--d-wine); }
-
-.theme-d .d-pc.spotting .d-spot {
-  display: inline;
-  fill: none;
-  stroke: var(--d-wine);
-  stroke-width: 1.5;
-}
-
-.theme-d .d-pc.mark .d-ps {
-  fill: var(--d-data-mark);
-  stroke: var(--d-data-mark-edge);
-  stroke-width: 1.5;
-}
-
-.theme-d .d-pc.mark .d-hx { display: inline; fill: url(#d-hatch); stroke: none; }
-
-.theme-d .d-pc.mark .d-mk {
-  display: inline;
-  fill: var(--d-paper-hi);
-  stroke: var(--d-teal-text);
-  stroke-width: 1.5;
-}
-
-.theme-d .d-pc.bleed.mark .d-ps {
-  fill: var(--d-data-bleeding);
-  stroke: var(--d-data-bleeding-edge);
-}
-
-.theme-d .d-pc.future .d-ps {
-  fill: none;
-  stroke: var(--d-faint);
-  stroke-width: 1.5;
-  stroke-dasharray: 5 3;
-}
-
-.theme-d .d-pc.future.mark .d-ps { stroke: var(--d-teal-text); }
-.theme-d .d-pc.start .d-cs { display: inline; fill: var(--d-ink); }
-
-.theme-d .d-small-petal .d-pc.today .d-ps {
-  stroke: var(--d-ink);
-  stroke-width: 2;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .theme-d .d-stage[data-scene="day"] .d-scene-day { animation-duration: 120ms; }
+.theme-d .d-stage[data-scene="day"] .d-scene-day { animation-duration: 120ms; }
+
 }

@@ -8,6 +8,7 @@
 import { HEART, PETAL_LENGTH, PETAL_WIDTH, VEINS, DROP, SELECTION_STROKE, petalPath, selectionStrokePath } from './petal-shape.js';
 import { petalState, PETAL_PAINT } from './day-look.js';
 import { formatTemperature } from '../petal-slip.js';
+import { dayLabel } from './meadow-words.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const PETAL_D = petalPath(PETAL_LENGTH, PETAL_WIDTH);
@@ -57,6 +58,7 @@ export function paintPetal(petal, day, entry) {
   petal.shape.setAttribute('stroke', paint.stroke);
   if (paint.dash) petal.shape.setAttribute('stroke-dasharray', paint.dash);
   else petal.shape.removeAttribute('stroke-dasharray');
+  petal.group.setAttribute('aria-label', dayLabel(day, entry));
   petal.number.textContent = String(day.day);
   petal.cycle.textContent = day.cycleDay != null && !day.isFuture ? `D${day.cycleDay}` : '';
   const mucus = ['wet', 'moist'].includes(entry?.sensation) ? MUCUS_SIGN : '';
@@ -80,7 +82,7 @@ export function buildGerbera(document, parent, month, entries = {}) {
   node(document, 'circle', { r: 107 }, rings);
   node(document, 'circle', { r: 121 }, rings);
   const hit = node(document, 'circle', { class: 'dm-hit', r: 104 }, grow);
-  const spin = node(document, 'g', { class: 'dm-spin' }, grow);
+  const spin = node(document, 'g', { 'aria-hidden': 'true', class: 'dm-spin' }, grow);
   const back = node(document, 'g', { class: 'dm-back' }, spin);
   for (let i = 0; i < count; i += 1) {
     node(document, 'path', { d: BACK_D, transform: `rotate(${(i * step + step / 2).toFixed(2)}) translate(0,${-(HEART - 3)})`, fill: 'url(#dm-back)' }, back);
@@ -90,6 +92,7 @@ export function buildGerbera(document, parent, month, entries = {}) {
     const petalGroup = node(document, 'g', { class: 'dm-petal', transform: `rotate(${(i * step).toFixed(2)})` }, petalsGroup);
     petalGroup.dataset.day = day.key;
     petalGroup.dataset.index = String(i);
+    petalGroup.setAttribute('role', 'button');
     const body = node(document, 'g', { class: 'dm-pl' }, petalGroup);
     node(document, 'path', { class: 'dm-select', d: STROKE_D, transform: `translate(${-SELECTION_STROKE.thickness / 2},${-SELECTION_STROKE.from}) rotate(-90)` }, body);
     const shape = node(document, 'path', { class: 'dm-pf', d: PETAL_D, transform: `translate(0,${-HEART})` }, body);
@@ -97,7 +100,7 @@ export function buildGerbera(document, parent, month, entries = {}) {
     node(document, 'path', { class: 'dm-vein', d: VEINS, transform: `translate(0,${-HEART})` }, body);
     node(document, 'path', { class: 'dm-sheen', d: SHEEN_D, transform: `translate(0,${-HEART - PETAL_LENGTH * 0.08})`, fill: 'url(#dm-sheen)' }, body);
     node(document, 'path', { class: 'dm-drop', d: DROP, transform: `translate(0,${-(HEART + PETAL_LENGTH * 0.84)})` }, body);
-    const label = node(document, 'g', { class: 'dm-label', transform: `translate(0,${-(HEART + PETAL_LENGTH * 0.6)})` }, body);
+    const label = node(document, 'g', { class: 'dm-label', 'aria-hidden': 'true', transform: `translate(0,${-(HEART + PETAL_LENGTH * 0.6)})` }, body);
     const upright = node(document, 'g', {}, label);
     const cycle = node(document, 'text', { class: 'dm-tcd', y: -4.5, 'font-size': 1.3, 'letter-spacing': 0.1 }, upright);
     const number = node(document, 'text', { class: 'dm-tnum', y: 0.6, 'font-size': 4.3 }, upright);

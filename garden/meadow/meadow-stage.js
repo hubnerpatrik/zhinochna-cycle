@@ -42,7 +42,7 @@ const SKELETON = `
     <filter id="dm-clone-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#463228" flood-opacity="0"/></filter></defs>
     <rect class="dm-ground" width="100%" height="100%" fill="url(#dm-ground)"/><image class="dm-sky" preserveAspectRatio="none"/><image class="dm-meadow" preserveAspectRatio="none"/><image class="dm-daytint" preserveAspectRatio="none"/></svg>
   <div class="dm-band" aria-hidden="true"></div><div class="dm-grain" aria-hidden="true"></div>
-  <svg class="dm-layer dm-garden-layer" aria-hidden="true"><defs>${PETAL_DEFS}</defs><g class="dm-cam"><g class="dm-helix"></g><path class="dm-line2"/><path class="dm-line"/><g class="dm-leaves"></g><g class="dm-buds-stems"></g><g class="dm-focus"></g><g class="dm-flowers"></g><g class="dm-names"></g></g></svg>
+  <svg class="dm-layer dm-garden-layer"><defs>${PETAL_DEFS}</defs><g class="dm-cam"><g class="dm-helix" aria-hidden="true"></g><path class="dm-line2" aria-hidden="true"/><path class="dm-line" aria-hidden="true"/><g class="dm-leaves" aria-hidden="true"></g><g class="dm-buds-stems" aria-hidden="true"></g><g class="dm-focus" aria-hidden="true"></g><g class="dm-flowers"></g><g class="dm-names" aria-hidden="true"></g></g></svg>
   <svg class="dm-layer dm-hero-layer"><g class="dm-hero"></g></svg>
   <svg class="dm-layer dm-fx-layer" aria-hidden="true"><g class="dm-fx"></g></svg>
   <div class="dm-ui dm-garden-ui">
@@ -206,7 +206,7 @@ export function createMeadowStage({ root, document = globalThis.document, action
     garden.months.forEach((month, index) => {
       if (month.isBud) {
         const stem = svg(document, 'path', { class: 'dm-bud-stem' }, $('.dm-buds-stems'));
-        const group = svg(document, 'g', { class: 'dm-bud' }, layers.flowers);
+        const group = svg(document, 'g', { class: 'dm-bud', 'aria-hidden': 'true' }, layers.flowers);
         const sway = svg(document, 'g', { class: 'dm-sway' }, group);
         const head = svg(document, 'g', {}, sway);
         svg(document, 'path', { d: 'M0,6 C-14,-6 -12,-34 0,-46 C12,-34 14,-6 0,6Z', fill: 'url(#dm-bud)', stroke: 'rgba(80,110,70,.6)', 'stroke-width': 1 }, head);
@@ -224,6 +224,7 @@ export function createMeadowStage({ root, document = globalThis.document, action
       flower.name.textContent = monthTitle(month.key);
       flower.hit.setAttribute('role', 'button');
       flower.hit.setAttribute('aria-label', `${monthTitle(month.key)} ${month.year}`);
+      flower.hit.setAttribute('tabindex', '-1');
       flower.hit.dataset.month = month.key;
       flowers.push(flower);
     });
@@ -335,6 +336,7 @@ export function createMeadowStage({ root, document = globalThis.document, action
     const focus = layers.focus;
     focus.replaceChildren();
     const flower = flowers.find(item => item.index === Math.round(S.focus));
+    for (const item of flowers) item.hit.setAttribute('tabindex', item === flower ? '0' : '-1');
     if (!flower) { hideFocus(); return; }
     const place = headPlace(flower.index, flower.index, line, K);
     const { radius: R, x: cx, y: cy } = place;
@@ -462,12 +464,14 @@ export function createMeadowStage({ root, document = globalThis.document, action
     flower.home = flower.group.nextSibling;
     layers.hero.append(flower.group);
     flower.group.classList.add('is-hero');
+    flower.spin.removeAttribute('aria-hidden');
     flower.group.setAttribute('opacity', '1');
     flower.stem.setAttribute('opacity', '0');
     S.hero = flower;
   }
   function backToGarden(flower) {
     flower.group.classList.remove('is-hero', 'is-labelled', 'is-ready');
+    flower.spin.setAttribute('aria-hidden', 'true');
     flower.group.removeAttribute('opacity');
     flower.stem.removeAttribute('opacity');
     for (const petal of flower.petals) petal.group.classList.remove('is-selected', 'is-gone', 'is-far');

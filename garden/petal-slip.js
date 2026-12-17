@@ -6,10 +6,8 @@
 
 import { t, getLocale } from '../i18n.js';
 import { getAdjustedTemp } from '../core.js';
-import { escapeHtml } from '../views/view-utils.js';
 import { OBSERVATION_LABELS } from '../ui/observation-labels.js';
 import { BLEEDING_LABELS } from '../ui/bleeding-icons.js';
-import { paddedNumeral } from '../shell/status.js';
 
 export const EMPTY = '—';
 
@@ -67,70 +65,4 @@ export function slipRows(entry = {}, { usualMeasurementTime = null, isFuture = f
     row('note', 'Note', note || null),
   ];
   return rows;
-}
-
-const formatParts = (date, options) => Object.fromEntries(new Intl.DateTimeFormat(getLocale(), options)
-  .formatToParts(date).map(part => [part.type, part.value]));
-
-/** The heading of a model day: day numeral, month and weekday in words, cycle and day. */
-export function slipHeader(day) {
-  const date = new Date(`${day.key}T12:00:00`);
-  const parts = formatParts(date, { day: 'numeric', month: 'long', weekday: 'long' });
-  return {
-    key: day.key,
-    day: day.day,
-    month: parts.month ?? '',
-    weekday: parts.weekday ?? '',
-    year: date.getFullYear(),
-    // A day that has not happened yet gets no cycle count.
-    cycle: day.isFuture ? null : day.cycle,
-    cycleDay: day.isFuture ? null : day.cycleDay,
-    isToday: day.isToday,
-    isFuture: day.isFuture,
-    userMark: Boolean(day.userMark) && !day.isFuture,
-  };
-}
-
-const numeral = (value, digits) => {
-  const { pad, digits: significant } = paddedNumeral(value, digits);
-  return `<span class="d-num">${pad ? `<span class="d-pad" aria-hidden="true">${pad}</span>` : ''}${escapeHtml(significant)}</span>`;
-};
-
-function cycleLine(header) {
-  if (header.cycle == null) return `<span class="d-slip-cycle d-muted">${escapeHtml(t('nothing yet'))}</span>`;
-  return `<span class="d-slip-cycle"><span class="d-cap">${escapeHtml(t('cycle', 'status'))}</span>${numeral(header.cycle, 2)}`
-    + `<span class="d-cap">· ${escapeHtml(t('day', 'status'))}</span>${numeral(header.cycleDay, 3)}</span>`;
-}
-
-const ADJUSTED_GLYPH = '<svg class="d-adjusted-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="9" height="9"/></svg>';
-
-function rowsMarkup(rows) {
-  return rows.map(item => `<div class="d-row" data-row="${escapeHtml(item.id)}">`
-    + `<dt class="d-cap">${escapeHtml(item.label)}</dt>`
-    + `<dd class="d-value${item.muted ? ' d-muted' : ''}">${escapeHtml(item.value)}</dd>`
-    + (item.adjusted ? `<dd class="d-adjusted">${ADJUSTED_GLYPH}${escapeHtml(item.adjusted)}</dd>` : '')
-    + '</div>').join('');
-}
-
-const todayTag = header => (header.isToday ? `<span class="d-today-chip d-cap">${escapeHtml(t('today'))}</span>` : '');
-
-/**
- * The detached petal: the day as its own scene (DD-Petal). The big petal shape is added by the stage.
- * With `editorSlot` the rows are left to the in-place editor (garden/day-editor.js) and the action
- * reads `actionLabel`.
- */
-export function detachedMarkup({ header, rows, mini = '', editorSlot = false, actionLabel = 'Edit day' }) {
-  return `<section class="d-detached-body" aria-labelledby="dDetachedTitle">
-    <button type="button" class="d-back" data-action="close">${mini}<span class="d-back-label">‹ ${escapeHtml(t('Back to the flower'))}</span></button>
-    <div class="d-detached-head">
-      <h2 class="d-detached-title" id="dDetachedTitle" tabindex="-1"><span class="d-detached-day">${escapeHtml(String(header.day))}.</span>`
-    + `<span class="d-detached-date">${escapeHtml(`${header.month} ${header.year}`)} <i>${escapeHtml(header.weekday)}</i></span></h2>
-      ${cycleLine(header)}
-      ${todayTag(header)}
-    </div>
-    ${editorSlot ? '<div class="d-detached-rows d-day-editor-slot"></div>' : `<dl class="d-rows d-detached-rows">${rowsMarkup(rows)}</dl>`}
-    <div class="d-detached-actions">
-      <button type="button" class="d-line-button" data-action="edit">${escapeHtml(t(actionLabel))}</button>
-    </div>
-  </section>`;
 }

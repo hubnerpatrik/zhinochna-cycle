@@ -7,8 +7,34 @@
 
 import { t, getLocale } from '../i18n.js';
 import { cycleModel } from '../cycle-model.js';
-import { gardenMonths } from './scene-views.js';
+import { formatDateKey, getDaysInMonth } from '../date-utils.js';
+import { neighbourMonth } from '../shell/scene-route.js';
 import { monthFlower } from './month-flower-model.js';
+
+/**
+ * The months of a map, oldest first: from the first recorded month to this month, plus the
+ * next month as a bud. Each names the cycles that touch it (recorded starts only, no forecast).
+ */
+export function gardenMonths({ entries = {}, fertileRange = null, todayKey }) {
+  const thisMonth = todayKey.slice(0, 7);
+  const recorded = Object.keys(entries).filter(key => /^\d{4}-\d{2}-\d{2}$/.test(key)).sort();
+  let first = recorded[0]?.slice(0, 7) ?? thisMonth;
+  if (first > thisMonth) first = thisMonth;
+  const last = neighbourMonth(thisMonth, 1);
+  const model = cycleModel({ entries, fertileRange });
+  const months = [];
+  for (let key = first; key <= last; key = neighbourMonth(key, 1)) {
+    const [year, month] = key.split('-').map(Number);
+    const cycles = new Set();
+    for (let day = 1; day <= getDaysInMonth(year, month - 1); day += 1) {
+      const dayKey = formatDateKey(new Date(year, month - 1, day));
+      if (dayKey > todayKey) break;
+      if (model.cycleDay(dayKey) != null) cycles.add(Number(model.cycleId(dayKey).slice('cycle-'.length)));
+    }
+    months.push({ key, cycles: [...cycles].sort((a, b) => a - b), isCurrent: key === thisMonth, isBud: key > thisMonth });
+  }
+  return months;
+}
 
 /** English singular and plural of every counted phrase; N is the number. */
 export const COUNT_FORMS = Object.freeze({
