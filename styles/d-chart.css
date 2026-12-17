@@ -118,32 +118,6 @@ html.theme-d.d-desktop .app.d-scene-chart .d-switch-link[aria-current="page"]::b
   clip-path: polygon(3% 8%, 100% 0, 97% 92%, 0 100%);
 }
 
-html.theme-d.d-desktop .app.d-scene-chart .dc-map-chip {
-  position: fixed;
-  top: 28px;
-  right: var(--dc-chip-right, 340px);
-  z-index: 40;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 6px 16px 6px 18px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--d-paper);
-  color: var(--d-ink);
-  font-family: var(--d-font-body);
-  font-size: 1.0625rem;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--d-ink) 18%, transparent), 0 6px 16px -10px color-mix(in srgb, var(--d-ink) 50%, transparent);
-  cursor: pointer;
-  transition: background-color 180ms ease;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .dc-map-caret {
-  opacity: 0.7;
-  font-size: 0.8125rem;
-}
-
 /* ─── heading: back link, kicker, the month, its cycles; the selected day beside it ─── */
 
 html.theme-d.d-desktop .app.d-scene-chart .dc-head {
@@ -539,11 +513,8 @@ html.theme-d.d-desktop .app.d-scene-chart .dc-prompt {
 
 html.theme-d.d-desktop .app.d-scene-chart .dc-dock.is-prompt {
   border-left: 0;
-}
-
-html.theme-d.d-desktop .app.d-scene-chart .dc-link:focus-visible,
+}html.theme-d.d-desktop .app.d-scene-chart .dc-link:focus-visible,
 html.theme-d.d-desktop .app.d-scene-chart .dc-dock button:focus-visible,
-html.theme-d.d-desktop .app.d-scene-chart .dc-map-chip:focus-visible,
 html.theme-d.d-desktop .app.d-scene-chart .dc-back:focus-visible,
 html.theme-d.d-desktop .app.d-scene-chart .dc-scroll:focus-visible {
   outline: 2px solid var(--d-wine);
@@ -555,7 +526,6 @@ html.theme-d.d-desktop .app.d-scene-chart .dc-dock button:focus-visible {
 }
 
 @media (hover: hover) {
-  html.theme-d.d-desktop .app.d-scene-chart .dc-map-chip:hover { background: var(--d-blush); }
   html.theme-d.d-desktop .app.d-scene-chart .dc-link:hover::before { background: var(--d-blush); }
   html.theme-d.d-desktop .app.d-scene-chart .dc-back:hover { color: var(--d-ink); }
   html.theme-d.d-desktop .app.d-scene-chart .dc-dock button:hover:not(:disabled)::before { background: color-mix(in srgb, var(--d-rose) 55%, transparent); }

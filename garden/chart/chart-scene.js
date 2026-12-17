@@ -63,7 +63,6 @@ const TOOLS = [
 
 const SCENE_MARKUP = `
   <div class="dc-ground" aria-hidden="true"><i class="dc-band"></i><i class="dc-band-line"></i></div>
-  <button type="button" class="dc-map-chip"><span class="dc-map-name"></span><span class="dc-map-caret" aria-hidden="true">▾</span></button>
   <div class="dc-page">
     <header class="dc-head">
       <div class="dc-heading">
@@ -105,7 +104,6 @@ export function createChartScene({ document = globalThis.document, parent, getHo
   const scroll = $('.dc-scroll');
   const dock = $('.dc-dock');
   const readout = $('.dc-readout');
-  const chip = $('.dc-map-chip');
 
   let mapId = null;
   let month = null;
@@ -173,8 +171,6 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     sheet.setAttribute('aria-label', `${t('Temperature chart')} · ${monthName(month)} ${year}`);
     scroll.setAttribute('aria-label', t('Cycle chart'));
     const map = store.getActiveMap();
-    $('.dc-map-name').textContent = map?.name || t('Untitled map');
-    chip.setAttribute('aria-label', `${t('Map info')}: ${map?.name || t('Untitled map')}`);
   }
 
   function dayFacts(key) {
@@ -538,7 +534,6 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     const control = event.target.closest?.('button, a');
     if (!control || !root.contains(control)) return;
     if (control.classList.contains('dc-back')) { event.preventDefault(); onUp(); return; }
-    if (control === chip) { openProfileInfo(chip); return; }
     const { tool: toolId, act, zoom, day, foot } = control.dataset;
     if (toolId) startTool(toolId);
     else if (act) dockAction(act);
@@ -556,18 +551,10 @@ export function createChartScene({ document = globalThis.document, parent, getHo
 
   let petalRoute = () => null;
 
-  /** Places the map chip left of the shell's switcher (its width depends on the language). */
-  function placeChip() {
-    const context = document.querySelector('.d-context');
-    const left = context?.getBoundingClientRect().left;
-    if (!left) return;
-    applyLayoutClass(chip, 'dc-chip', { '--dc-chip-right': Math.round(view.innerWidth - left + 14) });
-  }
-
   // Past the heading the page slides under the top bar: a paper veil keeps the bar readable.
   root.addEventListener('scroll', () => root.classList.toggle('is-scrolled', root.scrollTop > 24), { passive: true });
-  view.addEventListener('resize', () => { if (shown) { draw(); placeChip(); } });
-  onLanguageChange(() => { if (shown) { draw(); placeChip(); } });
+  view.addEventListener('resize', () => { if (shown) { draw(); } });
+  onLanguageChange(() => { if (shown) { draw(); } });
 
   return {
     /**
@@ -597,7 +584,6 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       }
       draw();
       if (changed) scroll.scrollLeft = 0;
-      placeChip();
     },
     /** Leaves the scene: an open tool is cancelled. */
     hide() {
