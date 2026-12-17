@@ -13,3 +13,7 @@
 @import url("./d-day-editor.css");
 /* The meadow: garden, flower and day on one canvas (prototype v4) */
 @import url("./d-meadow.css");
+/* The chart in the meadow style */
+@import url("./d-chart.css");
+/* Sign-in and the flight into the garden */
+@import url("./d-login.css");
