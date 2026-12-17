@@ -115,7 +115,7 @@
   --d-pg-pollen: #f2e2bd;
 
   /* v3 garden (garden/v3/, styles/d-v3.css; prototype v3 frozen 2026-12-16): paper ground,
-     rose band, ink band, rod, coils and stems, bud, disc, hover blob and petal halo, bursts. */
+     rose band, ink band, rod, coils and stems, bud, disc, hover blob and petal brush, bursts. */
   --d-v3-paper: #f1eadf;
   --d-v3-paper-0: #f8f2e8;
   --d-v3-paper-1: #f0e8dc;
@@ -134,8 +134,8 @@
   --d-v3-coil-back: #3f6b66;
   --d-v3-leaf: #a9d3c6;
   --d-v3-blob: #e3aab2;
-  --d-v3-halo: #e3a9b2;
-  --d-v3-halo-sel: #d78e9a;
+  --d-v3-brush: #c98f96;
+  --d-v3-brush-bleed: #5f8f8b;
   --d-v3-bud-0: #cfe7dd;
   --d-v3-bud-1: #e9b8be;
   --d-v3-calyx: #8fc2b4;

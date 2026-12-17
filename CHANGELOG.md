@@ -14,6 +14,7 @@ vMAJOR.MINOR.PATCH
 
 ## Unreleased
 
+- Variant D (`?ui=d`): the chosen day in the flower is marked as in the Flower design again: a ragged brush swathe paints out from the heart past the petal tip (teal under bleeding days), the chosen petal grows a little, and a hovered petal gets a lighter brush. Replaces the soft petal halo.
 - Variant D (`?ui=d`): a changed day row is saved when you leave the day sheet with Back, Done, the browser history or a key (Esc still discards it); leaving the coverline tool without a change no longer writes the map.
 - Look switch: My Profile offers "New look" (cs "Nový vzhled"), and the new look's account menu has "Classic look" (cs "Klasický vzhled") to go back. Leaving the new look reloads the page once so none of its markup stays behind classic; the choice is kept on this device.
 - Variant D (`?ui=d`): back to the approved v3 design, ported faithfully. The painted sign-in flies its gerbera into the diagonal garden while the stem grows; the garden scrolls by wheel or drag; a month zooms into the half flower (wheel and hover pick a day); a petal tears off into a parchment day sheet with editable rows. Motion runs at the approved 0.5 tempo. The v4 "meadow" is removed.

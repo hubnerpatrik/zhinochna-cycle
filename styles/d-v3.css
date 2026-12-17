@@ -391,6 +391,7 @@ html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-me
 .theme-d .v3-blob,
 .theme-d .v3-rings,
 .theme-d .v3-backs,
+.theme-d .v3-brushes,
 .theme-d .v3-disk,
 .theme-d .v3-bud-art {
   position: absolute;
@@ -474,7 +475,27 @@ html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-me
 
 .theme-d .v3-pf { stroke-width: .32; stroke-linejoin: round; }
 .theme-d .v3-sh { fill: url(#v3-sheen); opacity: .55; }
-.theme-d .v3-halo { fill: var(--d-v3-halo); opacity: 0; transition: opacity calc(650ms * var(--v3-tempo)) ease; }
+
+/* the chosen day: a ragged brush swathe paints out from the heart past the tip (the Flower
+   design's selection); the old one lifts off quickly, the new one paints with a small overshoot */
+.theme-d .v3-brushes { overflow: visible; pointer-events: none; }
+.theme-d .v3-bru {
+  fill: var(--d-v3-brush);
+  opacity: 0;
+  transform: scale(.92, .02);
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transition: transform calc(240ms * var(--v3-tempo)) linear, opacity calc(240ms * var(--v3-tempo)) linear;
+}
+.theme-d .v3-brush[data-state="bleed"] .v3-bru,
+.theme-d .v3-brush[data-state="spot"] .v3-bru { fill: var(--d-v3-brush-bleed); }
+.theme-d .v3-flower.is-ready .v3-brush.is-hov .v3-bru,
+.theme-d .v3-brush.is-sel .v3-bru {
+  transform: none;
+  transition: transform calc(600ms * var(--v3-tempo)) cubic-bezier(.3, 1.4, .5, 1), opacity calc(200ms * var(--v3-tempo)) ease-out;
+}
+.theme-d .v3-flower.is-ready .v3-brush.is-hov .v3-bru { opacity: .4; }
+.theme-d .v3-brush.is-sel .v3-bru { opacity: .95; }
 
 .theme-d .v3-petal[data-state="rec"] .v3-pf { fill: url(#v3-rec); stroke: var(--d-pg-recorded-edge); }
 .theme-d .v3-petal[data-state="bleed"] .v3-pf { fill: url(#v3-bleed); stroke: var(--d-pg-bleed-edge); }
@@ -487,11 +508,11 @@ html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-me
 
 @media (hover: hover) {
   .theme-d .v3-flower.is-ready .v3-petal:hover .v3-pl { transform: translateY(-3.4px); }
-  .theme-d .v3-flower.is-ready .v3-petal:hover .v3-halo { opacity: .32; }
+  .theme-d .v3-flower.is-ready .v3-petal.is-sel:hover .v3-pl { transform: translateY(-3.4px) scale(1.08); }
 }
 
-.theme-d .v3-petal.is-sel .v3-pl { transform: translateY(-2.2px); }
-.theme-d .v3-petal.is-sel .v3-halo { fill: var(--d-v3-halo-sel); opacity: .42; }
+.theme-d .v3-petal.is-sel { z-index: 1; }
+.theme-d .v3-petal.is-sel .v3-pl { transform: translateY(-2.2px) scale(1.08); }
 .theme-d .v3-petal.is-sel .v3-pf { stroke: var(--d-ink); stroke-width: .42; }
 .theme-d .v3-flower.is-ready .v3-petal:focus-visible .v3-pf { stroke: var(--d-ink); stroke-width: .9; }
 .theme-d .v3-petal.is-seating .v3-pl { transform: translateY(-6px); transition: none; }

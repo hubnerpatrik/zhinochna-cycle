@@ -168,3 +168,19 @@ test('the garden wheel moves exactly one month per gesture', async () => {
   const stage = read('garden/v3/stage.js');
   assert.match(stage, /setPan\(Math\.round\(pan\) \+ /, 'the wheel lands on whole months');
 });
+
+test('the chosen petal is painted over with a ragged brush swathe from the heart outward, as in the Flower design', async () => {
+  const { brushMarkup } = await import('../garden/v3/gerbera.js');
+  const svg = brushMarkup(31);
+  assert.equal((svg.match(/class="v3-brush"/g) || []).length, 31, 'one brush per day');
+  assert.match(svg, /data-index="30" transform="rotate\(348\.387\)"/, 'each brush turns with its petal');
+  assert.doesNotMatch(svg, /style=/, 'no inline styles');
+  const ys = [...svg.split('<path')[1].matchAll(/-?\d+(?:\.\d+)?,(-?\d+(?:\.\d+)?)/g)].map(m => Number(m[1]));
+  assert.ok(Math.min(...ys) < -(geometry.HEART + geometry.PETAL_LENGTH), 'the swathe runs out past the petal tip');
+  const css = read('styles/d-v3.css');
+  assert.doesNotMatch(css + read('garden/v3/gerbera.js'), /v3-halo\b/, 'the petal halo is replaced by the brush');
+  const brushRules = css.split('\n').filter(line => line.includes('.v3-bru')).join('\n');
+  assert.match(brushRules, /is-sel/, 'the chosen day keeps its brush');
+  assert.match(brushRules, /is-hov/, 'a hovered day gets a lighter brush');
+  assert.doesNotMatch(brushRules.replace(/transition:[^;]*;/g, ''), /\b(width|height|left|top|fill-opacity)\s*:/, 'the brush moves by transform and opacity only');
+});

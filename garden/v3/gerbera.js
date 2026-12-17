@@ -17,7 +17,18 @@ import { poseTransform } from './motion.js';
 
 const PETAL_D = petalPath(PETAL_LENGTH, PETAL_WIDTH);
 const SHEEN_D = petalPath(PETAL_LENGTH * 0.7, PETAL_WIDTH * 0.2);
-const HALO_D = petalPath(PETAL_LENGTH + 4, PETAL_WIDTH + 4);
+/**
+ * The brush swathe painted under the chosen petal (the Flower design's selection): drawn as a
+ * stroke of 1000 x 100 running right with a frayed end, then laid along the petal from just
+ * inside the heart to past its tip, 30 units wide. Affine, so the curves map point by point.
+ */
+const BRUSH_D = (() => {
+  const raw = 'M0 12 C200 2 520 8 820 4 C880 2 930 10 962 6 L948 22 L1000 30 L958 44 L990 58 L944 70 L972 86 L900 92 C640 98 300 96 0 92Z';
+  const from = -14;
+  const length = HEART + PETAL_LENGTH + 28 - 14;
+  const width = 30;
+  return raw.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${((Number(y) - 50) / 100 * width).toFixed(1)},${(from - Number(x) / 1000 * length).toFixed(1)}`);
+})();
 const BACK_D = petalPath(PETAL_LENGTH * 0.95, PETAL_WIDTH * 0.92);
 const FLORET_D = petalPath(10, 3.4);
 const FLORET2_D = petalPath(6.5, 3);
@@ -79,6 +90,16 @@ const DISK = (() => {
 
 const BOX = 'viewBox="-140 -140 280 280"';
 
+const brushCache = new Map();
+/** One brush swathe per day, turned like its petal; the stage marks the chosen and hovered one. */
+export function brushMarkup(count) {
+  if (!brushCache.has(count)) {
+    const step = 360 / count;
+    brushCache.set(count, Array.from({ length: count }, (_, i) => `<g class="v3-brush" data-index="${i}" transform="rotate(${(i * step).toFixed(3)})"><path class="v3-bru" d="${BRUSH_D}"/></g>`).join(''));
+  }
+  return brushCache.get(count);
+}
+
 /** Static rules that turn each day petal to its place round a head of `count` days. */
 export function petalTurnRules(count) {
   const step = 360 / count;
@@ -112,7 +133,7 @@ export function buildGerbera(document, parent, month, { entries = {}, index = 0,
   root.dataset.n = String(count);
   const petals = month.days.map((day, i) => `<div class="v3-petal" data-index="${i}" data-day="${day.key}"${decorative ? '' : ' role="button" tabindex="-1"'}>`
     + '<div class="v3-pl"><svg class="v3-petal-art" viewBox="-12 -104 24 86" aria-hidden="true" focusable="false">'
-    + `<path class="v3-halo" d="${HALO_D}" transform="translate(0,${-HEART + 3})"/><path class="v3-pf" d="${PETAL_D}" transform="translate(0,${-HEART})"/>`
+    + `<path class="v3-pf" d="${PETAL_D}" transform="translate(0,${-HEART})"/>`
     + `<path class="v3-sh" d="${SHEEN_D}" transform="translate(0,${(-HEART - PETAL_LENGTH * 0.08).toFixed(2)})"/></svg>`
     + '<div class="v3-lab" aria-hidden="true"><span class="v3-lab-in"><b class="v3-tcd d-cap"></b><b class="v3-tnum"></b><i class="v3-tinf"></i></span></div>'
     + '</div></div>').join('');
@@ -122,6 +143,7 @@ export function buildGerbera(document, parent, month, { entries = {}, index = 0,
     + `<svg class="v3-rings" ${BOX} aria-hidden="true" focusable="false"><circle r="107"/><circle r="121"/></svg>`
     + '<div class="v3-spin">'
     + `<svg class="v3-backs" ${BOX} aria-hidden="true" focusable="false">${backPetals(count)}</svg>`
+    + (decorative ? '' : `<svg class="v3-brushes" ${BOX} aria-hidden="true" focusable="false">${brushMarkup(count)}</svg>`)
     + `<div class="v3-days" role="group"${decorative ? ' aria-hidden="true"' : ''}>${petals}</div>`
     + `<svg class="v3-disk" ${BOX} aria-hidden="true" focusable="false">${DISK}</svg>`
     + '</div>'
@@ -142,6 +164,7 @@ export function buildGerbera(document, parent, month, { entries = {}, index = 0,
     petals: [...root.querySelectorAll('.v3-petal')].map((element, i) => ({
       element,
       index: i,
+      brush: root.querySelector(`.v3-brush[data-index="${i}"]`),
       label: element.querySelector('.v3-lab'),
       cd: element.querySelector('.v3-tcd'),
       num: element.querySelector('.v3-tnum'),
@@ -174,6 +197,7 @@ export function paintPetal(petal, day, entry) {
   const state = petalState(day);
   petal.state = state;
   petal.element.dataset.state = state;
+  if (petal.brush) petal.brush.dataset.state = state;
   petal.num.textContent = String(day.day);
   petal.cd.textContent = day.cycleDay != null && state !== 'future' ? `${t('C', 'cycle')}${day.cycleDay}` : '';
   petal.info.textContent = state === 'future' ? '' : `${day.temp != null ? formatTemperature(day.temp) : '–'}${['moist', 'wet'].includes(entry?.sensation) ? ' ≈' : ''}`;

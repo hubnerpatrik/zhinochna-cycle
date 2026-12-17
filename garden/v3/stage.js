@@ -466,9 +466,15 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
     }, token.ms + 40);
   }
 
+  /** A lighter brush under the petal the pointer rests on (null: none). */
+  function hoverBrush(index) {
+    S.hero?.petals.forEach(petal => petal.brush?.classList.toggle('is-hov', petal.index === index));
+  }
+
   function markSelected(flower, index) {
     flower.petals.forEach(petal => {
       petal.element.classList.toggle('is-sel', petal.index === index);
+      petal.brush?.classList.toggle('is-sel', petal.index === index);
       let v = (((petal.index - index) % flower.count) + flower.count) % flower.count;
       if (v > flower.count / 2) v -= flower.count;
       petal.element.classList.toggle('is-far', v !== petal.index - index);
@@ -515,7 +521,11 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
     motion.release(flower.root, flower.spin, flower.grow, ...labelsOf(flower));
     flower.root.classList.remove('is-hero', 'has-labels', 'is-ready', 'is-receded');
     flower.days.setAttribute('aria-hidden', 'true');
-    flower.petals.forEach(petal => { petal.element.classList.remove('is-sel', 'is-far', 'is-gone'); petal.element.setAttribute('tabindex', '-1'); });
+    flower.petals.forEach(petal => {
+      petal.element.classList.remove('is-sel', 'is-far', 'is-gone');
+      petal.brush?.classList.remove('is-sel', 'is-hov');
+      petal.element.setAttribute('tabindex', '-1');
+    });
     const before = months.slice(flower.index + 1).map(month => layers.flowers.querySelector(`[data-month="${month.key}"]`)).find(Boolean);
     layers.flowers.insertBefore(flower.root, before ?? null);
     root.querySelector(`.v3-stub[data-month="${flower.month.key}"]`)?.classList.remove('is-on');
@@ -626,7 +636,7 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
     const ctrl = { x: lerp(gp.x, fp.x, 0.78), y: gp.y + (fp.y - gp.y) * 0.12 };
     const r0 = currentSpin();
     const rt = nearestTurn(r0, 0);
-    flower.petals.forEach(petal => petal.element.classList.remove('is-sel', 'is-far'));
+    flower.petals.forEach(petal => { petal.element.classList.remove('is-sel', 'is-far'); petal.brush?.classList.remove('is-sel', 'is-hov'); });
     const back = e => {
       const u = 1 - e;
       return { x: u * u * fp.x + 2 * u * e * ctrl.x + e * e * gp.x, y: u * u * fp.y + 2 * u * e * ctrl.y + e * e * gp.y, s: fp.s * (gp.s / fp.s) ** e, rot: lerp(0, gp.rot, e) };
@@ -1074,14 +1084,20 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
       if (event.target.closest?.('.v3-bud-hit')) setGardenHead(months.length - 1);
     }
     const petal = event.target.closest?.('.v3-petal');
-    if (petal && shown.scene === 'flower' && petal.closest('.is-ready')) fillFlowerUI(Number(petal.dataset.index));
+    if (petal && shown.scene === 'flower' && petal.closest('.is-ready')) {
+      hoverBrush(Number(petal.dataset.index));
+      fillFlowerUI(Number(petal.dataset.index));
+    }
   });
   root.addEventListener('pointerout', event => {
     const flower = event.target.closest?.('.v3-flower');
     if (flower && !flower.contains(event.relatedTarget)) flower.classList.remove('is-hover');
     if (!shown || clock.busy) return;
     if (shown.scene === 'garden' && event.target.closest?.('.v3-hit, .v3-bud-hit') && !event.relatedTarget?.closest?.('.v3-hit, .v3-bud-hit')) setGardenHead(focusIndex());
-    if (shown.scene === 'flower' && S.hero && !event.relatedTarget?.closest?.('.v3-petal')) fillFlowerUI(S.sel);
+    if (shown.scene === 'flower' && S.hero && !event.relatedTarget?.closest?.('.v3-petal')) {
+      hoverBrush(null);
+      fillFlowerUI(S.sel);
+    }
   });
   root.addEventListener('wheel', event => {
     if (!shown || event.target.closest?.('.v3-rows')) return;
