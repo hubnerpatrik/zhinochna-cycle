@@ -9,7 +9,7 @@ const { setLanguage } = await import('../i18n.js');
 const { createGardenEntries, GARDEN_TODAY_KEY } = await import('../dev/demo-garden.js');
 const { monthFlower } = await import('../garden/month-flower-model.js');
 const { gardenMonths } = await import('../garden/garden-model.js');
-const { dayLabel } = await import('../garden/meadow/meadow-words.js');
+const { dayLabel } = await import('../garden/v3/words.js');
 const { firstRunMarkup } = await import('../shell/first-run.js');
 const { slipRows } = await import('../garden/petal-slip.js');
 const { upNavigation } = await import('../garden/scenes.js');
@@ -33,21 +33,24 @@ test('the garden lists the map months oldest first, today marked, the next month
     'a map without records still has this month and the next');
 });
 
-test('the meadow names every month and every day for assistive tech, and draws the rest as decoration', () => {
-  const stage = read('garden/meadow/meadow-stage.js');
-  const gerbera = read('garden/meadow/gerbera.js');
-  assert.doesNotMatch(stage, /dm-garden-layer" aria-hidden/, 'the month buttons live in the garden layer, so it is not hidden');
-  for (const decoration of ['dm-helix', 'dm-line', 'dm-leaves', 'dm-focus', 'dm-names']) {
+test('the v3 garden names every month and every day for assistive tech, and draws the rest as decoration', () => {
+  const stage = read('garden/v3/stage.js');
+  const gerbera = read('garden/v3/gerbera.js');
+  assert.doesNotMatch(stage, /v3-flowers"[^>]*aria-hidden/, 'the month buttons live in the flower layer, so it is not hidden');
+  for (const decoration of ['v3-reveal', 'v3-names', 'v3-stems', 'v3-fx', 'v3-swatches']) {
     assert.match(stage, new RegExp(`class="${decoration}" aria-hidden="true"`), `${decoration} is decoration`);
   }
-  assert.match(stage, /hit\.setAttribute\('role', 'button'\)/);
-  assert.match(stage, /hit\.setAttribute\('aria-label'/);
-  assert.match(stage, /item\.hit\.setAttribute\('tabindex', item === flower \? '0' : '-1'\)/, 'one month is the tab stop');
-  assert.match(gerbera, /petalGroup\.setAttribute\('role', 'button'\)/);
+  assert.match(gerbera, /<button type="button" class="v3-hit" tabindex="-1"><\/button>/, 'every garden head is a button');
+  assert.match(gerbera, /flower\.hit\.setAttribute\('aria-label', monthTitle\(month\.key\)\)/, 'named by its month');
+  assert.match(stage, /flower\.hit\?\.setAttribute\('tabindex', flower\.month\.key === key \? '0' : '-1'\)/, 'one month is the tab stop');
+  assert.match(gerbera, /class="v3-petal"[^`]*role="button" tabindex="-1"/, 'every petal is a button');
   assert.match(gerbera, /setAttribute\('aria-label', dayLabel\(day, entry\)\)/, 'every petal is a labelled day');
-  assert.match(gerbera, /'aria-hidden': 'true', class: 'dm-spin'/, 'garden heads hide their petals until the flower opens');
+  assert.match(gerbera, /flower\.days\.setAttribute\('aria-hidden', 'true'\)/, 'garden heads hide their petals until the flower opens');
   assert.match(stage, /petal\.index === index \? '0' : '-1'/, 'the selected day is the roving tab stop');
-  assert.match(stage, /dm-day-title[^"]*" tabindex="-1"/, 'the day heading takes focus when the petal opens');
+  assert.match(stage, /v3-day-title" tabindex="-1"/, 'the day heading takes focus when the petal opens');
+  for (const art of ['v3-petal-art', 'v3-stem', 'v3-blob', 'v3-rings', 'v3-backs', 'v3-disk']) {
+    assert.match(gerbera, new RegExp(`class="${art}"[^>]*aria-hidden="true"`), `${art} is decoration`);
+  }
 });
 
 test('day labels are plain facts in the reader’s language', () => {
@@ -97,7 +100,7 @@ test('Esc goes one scene up: back through history when the parent was the last s
 
 test('every Variant D text has Czech, Slovak and Ukrainian translations', () => {
   const missing = [];
-  const files = [...sourcesIn('garden'), ...sourcesIn('garden/meadow'), ...sourcesIn('shell')];
+  const files = [...sourcesIn('garden'), ...sourcesIn('garden/v3'), ...sourcesIn('shell')];
   for (const path of files) {
     for (const [, source, context] of read(path).matchAll(/\bt\(\s*'([^']+)'(?:,\s*'([^']+)')?/g)) {
       const key = context ? `${source}|${context}` : source;
@@ -111,8 +114,8 @@ test('every Variant D text has Czech, Slovak and Ukrainian translations', () => 
 });
 
 test('the scenes never show key hints, never run endless motion and write no inline styles', () => {
-  const paths = [...sourcesIn('garden'), ...sourcesIn('garden/meadow'),
-    'styles/d-scenes.css', 'styles/d-slip.css', 'styles/d-meadow.css'];
+  const paths = [...sourcesIn('garden'), ...sourcesIn('garden/v3'),
+    'styles/d-scenes.css', 'styles/d-slip.css', 'styles/d-v3.css'];
   for (const path of paths) {
     const source = read(path);
     assert.doesNotMatch(source, /<kbd|aria-keyshortcuts|\binfinite\b/, path);
@@ -120,7 +123,7 @@ test('the scenes never show key hints, never run endless motion and write no inl
   }
   assert.match(read('styles/d-index.css'), /d-scenes\.css[\s\S]*d-slip\.css/);
   assert.match(read('styles/d-scenes.css'), /prefers-reduced-motion: reduce/);
-  assert.match(read('styles/d-meadow.css'), /prefers-reduced-motion: reduce/);
+  assert.match(read('styles/d-v3.css'), /prefers-reduced-motion: reduce/);
 });
 
 test('the wheel, its day card and the hub menu are gone without a trace', () => {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const { armFlight, takeFlight, disarmFlight, isFlightArmed, loginPose, flightPoint, loginMonth } = await import('../garden/meadow/handoff.js');
+const { armFlight, takeFlight, disarmFlight, isFlightArmed, loginPose, flightPoint, loginMonth } = await import('../garden/v3/handoff.js');
 const { messages } = await import('../i18n/catalog.js').catch(() => ({ messages: null }));
 
 test('the sign-in gerbera hands its place to the garden once, and only when armed', () => {
@@ -42,18 +42,20 @@ test('the sign-in gerbera has one petal per day of today\'s month and shows no d
   assert.equal(month.days.length, 31);
   assert.equal(loginMonth('2027-02-03').days.length, 28);
   assert.ok(month.days.every(day => day.hasRecord && !day.bleeding && !day.userMark && !day.isFuture && day.cycle == null));
+  // Every petal turns to its own place round the heart, as in the garden (not one stack at the top).
+  assert.match(read('garden/v3/login-scene.js'), /petalTurnRules\(/);
 });
 
 test('Variant D sign-in is a lazy, presentation-only branch; classic loads nothing more', () => {
   const auth = read('views/auth.js');
   assert.doesNotMatch(auth, /^import[^;]*garden\//m, 'no static import of D code from the auth view');
-  assert.match(auth, /import\(["']\.\.\/garden\/meadow\/login-scene\.js["']\)/);
+  assert.match(auth, /import\(["']\.\.\/garden\/v3\/login-scene\.js["']\)/);
   assert.match(auth, /d-desktop/);
   const bootstrap = read('bootstrap.js');
   assert.match(bootstrap, /if \(!leaveAuthView\(root\)\) root\.classList\.add\("hidden"\)/);
-  const scene = read('garden/meadow/login-scene.js');
+  const scene = read('garden/v3/login-scene.js');
   assert.doesNotMatch(scene, /\.style\.|\.style\s*=|setProperty\(|\binfinite\b/);
-  assert.match(read('garden/meadow/meadow-stage.js'), /takeFlight\(/);
+  assert.match(read('garden/v3/stage.js'), /takeFlight\(/);
 });
 
 test('the D sign-in has stroke-only inputs, no disclaimer and calm motion', () => {

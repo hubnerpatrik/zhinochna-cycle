@@ -16,12 +16,12 @@ const AUTH_SCREENS = {
   "loading": ["Checking your session…", "", ""],
 };
 
-// Variant D (desktop) paints the same form over a watercolour meadow with a gerbera that flies
+// Variant D (desktop) paints the same form on the v3 paper with a gerbera that flies
 // into the garden after sign-in. Its code is a lazy chunk, loaded only while D is on.
 const D_TAGLINE = "Your cycle, day by day, as a garden.";
 let dLogin = null;
 const dLoginWanted = () => document.documentElement.classList.contains("d-desktop");
-const loadDLogin = () => import("../garden/meadow/login-scene.js");
+const loadDLogin = () => import("../garden/v3/login-scene.js");
 
 export function renderAuthView(root, { mode, email = "", message = "", error = false, fieldErrors = [], onSubmit, onMode, onRetry }) {
   initializeFieldErrors();

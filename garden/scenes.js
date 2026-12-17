@@ -1,9 +1,8 @@
-// garden/scenes.js — the Variant D stage: the meadow (garden, flower, day) and the chart's place.
+// garden/scenes.js — the Variant D stage: the v3 garden (garden, flower, day) and the chart's place.
 // ─────────────────────────────────────────────
 // Scenes come from the URL (shell/scene-route.js). The stage reads the route the shell passes
-// in and hands it to the meadow (garden/meadow/meadow-stage.js), which animates from what it
-// shows to that scene; clicks in the meadow navigate through the host, so browser Back walks
-// the scenes. The chart scene steps aside for the classic chart of the open month: it keeps
+// in and hands it to the v3 stage (garden/v3/stage.js), which animates from what it shows to
+// that scene; clicks in the garden navigate through the host, so browser Back walks the scenes. The chart scene steps aside for the classic chart of the open month: it keeps
 // every classic control and is repainted in the meadow look (styles/d-chart.css, and the
 // canvas palette read from the --dc-chart-* tokens while the scene is shown).
 
@@ -15,8 +14,8 @@ import { routeHref } from '../shell/switcher.js';
 import { monthFlower } from './month-flower-model.js';
 import { gardenScene, todayLine } from './garden-model.js';
 import { createDayEditor } from './day-editor.js';
-import { createMeadowStage } from './meadow/meadow-stage.js';
-import { brushImage, parchmentImage, washImage, cssImage } from './meadow/textures.js';
+import { createV3Stage } from './v3/stage.js';
+import { brushImage, parchmentImage, washImage, cssImage } from './v3/textures.js';
 import { buildColumns } from '../domain.js';
 import { LAYOUT } from '../core.js';
 import { setChartThemeSource } from '../chart-palette.js';
@@ -71,11 +70,11 @@ export function createSceneStage({
   stage.className = 'd-stage';
   stage.dataset.scene = 'garden';
   screen?.prepend(stage);
-  const meadowRoot = document.createElement('div');
-  meadowRoot.hidden = true;
-  document.getElementById('trackerApp')?.append(meadowRoot);
+  const stageRoot = document.createElement('div');
+  stageRoot.hidden = true;
+  document.getElementById('trackerApp')?.append(stageRoot);
   // The day's rows are edited in place; a save redraws the app like the classic editor.
-  const editor = createDayEditor({ root: meadowRoot, onSaved: () => { getHost()?.render?.(); meadow.saved(meadowData()); } });
+  const editor = createDayEditor({ root: stageRoot, onSaved: () => { getHost()?.render?.(); v3.saved(stageData()); } });
 
   let current = null;
   let mapId = null;
@@ -173,7 +172,7 @@ export function createSceneStage({
   const todayKey = () => formatDateKey(new Date());
   const go = (state, options) => getHost()?.navigate(sceneRoute(mapId, state), options);
 
-  function meadowData() {
+  function stageData() {
     const today = todayKey();
     const map = store.getActiveMap?.();
     const garden = gardenScene({ entries: store.entries, fertileRange: store.fertileRange, todayKey: today, mapName: map?.name || t('Untitled map') });
@@ -195,8 +194,8 @@ export function createSceneStage({
     };
   }
 
-  const meadow = createMeadowStage({
-    root: meadowRoot,
+  const v3 = createV3Stage({
+    root: stageRoot,
     document,
     actions: {
       openMonth: month => go({ scene: 'flower', month }),
@@ -221,8 +220,8 @@ export function createSceneStage({
       editor.mount(rows.firstElementChild, { key, context: { usualMeasurementTime: store.getActiveMapProfile?.()?.usualMeasurementTime ?? null, isFuture: day.isFuture, userMark: day.userMark } });
     },
   });
-  meadow.label();
-  onLanguageChange(() => meadow.label());
+  v3.label();
+  onLanguageChange(() => v3.label());
 
   /** Shows the scene of the shown route. `route` is the router's current route. */
   function update(state, { route, mapId: id }) {
@@ -232,15 +231,15 @@ export function createSceneStage({
     stage.dataset.scene = state.scene;
     if (state.scene !== 'chart') chartShown = '';
     if (state.scene === 'chart' && mapId) showChart(state.month);
-    if (state.scene === 'chart' || !mapId) { meadow.hide(); return; }
-    const data = meadowData();
+    if (state.scene === 'chart' || !mapId) { v3.hide(); return; }
+    const data = stageData();
     let selected = null;
     if (state.scene === 'flower') {
       const [year, month] = state.month.split('-').map(Number);
       store.year = year;
       store.month = month - 1;
-      const fromAbove = meadow.scene !== 'day' && meadow.scene !== 'flower';
-      const key = flowerEntryDay({ previousScene: fromAbove ? 'garden' : meadow.scene, month: state.month, selectedKey: store.selectedKey, todayKey: data.todayKey });
+      const fromAbove = v3.scene !== 'day' && v3.scene !== 'flower';
+      const key = flowerEntryDay({ previousScene: fromAbove ? 'garden' : v3.scene, month: state.month, selectedKey: store.selectedKey, todayKey: data.todayKey });
       if (key) store.selectedKey = key;
       selected = key ? Number(key.slice(8)) - 1 : 0;
     }
@@ -250,7 +249,7 @@ export function createSceneStage({
       store.month = month - 1;
       store.selectedKey = state.day;
     }
-    meadow.show({ scene: state.scene, month: state.month, day: state.day, selected }, data);
+    v3.show({ scene: state.scene, month: state.month, day: state.day, selected }, data);
   }
 
   /** One scene up (Esc, the Back links). True when there was a scene above. */
@@ -279,10 +278,10 @@ export function createSceneStage({
     if (action.action === 'edit') {
       // Variant D edits the day in place: in the flower E opens the day, in the day its first row.
       if (current.scene === 'day') editor.edit();
-      else if (current.scene === 'flower') meadow.handle({ action: 'open' });
+      else if (current.scene === 'flower') v3.handle({ action: 'open' });
       return;
     }
-    if (current.scene === 'flower') meadow.handle(action);
+    if (current.scene === 'flower') v3.handle(action);
     else if (current.scene === 'day' && action.action === 'day') {
       if (!editor.commit()) return;
       const [year, month] = current.month.split('-').map(Number);

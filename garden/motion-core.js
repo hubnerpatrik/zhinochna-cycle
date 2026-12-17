@@ -47,8 +47,8 @@ export function createMotionClock({
       let last = now();
       onFrame(ease(0), 0);
       const tick = time => {
-        elapsed += (time - last) * speed;
-        last = time;
+        elapsed += Math.max(0, time - last) * speed;
+        last = Math.max(last, time);
         const raw = Math.min(1, elapsed / length);
         onFrame(ease(raw), raw);
         if (raw < 1) frame(tick);

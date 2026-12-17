@@ -1,7 +1,8 @@
 // shell/switcher.js — the top-right controls of every Variant D scene. Pure markup.
 // ─────────────────────────────────────────────
 // `Zahrada · Graf` are real links (the current one has aria-current). Graf exists only for an
-// open month (a flower, a day or the chart itself), so the garden shows Zahrada alone. The account button
+// open month (a flower, a day or the chart itself), so the garden shows Zahrada alone. A solid chip
+// with the map name opens the map list. The account button
 // opens a native popover with Mapy · Záloha · Profil · Odhlásit. The popover is a plain list
 // of buttons, so Tab moves through it and Esc closes it natively.
 
@@ -41,7 +42,7 @@ const ACCOUNT_ICON = '<svg class="d-account-mark" viewBox="0 0 24 24" aria-hidde
 const MONTH_SCENES = new Set(['flower', 'day', 'chart']);
 
 /** `Zahrada · Graf` and the account button. `scene` is null off the active map; `month` is the open month. */
-export function switcherMarkup({ scene = null, mapId = null, month = null } = {}) {
+export function switcherMarkup({ scene = null, mapId = null, month = null, mapName = '' } = {}) {
   const owner = SWITCH_OWNER[scene] ?? null;
   const openMonth = MONTH_SCENES.has(scene) && month ? month : null;
   const links = SWITCH_ITEMS.filter(item => item.scene !== 'chart' || openMonth).map(item => {
@@ -51,8 +52,22 @@ export function switcherMarkup({ scene = null, mapId = null, month = null } = {}
     const current = item.scene === owner ? ' aria-current="page"' : '';
     return `<a class="d-switch-link d-underlay" href="${escapeHtml(href)}" data-scene="${item.scene}"${monthData}${current}>${escapeHtml(t(item.label))}</a>`;
   }).join('<span class="d-switch-dot" aria-hidden="true">·</span>');
-  return `<nav class="d-switch" aria-label="${escapeHtml(t('Views'))}">${links}</nav>`
+  const chip = mapId
+    ? `<button type="button" class="d-map-chip" popovertarget="dMapMenu" aria-label="${escapeHtml(t('Maps'))}">${escapeHtml(mapName)}<span aria-hidden="true">▾</span></button>`
+    : '';
+  return `${chip}<nav class="d-switch" aria-label="${escapeHtml(t('Views'))}">${links}</nav>`
     + `<button type="button" class="d-account d-underlay" popovertarget="dAccountMenu" aria-label="${escapeHtml(t('Account'))}">${ACCOUNT_ICON}</button>`;
+}
+
+/** The map chip's popover: every map (the active one marked) and a new map. */
+export function mapMenuMarkup({ maps = [], mapId = null } = {}) {
+  const items = maps.map(map => {
+    const href = routeHref({ screen: 'active-map', params: new URLSearchParams({ map: map.id }) });
+    const current = map.id === mapId ? ' aria-current="true"' : '';
+    return `<li><a class="d-account-item d-underlay" href="${escapeHtml(href)}"${current}>${escapeHtml(map.name || t('Untitled map'))}</a></li>`;
+  }).join('');
+  return `<div class="d-map-menu" id="dMapMenu" popover aria-label="${escapeHtml(t('Maps'))}"><ul>${items}`
+    + `<li><button type="button" class="d-account-item d-underlay" data-map-new>+ ${escapeHtml(t('New map'))}</button></li></ul></div>`;
 }
 
 /** The account popover. Backup needs a map; sign-out needs a session. */

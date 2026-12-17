@@ -11,8 +11,8 @@
 @import url("./d-garden.css");
 /* Phase D: the day editor */
 @import url("./d-day-editor.css");
-/* The meadow: garden, flower and day on one canvas (prototype v4) */
-@import url("./d-meadow.css");
+/* The v3 garden, flower and day stage */
+@import url("./d-v3.css");
 /* The chart in the meadow style */
 @import url("./d-chart.css");
 /* Sign-in and the flight into the garden */

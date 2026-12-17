@@ -1,7 +1,7 @@
-// garden/meadow/handoff.js — the sign-in gerbera's hand-off to the garden. Pure.
+// garden/v3/handoff.js — the sign-in gerbera's hand-off to the garden. Pure.
 // ─────────────────────────────────────────────
-// The Variant D sign-in screen shows one lavender gerbera left of the form (prototype v4).
-// When the form is sent, the screen arms the flight with the gerbera's window pose. The meadow
+// The Variant D sign-in screen shows one gerbera left of the form (prototype v3).
+// When the form is sent, the screen arms the flight with the gerbera's window pose. The v3
 // stage takes it on its first garden entrance and flies its own copy of the flower from that
 // pose to today's month, while that month's stem grows to meet it. Nothing here touches auth.
 
@@ -29,8 +29,8 @@ export function takeFlight({ fly = true } = {}) {
   return offer.pose;
 }
 
-/** Where the sign-in gerbera stands in a `width` × `height` window (prototype v4). */
-export const loginPose = (width, height) => ({ x: 0.27 * width, y: 0.5 * height, rot: -4, s: (0.36 * height) / 100 });
+/** Where the sign-in gerbera stands in a `width` × `height` window (prototype v3). */
+export { loginPose } from './geometry.js';
 
 /**
  * One point of the flight at eased progress `e`: a quadratic arc lifted `lift` pixels above
@@ -48,7 +48,7 @@ export function flightPoint(from, to, lift, e) {
   };
 }
 
-/** Today's month as the sign-in gerbera draws it: one plain lavender petal per day, no data. */
+/** Today's month as the sign-in gerbera draws it: one plain recorded-pink petal per day, no data. */
 export function loginMonth(todayKey) {
   const year = Number(todayKey.slice(0, 4));
   const month = Number(todayKey.slice(5, 7));

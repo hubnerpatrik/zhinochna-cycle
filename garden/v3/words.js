@@ -1,4 +1,4 @@
-// garden/meadow/meadow-words.js — the words the meadow shows, from the model. Pure.
+// garden/v3/words.js — the words the v3 scenes show, from the model. Pure.
 // ─────────────────────────────────────────────
 // Dates and month names come from Intl in the reader's language; every other word goes
 // through t(). Nothing here judges a day: facts only repeat what the user recorded.

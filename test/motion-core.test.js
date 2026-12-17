@@ -111,3 +111,13 @@ test('CSS uses the same tempo, so CSS transitions keep the pace of the JS timeli
   assert.match(css, new RegExp(`--d-tempo: ${DEFAULT_TEMPO};`));
   assert.match(css, new RegExp(`prefers-reduced-motion: reduce\\)[^}]*--d-tempo: ${REDUCED_TEMPO};`));
 });
+
+test('a frame stamped before the tween began never reports negative progress', () => {
+  // requestAnimationFrame passes the frame's start time, which may precede now() at the call.
+  const queue = [];
+  const clock = createMotionClock({ now: () => 100, frame: callback => queue.push(callback) });
+  const seen = [];
+  clock.tween(200, (eased, raw) => seen.push(raw), EASE.out5);
+  queue.shift()(90);
+  assert.ok(seen.every(raw => raw >= 0), `progress ${seen.join(', ')}`);
+});

@@ -40,6 +40,7 @@ export const gardenMessages = {
   'mucus|summary': ['hlen', 'hlien', 'слиз'],
   'bleeding|legend': ['krvácení', 'krvácanie', 'кровотеча'],
   'mucus|legend': ['hlen', 'hlien', 'слиз'],
+  'spotting|legend': ['špinění', 'špinenie', 'кровомазання'],
   'still to come': ['teprve bude', 'ešte len bude', 'ще буде'],
   'Petal legend': ['Legenda lístků', 'Legenda lístkov', 'Легенда пелюсток'],
   // ── end flower scene ──

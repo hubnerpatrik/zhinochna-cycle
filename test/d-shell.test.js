@@ -7,7 +7,7 @@ globalThis.localStorage = new MemoryStorage();
 const { messages } = await import('../i18n/catalog.js');
 const { setLanguage } = await import('../i18n.js');
 const { cycleStatus, paddedNumeral, statusChipMarkup, ghostWord } = await import('../shell/d-shell.js');
-const { switcherMarkup, accountMenuMarkup, ACCOUNT_ITEMS, accountAction, routeHref } = await import('../shell/switcher.js');
+const { switcherMarkup, accountMenuMarkup, mapMenuMarkup, ACCOUNT_ITEMS, accountAction, routeHref } = await import('../shell/switcher.js');
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const sources = dir => readdirSync(new URL(`../${dir}/`, import.meta.url)).filter(name => /\.(js|css)$/.test(name)).map(name => `${dir}/${name}`);
@@ -49,6 +49,18 @@ test('the switcher offers Zahrada · Graf as real links, the current one marked,
   assert.deepEqual(current(switcherMarkup({ scene: null, mapId: 'm' })), [], 'nothing is current off the map');
   assert.doesNotMatch(flower, /[123]</);
   assert.match(flower, /<button type="button" class="d-account d-underlay"[^>]*popovertarget="dAccountMenu"[^>]*aria-label="Account"/);
+});
+
+test('the map switcher is a solid chip with the map name; its menu lists every map and a new one', () => {
+  const html = switcherMarkup({ scene: 'garden', mapId: 'map-1', mapName: 'Moje <mapa>' });
+  assert.match(html, /^<button type="button" class="d-map-chip" popovertarget="dMapMenu" aria-label="Maps">Moje &lt;mapa&gt;<span aria-hidden="true">▾<\/span><\/button>/);
+  assert.doesNotMatch(switcherMarkup({ scene: 'garden', mapId: null }), /d-map-chip/, 'no map, no chip');
+  const menu = mapMenuMarkup({ maps: [{ id: 'map-1', name: 'Moje mapa' }, { id: 'map-2', name: 'Starší & mapa' }], mapId: 'map-1' });
+  assert.match(menu, /<div class="d-map-menu" id="dMapMenu" popover aria-label="Maps">/);
+  assert.deepEqual([...menu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href), ['#/active-map?map=map-1', '#/active-map?map=map-2']);
+  assert.match(menu, /href="#\/active-map\?map=map-1"[^>]*aria-current="true"/);
+  assert.match(menu, /Starší &amp; mapa/);
+  assert.match(menu, /<button type="button" class="d-account-item d-underlay" data-map-new>\+ New map<\/button>/);
 });
 
 test('Graf exists only for an open month: hidden in the garden and off the map', () => {

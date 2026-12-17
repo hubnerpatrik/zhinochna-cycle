@@ -12,7 +12,7 @@ import { formatDateKey } from '../date-utils.js';
 import { installKeymap } from './keymap.js';
 import { cycleStatus, statusChipMarkup } from './status.js';
 import { resolveScene, sceneRoute } from './scene-route.js';
-import { switcherMarkup, accountMenuMarkup, accountAction } from './switcher.js';
+import { switcherMarkup, accountMenuMarkup, mapMenuMarkup, accountAction } from './switcher.js';
 import { openExportMenu } from '../ui/export-menu.js';
 import { firstRunMarkup } from './first-run.js';
 
@@ -95,11 +95,13 @@ export function mountDShell({ document = globalThis.document, stage = null } = {
     ghost.textContent = (SCENE_WORDS[scene] || state.screen !== 'active-map') ? t(word) : word;
     emblemSub.textContent = state.mapName;
     // Rebuild the switcher only when it changes, so a focused link keeps focus.
-    const nextKey = `${scene}|${state.scene?.month}|${state.mapId}|${document.documentElement.lang}`;
+    const maps = store.listMaps().map(map => ({ id: map.id, name: map.name || t('Untitled map') }));
+    const nextKey = `${scene}|${state.scene?.month}|${state.mapId}|${state.mapName}|${maps.map(map => `${map.id}:${map.name}`).join(',')}|${document.documentElement.lang}`;
     if (nextKey !== switchKey) {
       switchKey = nextKey;
-      switchSlot.innerHTML = switcherMarkup({ scene, mapId: state.mapId, month: state.scene?.month ?? null });
-      account.innerHTML = accountMenuMarkup({ hasMap: Boolean(state.mapId), canSignOut: Boolean(signOutButton()) });
+      switchSlot.innerHTML = switcherMarkup({ scene, mapId: state.mapId, month: state.scene?.month ?? null, mapName: state.mapName });
+      account.innerHTML = accountMenuMarkup({ hasMap: Boolean(state.mapId), canSignOut: Boolean(signOutButton()) })
+        + (state.mapId ? mapMenuMarkup({ maps, mapId: state.mapId }) : '');
     }
     const runKey = state.firstRun ? document.documentElement.lang : '';
     if (runKey !== firstRunKey) {
@@ -125,6 +127,12 @@ export function mountDShell({ document = globalThis.document, stage = null } = {
   });
 
   account.addEventListener('click', event => {
+    if (event.target.closest?.('[data-map-new]') && host) {
+      account.querySelector('.d-map-menu')?.hidePopover?.();
+      host.navigate('create-map');
+      return;
+    }
+    if (event.target.closest?.('.d-map-menu a')) account.querySelector('.d-map-menu')?.hidePopover?.();
     const item = event.target.closest?.('[data-account]');
     if (!item || item.disabled || !host) return;
     const action = accountAction(item.dataset.account);

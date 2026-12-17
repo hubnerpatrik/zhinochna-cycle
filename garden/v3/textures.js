@@ -1,4 +1,4 @@
-// garden/meadow/textures.js — the painted surfaces of the meadow, generated once as SVG images.
+// garden/v3/textures.js — painted surfaces (brush strokes, parchment, washes), generated once as SVG images.
 // ─────────────────────────────────────────────
 // Pure string builders, no DOM. A brush stroke is one flat colour with ragged edges, bristle
 // teeth at its frayed end(s) and a few spatter drops (no streaks). The parchment is a torn

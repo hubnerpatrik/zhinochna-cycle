@@ -1,0 +1,895 @@
+/* Variant D v3 (garden/v3/): the diagonal garden, the month's half gerbera and the day's
+   parchment on one full-window stage, ported from prototype v3 (Patrik, 2026-12-17).
+   Scenes move only transform and opacity (garden/v3/motion.js); places are written by the
+   stage into its own <style> elements. Every duration is written at full v3 length and scaled
+   by --v3-tempo (0.5, motion-core.js). Gradients are SVG paint servers (gerbera.js); their
+   colours are the stop classes below. */
+
+.theme-d .v3-stage {
+  --v3-ease: cubic-bezier(.22, 1, .36, 1);
+  --v3-tempo: .5;
+  --v3-k: 1;
+  display: none;
+  color: var(--d-ink);
+  font-family: var(--d-font-body);
+}
+
+html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .v3-stage:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: block;
+  overflow: hidden;
+  background: var(--d-v3-paper);
+  touch-action: none;
+  user-select: none;
+}
+
+.theme-d .v3-stage[data-scene="garden"] { cursor: grab; }
+.theme-d .v3-stage.is-dragging { cursor: grabbing; }
+
+/* ─── the shell steps back: the switcher floats top right over the stage ─── */
+
+html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .d-band,
+html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .d-emblem,
+html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .d-shell-status {
+  display: none;
+}
+
+html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .d-shell-top {
+  position: relative;
+  z-index: 30;
+  margin: 0;
+}
+
+html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .d-context {
+  position: fixed;
+  top: 24px;
+  right: 34px;
+  z-index: 40;
+  min-height: 0;
+  padding: 0;
+  transition: color calc(900ms * var(--v3-tempo, .5)), opacity calc(900ms * var(--v3-tempo, .5)) ease,
+    transform calc(1000ms * var(--v3-tempo, .5)) cubic-bezier(.22, 1, .36, 1);
+}
+
+/* the garden entrance: the top bar comes in after the line has drawn itself */
+html.theme-d.d-desktop .app.d-on-map.d-v3-quiet .d-context {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .d-switch-slot { gap: 22px; }
+
+html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .d-switch-link {
+  font-size: 1.625rem;
+}
+
+html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .d-account {
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  transition: background-color calc(400ms * var(--v3-tempo, .5)), color calc(900ms * var(--v3-tempo, .5));
+}
+
+html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .d-account::before { display: none; }
+html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .d-account-mark { width: 20px; height: 20px; }
+
+@media (hover: hover) {
+  html.theme-d.d-desktop .app.d-on-map:not(.d-scene-chart) .d-account:hover { background: var(--d-v3-rose-light); color: var(--d-ink); }
+}
+
+/* the flower scene's ink band: the top bar turns light over it */
+html.theme-d.d-desktop .app.d-on-map.d-v3-band .d-switch-link:not([aria-current="page"]),
+html.theme-d.d-desktop .app.d-on-map.d-v3-band .d-switch-dot,
+html.theme-d.d-desktop .app.d-on-map.d-v3-band .d-account {
+  color: var(--d-paper);
+}
+
+html.theme-d.d-desktop .app.d-on-map.d-v3-band .d-switch-link[aria-current="page"]::before { background: var(--d-wine); }
+
+/* The map switcher: its own solid chip, so it never blends into the band or the paper. */
+.theme-d .d-map-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 7px 16px 7px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--d-paper);
+  box-shadow: 0 0 0 1px var(--d-v3-hair-ink), 0 6px 16px -10px var(--d-v3-shadow);
+  color: var(--d-ink);
+  font: 400 1.0625rem / 1.2 var(--d-font-body);
+  cursor: pointer;
+  transition: background-color calc(400ms * var(--v3-tempo, .5));
+}
+
+.theme-d .d-map-chip span { margin-left: 4px; opacity: .7; }
+.theme-d .d-map-chip:focus-visible { outline: 3px solid var(--d-ink); outline-offset: 3px; }
+
+@media (hover: hover) {
+  .theme-d .d-map-chip:hover { background: var(--d-v3-chip-hover); }
+}
+
+.theme-d .d-map-menu {
+  --d-accent: var(--d-field-rose);
+  position: fixed;
+  inset: calc(clamp(104px, 13.4vh, 120px) + 56px) clamp(120px, 12vw, 180px) auto auto;
+  margin: 0;
+  padding: 10px 0;
+  border: 1.5px solid var(--d-ink);
+  background: var(--d-paper-hi);
+  color: var(--d-ink);
+  box-shadow: 8px 8px 0 var(--d-sand);
+}
+
+html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-map-menu,
+html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-menu {
+  inset: 74px 34px auto auto;
+}
+
+.theme-d .d-map-menu ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.theme-d .d-map-menu a.d-account-item { display: flex; align-items: center; text-decoration: none; }
+.theme-d .d-map-menu a.d-account-item[aria-current="true"]::before { background: var(--d-v3-rose-light); }
+
+/* ─── the paper ground (the stage and the sign-in share it) ─── */
+
+.theme-d .v3-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.theme-d .v3-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.theme-d .v3-band {
+  position: absolute;
+  top: -15%;
+  right: -14%;
+  width: 40%;
+  height: 135%;
+  opacity: .5;
+  transform: skewX(-17deg);
+  transition: opacity calc(900ms * var(--v3-tempo, .5));
+}
+
+.theme-d .v3-band2 {
+  position: absolute;
+  top: -15%;
+  right: 21%;
+  width: 1px;
+  height: 135%;
+  background: var(--d-rose);
+  opacity: .35;
+  transform: skewX(-17deg);
+}
+
+.theme-d .v3-grain {
+  position: absolute;
+  inset: 0;
+  opacity: .32;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .34  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* the flower scene's ink band slides in from the right; a wine edge leads it */
+.theme-d .v3-mband {
+  position: absolute;
+  top: -10%;
+  right: -8%;
+  width: 46%;
+  height: 120%;
+  transform: translateX(120%) skewX(-12deg);
+  transition: transform calc(1300ms * var(--v3-tempo, .5)) cubic-bezier(.7, 0, .2, 1);
+}
+
+.theme-d .v3-mband::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -18px;
+  width: 10px;
+  background: var(--d-wine);
+}
+
+.theme-d .v3-stage[data-band="flower"] .v3-mband { transform: skewX(-12deg); }
+.theme-d .v3-stage[data-band="flower"] .v3-band { opacity: 0; }
+
+.theme-d .v3-s-paper-0 { stop-color: var(--d-v3-paper-0); }
+.theme-d .v3-s-paper-1 { stop-color: var(--d-v3-paper-1); }
+.theme-d .v3-s-paper-2 { stop-color: var(--d-v3-paper-2); }
+.theme-d .v3-s-band-0 { stop-color: var(--d-v3-band-0); }
+.theme-d .v3-s-band-1 { stop-color: var(--d-v3-band-1); }
+.theme-d .v3-s-band-2 { stop-color: var(--d-v3-band-2); }
+.theme-d .v3-s-ink { stop-color: var(--d-ink); }
+.theme-d .v3-s-mband { stop-color: var(--d-v3-mband); }
+
+/* ─── paint servers of the gerbera (gerbera.js gradientDefs) ─── */
+
+.theme-d .v3-s-rec-0 { stop-color: var(--d-pg-recorded-0); }
+.theme-d .v3-s-rec-1 { stop-color: var(--d-pg-recorded-1); }
+.theme-d .v3-s-rec-2 { stop-color: var(--d-pg-recorded-2); }
+.theme-d .v3-s-bleed-0 { stop-color: var(--d-pg-bleed-0); }
+.theme-d .v3-s-bleed-1 { stop-color: var(--d-pg-bleed-1); }
+.theme-d .v3-s-bleed-2 { stop-color: var(--d-pg-bleed-2); }
+.theme-d .v3-s-spot-0 { stop-color: var(--d-pg-spotting-0); }
+.theme-d .v3-s-spot-1 { stop-color: var(--d-pg-spotting-1); }
+.theme-d .v3-s-spot-2 { stop-color: var(--d-pg-spotting-2); }
+.theme-d .v3-s-mark-0 { stop-color: var(--d-pg-mark-0); }
+.theme-d .v3-s-mark-1 { stop-color: var(--d-pg-mark-1); }
+.theme-d .v3-s-mark-2 { stop-color: var(--d-pg-mark-2); }
+.theme-d .v3-s-empty-0 { stop-color: var(--d-pg-empty-0); }
+.theme-d .v3-s-empty-1 { stop-color: var(--d-pg-empty-1); }
+.theme-d .v3-s-empty-2 { stop-color: var(--d-pg-empty-2); }
+.theme-d .v3-s-future-0 { stop-color: var(--d-pg-future-0); }
+.theme-d .v3-s-future-2 { stop-color: var(--d-pg-future-2); }
+.theme-d .v3-s-back-0 { stop-color: var(--d-pg-back-0); }
+.theme-d .v3-s-back-2 { stop-color: var(--d-pg-back-2); }
+.theme-d .v3-s-floret-0 { stop-color: var(--d-pg-floret-0); }
+.theme-d .v3-s-floret-2 { stop-color: var(--d-pg-floret-2); }
+.theme-d .v3-s-floret2-0 { stop-color: var(--d-pg-floret2-0); }
+.theme-d .v3-s-floret2-2 { stop-color: var(--d-pg-floret2-2); }
+.theme-d .v3-s-bud-0 { stop-color: var(--d-v3-bud-0); }
+.theme-d .v3-s-bud-1 { stop-color: var(--d-v3-bud-1); }
+.theme-d .v3-s-disk-0 { stop-color: var(--d-v3-disk-0); }
+.theme-d .v3-s-disk-1 { stop-color: var(--d-v3-disk-1); }
+.theme-d .v3-s-disk-2 { stop-color: var(--d-v3-disk-2); }
+.theme-d .v3-s-sheen { stop-color: var(--d-v3-sheen); }
+
+/* Colours the canvas layers read once (fx.js readPaint). */
+.theme-d .v3-swatches, .theme-d .v3-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.theme-d .v3-swatches [data-paint="rec-0"] { color: var(--d-pg-recorded-0); }
+.theme-d .v3-swatches [data-paint="rec-1"] { color: var(--d-pg-recorded-1); }
+.theme-d .v3-swatches [data-paint="rec-2"] { color: var(--d-pg-recorded-2); }
+.theme-d .v3-swatches [data-paint="rec-edge"] { color: var(--d-pg-recorded-edge); }
+.theme-d .v3-swatches [data-paint="bleed-0"] { color: var(--d-pg-bleed-0); }
+.theme-d .v3-swatches [data-paint="bleed-1"] { color: var(--d-pg-bleed-1); }
+.theme-d .v3-swatches [data-paint="bleed-2"] { color: var(--d-pg-bleed-2); }
+.theme-d .v3-swatches [data-paint="bleed-edge"] { color: var(--d-pg-bleed-edge); }
+.theme-d .v3-swatches [data-paint="spot-0"] { color: var(--d-pg-spotting-0); }
+.theme-d .v3-swatches [data-paint="spot-1"] { color: var(--d-pg-spotting-1); }
+.theme-d .v3-swatches [data-paint="spot-2"] { color: var(--d-pg-spotting-2); }
+.theme-d .v3-swatches [data-paint="spot-edge"] { color: var(--d-pg-bleed-edge); }
+.theme-d .v3-swatches [data-paint="mark-0"] { color: var(--d-pg-mark-0); }
+.theme-d .v3-swatches [data-paint="mark-1"] { color: var(--d-pg-mark-1); }
+.theme-d .v3-swatches [data-paint="mark-2"] { color: var(--d-pg-mark-2); }
+.theme-d .v3-swatches [data-paint="mark-edge"] { color: var(--d-pg-mark-edge); }
+.theme-d .v3-swatches [data-paint="empty-0"] { color: var(--d-pg-empty-0); }
+.theme-d .v3-swatches [data-paint="empty-1"] { color: var(--d-pg-empty-1); }
+.theme-d .v3-swatches [data-paint="empty-2"] { color: var(--d-pg-empty-2); }
+.theme-d .v3-swatches [data-paint="empty-edge"] { color: var(--d-pg-empty-edge); }
+.theme-d .v3-swatches [data-paint="future-0"] { color: var(--d-pg-future-0); }
+.theme-d .v3-swatches [data-paint="future-1"] { color: var(--d-pg-future-1); }
+.theme-d .v3-swatches [data-paint="future-2"] { color: var(--d-pg-future-2); }
+.theme-d .v3-swatches [data-paint="future-edge"] { color: var(--d-pg-future-edge); }
+.theme-d .v3-swatches [data-paint="stem"] { color: var(--d-v3-stem); }
+.theme-d .v3-swatches [data-paint="ring"] { color: var(--d-wine); }
+.theme-d .v3-swatches [data-paint="speck-bleed"] { color: var(--d-v3-speck-bleed); }
+.theme-d .v3-swatches [data-paint="speck-bleed-2"] { color: var(--d-v3-speck-bleed-2); }
+.theme-d .v3-swatches [data-paint="speck-mark"] { color: var(--d-v3-speck-mark); }
+.theme-d .v3-swatches [data-paint="speck-mark-2"] { color: var(--d-v3-speck-mark-2); }
+.theme-d .v3-swatches [data-paint="speck-rec"] { color: var(--d-v3-speck-rec); }
+.theme-d .v3-swatches [data-paint="speck-rec-2"] { color: var(--d-v3-speck-rec-2); }
+.theme-d .v3-swatches [data-paint="speck-stem"] { color: var(--d-v3-stem); }
+.theme-d .v3-swatches [data-paint="speck-leaf"] { color: var(--d-v3-speck-leaf); }
+.theme-d .v3-swatches [data-paint="pollen"] { color: var(--d-pg-pollen); }
+
+/* ─── stage layers ─── */
+
+.theme-d .v3-garden,
+.theme-d .v3-track,
+.theme-d .v3-reveal,
+.theme-d .v3-reveal-in,
+.theme-d .v3-flowers,
+.theme-d .v3-names,
+.theme-d .v3-heroes,
+.theme-d .v3-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.theme-d .v3-garden { z-index: 1; transform-origin: 0 0; }
+.theme-d .v3-stems { z-index: 2; }
+.theme-d .v3-heroes { z-index: 3; }
+.theme-d .v3-garden-ui { z-index: 4; }
+.theme-d .v3-flower-ui { z-index: 5; }
+.theme-d .v3-fx { z-index: 6; }
+.theme-d .v3-day-ui { z-index: 7; }
+
+.theme-d .v3-stems,
+.theme-d .v3-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* the open flower hides the garden; the stage keeps it built for the way back */
+.theme-d .v3-stage.is-open .v3-garden { visibility: hidden; }
+
+.theme-d .v3-track.is-gliding { transition: transform calc(900ms * var(--v3-tempo)) var(--v3-ease); }
+.theme-d .v3-stage.is-entering .v3-reveal { overflow: hidden; }
+
+.theme-d .v3-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.theme-d .v3-rod { fill: none; stroke: var(--d-ink); stroke-linecap: round; }
+.theme-d .v3-rodlight { fill: none; stroke: var(--d-rose); stroke-linecap: round; opacity: .7; }
+.theme-d .v3-coil { fill: none; stroke: var(--d-v3-coil); stroke-linecap: round; }
+.theme-d .v3-coil.is-back { stroke: var(--d-v3-coil-back); opacity: .85; }
+.theme-d .v3-leaf { fill: var(--d-v3-leaf); stroke: var(--d-v3-coil-back); stroke-width: .8; }
+.theme-d .v3-stub { fill: none; stroke: var(--d-v3-stem); stroke-linecap: round; opacity: 0; transition: opacity calc(300ms * var(--v3-tempo)); }
+.theme-d .v3-stub.is-on { opacity: 1; }
+
+.theme-d .v3-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--d-muted);
+  font-family: var(--d-font-display);
+  white-space: nowrap;
+  transition: color calc(500ms * var(--v3-tempo)), opacity calc(600ms * var(--v3-tempo));
+}
+
+.theme-d .v3-name-n { font-size: 1.0625rem; }
+.theme-d .v3-name-m { font-family: var(--d-font-body); font-size: .9375rem; font-style: italic; }
+.theme-d .v3-name.is-on { color: var(--d-wine); }
+.theme-d .v3-stage.is-open .v3-names { opacity: 0; }
+
+/* ─── one gerbera: HTML layers holding small drawings, 1 unit = 1 px at scale 1 ─── */
+
+.theme-d .v3-flower,
+.theme-d .v3-hov,
+.theme-d .v3-grow,
+.theme-d .v3-spin,
+.theme-d .v3-days,
+.theme-d .v3-petal,
+.theme-d .v3-pl,
+.theme-d .v3-bud {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.theme-d .v3-stem,
+.theme-d .v3-blob,
+.theme-d .v3-rings,
+.theme-d .v3-backs,
+.theme-d .v3-disk,
+.theme-d .v3-bud-art {
+  position: absolute;
+  left: -140px;
+  top: -140px;
+  width: 280px;
+  height: 280px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.theme-d .v3-stem-path { fill: none; stroke: var(--d-v3-stem); stroke-linecap: round; }
+.theme-d .v3-flower.is-hero .v3-stem,
+.theme-d .v3-flower.is-moving .v3-stem,
+.theme-d .v3-flower.is-copy .v3-stem { visibility: hidden; }
+.theme-d .v3-flower.is-waiting { opacity: 0; }
+
+.theme-d .v3-hov { transition: transform calc(900ms * var(--v3-tempo)) var(--v3-ease); }
+.theme-d .v3-flower.is-hover .v3-hov { transform: scale(1.09); }
+
+.theme-d .v3-blob {
+  fill: var(--d-v3-blob);
+  opacity: 0;
+  transform: scale(.55) rotate(-8deg);
+  transform-origin: 50% 50%;
+  transition: opacity calc(700ms * var(--v3-tempo)) ease, transform calc(1000ms * var(--v3-tempo)) var(--v3-ease);
+}
+
+.theme-d .v3-flower.is-hover .v3-blob { opacity: .38; transform: none; }
+.theme-d .v3-flower.is-hero .v3-blob { visibility: hidden; }
+
+.theme-d .v3-rings circle {
+  fill: none;
+  stroke: var(--d-ink);
+  stroke-width: .12;
+  stroke-dasharray: .5 1.4;
+  opacity: 0;
+  transition: opacity calc(1200ms * var(--v3-tempo)) ease;
+}
+
+.theme-d .v3-flower.is-ready .v3-rings circle { opacity: .28; }
+
+.theme-d .v3-backp { fill: url(#v3-back); opacity: .92; }
+.theme-d .v3-floret { fill: url(#v3-floret); }
+.theme-d .v3-floret2 { fill: url(#v3-floret2); }
+.theme-d .v3-disk-core { fill: url(#v3-disk); }
+.theme-d .v3-seed { fill: var(--d-pg-pollen); opacity: .7; }
+
+/* the garden heads are buttons; the hero's head stays out of the way of its petals */
+.theme-d .v3-hit {
+  position: absolute;
+  left: -104px;
+  top: -104px;
+  width: 208px;
+  height: 208px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  pointer-events: none;
+}
+
+.theme-d .v3-stage[data-scene="garden"]:not(.is-busy) .v3-flowers .v3-hit,
+.theme-d .v3-stage[data-scene="garden"]:not(.is-busy) .v3-bud-hit { pointer-events: auto; cursor: pointer; }
+.theme-d .v3-flower.is-hero .v3-hit { display: none; }
+.theme-d .v3-hit:focus-visible { outline: 3px solid var(--d-ink); outline-offset: 2px; }
+
+/* day petals: a lancet drawing turned to its place round the heart (static rules per count) */
+.theme-d .v3-petal { outline: none; transition: opacity calc(700ms * var(--v3-tempo)) ease; }
+.theme-d .v3-pl { transition: transform calc(650ms * var(--v3-tempo)) var(--v3-ease); }
+
+.theme-d .v3-petal-art {
+  position: absolute;
+  left: -12px;
+  top: -104px;
+  width: 24px;
+  height: 86px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.theme-d .v3-pf { stroke-width: .32; stroke-linejoin: round; }
+.theme-d .v3-sh { fill: url(#v3-sheen); opacity: .55; }
+.theme-d .v3-halo { fill: var(--d-v3-halo); opacity: 0; transition: opacity calc(650ms * var(--v3-tempo)) ease; }
+
+.theme-d .v3-petal[data-state="rec"] .v3-pf { fill: url(#v3-rec); stroke: var(--d-pg-recorded-edge); }
+.theme-d .v3-petal[data-state="bleed"] .v3-pf { fill: url(#v3-bleed); stroke: var(--d-pg-bleed-edge); }
+.theme-d .v3-petal[data-state="spot"] .v3-pf { fill: url(#v3-spot); stroke: var(--d-pg-bleed-edge); stroke-dasharray: 1.4 1; }
+.theme-d .v3-petal[data-state="mark"] .v3-pf { fill: url(#v3-mark); stroke: var(--d-pg-mark-edge); }
+.theme-d .v3-petal[data-state="empty"] .v3-pf { fill: url(#v3-empty); stroke: var(--d-pg-empty-edge); }
+.theme-d .v3-petal[data-state="future"] .v3-pf { fill: url(#v3-future); stroke: var(--d-pg-future-edge); stroke-dasharray: 1.4 1; }
+
+.theme-d .v3-flower.is-ready .v3-pf { pointer-events: visiblePainted; cursor: pointer; }
+
+@media (hover: hover) {
+  .theme-d .v3-flower.is-ready .v3-petal:hover .v3-pl { transform: translateY(-3.4px); }
+  .theme-d .v3-flower.is-ready .v3-petal:hover .v3-halo { opacity: .32; }
+}
+
+.theme-d .v3-petal.is-sel .v3-pl { transform: translateY(-2.2px); }
+.theme-d .v3-petal.is-sel .v3-halo { fill: var(--d-v3-halo-sel); opacity: .42; }
+.theme-d .v3-petal.is-sel .v3-pf { stroke: var(--d-ink); stroke-width: .42; }
+.theme-d .v3-flower.is-ready .v3-petal:focus-visible .v3-pf { stroke: var(--d-ink); stroke-width: .9; }
+.theme-d .v3-petal.is-seating .v3-pl { transform: translateY(-6px); transition: none; }
+.theme-d .v3-petal.is-far { opacity: .3; }
+.theme-d .v3-petal.is-gone { opacity: 0; transition: none; }
+
+/* day labels: written ten times larger and scaled down, kept upright by the stage's rules */
+.theme-d .v3-lab {
+  position: absolute;
+  left: 0;
+  top: -68.8px;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity calc(700ms * var(--v3-tempo)) ease;
+}
+
+.theme-d .v3-flower.has-labels .v3-lab { opacity: 1; }
+.theme-d .v3-flower.has-labels .v3-petal.is-far .v3-lab { opacity: 0; }
+.theme-d .v3-petal[data-near="1"] .v3-lab { transition-delay: calc(70ms * var(--v3-tempo)); }
+.theme-d .v3-petal[data-near="2"] .v3-lab { transition-delay: calc(140ms * var(--v3-tempo)); }
+.theme-d .v3-petal[data-near="3"] .v3-lab { transition-delay: calc(210ms * var(--v3-tempo)); }
+.theme-d .v3-petal[data-near="4"] .v3-lab { transition-delay: calc(280ms * var(--v3-tempo)); }
+.theme-d .v3-petal[data-near="5"] .v3-lab { transition-delay: calc(350ms * var(--v3-tempo)); }
+.theme-d .v3-petal[data-near="6"] .v3-lab { transition-delay: calc(420ms * var(--v3-tempo)); }
+.theme-d .v3-petal[data-near="7"] .v3-lab { transition-delay: calc(490ms * var(--v3-tempo)); }
+.theme-d .v3-petal[data-near="8"] .v3-lab { transition-delay: calc(560ms * var(--v3-tempo)); }
+.theme-d .v3-petal[data-near="9"] .v3-lab { transition-delay: calc(630ms * var(--v3-tempo)); }
+.theme-d .v3-petal[data-near="10"] .v3-lab { transition-delay: calc(700ms * var(--v3-tempo)); }
+
+.theme-d .v3-lab-in {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--d-ink);
+  line-height: 1;
+  white-space: nowrap;
+  transform: scale(.1) translate(-50%, -50%);
+  transform-origin: 0 0;
+}
+
+.theme-d .v3-tcd.d-cap { margin-bottom: 4px; color: var(--d-v3-tcd); font-family: var(--d-font-body); font-size: .8125rem; font-weight: 500; line-height: 1; letter-spacing: .08em; }
+.theme-d .v3-tnum { font: italic 700 2.6875rem / .9 var(--d-font-display); }
+.theme-d .v3-tinf { margin-top: 4px; color: var(--d-v3-tinf); font: 400 1rem / 1 var(--d-font-body); }
+.theme-d .v3-tcd:empty, .theme-d .v3-tinf:empty { visibility: hidden; }
+.theme-d .v3-petal[data-state="bleed"] .v3-lab-in,
+.theme-d .v3-petal[data-state="bleed"] .v3-tcd,
+.theme-d .v3-petal[data-state="bleed"] .v3-tinf { color: var(--d-v3-on-bleed); }
+.theme-d .v3-petal[data-state="future"] .v3-lab-in,
+.theme-d .v3-petal[data-state="empty"] .v3-lab-in { opacity: .6; }
+
+/* the bud of the next month */
+.theme-d .v3-bud-stem { fill: none; stroke: var(--d-v3-stem); stroke-linecap: round; }
+.theme-d .v3-bud-body { fill: url(#v3-bud); stroke: var(--d-v3-bud-edge); stroke-width: .8; }
+.theme-d .v3-bud-vein { fill: none; stroke: var(--d-v3-bud-edge); stroke-width: .6; }
+.theme-d .v3-bud-calyx { fill: var(--d-v3-calyx); }
+
+.theme-d .v3-bud-hit {
+  position: absolute;
+  left: calc(-24px * var(--v3-k));
+  top: calc(-58px * var(--v3-k));
+  width: calc(48px * var(--v3-k));
+  height: calc(66px * var(--v3-k));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  pointer-events: none;
+}
+
+.theme-d .v3-bud-hit:focus-visible { outline: 3px solid var(--d-ink); outline-offset: 2px; }
+
+/* ─── the words over the stage ─── */
+
+.theme-d .v3-ui:not(.is-shown) { visibility: hidden; transition: visibility 0s linear calc(400ms * var(--v3-tempo)); }
+.theme-d .v3-ui.is-shown .v3-hit-ui { pointer-events: auto; }
+
+/* staged entrance: frame → content → selection last */
+.theme-d .v3-stg {
+  opacity: 0;
+  transform: translate(var(--sx, 26px), var(--sy, 0));
+  transition: opacity calc(900ms * var(--v3-tempo)) ease calc(var(--d, 0ms) * var(--v3-tempo)),
+    transform calc(1100ms * var(--v3-tempo)) var(--v3-ease) calc(var(--d, 0ms) * var(--v3-tempo));
+}
+
+.theme-d .v3-ui.is-shown .v3-stg { opacity: 1; transform: none; }
+.theme-d .v3-ui:not(.is-shown) .v3-stg { transition-duration: calc(380ms * var(--v3-tempo)); transition-delay: 0s; }
+.theme-d .v3-d1 { --d: 120ms; }
+.theme-d .v3-d2 { --d: 200ms; }
+.theme-d .v3-d3 { --d: 280ms; }
+.theme-d .v3-d4 { --d: 360ms; }
+.theme-d .v3-d5 { --d: 440ms; }
+.theme-d .v3-d6 { --d: 560ms; }
+.theme-d .v3-d7 { --d: 700ms; }
+.theme-d .v3-from-left { --sx: -20px; }
+.theme-d .v3-from-below { --sx: 0; --sy: 8px; }
+
+.theme-d .v3-big {
+  margin: 0;
+  font-family: var(--d-font-display);
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.theme-d .v3-num { transition: color calc(900ms * var(--v3-tempo)) ease; }
+.theme-d .v3-num.is-fresh { color: var(--d-wine); transition: none; }
+
+.theme-d .v3-link,
+.theme-d .v3-back {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.theme-d .v3-link {
+  margin-top: 14px;
+  padding: 2px 8px 2px 2px;
+  font: italic 700 1.3125rem / 1.3 var(--d-font-display);
+}
+
+.theme-d .v3-back {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+  color: var(--d-muted);
+  font: italic 1.125rem / 1.3 var(--d-font-body);
+}
+
+.theme-d .v3-link::before,
+.theme-d .v3-back::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background: var(--d-v3-rose-light);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform calc(520ms * var(--v3-tempo)) var(--v3-ease);
+}
+
+.theme-d .v3-link::before { inset: 20% -6px 0; }
+.theme-d .v3-back::before { inset: 15% -4px; }
+.theme-d .v3-link:focus-visible::before,
+.theme-d .v3-back:focus-visible::before { transform: scaleX(1); }
+
+@media (hover: hover) {
+  .theme-d .v3-link:hover::before,
+  .theme-d .v3-back:hover::before { transform: scaleX(1); }
+}
+
+.theme-d .v3-stage :focus-visible { outline: 3px solid var(--d-ink); outline-offset: 3px; }
+.theme-d .v3-link:focus-visible, .theme-d .v3-back:focus-visible { outline: none; }
+
+/* garden */
+.theme-d .v3-title { position: absolute; left: 58px; top: 30px; }
+.theme-d .v3-kick.d-cap { color: var(--d-muted); font-size: .75rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.theme-d .v3-title .v3-big { margin-top: 6px; font-size: 3.125rem; }
+.theme-d .v3-sub { margin-top: 6px; color: var(--d-muted); font-size: 1rem; font-style: italic; }
+
+.theme-d .v3-head { position: absolute; right: 64px; bottom: 150px; width: min(520px, 40vw); }
+
+/* the garden month on an ink slab */
+.theme-d .v3-slab {
+  display: inline-block;
+  padding: 6px 26px 12px 18px;
+  background: var(--d-ink);
+  color: var(--d-paper);
+  font-size: 4.375rem;
+  font-weight: 900;
+  clip-path: polygon(0 4%, 100% 0, 97% 100%, 2% 96%);
+  transform: rotate(-3deg) skewX(-6deg);
+}
+
+.theme-d .v3-slab .v3-num.is-fresh { color: var(--d-v3-fresh); }
+.theme-d .v3-head-year { margin-left: .15em; font-family: var(--d-font-display); font-size: .62em; font-style: normal; font-weight: 400; }
+
+.theme-d .v3-inkline {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 7px 18px 8px;
+  background: var(--d-wine);
+  color: var(--d-paper);
+  font-size: 1.0625rem;
+  clip-path: polygon(0 8%, 100% 0, 99% 92%, 1% 100%);
+  transform: rotate(-3deg) translateX(30px);
+}
+
+.theme-d .v3-inkline:empty { display: none; }
+
+.theme-d .v3-write {
+  position: absolute;
+  right: 56px;
+  bottom: 40px;
+  padding: 14px 34px 12px;
+  border: 0;
+  background: var(--d-ink);
+  color: var(--d-paper);
+  text-align: left;
+  clip-path: polygon(0 6%, 97% 0, 100% 50%, 97% 100%, 2% 94%);
+  cursor: pointer;
+  transition: opacity calc(900ms * var(--v3-tempo)) ease calc(var(--d, 0ms) * var(--v3-tempo)),
+    transform calc(600ms * var(--v3-tempo)) var(--v3-ease), background-color calc(500ms * var(--v3-tempo));
+}
+
+@media (hover: hover) {
+  .theme-d .v3-ui.is-shown .v3-write:hover { transform: translateY(-2px) rotate(-.6deg); background: var(--d-v3-hover-ink); }
+}
+
+.theme-d .v3-write b { display: block; font: italic 400 2rem / 1.2 var(--d-font-display); }
+.theme-d .v3-write span { font-family: var(--d-font-body); font-size: .875rem; opacity: .85; }
+
+/* flower: a straight, left-aligned headline on the ink band */
+.theme-d .v3-fback { position: absolute; left: 52px; top: 30px; }
+.theme-d .v3-fmonth { margin-top: 4px; font-size: 3.25rem; }
+.theme-d .v3-fhead { position: absolute; left: 69vw; top: 20vh; width: 27vw; color: var(--d-paper); }
+
+.theme-d .v3-kick-ink.d-cap {
+  display: inline-block;
+  padding: 5px 12px 4px;
+  background: var(--d-v3-rose-light);
+  color: var(--d-ink);
+  font-size: .8125rem;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+
+.theme-d .v3-kick-ink.d-cap.is-off { padding-left: 0; background: none; color: var(--d-v3-rose-light); }
+.theme-d .v3-fdate { margin-top: 18px; font-size: clamp(6.875rem, 11vw, 10.625rem); font-weight: 900; line-height: .9; letter-spacing: -.02em; }
+
+.theme-d .v3-fmon.d-cap {
+  display: block;
+  margin: 14px 0 0;
+  color: var(--d-paper);
+  font-size: 2rem;
+  font-style: normal;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.theme-d .v3-fsub { margin-top: 10px; color: var(--d-v3-on-band-soft); font-size: 1.375rem; font-style: italic; }
+.theme-d .v3-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.theme-d .v3-fact { padding: 5px 12px; background: var(--d-v3-on-band-fill); box-shadow: inset 0 0 0 1px var(--d-v3-on-band-line); color: var(--d-paper); font-size: 1rem; }
+.theme-d .v3-fact.is-bleed { background: var(--d-wine); box-shadow: none; }
+.theme-d .v3-fact.is-mark { background: var(--d-teal-text); box-shadow: none; }
+.theme-d .v3-fopen { margin-top: 26px; padding-left: 0; color: var(--d-paper); }
+.theme-d .v3-fopen::before { background: var(--d-wine); }
+
+.theme-d .v3-legend { position: absolute; right: 46px; bottom: 30px; display: flex; gap: 20px; color: var(--d-v3-on-band-soft); font-size: .9375rem; font-style: italic; }
+.theme-d .v3-key { display: inline-block; width: 20px; height: 9px; margin-right: 7px; border-radius: 50%; vertical-align: middle; }
+.theme-d .v3-key.is-bleed { background: var(--d-v3-key-bleed); }
+.theme-d .v3-key.is-spot { background: var(--d-v3-key-spot); }
+.theme-d .v3-key.is-mark { background: var(--d-v3-key-mark); }
+.theme-d .v3-key.is-rec { background: var(--d-v3-key-rec); }
+.theme-d .v3-key.is-future { border: 1px dashed var(--d-v3-key-future); }
+
+/* day: the landed petal's words and the parchment sheet */
+.theme-d .v3-dback { position: absolute; left: 52px; top: 30px; }
+.theme-d .v3-pcontent { position: absolute; left: 0; top: 0; width: 260px; margin-left: -130px; text-align: center; transform-origin: 50% 50%; }
+.theme-d .v3-pk.d-cap { font-size: .75rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.theme-d .v3-pnum { margin-top: 4px; font: italic 900 clamp(6rem, 11vh, 8.25rem) / .95 var(--d-font-display); }
+.theme-d .v3-pwd { font-size: 1.375rem; font-style: italic; }
+.theme-d .v3-pcd { margin-top: 6px; font-size: .9375rem; }
+.theme-d .v3-pcontent.is-dark { color: var(--d-v3-on-bleed); }
+
+.theme-d .v3-sheet { position: absolute; left: 47vw; top: 16vh; width: 47vw; height: 74vh; --sx: 40px; }
+.theme-d .v3-sheet-paper { position: absolute; inset: -40px -40px -60px; background-size: 100% 100%; }
+
+.theme-d .v3-sheet-band {
+  position: absolute;
+  left: -2.2vw;
+  top: -4.6vh;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 36vw;
+  height: 10.5vh;
+  padding-left: 4.2vw;
+  background-size: 100% 100%;
+  color: var(--d-paper);
+  white-space: nowrap;
+}
+
+.theme-d .v3-sheet-band b { font: 900 clamp(2.75rem, 4.4vw, 3.875rem) / 1 var(--d-font-display); }
+.theme-d .v3-sheet-band i { display: block; width: 1.5px; height: 48%; background: var(--d-paper); opacity: .8; }
+.theme-d .v3-band-weekday { margin-left: 6px; font: italic 400 clamp(1.625rem, 2.5vw, 2.25rem) / 1 var(--d-font-display); }
+.theme-d .v3-saved { margin-left: 18px; color: var(--d-v3-rose-light); font-size: 1.0625rem; font-style: italic; opacity: 0; transition: opacity calc(500ms * var(--v3-tempo)); }
+.theme-d .v3-saved.is-on { opacity: 1; }
+
+.theme-d .v3-day-title { position: absolute; left: 3vw; top: 9vh; margin: 0; font: 700 clamp(1.875rem, 2.9vw, 2.625rem) / 1.1 var(--d-font-display); }
+.theme-d .v3-day-title:focus { outline: none; }
+.theme-d .v3-day-sub { position: absolute; left: 3vw; top: calc(9vh + 3.4rem); color: var(--d-muted); font-size: 1.25rem; font-style: italic; }
+
+.theme-d .v3-rows {
+  position: absolute;
+  inset: calc(9vh + 6rem) 3vw calc(2vh + 3.5rem);
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  pointer-events: auto;
+}
+
+.theme-d .v3-ui:not(.is-shown) .v3-rows { pointer-events: none; }
+.theme-d .v3-ddone { position: absolute; left: 3vw; bottom: 1vh; margin: 0; }
+
+/* The day editor (garden/day-editor.js) as parchment rows: label, value, "Upravit".
+   The row under the pointer or focus gets the wine brush behind its label. */
+.theme-d .v3-rows .d-erows { margin: 0; padding: 0; list-style: none; }
+.theme-d .v3-rows .d-erow { position: relative; border-bottom: 1px solid var(--d-v3-sheet-ink); }
+
+.theme-d .v3-rows .d-erow-toggle {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(9em, 1fr) 1.3fr auto;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--d-ink);
+  font-family: var(--d-font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color calc(300ms * var(--v3-tempo));
+}
+
+.theme-d .v3-rows .d-erow-toggle::after {
+  content: attr(data-edit-word);
+  padding: 4px 10px;
+  border: 1.5px solid transparent;
+  border-radius: 4px;
+  font-size: 1.1875rem;
+  font-style: italic;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.theme-d .v3-rows .d-erow-brush {
+  position: absolute;
+  inset: 4px auto auto -18px;
+  z-index: -1;
+  width: 13em;
+  height: 38px;
+  background-position: 0 0;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  clip-path: none;
+  transition: transform calc(420ms * var(--v3-tempo)) var(--v3-ease);
+}
+
+.theme-d .v3-rows .d-erow-brush::after { content: none; }
+
+/* On parchment the words need no paper chip: the wine brush sits behind the label only. */
+.theme-d .v3-rows .d-erow-toggle .d-erow-label,
+.theme-d .v3-rows .d-erow-toggle .d-erow-value,
+.theme-d .v3-rows .d-erow-toggle .d-erow-detail,
+.theme-d .v3-rows .d-erow-toggle .d-erow-adjusted,
+.theme-d .v3-rows .d-erow.is-open .d-erow-toggle .d-erow-label,
+.theme-d .v3-rows .d-erow.is-open .d-erow-toggle .d-erow-value,
+.theme-d .v3-rows .d-erow.is-open .d-erow-toggle .d-erow-detail,
+.theme-d .v3-rows .d-erow.is-open .d-erow-toggle .d-erow-adjusted { background: none; }
+
+.theme-d .v3-rows .d-erow-label.d-cap {
+  padding: 6px 14px;
+  font: 400 1.3125rem / 1.2 var(--d-font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  transition: color calc(300ms * var(--v3-tempo));
+}
+
+.theme-d .v3-rows .d-erow-value { font: 700 1.25rem / 1.3 var(--d-font-body); }
+.theme-d .v3-rows .d-erow-value.d-muted { color: var(--d-muted); font-weight: 400; }
+.theme-d .v3-rows .d-erow-detail, .theme-d .v3-rows .d-erow-adjusted { grid-column: 2; color: var(--d-muted); font-size: .9375rem; }
+
+.theme-d .v3-rows .d-erow-toggle:focus-visible,
+.theme-d .v3-rows .d-erow.is-open .d-erow-toggle { background: var(--d-v3-row-hover); outline: none; }
+.theme-d .v3-rows .d-erow-toggle:focus-visible .d-erow-brush,
+.theme-d .v3-rows .d-erow.is-open .d-erow-brush { transform: scaleX(1); }
+.theme-d .v3-rows .d-erow-toggle:focus-visible .d-erow-label,
+.theme-d .v3-rows .d-erow.is-open .d-erow-label { color: var(--d-paper); }
+.theme-d .v3-rows .d-erow-toggle:focus-visible::after,
+.theme-d .v3-rows .d-erow.is-open .d-erow-toggle::after { border-color: var(--d-wine); }
+
+@media (hover: hover) {
+  .theme-d .v3-rows .d-erow-toggle:hover { background: var(--d-v3-row-hover); }
+  .theme-d .v3-rows .d-erow-toggle:hover .d-erow-brush { transform: scaleX(1); }
+  .theme-d .v3-rows .d-erow-toggle:hover .d-erow-label { color: var(--d-paper); }
+  .theme-d .v3-rows .d-erow-toggle:hover::after { border-color: var(--d-wine); }
+}
+
+.theme-d .v3-rows .d-erow-panel { padding: 12px 4px 16px 14px; animation: v3-edit-in calc(520ms * var(--v3-tempo)) var(--v3-ease); }
+@keyframes v3-edit-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.theme-d .v3-rows .d-erows-more { padding: 14px 0 6px; }
+.theme-d .v3-rows .d-erows-more .d-text-button { font: italic 700 1.1875rem / 1.3 var(--d-font-display); }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-d .v3-stg,
+  .theme-d .v3-hov,
+  .theme-d .v3-blob,
+  .theme-d .v3-pl,
+  .theme-d .v3-lab,
+  .theme-d .v3-mband,
+  .theme-d .v3-track.is-gliding,
+  .theme-d .v3-rows .d-erow-brush { transition-duration: 1ms; transition-delay: 0s; }
+  .theme-d .v3-rows .d-erow-panel { animation: none; }
+}
