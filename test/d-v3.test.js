@@ -143,3 +143,48 @@ test('showing the scene already on its way does not hurry it; a new destination 
   assert.doesNotMatch(run, /if \(running\) \{ motion\.boost\(\); return; \}/, 'a repeated render must not boost');
   assert.match(run, /if \(running\) \{ if \(!sameScene\(wanted, heading\)\) motion\.boost\(\); return; \}/);
 });
+
+test('the garden shows a day overview of the focused month: one leaf per day, bottom to top, today ringed', async () => {
+  const { dayRuler, rulerMarkup } = await import('../garden/v3/day-ruler.js');
+  const days = Array.from({ length: 31 }, (_, i) => ({
+    key: `2026-12-${String(i + 1).padStart(2, '0')}`,
+    day: i + 1,
+    isToday: i === 15,
+    isFuture: i > 15,
+    hasRecord: i < 16,
+    bleeding: i < 4 ? 'menstruation' : null,
+  }));
+  const pose = geometry.gardenPose(geometry.slotOf(0), W, H);
+  const ruler = dayRuler(days, pose, geometry.unitOf(W, H));
+  assert.equal(ruler.marks.length, 31);
+  assert.ok(ruler.marks.every((mark, i) => i === 0 || mark.y < ruler.marks[i - 1].y), 'day 1 at the bottom, the last day at the top');
+  assert.ok(ruler.marks.every((mark, i) => i === 0 || mark.side !== ruler.marks[i - 1].side), 'leaves alternate sides');
+  assert.ok(ruler.marks.every(mark => mark.y > 0 && mark.y < H), 'inside the window');
+  const radius = pose.s * 100;
+  assert.ok(ruler.marks.every(mark => Math.hypot(mark.x - pose.x, mark.y - pose.y) > radius * 1.2), 'never over the head');
+  assert.deepEqual(ruler.marks.map(mark => mark.state).slice(0, 5), ['bleed', 'bleed', 'bleed', 'bleed', 'rec']);
+  assert.equal(ruler.marks[20].state, 'future');
+  assert.equal(ruler.today.day, 16);
+  const svg = rulerMarkup(ruler, 'dnes');
+  assert.equal((svg.match(/class="v3-mark /g) || []).length, 31);
+  assert.match(svg, /16 · dnes/);
+  assert.match(svg, />1</);
+  assert.match(svg, />31</);
+  assert.doesNotMatch(svg, /style=/, 'no inline styles');
+  assert.equal(rulerMarkup(dayRuler([], pose, 1), 'dnes'), '', 'a bud has no overview');
+});
+
+test('the garden wheel moves exactly one month per gesture', async () => {
+  const { createMonthGate } = await import('../garden/v3/day-ruler.js');
+  const gate = createMonthGate();
+  assert.equal(gate(100, 0), 1, 'one mouse notch down: one month back');
+  assert.equal(gate(100, 40), 0, 'a fast spin keeps moving only that one month');
+  assert.equal(gate(100, 400), 1, 'a new notch after a pause: the next month');
+  assert.equal(gate(-100, 800), -1, 'up: forward in time');
+  const pad = createMonthGate();
+  let moved = 0;
+  for (let ms = 2000; ms < 3200; ms += 16) moved += Math.abs(pad(12, ms));
+  assert.equal(moved, 1, 'a whole trackpad fling, momentum included, is one month');
+  const stage = read('garden/v3/stage.js');
+  assert.match(stage, /setPan\(Math\.round\(pan\) \+ /, 'the wheel lands on whole months');
+});

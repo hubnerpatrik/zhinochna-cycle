@@ -19,7 +19,7 @@ import { monthLabel, titleLine } from '../garden-model.js';
 import { EASE, REDUCED_TEMPO, createMotionClock } from '../motion-core.js';
 import {
   unitOf, rodPoint, rodNormal, rodPath, coilSegments, slotOf, gardenPose, anchorOf, petalPath,
-  clampPan, wheelPan, panShift, panLimit, flowerPose, dayPose, arcPoint, nearestTurn, turnLerp,
+  clampPan, panShift, panLimit, flowerPose, dayPose, arcPoint, nearestTurn, turnLerp,
   selectedTurn, wrappedDistance, petalInWindow, toLocal, stemPath, COIL_LENGTH, SLOT_STEP,
 } from './geometry.js';
 import { createMotion, poseTransform } from './motion.js';
@@ -29,6 +29,7 @@ import { cssImage, brushImage, parchmentImage, seededRandom } from './textures.j
 import { takeFlight, loginMonth } from './handoff.js';
 import { monthTitle, monthAfterDay, weekday, longDate, cycleWords, dayFacts } from './words.js';
 import { PETAL_STATES } from './petal-look.js';
+import { dayRuler, rulerMarkup, createMonthGate } from './day-ruler.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -48,6 +49,7 @@ const SKELETON = `
   <div class="v3-garden">
     <div class="v3-track">
       <div class="v3-reveal" aria-hidden="true"><div class="v3-reveal-in"><svg class="v3-line" focusable="false"><g class="v3-coil-back"></g><path class="v3-rodlight"/><path class="v3-rod"/><g class="v3-coil-front"></g><g class="v3-leaves"></g><g class="v3-stubs"></g></svg></div></div>
+      <svg class="v3-ruler" aria-hidden="true" focusable="false"></svg>
       <div class="v3-flowers" role="group"></div>
       <div class="v3-names" aria-hidden="true"></div>
     </div>
@@ -125,6 +127,8 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
   let active = false;
   let pan = 0;
   let wheelSum = 0;
+  const gardenWheel = createMonthGate({ step: WHEEL_STEP });
+  let rulerShown = '';
   let headShown = '';
   let clone = null; // { at, state }
   const bursts = new Set();
@@ -155,6 +159,7 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
     const next = signature(garden);
     if (next === gardenKey) {
       for (const flower of flowers.values()) paintGerbera(flower, data.monthOf(flower.month.key), data.entries);
+      drawRuler();
       return;
     }
     gardenKey = next;
@@ -272,6 +277,7 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
     }
     paintSurfaces();
     place();
+    drawRuler();
     if (S.hero && shown?.scene === 'day' && clone) { clone.at = dayPose(W, H); drawClone(); }
   }
 
@@ -328,6 +334,20 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
     $('.v3-head-stats').textContent = [label.cycles, label.summary].filter(Boolean).join(' · ');
     $('[data-v3="open-month"]').hidden = month.isBud;
     for (const name of layers.names.children) name.classList.toggle('is-on', name.dataset.month === month.key);
+    drawRuler();
+  }
+
+  /** The day overview beside the head the garden is showing (redrawn on focus, size or data change). */
+  function drawRuler() {
+    const index = months.findIndex(month => month.key === headShown);
+    const month = months[index];
+    const svg = $('.v3-ruler');
+    const days = month && !month.isBud ? data.monthOf(month.key).days : [];
+    const markup = rulerMarkup(dayRuler(days, gardenPose(slotFor(index), W, H), K), escapeHtml(t('today')));
+    if (markup === rulerShown) return;
+    rulerShown = markup;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = markup;
   }
 
   function rovingMonth(key) {
@@ -1065,7 +1085,11 @@ export function createV3Stage({ root, document = globalThis.document, actions = 
     event.preventDefault();
     if (clock.busy) return;
     const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
-    if (shown.scene === 'garden') { setPan(pan + wheelPan(delta * (event.deltaMode === 1 ? 40 : 1))); return; }
+    if (shown.scene === 'garden') {
+      const direction = gardenWheel(delta * (event.deltaMode === 1 ? 40 : 1), event.timeStamp);
+      if (direction) setPan(Math.round(pan) + direction);
+      return;
+    }
     if (shown.scene !== 'flower' || !S.hero) return;
     wheelSum += delta;
     if (Math.abs(wheelSum) < WHEEL_STEP) return;

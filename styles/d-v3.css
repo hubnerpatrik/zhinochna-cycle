@@ -328,6 +328,31 @@ html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-me
   overflow: visible;
 }
 
+/* the day overview beside the focused head: a stem with one leaf per day, today ringed */
+.theme-d .v3-ruler {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: opacity calc(700ms * var(--v3-tempo)) var(--v3-ease);
+}
+.theme-d .v3-stage.is-entering .v3-ruler { opacity: 0; transition: none; }
+.theme-d .v3-ruler-g { animation: v3-ruler-in calc(900ms * var(--v3-tempo)) var(--v3-ease) both; }
+@keyframes v3-ruler-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.theme-d .v3-ruler-stem { fill: none; stroke: var(--d-v3-stem); stroke-width: 1.4; stroke-linecap: round; }
+.theme-d .v3-mark { stroke-width: .9; }
+.theme-d .v3-mark.is-bleed { fill: var(--d-pg-bleed-1); stroke: var(--d-pg-bleed-edge); }
+.theme-d .v3-mark.is-spot { fill: var(--d-pg-spotting-1); stroke: var(--d-pg-bleed-edge); stroke-dasharray: 1.5 1.5; }
+.theme-d .v3-mark.is-mark { fill: var(--d-pg-mark-1); stroke: var(--d-pg-mark-edge); }
+.theme-d .v3-mark.is-rec { fill: var(--d-pg-recorded-1); stroke: var(--d-pg-recorded-edge); }
+.theme-d .v3-mark.is-empty { fill: var(--d-pg-empty-0); stroke: var(--d-pg-empty-edge); }
+.theme-d .v3-mark.is-future { fill: none; stroke: var(--d-pg-future-edge); stroke-dasharray: 2 2; }
+.theme-d .v3-ruler-ring { fill: none; stroke: var(--d-ink); stroke-width: 1.2; }
+.theme-d .v3-ruler-today,
+.theme-d .v3-ruler-n { fill: var(--d-muted); font-family: var(--d-font-body); font-size: .8125rem; font-style: italic; }
+.theme-d .v3-ruler-today { fill: var(--d-wine); }
+
 .theme-d .v3-rod { fill: none; stroke: var(--d-ink); stroke-linecap: round; }
 .theme-d .v3-rodlight { fill: none; stroke: var(--d-rose); stroke-linecap: round; opacity: .7; }
 .theme-d .v3-coil { fill: none; stroke: var(--d-v3-coil); stroke-linecap: round; }
@@ -891,5 +916,6 @@ html.theme-d.d-desktop body:has(.app.d-on-map:not(.d-scene-chart)) .d-account-me
   .theme-d .v3-mband,
   .theme-d .v3-track.is-gliding,
   .theme-d .v3-rows .d-erow-brush { transition-duration: 1ms; transition-delay: 0s; }
+  .theme-d .v3-ruler-g { animation: none; }
   .theme-d .v3-rows .d-erow-panel { animation: none; }
 }
