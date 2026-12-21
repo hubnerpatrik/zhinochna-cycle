@@ -128,6 +128,11 @@
 
 /* top-right language menu */
 .gs-hud-group { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.gs-hud-lg-only { display: none; }
+@media (min-width: 1024px) {
+  .gs-hud-lg-only { display: inline; }
+  .gs-hud-sr-below-lg { display: none; }
+}
 .gs-hud-lang-current { font-family: var(--g-font-display); font-size: 16px; letter-spacing: 0.04em; }
 
 /* profile sheet and language popover (same paper look as the prototype's storage note) */

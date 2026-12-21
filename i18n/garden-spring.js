@@ -8,6 +8,7 @@ export const gardenSpringMessages = {
   'Skip to the garden': ['Přeskočit na zahradu', 'Preskočiť na záhradu', 'Перейти до саду'],
   'Today (T)': ['Dnes (T)', 'Dnes (T)', 'Сьогодні (T)'],
   'Today': ['Dnes', 'Dnes', 'Сьогодні'],
+  'Settings': ['Nastavení', 'Nastavenia', 'Налаштування'],
   'PROFILE': ['PROFIL', 'PROFIL', 'ПРОФІЛЬ'],
   'Profile and settings': ['Profil a nastavení', 'Profil a nastavenia', 'Профіль і налаштування'],
   'profile': ['profil', 'profil', 'профіль'],

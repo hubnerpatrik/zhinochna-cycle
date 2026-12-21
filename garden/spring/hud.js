@@ -1,8 +1,9 @@
 // garden/spring/hud.js — the heads-up bar of the one-canvas app.
 // ─────────────────────────────────────────────
 // A slim bar over the garden stage: Back, the identity plate with "you are here" crumbs and,
-// top right, the language menu (Patrik, 2026-12-21). Also holds the skip link and the profile
-// sheet (garden motion, "Classic view") that the title menu's PROFILE opens.
+// top right, the language menu and Settings (Patrik, 2026-12-21). Also holds the skip link and
+// the settings sheet (garden motion, "Classic view"), opened by Settings and by the title
+// menu's PROFILE until the profile has its own page.
 // Port of the HUD in the prototype app-shell.tsx (routing / Toaster plumbing is not part of it).
 //
 // createHud(ctx, props) → { el, update({ scene, focusMonth, openMonth, openDay, ambientPaused }), openProfile() }
@@ -22,6 +23,10 @@ const ICONS = {
     ['rect', { x: 5, y: 3, width: 5, height: 18, rx: 1 }],
   ],
   'chevron-down': [['path', { d: 'm6 9 6 6 6-6' }]],
+  settings: [
+    ['path', { d: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z' }],
+    ['circle', { cx: 12, cy: 12, r: 3 }],
+  ],
   play: [['path', { d: 'M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z' }]],
 };
 
@@ -112,8 +117,7 @@ function buildLogo(parent) {
 
 // ── language menu (top right) ───────────────────────────────────────────────
 
-function createLanguageMenu(ctx, header) {
-  const group = el('div', 'gs-hud-group', header);
+function createLanguageMenu(ctx, header, group) {
   const { button, label } = hudButton(group);
   span('gs-hud-lang-current', getLanguage().toUpperCase(), label);
   label.append(svg('chevron-down', 'gs-hud-icon gs-hud-icon--small'));
@@ -194,14 +198,14 @@ function createLanguageMenu(ctx, header) {
   button.addEventListener('click', () => (open ? hide(false) : show()));
 }
 
-// ── profile sheet (the title menu's PROFILE; replaces the old Account popover) ──
+// ── settings sheet (Settings button and the title menu's PROFILE; replaces the Account popover) ──
 
 function createProfileSheet(ctx, parent, getPaused) {
   const dialog = el('dialog', 'gs-hud-popover gs-profile', parent);
   dialog.setAttribute('aria-labelledby', 'gs-profile-title');
   const heading = el('h2', 'gs-profile-title', dialog);
   heading.id = 'gs-profile-title';
-  heading.textContent = t('Profile');
+  heading.textContent = t('Settings');
 
   const actions = el('div', 'gs-profile-actions', dialog);
   const motion = hudButton(actions);
@@ -239,6 +243,7 @@ function createProfileSheet(ctx, parent, getPaused) {
       motion.button.focus();
     },
     syncMotion() { if (dialog.open) syncMotion(); },
+    isOpen: () => dialog.open,
   };
 }
 
@@ -262,11 +267,18 @@ export function createHud(ctx, props) {
   span('gs-hud-brand-name', t('Cycle Garden'), brand);
   const crumbHost = span('gs-hud-crumbs-wrap', undefined, plate);
 
-  createLanguageMenu(ctx, header);
+  const group = el('div', 'gs-hud-group', header);
+  createLanguageMenu(ctx, header, group);
+  const settings = hudButton(group);
+  settings.label.append(svg('settings', 'gs-hud-icon gs-hud-icon--small'));
+  span('gs-hud-lg-only', t('Settings'), settings.label);
+  span('gs-sr-only gs-hud-sr-below-lg', t('Settings'), settings.label);
+  settings.button.setAttribute('aria-haspopup', 'dialog');
 
   let backButton = null;
   let last = {};
   const profile = createProfileSheet(ctx, root, () => last.ambientPaused);
+  settings.button.addEventListener('click', () => profile.open());
 
   function update(next) {
     const state = { ...last, ...next };
