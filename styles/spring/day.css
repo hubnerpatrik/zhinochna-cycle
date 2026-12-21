@@ -266,6 +266,14 @@ label.gs-day-label { user-select: none; }
   font-family: var(--g-font-display); font-size: 50px; line-height: 1; letter-spacing: -0.02em; color: var(--g-ink);
 }
 .gs-day-temp-input.is-invalid { border-bottom-color: var(--g-crimson-deep); }
+/* The big numerals get an underline-only focus (the shared ink box was heavy on them): the classic
+   app's orange input focus border is kept out, and keyboard focus adds a teal bar under the ink
+   rule, like the day heading. Forced colours keep the shared outline. */
+.gs-day-temp-input:focus { border-bottom-color: var(--g-ink); box-shadow: none; }
+.gs-day-temp-input.is-invalid:focus { border-bottom-color: var(--g-crimson-deep); }
+@media (forced-colors: none) {
+  .gs-day-temp-input.g-focus:focus-visible { outline: none; box-shadow: 0 4px 0 0 var(--g-teal); }
+}
 .gs-day-temp-unit { padding-bottom: 0.5rem; font-family: var(--g-font-display); font-size: 22px; line-height: 1; color: var(--g-ink-soft); }
 .gs-day-temp-bang { margin: 0 0 0.5rem 0.25rem; }
 .gs-day-temp-error {
