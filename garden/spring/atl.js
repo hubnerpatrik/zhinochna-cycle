@@ -146,21 +146,62 @@ export function createScatterText(props = {}) {
 
 // ── paint ──────────────────────────────────────────────────────────────────
 
-const STROKES = [
+// Brush silhouettes (viewBox 400 × 60, stretched to the box), in the manner of Metaphor's
+// menu slabs: one crisp, opaque stroke with a firm, slightly slanted start on the left,
+// near-straight top and bottom edges centred on y = 30 (so text sits optically centred), and a
+// dry-brush tail on the right that splits into tapering bristle fingers of uneven length, all
+// inside the box (nothing sticks out to collide with neighbours). With `bristles` the notches
+// between the fingers run on as hairline cracks into the body (dry-brush streaks).
+const STROKE_SHAPES = [
   {
-    body: 'M6 30 C 24 16, 70 13, 130 15 C 200 17, 280 11, 344 15 C 368 16, 388 19, 398 25 L 383 28 L 396 33 C 378 38, 356 42, 326 44 C 256 49, 176 45, 108 48 C 66 49, 28 50, 11 44 C 1 40, -1 35, 6 30 Z',
-    flicks: ['M352 14 L 400 11 L 362 20 Z', 'M338 44 L 398 49 L 350 40 Z', 'M2 22 L 30 19 L 8 27 Z'],
+    top: 'M9 15 C 80 12.5, 190 14.5, 280 13 C 305 12.6, 322 12.8, 334 13.2',
+    tips: [[398, 16.5], [381, 23.5], [399, 31], [377, 39.5], [391, 46.5]],
+    notches: [[345, 19.8, 62], [349, 26.2, 26], [351, 35, 84], [338, 43, 30]],
+    bottom: [330, 47.2, 'C 250 47.8, 150 45.5, 60 46.5 C 34 46.8, 16 46.6, 4 45 C 1 37, 2 24, 9 15 Z'],
   },
   {
-    body: 'M2 26 C 20 12, 90 18, 160 13 C 230 9, 300 16, 356 12 C 380 11, 396 16, 399 24 C 400 34, 384 40, 352 42 C 290 47, 210 41, 140 46 C 90 49, 40 51, 14 45 C 0 41, -3 32, 2 26 Z',
-    flicks: ['M360 41 L 399 47 L 366 37 Z', 'M6 48 L 40 52 L 14 44 Z', 'M372 10 L 398 6 L 380 15 Z'],
+    top: 'M7 16 C 70 13, 170 15, 260 13.5 C 290 13, 312 12.8, 326 13',
+    tips: [[394, 14.8], [399, 22.5], [383, 30.5], [397, 38.5], [380, 46]],
+    notches: [[340, 18.5, 34], [352, 26.5, 70], [346, 34, 22], [348, 41.5, 56]],
+    bottom: [326, 47, 'C 250 47.2, 160 46, 70 47 C 40 47.3, 18 47, 3 45.5 C 0 38, 1 25, 7 16 Z'],
   },
   {
-    body: 'M10 24 C 40 10, 110 18, 180 12 C 250 6, 320 14, 372 18 C 392 20, 400 28, 394 34 C 386 42, 350 44, 300 45 C 230 47, 150 42, 90 47 C 50 50, 16 48, 6 40 C -2 34, 2 28, 10 24 Z',
-    flicks: ['M386 18 L 400 12 L 392 22 Z', 'M0 36 L 22 34 L 6 41 Z', 'M320 46 L 372 52 L 330 43 Z'],
+    top: 'M10 14.5 C 90 13, 200 15.5, 290 14 C 314 13.6, 330 13.8, 340 14.2',
+    tips: [[389, 17.5], [399, 25.5], [384, 33], [396, 41], [372, 46.5]],
+    notches: [[348, 20.5, 48], [344, 28.5, 76], [352, 36.5, 28], [341, 43.5, 40]],
+    bottom: [330, 46.5, 'C 250 46.5, 150 45.5, 64 46.5 C 36 46.8, 15 46.5, 4 44.5 C 0 36, 3 23, 10 14.5 Z'],
   },
 ];
-const BRISTLES = ['M30 22 C 120 20, 220 19, 330 20', 'M24 33 C 110 31, 240 34, 360 31', 'M60 40 C 150 39, 250 40, 320 39', 'M90 27 C 160 27, 230 26, 300 27'];
+
+const f1 = n => Number(n.toFixed(1));
+
+/** A finger edge from (px, py) to (x, y), bowed slightly so the bristle tapers like a real stroke. */
+const fingerEdge = (px, py, x, y) => `Q ${f1(px + (x - px) * 0.55)} ${f1(py + (y - py) * 0.2)} ${x} ${y}`;
+
+function strokePath(shape, cracks) {
+  const parts = [shape.top];
+  let [px, py] = shape.top.trim().split(/[ ,]+/).slice(-2).map(Number);
+  shape.tips.forEach(([tx, ty], i) => {
+    parts.push(fingerEdge(px, py, tx, ty));
+    const notch = shape.notches[i];
+    if (notch) {
+      const [nx, ny, crack] = notch;
+      if (cracks) {
+        parts.push(fingerEdge(tx, ty, nx, ny - 0.5), `L ${nx - crack} ${ny} L ${nx} ${f1(ny + 0.5)}`);
+        [px, py] = [nx, ny + 0.5];
+      } else {
+        parts.push(fingerEdge(tx, ty, nx, ny));
+        [px, py] = [nx, ny];
+      }
+    } else {
+      const [bx, by, rest] = shape.bottom;
+      parts.push(fingerEdge(tx, ty, bx, by), rest);
+    }
+  });
+  return parts.join(' ');
+}
+
+const STROKES = STROKE_SHAPES.map(shape => ({ dry: strokePath(shape, true), clean: strokePath(shape, false) }));
 
 const CLIP_HIDDEN = 'inset(-20% 104% -20% -4%)';
 const CLIP_SHOWN = 'inset(-20% -4% -20% -4%)';
@@ -201,20 +242,11 @@ export function createBrushStroke(props = {}) {
 
   const drawShapes = () => {
     const v = STROKES[((state.variant % STROKES.length) + STROKES.length) % STROKES.length];
-    el.replaceChildren(svgEl('path', { d: v.body, fill: state.color }));
-    for (const f of v.flicks) el.append(svgEl('path', { d: f, fill: state.color }));
-    if (state.bristles) {
-      BRISTLES.forEach((b, i) => el.append(svgEl('path', {
-        d: b,
-        fill: 'none',
-        stroke: 'var(--g-snow)',
-        'stroke-opacity': 0.28 - i * 0.04,
-        'stroke-width': i % 2 ? 0.9 : 1.6,
-        'stroke-linecap': 'round',
-        'vector-effect': 'non-scaling-stroke',
-      })));
-    }
-    el.append(svgEl('path', { d: v.body, fill: 'url(#g-grain)', opacity: '0.22' }));
+    const d = state.bristles ? v.dry : v.clean;
+    el.replaceChildren(
+      svgEl('path', { d, fill: state.color }),
+      svgEl('path', { d, fill: 'url(#g-grain)', opacity: '0.12' }),
+    );
   };
 
   const animateActive = () => {
