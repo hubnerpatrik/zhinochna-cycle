@@ -629,6 +629,8 @@ export function createGardenScene(ctx, initialProps) {
     const { info } = focused;
     const tone = TONE_COLORS[info.tone];
     caption.nameBox.style.marginLeft = `${r.compact ? 4 : nameSize * 0.12}px`;
+    // The tags sit on the slab's top edge, just clear of the cap line (scales with the name).
+    caption.nameBox.style.marginTop = `${f1(10 - nameSize * 0.11)}px`;
     caption.span.style.fontSize = `${nameSize}px`;
     caption.span.style.color = tone.ink;
     caption.span.style.textShadow = `0.04em 0.045em 0 ${tone.ink === SNOW ? INK : SNOW}`;
