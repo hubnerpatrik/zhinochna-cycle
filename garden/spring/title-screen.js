@@ -202,11 +202,22 @@ export function createTitleScreen(ctx, initialProps) {
       word.setFontSize(size * item.size);
     });
     setWords(base);
-    // Longer words of other languages (ZAHRADA, ЛЕГЕНДА…) must not run off the screen: the
-    // whole menu shrinks until its widest word fits beside its indent.
-    const room = words.map(word => (w - 12 - menuLeft - parseFloat(word.li.style.marginLeft)) / Math.max(1, word.button.offsetWidth));
+    // Longer words of other languages (ZAHRADA, ПРОФІЛЬ…) must not run off the screen, and on
+    // wide screens the menu must not bury the gerbera's heart: the whole menu shrinks until the
+    // right end of every word fits. The end is measured on the tilted line (lower words sit
+    // further right), with room for the lit word's 6% growth (layout widths only: the scatter
+    // letters are still flying in). Everything here scales with `base`, so one ratio fits.
+    const limit = compact ? w - 12 : Math.min(w - 12, cx - size * 0.24);
+    const cos = Math.cos((tilt * Math.PI) / 180);
+    const sin = Math.sin((-tilt * Math.PI) / 180);
+    const room = words.map(word => {
+      const inked = word.button.offsetWidth * 1.06;
+      const end = (parseFloat(word.li.style.marginLeft) + inked) * cos + (word.li.offsetTop + word.li.offsetHeight) * sin;
+      return (limit - menuLeft) / Math.max(1, end);
+    });
     const fit = Math.min(1, ...room);
     if (fit < 1) setWords(base * fit);
+    pushBelow();
   }
 
   // ── the menu words ──
@@ -262,6 +273,15 @@ export function createTitleScreen(ctx, initialProps) {
       return finishedOf(anim).then(() => box.remove());
     }
 
+    // The lit word's caption hangs under it; the words below step aside so it never covers them.
+    let pushed = 0;
+    function setPush(px) {
+      if (px === pushed) return;
+      pushed = px;
+      if (reduce) setTo(li, { y: px });
+      else animateTo(li, { y: px }, SPRING_SNAP);
+    }
+
     function setLit(next) {
       if (next === lit) return;
       lit = next;
@@ -275,11 +295,19 @@ export function createTitleScreen(ctx, initialProps) {
     }
 
     button.addEventListener('click', () => actions[index]());
-    button.addEventListener('pointerenter', () => { if (!button.disabled) select(index); });
+    button.addEventListener('pointerenter', () => {
+      if (button.disabled) return;
+      select(index);
+      // One cursor, like a game menu: while focus is in the menu it follows the pointer, so the
+      // lit word is always the focused one.
+      if (button !== document.activeElement && menuList.contains(document.activeElement)) button.focus({ preventScroll: true });
+    });
     button.addEventListener('focus', () => select(index));
 
     return {
-      li, button, setFontSize, setLit,
+      li, button, setFontSize, setLit, setPush,
+      caption: () => caption,
+      fontSize: () => fontSize,
       leave() {
         const letters = scatter.leave ? scatter.leave() : Promise.resolve();
         // The brush stroke wipes off with the whole screen; a lit caption exits on its own.
@@ -304,6 +332,24 @@ export function createTitleScreen(ctx, initialProps) {
 
   function refreshLit() {
     words.forEach((word, i) => word.setLit(armed && selected === i));
+    pushBelow();
+  }
+
+  /** Room the lit word's caption needs below it (px, in the menu's own tilted frame). */
+  function captionRoom(i) {
+    const cap = words[i].caption();
+    const next = words[i + 1];
+    if (!cap || !next) return 0;
+    const capBottom = words[i].li.offsetTop + cap.offsetTop + cap.offsetHeight;
+    // Didone capitals rise a little above the tight 0.84 line box.
+    const nextInk = next.li.offsetTop - next.fontSize() * 0.06;
+    return Math.max(0, Math.ceil(capBottom + 6 - nextInk));
+  }
+
+  function pushBelow() {
+    const lit = armed ? selected : -1;
+    const room = lit >= 0 ? captionRoom(lit) : 0;
+    words.forEach((word, i) => word.setPush(lit >= 0 && i > lit ? room : 0));
   }
 
   // ── motion: enter ──
