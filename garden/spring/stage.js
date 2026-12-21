@@ -24,6 +24,7 @@ import { createChartPage } from './chart-page.js';
 import { createFlyingPetal } from './flying-petal.js';
 import { createSceneWipe } from './scene-wipe.js';
 import { createHud } from './hud.js';
+import { createProfileDialog } from './profile-dialog.js';
 import { RECORDS_CHANGED } from './records.js';
 
 const WHEEL_STEP = 100;
@@ -100,6 +101,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   backdropLayer.append(backdrop.el);
   const hud = createHud(ctx, nav.get());
   stage.append(hud.el);
+  const profile = createProfileDialog(stage);
   root.append(stage);
 
   const garden = slot(gardenLayer);
@@ -252,7 +254,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
       ...common,
       onEnter: () => nav.enterGarden(),
       onToday: () => nav.goToToday(),
-      onProfile: () => hud.openProfile(),
+      onProfile: () => profile.open(),
     });
     bloom.sync(Boolean(bloomMonth), props => createMonthBloom(ctx, props), {
       ...common,
