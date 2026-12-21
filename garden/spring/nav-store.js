@@ -2,6 +2,7 @@
 // ─────────────────────────────────────────────
 //   title → garden (line of month flowers) → month (plucked flower, petals = days) → day (page).
 //   The month's temperature chart is a side page of the month: chart → back → month.
+//   A day opened from the chart returns to the chart: chart → day → back → chart.
 // Back always walks one level up; the scenes play their entrance in reverse.
 // A tiny observable store (the prototype used zustand): get(), set(patch), subscribe(fn).
 
@@ -10,7 +11,7 @@ import { gardenMonthKeys, monthKeyOf, todayKey } from './dates.js';
 const months = () => gardenMonthKeys();
 
 /** The parts of a nav state worth keeping when the stage is rebuilt (e.g. a language change). */
-const KEPT = ['scene', 'focusMonth', 'openMonth', 'focusDay', 'openDay', 'ambientPaused'];
+const KEPT = ['scene', 'focusMonth', 'openMonth', 'focusDay', 'openDay', 'dayReturn', 'ambientPaused'];
 
 export function createNavStore({ today = todayKey, initial = null } = {}) {
   let state = {
@@ -23,6 +24,8 @@ export function createNavStore({ today = todayKey, initial = null } = {}) {
     focusDay: null,
     /** Day shown on the day page. */
     openDay: null,
+    /** Scene the day page returns to: 'chart' when opened from the chart, otherwise the flower. */
+    dayReturn: null,
     /** Screen rect { x, y, width, height, rotate } of the petal when it was torn off. */
     petalFrom: null,
     /** +1 when going deeper, -1 when going back. */
@@ -67,9 +70,9 @@ export function createNavStore({ today = todayKey, initial = null } = {}) {
 
     setFocusDay: dateKey => set({ focusDay: dateKey }),
 
-    openDayPage(dateKey, from) {
+    openDayPage(dateKey, from, returnTo = null) {
       if (dateKey > today()) return;
-      set({ scene: 'day', direction: 1, openDay: dateKey, focusDay: dateKey, petalFrom: from, openMonth: monthKeyOf(dateKey), focusMonth: monthKeyOf(dateKey) });
+      set({ scene: 'day', direction: 1, openDay: dateKey, focusDay: dateKey, petalFrom: from, dayReturn: returnTo, openMonth: monthKeyOf(dateKey), focusMonth: monthKeyOf(dateKey) });
     },
 
     /** Move the open day page to a neighbouring day without leaving the page. */
@@ -92,7 +95,7 @@ export function createNavStore({ today = todayKey, initial = null } = {}) {
     back() {
       const { scene } = state;
       if (scene === 'chart') set({ scene: 'month', direction: -1, openDay: null });
-      else if (scene === 'day') set({ scene: 'month', direction: -1, openDay: null });
+      else if (scene === 'day') set({ scene: state.dayReturn === 'chart' ? 'chart' : 'month', direction: -1, openDay: null, dayReturn: null });
       else if (scene === 'month') set({ scene: 'garden', direction: -1, openMonth: null });
       else if (scene === 'garden') set({ scene: 'title', direction: -1 });
     },
