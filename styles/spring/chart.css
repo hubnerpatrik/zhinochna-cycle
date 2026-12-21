@@ -613,6 +613,8 @@ body:has(.gs-stage[data-scene="chart"]:not([hidden])) dialog .btn {
   .gs-chart-host .dc-readout-date { font-size: 1.375rem; }
   .gs-chart-host .dc-chart { margin-left: 0; }
   .gs-chart-host .dc-foot { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .gs-chart-host .dc-dock button { min-height: 36px; padding: 2px 8px; font-size: 0.9375rem; }
+  .gs-chart-host .dc-dock-dot { display: none; }
   .gs-chart-host .dc-dock { bottom: calc(12px + env(safe-area-inset-bottom)); flex-wrap: wrap; justify-content: center; width: calc(100vw - 20px); max-width: none; padding: 8px 14px; }
 }
 
