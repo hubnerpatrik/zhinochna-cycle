@@ -58,7 +58,8 @@
 
 /* Date block. */
 .gs-month-date { position: relative; margin-top: 12px; }
-.gs-month-date.is-compact { margin-top: 6px; }
+/* Phones: the weekday column overhangs the digits upwards, so it needs its own air under the header tags. */
+.gs-month-date.is-compact { margin-top: 14px; }
 .gs-month-date-col { display: flex; flex-direction: column; gap: 8px; }
 .gs-month-date-lower { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; row-gap: 6px; }
 .gs-month-date-row { display: flex; align-items: flex-end; gap: 12px; }
