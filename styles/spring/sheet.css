@@ -4,9 +4,9 @@
    paper-tag buttons. Garden dialogs use these classes; classic editors opened from the garden
    (chart tools, photo dialog) get the same look through html.d-active rules in classic-sheets.css. */
 
-/* On the root, so classic dialogs in <body> (outside the stage) see them too; same values as
-   the stage tokens in base.css. */
-.d-active {
+/* On the root, so classic dialogs in <body> (outside the stage) see them too, and on the stage
+   itself, so garden dialogs never depend on the root class; same values as base.css. */
+.d-active, .gs-stage {
   --gs-sheet-bg: #fffdf8;
   --gs-sheet-ink: #17131c;
   --gs-sheet-soft: #4b4553;

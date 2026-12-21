@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): garden dialogs keep their paper even where the page root lacks the new-look class (the Settings sheet was see-through in the demo).
 - Variant D (`?ui=d`): chart editors fixed: the fertile-range calendar shows one number per day, Markers choices are readable ink tags, phone sheets keep square paper corners, "Clear range" reads as a link; the chart heading no longer overlaps the selected day between 820 and 1180 px; Back and Settings show their words again (only the narrowest phones fall back to the icons).
 - Variant D (`?ui=d`): the month chart is active again ("Graph ›" in a month is its only entry). Every dialog over the garden now shares one paper-sheet look (confirmations, Settings, My Profile, toasts, the time picker and the classic chart editors: fertile range, day info, cycle summary, map settings, profile photo); the chart page and its tool dock follow the garden palette; leftover styles and code from earlier designs are removed. The classic app is unchanged.
 - Variant D (`?ui=d`): the language menu labels read EN, UA, CZ, SK.
