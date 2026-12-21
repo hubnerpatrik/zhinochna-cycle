@@ -22,6 +22,7 @@ import { openMarkersModal } from '../../ui/observation-modals.js';
 import { openFertileRangeModal } from '../../ui/fertile-range-modal.js';
 import { openDayInfoModal } from '../../ui/day-info-modal.js';
 import { showMessage } from '../../ui/toast.js';
+import { interfaceIcon } from '../../ui/interface-icons.js';
 import { saveActiveMap } from '../../active-map/bindings.js';
 import { OBSERVATION_LABELS } from '../../ui/observation-labels.js';
 import { BLEEDING_LABELS } from '../../ui/bleeding-icons.js';
@@ -31,6 +32,9 @@ import { sheetMarkup, gutterMarkup, coverMarkup, formatTemp } from './chart-draw
 
 export const ZOOM_LEVELS = Object.freeze([1, 1.5, 2, 3, 4]);
 const GUTTER = 150;
+const GUTTER_TABLET = 112;
+const GUTTER_PHONE = 84;
+const COMPACT_LABEL_PX = 11;
 const PLOT_TOP = 30;
 const MIN_COLUMN = 14;
 const MAX_FIT_COLUMN = 46;
@@ -47,6 +51,15 @@ export function columnWidth(available, count, level) {
   return Math.min(MAX_COLUMN, Math.round(fit * ZOOM_LEVELS[level] * 100) / 100);
 }
 
+/**
+ * The width of the label gutter left of the plot: the full 150 px on a wide window, narrower on a
+ * tablet and narrowest on a phone, so a 320 px screen still shows a week of the plot.
+ */
+export function gutterWidth(viewportWidth) {
+  if (viewportWidth >= 760) return GUTTER;
+  return viewportWidth >= 480 ? GUTTER_TABLET : GUTTER_PHONE;
+}
+
 /** The height of one 0.05 °C cell: the plot fills about TARGET_PLOT px, never under 18 px a step. */
 export const cellHeight = slots => Math.min(MAX_STEP, Math.max(MIN_STEP, TARGET_PLOT / slots));
 
@@ -55,10 +68,10 @@ const monthName = (month, options = { month: 'long' }) => new Intl.DateTimeForma
 const dateOf = key => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8)));
 
 const TOOLS = [
-  ['coverline', 'Coverlines'],
-  ['markers', 'Markers'],
-  ['cross', 'Cross cells'],
-  ['fertile', 'Fertile range'],
+  ['coverline', 'Coverlines', 'coverlines'],
+  ['markers', 'Markers', 'markers'],
+  ['cross', 'Cross cells', 'cross'],
+  ['fertile', 'Fertile range', 'fertile'],
 ];
 
 const SCENE_MARKUP = `
@@ -132,7 +145,9 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     const crossDraft = tool === 'cross' ? store.crossCellDraft : null;
     const range = temperatureRange(rangeValues(columns, store.entries, coverline, crossDraft));
     const slots = Math.round((range.max - range.min) / 0.05) + 1;
-    const available = Math.max(320, scroll.clientWidth || view.innerWidth - GUTTER - 120);
+    const gutterPx = gutterWidth(view.innerWidth);
+    const compact = gutterPx < GUTTER;
+    const available = Math.max(320, scroll.clientWidth || view.innerWidth - gutterPx - 120);
     const colWidth = columnWidth(available, columns.length, level);
     geometry = createGeometry({ columns, colWidth, top: PLOT_TOP, step: cellHeight(slots), range });
     const { markup, height, layout } = sheetMarkup(geometry, {
@@ -143,15 +158,26 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     sheet.setAttribute('width', String(Math.ceil(geometry.width)));
     sheet.setAttribute('height', String(Math.ceil(height)));
     sheet.setAttribute('viewBox', `0 0 ${Math.ceil(geometry.width)} ${Math.ceil(height)}`);
-    gutter.setAttribute('width', String(GUTTER));
+    gutter.classList.toggle('is-compact', compact);
+    gutter.setAttribute('width', String(gutterPx));
     gutter.setAttribute('height', String(Math.ceil(height)));
-    gutter.innerHTML = gutterMarkup(geometry, layout, GUTTER);
+    gutter.innerHTML = gutterMarkup(geometry, layout, gutterPx, compact ? { compact, measure: measureLabel } : {});
     root.classList.toggle('is-zoomed', geometry.width > scroll.clientWidth + 1);
     root.dataset.tool = tool ?? '';
     drawHeading();
     drawReadout();
     drawFoot();
     drawDock();
+  }
+
+  let labelContext = null;
+  /** The width of a compact gutter label in the page's body face (see .dc-gutter.is-compact). */
+  function measureLabel(text) {
+    labelContext ??= document.createElement('canvas').getContext?.('2d') ?? null;
+    if (!labelContext) return text.length * 6;
+    const family = view.getComputedStyle(root).getPropertyValue('--d-font-body').trim() || 'serif';
+    labelContext.font = `${COMPACT_LABEL_PX}px ${family}`;
+    return labelContext.measureText(text).width;
   }
 
   function drawCoverOnly() {
@@ -267,17 +293,33 @@ export function createChartScene({ document = globalThis.document, parent, getHo
           : [['cancel', 'Cancel'], ['save', 'Save']];
       dock.innerHTML = `<p class="dc-prompt">${escapeHtml(t(prompts[tool]))}</p>${actions.map(([action, label]) => `<button type="button" class="dc-dock-btn dc-dock-${action}" data-act="${action}"${action === 'delete' && !hasCoverline() ? ' disabled' : ''}>${escapeHtml(t(label))}</button>`).join('')}`;
       dock.classList.add('is-prompt');
+      dock.classList.remove('is-tight');
       return;
     }
     dock.classList.remove('is-prompt');
     const closed = store.getActiveMap()?.status === 'closed';
-    dock.innerHTML = `${TOOLS.map(([id, label]) => `<button type="button" class="dc-tool" data-tool="${id}">${escapeHtml(t(label))}</button>`).join('<span class="dc-dock-dot" aria-hidden="true">·</span>')}
+    dock.innerHTML = `${TOOLS.map(([id, label, icon]) => `<button type="button" class="dc-tool" data-tool="${id}" aria-label="${escapeHtml(t(label))}">${interfaceIcon(icon)}<span class="dc-tool-label">${escapeHtml(t(label))}</span></button>`).join('<span class="dc-dock-dot" aria-hidden="true">·</span>')}
+      <span class="dc-dock-break" aria-hidden="true"></span>
       <span class="dc-zoom">
         <button type="button" class="dc-zoom-btn" data-zoom="-1" aria-label="${escapeHtml(t('Zoom out'))}"${level === 0 ? ' disabled' : ''}>−</button>
         <span class="dc-zoom-label">${Math.round(ZOOM_LEVELS[level] * 100)} %</span>
         <button type="button" class="dc-zoom-btn" data-zoom="1" aria-label="${escapeHtml(t('Zoom in'))}"${level === ZOOM_LEVELS.length - 1 ? ' disabled' : ''}>+</button>
       </span>
       <button type="button" class="dc-save" data-act="save-map"${closed ? ' disabled' : ''}>${escapeHtml(t('Save Map'))}</button>`;
+    fitDock();
+  }
+
+  /**
+   * On a narrow window the labelled dock can wrap to three rows (always at 320 px, in Czech even
+   * at 390 px). Then it turns tight: the tools show their icons only (names stay as aria-labels)
+   * and zoom with Save Map take the second row.
+   */
+  function fitDock() {
+    dock.classList.remove('is-tight');
+    if (view.innerWidth >= 760) return;
+    const tops = [...dock.querySelectorAll('button')].map(button => button.offsetTop).sort((a, b) => a - b);
+    const rows = tops.filter((top, index) => index === 0 || top - tops[index - 1] > 12).length;
+    dock.classList.toggle('is-tight', rows > 2);
   }
 
   const hasCoverline = () => Object.keys(getCycleCoverlineValues()).length > 0;

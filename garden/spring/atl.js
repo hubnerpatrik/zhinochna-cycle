@@ -146,21 +146,62 @@ export function createScatterText(props = {}) {
 
 // ── paint ──────────────────────────────────────────────────────────────────
 
-const STROKES = [
+// Brush silhouettes (viewBox 400 × 60, stretched to the box), in the manner of Metaphor's
+// menu slabs: one crisp, opaque stroke with a firm, slightly slanted start on the left,
+// near-straight top and bottom edges centred on y = 30 (so text sits optically centred), and a
+// dry-brush tail on the right that splits into tapering bristle fingers of uneven length, all
+// inside the box (nothing sticks out to collide with neighbours). With bristles the notches
+// between the fingers run on as hairline cracks into the body (dry-brush streaks).
+const STROKE_SHAPES = [
   {
-    body: 'M6 30 C 24 16, 70 13, 130 15 C 200 17, 280 11, 344 15 C 368 16, 388 19, 398 25 L 383 28 L 396 33 C 378 38, 356 42, 326 44 C 256 49, 176 45, 108 48 C 66 49, 28 50, 11 44 C 1 40, -1 35, 6 30 Z',
-    flicks: ['M352 14 L 400 11 L 362 20 Z', 'M338 44 L 398 49 L 350 40 Z', 'M2 22 L 30 19 L 8 27 Z'],
+    top: 'M9 15 C 80 12.5, 190 14.5, 280 13 C 305 12.6, 322 12.8, 334 13.2',
+    tips: [[398, 16.5], [381, 23.5], [399, 31], [377, 39.5], [391, 46.5]],
+    notches: [[345, 19.8, 62], [349, 26.2, 26], [351, 35, 84], [338, 43, 30]],
+    bottom: [330, 47.2, 'C 250 47.8, 150 45.5, 60 46.5 C 34 46.8, 16 46.6, 4 45 C 1 37, 2 24, 9 15 Z'],
   },
   {
-    body: 'M2 26 C 20 12, 90 18, 160 13 C 230 9, 300 16, 356 12 C 380 11, 396 16, 399 24 C 400 34, 384 40, 352 42 C 290 47, 210 41, 140 46 C 90 49, 40 51, 14 45 C 0 41, -3 32, 2 26 Z',
-    flicks: ['M360 41 L 399 47 L 366 37 Z', 'M6 48 L 40 52 L 14 44 Z', 'M372 10 L 398 6 L 380 15 Z'],
+    top: 'M7 16 C 70 13, 170 15, 260 13.5 C 290 13, 312 12.8, 326 13',
+    tips: [[394, 14.8], [399, 22.5], [383, 30.5], [397, 38.5], [380, 46]],
+    notches: [[340, 18.5, 34], [352, 26.5, 70], [346, 34, 22], [348, 41.5, 56]],
+    bottom: [326, 47, 'C 250 47.2, 160 46, 70 47 C 40 47.3, 18 47, 3 45.5 C 0 38, 1 25, 7 16 Z'],
   },
   {
-    body: 'M10 24 C 40 10, 110 18, 180 12 C 250 6, 320 14, 372 18 C 392 20, 400 28, 394 34 C 386 42, 350 44, 300 45 C 230 47, 150 42, 90 47 C 50 50, 16 48, 6 40 C -2 34, 2 28, 10 24 Z',
-    flicks: ['M386 18 L 400 12 L 392 22 Z', 'M0 36 L 22 34 L 6 41 Z', 'M320 46 L 372 52 L 330 43 Z'],
+    top: 'M10 14.5 C 90 13, 200 15.5, 290 14 C 314 13.6, 330 13.8, 340 14.2',
+    tips: [[389, 17.5], [399, 25.5], [384, 33], [396, 41], [372, 46.5]],
+    notches: [[348, 20.5, 48], [344, 28.5, 76], [352, 36.5, 28], [341, 43.5, 40]],
+    bottom: [330, 46.5, 'C 250 46.5, 150 45.5, 64 46.5 C 36 46.8, 15 46.5, 4 44.5 C 0 36, 3 23, 10 14.5 Z'],
   },
 ];
-const BRISTLES = ['M30 22 C 120 20, 220 19, 330 20', 'M24 33 C 110 31, 240 34, 360 31', 'M60 40 C 150 39, 250 40, 320 39', 'M90 27 C 160 27, 230 26, 300 27'];
+
+const f1 = n => Number(n.toFixed(1));
+
+/** A finger edge from (px, py) to (x, y), bowed slightly so the bristle tapers like a real stroke. */
+const fingerEdge = (px, py, x, y) => `Q ${f1(px + (x - px) * 0.55)} ${f1(py + (y - py) * 0.2)} ${x} ${y}`;
+
+function strokePath(shape, cracks) {
+  const parts = [shape.top];
+  let [px, py] = shape.top.trim().split(/[ ,]+/).slice(-2).map(Number);
+  shape.tips.forEach(([tx, ty], i) => {
+    parts.push(fingerEdge(px, py, tx, ty));
+    const notch = shape.notches[i];
+    if (notch) {
+      const [nx, ny, crack] = notch;
+      if (cracks) {
+        parts.push(fingerEdge(tx, ty, nx, ny - 0.5), `L ${nx - crack} ${ny} L ${nx} ${f1(ny + 0.5)}`);
+        [px, py] = [nx, ny + 0.5];
+      } else {
+        parts.push(fingerEdge(tx, ty, nx, ny));
+        [px, py] = [nx, ny];
+      }
+    } else {
+      const [bx, by, rest] = shape.bottom;
+      parts.push(fingerEdge(tx, ty, bx, by), rest);
+    }
+  });
+  return parts.join(' ');
+}
+
+const STROKES = STROKE_SHAPES.map(shape => ({ dry: strokePath(shape, true), clean: strokePath(shape, false) }));
 
 const CLIP_HIDDEN = 'inset(-20% 104% -20% -4%)';
 const CLIP_SHOWN = 'inset(-20% -4% -20% -4%)';
@@ -192,29 +233,33 @@ function runBrush(el, prop, value, { duration, easing, delay = 0 }) {
  * Dry-brush highlight behind a selected item. Absolutely positioned; size it with
  * className (e.g. "-inset-x-6 inset-y-0"). It is painted from left to right in ~300 ms
  * when it mounts active or when `active` turns on; when it turns off it is wiped away quickly.
+ * Bristle streaks only read as dry paint on a big ribbon: stretched over a small box (tags,
+ * weekday caps, buttons, setting rows) the hairline cracks shrink to smudgy white lines. So by
+ * default (`bristles: 'auto'`) both silhouettes are drawn and CSS shows the clean one; a big
+ * ribbon opts in to the streaks with `.gs-atl-brush-dry { display: inline }` in its own sheet
+ * (see title.css). `bristles: true` / `false` forces one silhouette.
  */
 export function createBrushStroke(props = {}) {
-  const state = { color: '', active: true, variant: 0, className: '', style: undefined, delay: 0, bristles: true, ...props };
+  const state = { color: '', active: true, variant: 0, className: '', style: undefined, delay: 0, bristles: 'auto', ...props };
   const el = svgEl('svg', { viewBox: '0 0 400 60', preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false' });
   const reduce = prefersReducedMotion();
   let built = null;
 
   const drawShapes = () => {
     const v = STROKES[((state.variant % STROKES.length) + STROKES.length) % STROKES.length];
-    el.replaceChildren(svgEl('path', { d: v.body, fill: state.color }));
-    for (const f of v.flicks) el.append(svgEl('path', { d: f, fill: state.color }));
-    if (state.bristles) {
-      BRISTLES.forEach((b, i) => el.append(svgEl('path', {
-        d: b,
-        fill: 'none',
-        stroke: 'var(--g-snow)',
-        'stroke-opacity': 0.28 - i * 0.04,
-        'stroke-width': i % 2 ? 0.9 : 1.6,
-        'stroke-linecap': 'round',
-        'vector-effect': 'non-scaling-stroke',
-      })));
+    const paint = d => [
+      svgEl('path', { d, fill: state.color }),
+      svgEl('path', { d, fill: 'url(#g-grain)', opacity: '0.12' }),
+    ];
+    if (state.bristles === 'auto') {
+      const clean = svgEl('g', {}, 'gs-atl-brush-clean');
+      const dry = svgEl('g', {}, 'gs-atl-brush-dry');
+      clean.append(...paint(v.clean));
+      dry.append(...paint(v.dry));
+      el.replaceChildren(clean, dry);
+    } else {
+      el.replaceChildren(...paint(state.bristles ? v.dry : v.clean));
     }
-    el.append(svgEl('path', { d: v.body, fill: 'url(#g-grain)', opacity: '0.22' }));
   };
 
   const animateActive = () => {
@@ -252,11 +297,11 @@ export function createBrushStroke(props = {}) {
   };
 }
 
-/** Builds the torn blot outline and its splatter drops (deterministic per seed). */
-export function blotPath(seed) {
+/** The torn blot's control points and splatter drops (deterministic per seed). */
+function blotShape(seed) {
   const r = rng(seed + 7);
   const n = 46;
-  const pts = [];
+  const points = [];
   const p1 = r() * 6;
   const p2 = r() * 6;
   for (let i = 0; i < n; i++) {
@@ -264,24 +309,120 @@ export function blotPath(seed) {
     let rad = 66 * (1 + 0.14 * Math.sin(3 * a + p1) + 0.09 * Math.sin(7 * a + p2) + 0.05 * Math.sin(13 * a));
     if (r() > 0.78) rad *= 1.18 + r() * 0.3; // torn spikes
     else if (r() > 0.85) rad *= 0.9;
-    pts.push([100 + Math.cos(a) * rad * 1.25, 100 + Math.sin(a) * rad * 0.82]);
+    points.push([100 + Math.cos(a) * rad * 1.25, 100 + Math.sin(a) * rad * 0.82]);
   }
-  let d = `M ${((pts[0][0] + pts[n - 1][0]) / 2).toFixed(1)} ${((pts[0][1] + pts[n - 1][1]) / 2).toFixed(1)}`;
-  for (let i = 0; i < n; i++) {
-    const [x, y] = pts[i];
-    const [nx, ny] = pts[(i + 1) % n];
-    d += ` Q ${x.toFixed(1)} ${y.toFixed(1)} ${((x + nx) / 2).toFixed(1)} ${((y + ny) / 2).toFixed(1)}`;
-  }
-  d += ' Z';
   const drops = Array.from({ length: 9 }, () => {
     const a = r() * Math.PI * 2;
     const dist = 92 + r() * 30;
     return { x: 100 + Math.cos(a) * dist * 1.2, y: 100 + Math.sin(a) * dist * 0.8, r: 1.2 + r() * 4.2 };
   });
-  return { body: d, drops };
+  return { points, drops };
 }
 
-const BLOTS = Array.from({ length: 6 }, (_, i) => blotPath(i * 13 + 3));
+/** Builds the smooth blot outline and its splatter drops (deterministic per seed). */
+export function blotPath(seed) {
+  const { points, drops } = blotShape(seed);
+  return { body: smoothClosed(points), drops };
+}
+
+// ── baked rough edge ───────────────────────────────────────────────────────
+// The blots used an feTurbulence + feDisplacementMap filter for their torn edge. Filters are
+// re-rasterised on every scale change, which made scene transitions stutter, so the same
+// displacement (fractal noise, base frequency 0.035, 3 octaves, scale 9) is baked into the path.
+
+function hash2(ix, iy, seed) {
+  let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ Math.imul(seed, 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function valueNoise(x, y, seed) {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const top = hash2(ix, iy, seed) + (hash2(ix + 1, iy, seed) - hash2(ix, iy, seed)) * sx;
+  const bottom = hash2(ix, iy + 1, seed) + (hash2(ix + 1, iy + 1, seed) - hash2(ix, iy + 1, seed)) * sx;
+  return top + (bottom - top) * sy;
+}
+
+/** Fractal value noise in 0…1, like feTurbulence type="fractalNoise". */
+function fractalNoise(x, y, seed, frequency = 0.035, octaves = 3, gain = 0.5) {
+  let sum = 0;
+  let amp = 1;
+  let norm = 0;
+  let f = frequency;
+  for (let o = 0; o < octaves; o++) {
+    sum += valueNoise(x * f, y * f, seed + o * 17) * amp;
+    norm += amp;
+    amp *= gain;
+    f *= 2;
+  }
+  return sum / norm;
+}
+
+const ROUGH_SCALE = 9;
+// Three octaves give the wobble of the original filter; two finer, stronger ones put back the
+// fibre the filter added at pixel level.
+const displace = ([x, y]) => [
+  x + ROUGH_SCALE * (fractalNoise(x, y, 4, 0.035, 6, 0.62) - 0.5),
+  y + ROUGH_SCALE * (fractalNoise(x, y, 9, 0.035, 6, 0.62) - 0.5),
+];
+
+/** Closed polyline through `pts`: keeps the fibre jagged instead of smoothing it away. */
+function polyClosed(pts) {
+  const f = v => v.toFixed(1);
+  return `M ${pts.map(([x, y]) => `${f(x)} ${f(y)}`).join(' L ')} Z`;
+}
+
+/** Closed smooth path through `pts` (quadratic curves through the midpoints). */
+function smoothClosed(pts) {
+  const n = pts.length;
+  const f = v => v.toFixed(1);
+  let d = `M ${f((pts[0][0] + pts[n - 1][0]) / 2)} ${f((pts[0][1] + pts[n - 1][1]) / 2)}`;
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pts[i];
+    const [nx, ny] = pts[(i + 1) % n];
+    d += ` Q ${f(x)} ${f(y)} ${f((x + nx) / 2)} ${f((y + ny) / 2)}`;
+  }
+  return `${d} Z`;
+}
+
+/** Points along the closed midpoint-quadratic curve through `ctrl`, `perSegment` per control point. */
+function sampleClosed(ctrl, perSegment) {
+  const n = ctrl.length;
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = mid(ctrl[(i - 1 + n) % n], ctrl[i]);
+    const p1 = ctrl[i];
+    const p2 = mid(ctrl[i], ctrl[(i + 1) % n]);
+    for (let k = 0; k < perSegment; k++) {
+      const t = k / perSegment;
+      const u = 1 - t;
+      out.push([u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]]);
+    }
+  }
+  return out;
+}
+
+/** The blot of blotPath(seed) with its torn edge baked in: { body, drops: [path d] }. */
+export function roughBlot(seed) {
+  const { points, drops } = blotShape(seed);
+  const body = polyClosed(sampleClosed(points, 14).map(displace));
+  const dropPaths = drops.map(({ x, y, r }) => {
+    const ring = Array.from({ length: 12 }, (_, i) => {
+      const a = (i / 12) * Math.PI * 2;
+      return [x + Math.cos(a) * r, y + Math.sin(a) * r];
+    });
+    return smoothClosed(ring.map(displace)); // drops stay round-ish, like wet paint
+  });
+  return { body, drops: dropPaths };
+}
+
+const BLOTS = Array.from({ length: 6 }, (_, i) => roughBlot(i * 13 + 3));
 
 /** Big torn paint blot with splatter. Fills its box (viewBox 0 0 200 200, stretched). */
 export function createPaintBlot(props = {}) {
@@ -291,9 +432,9 @@ export function createPaintBlot(props = {}) {
     setClass(el, cn('gs-atl-blot', state.className));
     applyStyle(el, state.style);
     const b = BLOTS[((state.variant % BLOTS.length) + BLOTS.length) % BLOTS.length];
-    const g = svgEl('g', { filter: 'url(#g-rough)' });
+    const g = svgEl('g');
     g.append(svgEl('path', { d: b.body, fill: state.color }));
-    if (state.splatter) for (const d of b.drops) g.append(svgEl('circle', { cx: d.x, cy: d.y, r: d.r, fill: state.color }));
+    if (state.splatter) for (const d of b.drops) g.append(svgEl('path', { d, fill: state.color }));
     el.replaceChildren(g, svgEl('path', { d: b.body, fill: 'url(#g-grain)', opacity: '0.18' }));
   };
   render();
@@ -397,7 +538,7 @@ export function createCompassLines(props = {}) {
   return { el, update(partial) { Object.assign(state, partial); render(); } };
 }
 
-/** Shared SVG defs (paper grain pattern, rough paint edge). Mount once at the stage root. */
+/** Shared SVG defs (paper grain pattern). Mount once at the stage root. */
 export function createGardenDefs() {
   const el = svgEl('svg', { width: 0, height: 0, 'aria-hidden': 'true', focusable: 'false' }, 'gs-atl-defs');
   const defs = svgEl('defs');
@@ -408,12 +549,7 @@ export function createGardenDefs() {
   );
   const pattern = svgEl('pattern', { id: 'g-grain', width: '120', height: '120', patternUnits: 'userSpaceOnUse' });
   pattern.append(svgEl('rect', { width: '120', height: '120', filter: 'url(#g-grain-filter)' }));
-  const rough = svgEl('filter', { id: 'g-rough', x: '-10%', y: '-10%', width: '120%', height: '120%' });
-  rough.append(
-    svgEl('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.035', numOctaves: '3', seed: '4', result: 'n' }),
-    svgEl('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: '9', xChannelSelector: 'R', yChannelSelector: 'G' }),
-  );
-  defs.append(grainFilter, pattern, rough);
+  defs.append(grainFilter, pattern);
   el.append(defs);
   return { el, update() {} };
 }

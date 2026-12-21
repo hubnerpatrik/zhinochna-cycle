@@ -315,19 +315,43 @@ export function sheetMarkup(geometry, state) {
   return { markup: parts.join(''), height, layout };
 }
 
-/** The gutter beside the sheet: temperature labels at whole tenths, the row names of the ledger. */
-export function gutterMarkup(geometry, layout, width) {
-  const parts = [`<text class="dc-unit" x="${width - 10}" y="${geometry.top - 10}" text-anchor="end">°C</text>`];
+/**
+ * A row name shortened to `max` px with a trailing ellipsis when `measure(text)` says it is wider.
+ * Used by the narrow phone gutter; the full name stays on each ledger mark's title.
+ */
+export function fitLabel(text, max, measure) {
+  if (measure(text) <= max) return text;
+  let cut = text;
+  while (cut.length > 1) {
+    cut = cut.slice(0, -1);
+    const candidate = `${cut.trimEnd()}…`;
+    if (measure(candidate) <= max) return candidate;
+  }
+  return `${cut}…`;
+}
+
+/** A rough width for 11 px body type, for when the page cannot measure (tests). */
+const estimate = text => text.length * 6;
+
+/**
+ * The gutter beside the sheet: temperature labels at whole tenths, the row names of the ledger.
+ * `compact` is the narrow phone gutter: labels sit closer to the plot, the cycle day row uses
+ * its short name and long row names end in an ellipsis.
+ */
+export function gutterMarkup(geometry, layout, width, { compact = false, measure = estimate } = {}) {
+  const x = width - (compact ? 4 : 10);
+  const name = text => (compact ? fitLabel(text, x - 2, measure) : text);
+  const parts = [`<text class="dc-unit" x="${x}" y="${geometry.top - 10}" text-anchor="end">°C</text>`];
   for (let row = 0; row < geometry.slots; row += 1) {
     const temp = Math.round((geometry.range.max - row * 0.05) * 100) / 100;
     if (Math.round(temp * 100) % 10 !== 0) continue;
-    parts.push(`<text class="dc-tick" x="${width - 10}" y="${fixed(geometry.top + row * geometry.step + geometry.step / 2 + 4)}" text-anchor="end">${escapeHtml(formatTemp(temp, 1))}</text>`);
+    parts.push(`<text class="dc-tick" x="${x}" y="${fixed(geometry.top + row * geometry.step + geometry.step / 2 + 4)}" text-anchor="end">${escapeHtml(formatTemp(temp, 1))}</text>`);
   }
-  parts.push(`<text class="dc-axis-name" x="${width - 10}" y="${fixed(layout.axisTop + 18)}" text-anchor="end">${escapeHtml(t('Day'))}</text>`);
-  parts.push(`<text class="dc-axis-name" x="${width - 10}" y="${fixed(layout.axisTop + 38)}" text-anchor="end">${escapeHtml(t('Cycle day'))}</text>`);
+  parts.push(`<text class="dc-axis-name" x="${x}" y="${fixed(layout.axisTop + 18)}" text-anchor="end">${escapeHtml(name(t('Day')))}</text>`);
+  parts.push(`<text class="dc-axis-name" x="${x}" y="${fixed(layout.axisTop + 38)}" text-anchor="end">${escapeHtml(name(t(compact ? 'CD' : 'Cycle day')))}</text>`);
   for (const row of layout.ledger.rows) {
     const y = layout.ledgerTop + row.y;
-    parts.push(`<text class="dc-row-name dc-row-name-${row.group}" x="${width - 10}" y="${fixed(y + 12)}" text-anchor="end">${escapeHtml(t(row.label.trim()))}</text>`);
+    parts.push(`<text class="dc-row-name dc-row-name-${row.group}" x="${x}" y="${fixed(y + 12)}" text-anchor="end">${escapeHtml(name(t(row.label.trim())))}</text>`);
   }
   return parts.join('');
 }

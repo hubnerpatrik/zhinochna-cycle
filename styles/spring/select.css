@@ -32,16 +32,28 @@
 
 .gs-select-list[hidden] { display: none; }
 .gs-select-option {
-  display: flex; align-items: center; min-height: 2.5rem; padding: 0 0.75rem; cursor: pointer; user-select: none;
+  position: relative; isolation: isolate;
+  display: flex; align-items: center; min-height: 2.5rem; padding: 0 0.75rem 0 1.625rem; cursor: pointer; user-select: none;
   font-size: 16px; line-height: 1.2; color: var(--gs-sheet-ink);
 }
-.gs-select-option.is-active { background: var(--gs-sheet-hover); }
-.gs-select-option[aria-selected="true"] { background: var(--gs-sheet-ink); color: var(--gs-sheet-bg); transform: skewX(-10deg); }
-.gs-select-option[aria-selected="true"].is-active { outline: 2px solid var(--gs-sheet-accent); outline-offset: -2px; }
+/* One slab shape for the cursor (hover / arrow keys) and the chosen value: it shears, the words stay
+   upright, and it is inset so its slanted corners stay inside the list's border. Only its fill changes. */
+.gs-select-option::before {
+  content: ""; position: absolute; inset: 0 0.375rem; z-index: -1; transform: skewX(-10deg); opacity: 0;
+  background: var(--gs-sheet-hover); transition: opacity 120ms ease-out;
+}
+.gs-select-option.is-active::before { opacity: 1; }
+.gs-select-option[aria-selected="true"] { color: var(--gs-sheet-bg); }
+.gs-select-option[aria-selected="true"]::before { background: var(--gs-sheet-ink); opacity: 1; }
+/* The chosen value carries the same ▶ as the day page's chosen cells. */
+.gs-select-option[aria-selected="true"]::after {
+  content: "\25B6" / ""; position: absolute; left: 0.875rem; top: 50%; translate: 0 -50%; font-size: 9px; line-height: 1;
+}
+.gs-select-option[aria-selected="true"].is-active::before { outline: 2px solid var(--gs-sheet-accent); outline-offset: -2px; }
 .gs-select-option[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 
 @keyframes gs-select-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .gs-select-list { animation: none; } .gs-select-chevron { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .gs-select-list { animation: none; } .gs-select-chevron, .gs-select-option::before { transition: none; } }
 /* On the day page the field keeps its larger line size. */
 .gs-select > .gs-select-trigger.gs-day-line-input { max-width: 360px; height: 2.75rem; font-size: 18px; border-bottom-color: color-mix(in oklab, var(--g-ink) 60%, transparent); }
 /* Classic dialogs caption every `label > span`; the wrapper is a span inside the label, so undo it. */

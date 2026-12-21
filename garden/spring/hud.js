@@ -157,7 +157,8 @@ function createLanguageMenu(ctx, header, group) {
     const rect = button.getBoundingClientRect();
     const width = popover.offsetWidth || 320;
     popover.style.top = `${rect.bottom + 4}px`;
-    popover.style.left = `${Math.max(0, Math.min(rect.right - width, window.innerWidth - width))}px`;
+    // Keep an 8 px paper margin from the screen edges (it touched the left edge on phones).
+    popover.style.left = `${Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))}px`;
   }
 
   function show() {

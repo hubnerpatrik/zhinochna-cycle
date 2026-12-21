@@ -49,7 +49,8 @@
 .gs-day-panel--compact { left: 0; right: 0; top: 96px; bottom: 0; width: auto; }
 
 .gs-day-blot { position: absolute; }
-.gs-day-blot--a { top: -6rem; left: -9rem; width: 360px; height: 280px; }
+/* Tucked under the header corner: small enough that its spray stays clear of the HUD bar above. */
+.gs-day-blot--a { top: -3.5rem; left: -7.5rem; width: 290px; height: 225px; }
 .gs-day-blot--a-compact { top: -3rem; right: -2.5rem; width: 190px; height: 150px; }
 .gs-day-blot--b { right: -2.5rem; bottom: -3rem; width: 170px; height: 120px; }
 
@@ -123,6 +124,8 @@
 }
 .gs-day-caps--danger:hover { background: var(--g-crimson-deep); color: var(--g-snow); }
 .gs-day-clear--compact { margin-right: auto; }
+/* Desktop foot: CLEAR DAY ── Save read on one centre line; the connector replaces the underline. */
+.gs-day-foot:not(.gs-day-foot--compact) .gs-day-caps--danger { height: 2rem; border-bottom-color: transparent; }
 .gs-day-icon { width: 1rem; height: 1rem; flex-shrink: 0; }
 .gs-day-icon--lg { width: 1.25rem; height: 1.25rem; }
 
@@ -153,14 +156,17 @@
 
 .gs-day-row { position: relative; min-width: 0; min-height: 4rem; padding: 0.625rem 0 0.625rem 232px; }
 .gs-day-row--compact { min-height: 0; padding: 0.75rem 0 0.875rem; }
-.gs-day-row-brush { top: 5px; left: -2.5rem; width: 268px; height: 56px; }
-.gs-day-row--compact .gs-day-row-brush { top: 3px; left: -1.5rem; width: 78%; height: 46px; }
+.gs-day-row-brush { top: 10px; left: -2.5rem; width: 252px; height: 44px; }
+.gs-day-row--compact .gs-day-row-brush { top: 5px; left: -1.5rem; width: min(70%, 300px); height: 36px; }
+/* The temperature label is taller (4rem): its slab and marker follow the label's centre. */
+.gs-day-row:not(.gs-day-row--compact):has(> .gs-day-label--tall) .gs-day-row-brush { top: 20px; }
+.gs-day-row:not(.gs-day-row--compact):has(> .gs-day-label--tall) .gs-day-row-marker { top: 37px; }
 .gs-day-row-marker {
-  position: absolute; z-index: 10; top: 27px; left: -1rem; pointer-events: none;
+  position: absolute; z-index: 10; top: 26.5px; left: -1rem; pointer-events: none;
   font-size: 11px; line-height: 1; color: var(--g-ink);
   opacity: 0; translate: -6px 0; transition: opacity 200ms, translate 200ms;
 }
-.gs-day-row--compact .gs-day-row-marker { top: 19px; left: -0.875rem; }
+.gs-day-row--compact .gs-day-row-marker { top: 17.5px; left: -0.875rem; }
 .gs-day-row-marker.is-active { opacity: 1; translate: 0 0; }
 .gs-day-row-rule {
   position: absolute; right: -28px; bottom: 0; left: -12px; height: 1px; pointer-events: none;
@@ -260,6 +266,14 @@ label.gs-day-label { user-select: none; }
   font-family: var(--g-font-display); font-size: 50px; line-height: 1; letter-spacing: -0.02em; color: var(--g-ink);
 }
 .gs-day-temp-input.is-invalid { border-bottom-color: var(--g-crimson-deep); }
+/* The big numerals get an underline-only focus (the shared ink box was heavy on them): the classic
+   app's orange input focus border is kept out, and keyboard focus adds a teal bar under the ink
+   rule, like the day heading. Forced colours keep the shared outline. */
+.gs-day-temp-input:focus { border-bottom-color: var(--g-ink); box-shadow: none; }
+.gs-day-temp-input.is-invalid:focus { border-bottom-color: var(--g-crimson-deep); }
+@media (forced-colors: none) {
+  .gs-day-temp-input.g-focus:focus-visible { outline: none; box-shadow: 0 4px 0 0 var(--g-teal); }
+}
 .gs-day-temp-unit { padding-bottom: 0.5rem; font-family: var(--g-font-display); font-size: 22px; line-height: 1; color: var(--g-ink-soft); }
 .gs-day-temp-bang { margin: 0 0 0.5rem 0.25rem; }
 .gs-day-temp-error {
@@ -301,10 +315,16 @@ label.gs-day-label { user-select: none; }
 .gs-day-save > .gs-day-fill { position: absolute; inset: 0; }
 .gs-day-save:enabled:hover { translate: 0 -2px; }
 .gs-day-save:enabled:active { translate: 0 2px; }
-.gs-day-save:disabled { cursor: not-allowed; opacity: 0.45; }
+.gs-day-save:disabled { cursor: not-allowed; }
+/* The word sits on the slab's centre line (line-height 1, nudged to the stroke body) instead of riding high. */
 .gs-day-save-text {
-  position: relative; font-family: var(--g-font-display); font-size: 56px; line-height: 1.5; letter-spacing: -0.01em; color: var(--g-ink-soft);
+  position: relative; top: 1px; font-family: var(--g-font-display); font-size: 56px; line-height: 1; letter-spacing: -0.01em; color: var(--g-ink-soft);
 }
+/* Nothing to save: a crisp ink outline on the quiet paper slab instead of a faded grey word. */
+.gs-day-save:disabled .gs-day-save-text {
+  color: transparent; -webkit-text-stroke: 1.25px color-mix(in oklab, var(--g-ink-soft) 70%, transparent);
+}
+.gs-day-save:disabled > .gs-day-fill:first-child { opacity: 0.85; }
 .gs-day-save--compact .gs-day-save-text { font-size: 40px; }
 .gs-day-save-text.is-active { color: var(--g-snow); }
 
@@ -322,7 +342,9 @@ label.gs-day-label { user-select: none; }
 .gs-day-card-compass {
   top: 50%; left: 50%; width: 260px; height: 260px; translate: -50% -50%; color: var(--g-ink); opacity: 0.12;
 }
-.gs-day-slot { position: absolute; pointer-events: none; }
+/* isolation keeps the tapes' multiply blend inside the specimen slot, so the compositor
+   doesn't re-blend the whole page behind it on every animation frame. */
+.gs-day-slot { position: absolute; pointer-events: none; isolation: isolate; }
 .gs-day-petal-wrap { position: absolute; inset: 0; pointer-events: none; }
 .gs-day-petal {
   position: absolute; top: 50%; left: 50%; overflow: visible; rotate: -18deg;
@@ -369,9 +391,12 @@ label.gs-day-label { user-select: none; }
   box-shadow: 2px 2px 0 var(--gs-sheet-accent); cursor: pointer;
   font-family: var(--gs-sheet-text); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
 }
+/* The tag shears; its caps stand upright (as on the sheet buttons) and give back the trailing tracking. */
+.gs-day-toast-action > span { display: inline-block; margin-right: -0.14em; transform: skewX(12deg); }
 .gs-day-toast-action:focus-visible { outline: 2px solid var(--gs-sheet-accent); outline-offset: 2px; }
 @media (max-width: 600px) {
-  .gs-day-toasts { left: 16px; right: 16px; bottom: 16px; width: auto; }
+  /* Above the phone save bar, so Save and Clear day stay reachable while a toast shows. */
+  .gs-day-toasts { left: 16px; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); width: auto; }
 }
 
 /* "Measured at": the painted hour/minute picker (garden/spring/time-picker.js). */
@@ -385,7 +410,13 @@ label.gs-day-label { user-select: none; }
   box-shadow: var(--gs-sheet-shadow); font-family: var(--gs-sheet-text);
 }
 .gs-time-panel[hidden] { display: none; }
-.gs-time-cols { display: flex; align-items: stretch; gap: 0.25rem; }
+.gs-time-cols { position: relative; display: flex; align-items: stretch; gap: 0.25rem; }
+/* The numbers fade out at the column ends instead of being cut mid-glyph by the scroll edge. */
+.gs-time-cols::before, .gs-time-cols::after {
+  content: ""; position: absolute; z-index: 1; left: 0; right: 0; height: 2.25rem; pointer-events: none;
+}
+.gs-time-cols::before { top: 0; background: linear-gradient(var(--gs-sheet-bg), transparent); }
+.gs-time-cols::after { bottom: 0; background: linear-gradient(transparent, var(--gs-sheet-bg)); }
 .gs-time-sep { align-self: center; font-family: var(--g-font-display); font-size: 26px; line-height: 1; }
 .gs-time-col {
   flex: 1 1 0%; height: 13.5rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
@@ -393,17 +424,29 @@ label.gs-day-label { user-select: none; }
 }
 .gs-time-col:focus-visible { outline: 2px solid var(--g-teal); outline-offset: 2px; }
 .gs-time-opt {
+  position: relative; isolation: isolate;
   display: flex; align-items: center; justify-content: center; height: 2.5rem; cursor: pointer; user-select: none;
   font-family: var(--g-font-display); font-size: 22px; font-variant-numeric: tabular-nums; color: var(--g-ink-soft);
-  transition: color 120ms ease-out, background-color 120ms ease-out;
+  transition: color 120ms ease-out;
 }
-.gs-time-opt[aria-selected="true"] { background: var(--g-ink); color: var(--g-snow); transform: skewX(-10deg); }
-@media (hover: hover) { .gs-time-opt:hover:not([aria-selected="true"]) { background: color-mix(in oklab, var(--g-teal) 22%, transparent); color: var(--g-ink); } }
+/* The slab behind the number shears; the digits stay upright (Metaphor: upright type on a slanted slab).
+   Hover and selection share one slab shape; only its fill and opacity change. */
+.gs-time-opt::before {
+  content: ""; position: absolute; inset: 0 0.125rem; z-index: -1; transform: skewX(-10deg); opacity: 0;
+  background: color-mix(in oklab, var(--g-teal) 22%, transparent); transition: opacity 120ms ease-out;
+}
+.gs-time-opt[aria-selected="true"] { color: var(--g-snow); }
+.gs-time-opt[aria-selected="true"]::before { background: var(--g-ink); opacity: 1; }
+@media (hover: hover) {
+  .gs-time-opt:hover:not([aria-selected="true"]) { color: var(--g-ink); }
+  .gs-time-opt:hover:not([aria-selected="true"])::before { opacity: 1; }
+}
 .gs-time-foot { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.625rem; padding-top: 0.5rem; border-top: 1px solid color-mix(in oklab, var(--g-ink) 30%, transparent); }
 .gs-time-btn {
   min-height: 2.25rem; padding: 0 0.875rem; transform: skewX(-10deg);
   font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--g-ink);
 }
+.gs-time-btn > span { display: inline-block; margin-right: -0.16em; transform: skewX(10deg); }
 .gs-time-btn:disabled { opacity: 0.4; cursor: default; }
 .gs-time-btn--ink { background: var(--g-ink); color: var(--g-snow); }
 @media (hover: hover) { .gs-time-btn--ink:hover { background: var(--g-crimson-deep); } }
@@ -418,4 +461,6 @@ label.gs-day-label { user-select: none; }
   .gs-day-tags-nav .gs-day-caps--icon { width: 2.25rem; height: 2.25rem; }
   .gs-day-tags .gs-atl-tag { flex: none; padding-inline: 7px; }
   .gs-day-tags .gs-atl-tag-text { white-space: nowrap; font-size: 10px; letter-spacing: 0.12em; }
+  /* Clear day and Save share one line instead of stacking (saves ~70 px of form height). */
+  .gs-day-save--compact { min-width: 140px; padding: 0 1.25rem; }
 }

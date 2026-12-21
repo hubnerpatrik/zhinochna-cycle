@@ -33,9 +33,12 @@
 .gs-sheet[open] { animation: gs-sheet-in 160ms ease-out both; }
 .gs-sheet[data-state="closed"] { animation: gs-sheet-out 150ms ease-in both; }
 .gs-sheet *, .gs-sheet *::before, .gs-sheet *::after { box-sizing: border-box; }
+/* The title stands on a hairline rule (Metaphor's SYSTEM / Select Difficulty heads); balanced lines
+   so a two-line question never leaves one word alone. */
 .gs-sheet-title {
-  margin: 0 0 14px; font-family: var(--gs-sheet-display); font-size: 28px; font-weight: 400; line-height: 1.05;
-  letter-spacing: -0.02em; color: var(--gs-sheet-ink);
+  margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--gs-sheet-ink);
+  font-family: var(--gs-sheet-display); font-size: 28px; font-weight: 400; line-height: 1.05;
+  letter-spacing: -0.02em; color: var(--gs-sheet-ink); text-wrap: balance;
 }
 .gs-sheet-text { margin: 0 0 16px; font-size: 15px; line-height: 1.45; color: var(--gs-sheet-soft); }
 .gs-sheet-label {
@@ -46,7 +49,9 @@
 
 /* Skewed paper-tag button; --primary is inked, --danger is crimson. */
 .gs-sheet-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 18px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 0;
+  /* the right padding gives back the trailing tracking so the caps sit centred */
+  padding: 0 calc(18px - 0.14em) 0 18px;
   transform: skewX(-12deg); border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-bg);
   color: var(--gs-sheet-ink); box-shadow: 3px 3px 0 var(--gs-sheet-ink); cursor: pointer;
   font-family: var(--gs-sheet-text); font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;

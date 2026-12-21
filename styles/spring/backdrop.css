@@ -113,3 +113,8 @@
 
 /* paper grain over everything */
 .gs-bd-grain { position: absolute; inset: 0; opacity: 0.35; }
+
+/* An open day or chart covers the meadow: its drifting petals and streaks would only move under
+   the page (and make the compositor redraw it), so they hide and the grass holds still. */
+.gs-stage:is([data-scene="day"], [data-scene="chart"]) .gs-bd :is(.g-drift, .g-streak) { visibility: hidden; animation-play-state: paused; }
+.gs-stage:is([data-scene="day"], [data-scene="chart"]) .gs-bd .g-sway { animation-play-state: paused; }

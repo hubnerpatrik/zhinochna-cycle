@@ -5,6 +5,9 @@
 .gs-atl-space { display: inline-block; width: 0.26em; }
 
 .gs-atl-brush { pointer-events: none; position: absolute; overflow: visible; }
+/* Auto bristles (createBrushStroke): the clean silhouette by default; big ribbons opt in to the
+   dry-brush streaks by swapping these two in their own sheet. */
+.gs-atl-brush-dry { display: none; }
 .gs-atl-blot { pointer-events: none; overflow: visible; }
 
 .gs-atl-tag { display: inline-block; transform: skewX(-12deg); padding: 2px 10px; }
@@ -12,6 +15,9 @@
   display: inline-block; transform: skewX(12deg);
   font-family: var(--g-font-text); font-size: 12px; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.16em;
+  /* Optical centring on the slab: cancel the trailing tracking after the last letter and lift
+     the caps a hair (the text face sits low in its line box). */
+  margin-right: -0.16em; translate: 0 -0.06em;
 }
 .gs-atl-tag--ink { background: var(--g-ink); color: var(--g-snow); }
 .gs-atl-tag--crimson { background: var(--g-crimson); color: var(--g-snow); }

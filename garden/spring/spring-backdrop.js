@@ -47,11 +47,11 @@ export function roman(n) {
 // size = box width as a fraction of max(viewport width, height); aspect = height / width.
 
 const SLOTS = [
-  { id: 'teal', color: 'var(--g-teal)', variant: 2, size: 0.6, aspect: 0.62, breathe: 17 },
-  { id: 'crimson', color: 'var(--g-crimson)', variant: 0, size: 0.66, aspect: 0.58, breathe: 14 },
-  { id: 'lime', color: 'var(--g-lime)', variant: 4, size: 0.5, aspect: 0.5, breathe: 19 },
-  { id: 'sakura', color: 'var(--g-sakura)', variant: 1, size: 0.42, aspect: 0.62, breathe: 15 },
-  { id: 'mustard', color: 'var(--g-mustard)', variant: 3, size: 0.2, aspect: 0.7, breathe: 12 },
+  { id: 'teal', color: 'var(--g-teal)', variant: 2, size: 0.6, aspect: 0.62 },
+  { id: 'crimson', color: 'var(--g-crimson)', variant: 0, size: 0.66, aspect: 0.58 },
+  { id: 'lime', color: 'var(--g-lime)', variant: 4, size: 0.5, aspect: 0.5 },
+  { id: 'sakura', color: 'var(--g-sakura)', variant: 1, size: 0.42, aspect: 0.62 },
+  { id: 'mustard', color: 'var(--g-mustard)', variant: 3, size: 0.2, aspect: 0.7 },
 ];
 
 // Blot centre (fractions of the viewport), scale, rotation, opacity.
@@ -227,13 +227,12 @@ function blotTarget(slot, pose, vw, vh, vmax, compact) {
 /** One set of the five blots; `place()` moves them to a scene (animated or at once). */
 function createBlotField() {
   const root = el('div', 'gs-bd-field');
-  const boxes = SLOTS.map((slot, i) => {
+  const boxes = SLOTS.map(slot => {
     const box = el('div', 'gs-bd-blot', root);
-    const breathe = el('div', 'g-breathe gs-bd-fill', box);
-    breathe.style.setProperty('--breathe-dur', `${slot.breathe}s`);
-    breathe.style.animationDelay = `${(-i * 3.1).toFixed(1)}s`;
+    // The blots used to "breathe" (scale ±1.75 % over 12–19 s). Barely visible, but five blots
+    // that size damaged the whole screen on every frame, so they now stay still.
     const paint = createPaintBlot({ color: slot.color, variant: slot.variant, className: 'gs-bd-fill gs-bd-paint' });
-    breathe.append(paint.el);
+    box.append(paint.el);
     return box;
   });
   return {

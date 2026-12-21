@@ -5,6 +5,18 @@
    to the stage, so the classic app never sees these rules. */
 
 @font-face { font-family: "Zahrada Didona"; src: url("./fonts/zahrada-didona.ttf") format("truetype"); font-weight: 400 900; font-display: swap; }
+/* Zahrada Didona has no Cyrillic, and the next faces in the stack fall back to a thin regular
+   serif, so Ukrainian title words and headings lost all their weight. This face maps Cyrillic only
+   (unicode-range) to the heaviest installed system serif with Cyrillic: nothing is downloaded, and
+   it answers every weight so the browser does not fall through to the thin face. */
+@font-face {
+  font-family: "Zahrada Didona Cyrillic";
+  src: local("Georgia Bold"), local("Georgia-Bold"), local("PT Serif Bold"), local("PTSerif-Bold"),
+    local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Noto Serif Bold"), local("NotoSerif-Bold"),
+    local("Liberation Serif Bold"), local("LiberationSerif-Bold"), local("DejaVu Serif Bold"), local("DejaVuSerif-Bold");
+  font-weight: 400 900;
+  unicode-range: U+0400-052F, U+1C80-1C8F, U+2DE0-2DFF, U+A640-A69F;
+}
 @font-face { font-family: "Zahrada Text"; src: url("./fonts/zahrada-text-regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Zahrada Text"; src: url("./fonts/zahrada-text-bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
 
@@ -24,7 +36,7 @@
   --g-teal-deep: #0c6569;
   --g-sakura: #f2a7b8;
   --g-leaf: #5e9a4e;
-  --g-font-display: "Zahrada Didona", "Bodoni MT Black", "Bodoni 72", "Bodoni MT", Didot, ui-serif, Georgia, serif;
+  --g-font-display: "Zahrada Didona", "Zahrada Didona Cyrillic", "Bodoni MT Black", "Bodoni 72", "Bodoni MT", Didot, ui-serif, Georgia, serif;
   --g-font-text: "Zahrada Text", "Palatino Linotype", Palatino, "Book Antiqua", ui-serif, Georgia, serif;
   /* paper grain as an app-local data image */
   --g-grain-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.07 0 0 0 0 0.11 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -80,30 +92,27 @@
   20% { opacity: var(--streak-o, 0.55); }
   100% { transform: translateX(130vw) scaleX(1); opacity: 0; }
 }
-@keyframes g-breathe {
-  0%, 100% { transform: scale(1) rotate(0deg); }
-  50% { transform: scale(1.035) rotate(0.6deg); }
-}
 
 .g-sway { animation: g-sway var(--sway-dur, 5.5s) ease-in-out infinite; transform-origin: 50% 100%; }
 .g-drift { animation: g-drift var(--drift-dur, 11s) linear infinite; }
 .g-streak { animation: g-streak var(--streak-dur, 7s) cubic-bezier(0.4, 0, 0.2, 1) infinite; transform-origin: 0 50%; }
-.g-breathe { animation: g-breathe var(--breathe-dur, 14s) ease-in-out infinite; transform-origin: 50% 50%; }
 
 /* The stage's ambient switch (data-ambient) stops every ambient loop (WCAG 2.2.2). */
 [data-ambient="paused"] .g-sway,
 [data-ambient="paused"] .g-drift,
-[data-ambient="paused"] .g-streak,
-[data-ambient="paused"] .g-breathe { animation-play-state: paused; }
+[data-ambient="paused"] .g-streak { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
-  .g-sway, .g-drift, .g-streak, .g-breathe { animation: none; }
+  .g-sway, .g-drift, .g-streak { animation: none; }
   .g-drift, .g-streak { opacity: 0; }
   .gs-stage * { transition-duration: 120ms !important; transition-delay: 0ms !important; }
 }
 
-/* Paper grain overlay: put on an absolutely positioned decorative element. */
-.g-grain { background-image: var(--g-grain-img); background-size: 220px 220px; mix-blend-mode: multiply; }
+/* Paper grain overlay: put on an absolutely positioned decorative element.
+   Plain alpha, not mix-blend-mode: multiply. The grain is near-black, so the result differs by
+   under 2 % per channel, but a blend mode makes the compositor re-blend the whole screen on every
+   frame of any animation underneath (measured: about 30 → 50 fps idle in software compositing). */
+.g-grain { background-image: var(--g-grain-img); background-size: 220px 220px; }
 
 /* Text over busy art keeps a soft paper halo so it stays readable. */
 .g-halo { text-shadow: 0 0 2px rgba(246, 242, 233, 0.95), 0 0 16px rgba(246, 242, 233, 0.9); }
