@@ -32,7 +32,7 @@ const PANEL_BOTTOM = 22;
 const TOAST_MS = 6000;
 // Gentle leave of the pinned specimen: slow start, soft landing (no snap).
 const EASE_PEEL = 'cubic-bezier(.45,0,.35,1)';
-const EXIT_OUT = { duration: 340 * BACK_SPEED, easing: 'cubic-bezier(.6,0,.84,0)' };
+const LEAVE_MS = 520;
 
 /* ── Torn paper edge ──────────────────────────────────────────────────── */
 
@@ -599,26 +599,26 @@ export function createDayParchment(ctx, initialProps) {
     if (!v) return Promise.resolve();
     const reduce = prefersReducedMotion();
     const out = [];
-    const exit = (el, target, transition, delay = 0) => { if (el) out.push(done(animateTo(el, target, transition, { delay }))); };
+    const exit = (el, target, transition) => { if (el) out.push(done(animateTo(el, target, transition))); };
     const gone = { opacity: 0 };
 
     exit(v.veil, gone, reduce ? REDUCED : tween(300 * BACK_SPEED, EASE_OUT));
     if (v.band) v.band.style.opacity = '0';
-    exit(v.sheet, reduce ? gone : { x: '112%', rotate: 1.5 }, reduce ? REDUCED : EXIT_OUT);
-    v.blots.forEach(el => exit(el, reduce ? gone : { opacity: 0, scale: 0.6, x: 120 }, reduce ? REDUCED : EXIT_OUT));
-    // The entrance played backwards, gently (Patrik, 2026-12-21): the tag lifts away, the tapes peel
-    // off, the petal is lifted from the card, then the card slides out.
-    const peel = tween(420, EASE_PEEL);
+    // One beat for everything (Patrik, 2026-12-21): the menu sheet and the pinned petal leave together;
+    // the tag lifts, the tapes peel off and the petal rises while the card and sheet slide away.
+    const together = reduce ? REDUCED : tween(LEAVE_MS, EASE_PEEL);
+    exit(v.sheet, reduce ? gone : { x: '112%', rotate: 1.5 }, together);
+    v.blots.forEach(el => exit(el, reduce ? gone : { opacity: 0, scale: 0.6, x: 120 }, together));
     if (!v.compact) {
-      exit(v.tag, reduce ? gone : { opacity: 0, y: -16, rotate: -9 }, reduce ? REDUCED : peel);
-      exit(v.pinRect, gone, reduce ? REDUCED : peel);
-      exit(v.pinPath, gone, reduce ? REDUCED : peel);
-      exit(v.tapeA, reduce ? gone : { opacity: 0, scale: 1.25, rotate: -42, y: -12 }, reduce ? REDUCED : peel, 90);
-      exit(v.tapeB, reduce ? gone : { opacity: 0, scale: 1.25, rotate: 6, y: -12 }, reduce ? REDUCED : peel, 170);
-      exit(v.card, reduce ? gone : { opacity: 0, x: -90, rotate: -5 }, reduce ? REDUCED : tween(380, EASE_PEEL), 480);
+      exit(v.tag, reduce ? gone : { opacity: 0, y: -16, rotate: -9 }, together);
+      exit(v.pinRect, gone, together);
+      exit(v.pinPath, gone, together);
+      exit(v.tapeA, reduce ? gone : { opacity: 0, scale: 1.25, rotate: -42, y: -12 }, together);
+      exit(v.tapeB, reduce ? gone : { opacity: 0, scale: 1.25, rotate: 6, y: -12 }, together);
+      exit(v.card, reduce ? gone : { opacity: 0, x: -90, rotate: -5 }, together);
     }
-    exit(v.petalWrap, reduce ? gone : { opacity: 0, y: -22, rotate: -6 }, reduce ? REDUCED : tween(460, EASE_PEEL), v.compact ? 0 : 260);
-    const cap = new Promise(resolve => setTimeout(resolve, 1400));
+    exit(v.petalWrap, reduce ? gone : { opacity: 0, y: -22, rotate: -6 }, together);
+    const cap = new Promise(resolve => setTimeout(resolve, 1200));
     return Promise.race([Promise.all(out), cap]).then(() => {});
   }
 
