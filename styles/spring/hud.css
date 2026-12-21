@@ -88,6 +88,7 @@
 }
 .gs-hud-brand {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   transform: skewX(12deg);
@@ -98,9 +99,14 @@
   color: var(--g-ink);
 }
 .gs-hud-logo { width: 24px; height: 24px; }
-.gs-hud-brand-name { display: none; }
+.gs-hud-brand-name { display: none; white-space: nowrap; }
 @media (min-width: 640px) { .gs-hud-brand-name { display: inline; } }
-.gs-hud-crumbs-wrap { display: block; transform: skewX(12deg); }
+/* Mid widths: with a trail of crumbs the logo alone names the app, so the trail keeps its room. */
+@media (max-width: 1099px) { .gs-hud-plate:has(.gs-hud-crumbs) .gs-hud-brand-name { display: none; } }
+.gs-hud-crumbs-wrap { display: block; min-width: 0; transform: skewX(12deg); }
+/* No crumbs (title scene, or phones where they are hidden): no empty slot after the logo. */
+.gs-hud-crumbs-wrap:empty { display: none; }
+@media (max-width: 767px) { .gs-hud-crumbs-wrap { display: none; } }
 
 /* crumbs (md and up) */
 .gs-hud-crumbs { display: none; min-width: 0; }
@@ -113,7 +119,6 @@
   padding: 0 0 0 12px;
   list-style: none;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   border-left: 1px solid color-mix(in oklab, var(--g-ink) 30%, transparent);
   font-family: var(--g-font-text);
@@ -123,8 +128,11 @@
   letter-spacing: 0.14em;
   color: var(--g-ink-soft);
 }
-.gs-hud-crumb { display: flex; align-items: center; gap: 8px; }
-.gs-hud-crumb-diamond { width: 6px; height: 6px; transform: rotate(45deg); background-color: var(--g-crimson); }
+.gs-hud-crumb { display: flex; flex: none; align-items: center; gap: 8px; }
+/* A long trail (day scene, longer languages) cuts the current crumb with an ellipsis, not mid-letter. */
+.gs-hud-crumb:last-child { flex: 0 1 auto; min-width: 5em; }
+.gs-hud-crumb:last-child > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.gs-hud-crumb-diamond { flex: none; width: 6px; height: 6px; transform: rotate(45deg); background-color: var(--g-crimson); }
 .gs-hud-crumb-current { color: var(--g-ink); }
 
 /* top-right language menu */
@@ -247,6 +255,8 @@
 .gs-profile #profilePhotoStatus { font-size: 12px; color: var(--g-ink-soft); }
 @media (max-width: 559px) {
   .gs-profile { padding: 16px; }
+  /* "My Profile" stays on one line beside Close on phones. */
+  .gs-profile .screen-hero h2 { font-size: 26px; }
   .gs-profile .profile-editor-layout { flex-direction: column-reverse; align-items: stretch; gap: 16px; }
   .gs-profile .profile-photo-control, .gs-profile .profile-photo-placeholder { width: 96px; height: auto; }
   .gs-profile .profile-photo-placeholder { height: 96px; }
