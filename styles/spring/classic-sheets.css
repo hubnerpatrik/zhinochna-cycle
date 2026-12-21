@@ -70,7 +70,8 @@ html.d-active .cycle-summary-dialog select:focus {
   outline: none; border-bottom-width: 2px; border-bottom-color: var(--gs-sheet-accent); box-shadow: none;
 }
 
-/* ── inner panels (day info groups, previews) lose their rounded cards ── */
+/* Map settings: a label that wraps to two lines must not push its field below its neighbour's. */
+html.d-active .map-dialog .map-settings-fields .modal-section { align-content: end; }
 
 
 /* ── buttons: the paper tag of .gs-sheet-btn. Classic markup has no inner span to undo a skew, so
