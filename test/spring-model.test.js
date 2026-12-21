@@ -73,6 +73,28 @@ test('navigation refuses future months and days and walks back one level at a ti
   assert.equal(nav.get().focusDay, '2026-12-18');
 });
 
+test('a day opened from the chart returns to the chart on back', () => {
+  const nav = createNavStore({ today: () => '2026-12-18' });
+  nav.enterGarden();
+  nav.pluckMonth('2026-11');
+  nav.openChart('2026-11');
+  nav.openDayPage('2026-11-07', null, 'chart');
+  assert.equal(nav.get().scene, 'day');
+  nav.shiftOpenDay('2026-11-08');
+  nav.back();
+  assert.equal(nav.get().scene, 'chart', 'back from the day page goes to the chart it came from');
+  assert.equal(nav.get().openMonth, '2026-11');
+  assert.equal(nav.get().focusDay, '2026-11-08', 'the chart keeps the edited day selected');
+  nav.back();
+  assert.equal(nav.get().scene, 'month');
+  nav.openDayPage('2026-11-05', null);
+  nav.back();
+  assert.equal(nav.get().scene, 'month', 'a day opened from a petal still returns to the flower');
+  const rebuilt = createNavStore({ today: () => '2026-12-18', initial: { ...nav.get(), scene: 'day', openDay: '2026-11-05', dayReturn: 'chart' } });
+  rebuilt.back();
+  assert.equal(rebuilt.get().scene, 'chart', 'a rebuilt stage remembers where the day page came from');
+});
+
 test('petal geometry: the full flower folds into the left half-fan without crossings', () => {
   const half = Array.from({ length: 31 }, (_, i) => petalAngle(i, 31, 'half'));
   assert.equal(half[0], -4);

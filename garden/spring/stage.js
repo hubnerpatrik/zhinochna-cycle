@@ -149,13 +149,13 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   }
 
   // ── petal → page ──
-  function openDayPage(dateKey) {
+  function openDayPage(dateKey, returnTo = null) {
     if (dateKey > todayKey()) return;
-    const from = rectOf(stage, `[data-petal-anchor="${dateKey}"]`, angleOf(dateKey));
+    const from = returnTo ? null : rectOf(stage, `[data-petal-anchor="${dateKey}"]`, angleOf(dateKey));
     petalArrived = false;
     returningDay = null;
     startFlight(null);
-    nav.openDayPage(dateKey, from);
+    nav.openDayPage(dateKey, from, returnTo);
     // Launch once the page has mounted and its slot can be measured.
     let tries = 0;
     const launch = () => {
@@ -277,7 +277,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
       monthKey: s.openMonth,
       focusDay: s.focusDay,
       mapId,
-      onOpenDay: dateKey => openDayPage(dateKey),
+      onOpenDay: dateKey => openDayPage(dateKey, 'chart'),
       onBack: () => void back(),
     });
   }

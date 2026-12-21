@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Garden: a day opened from the month chart ("Edit day") returns to the chart on Back.
 - Variant D (`?ui=d`): every dialog over the garden closes with its button, Esc and a click outside: Esc no longer gets taken by the garden while a classic editor (map settings, day info, cycle summary) is open, a click on the veil closes them, and the "Clear day" confirmation cancels on an outside click.
 - Variant D (`?ui=d`): garden dialogs keep their paper even where the page root lacks the new-look class (the Settings sheet was see-through in the demo).
 - Variant D (`?ui=d`): chart editors fixed: the fertile-range calendar shows one number per day, Markers choices are readable ink tags, phone sheets keep square paper corners, "Clear range" reads as a link; the chart heading no longer overlaps the selected day between 820 and 1180 px; Back and Settings show their words again (only the narrowest phones fall back to the icons).
