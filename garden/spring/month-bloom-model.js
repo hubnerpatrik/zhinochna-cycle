@@ -17,7 +17,7 @@ export const COUNTER_BLOT = Object.freeze({
 /** Radius of the construction circles around the hub, in petal lengths. */
 export const compassReach = compact => (compact ? 1.0 : 1.32);
 
-/** Size of the cropped header word (mirrors CroppedTitle's clamp) and where its letters end. */
+/** Size of the month header band above the day panel's content, and where it ends. */
 export function headerMetrics(width, compact) {
   const size = compact ? 92 : Math.min(300, Math.max(96, width * 0.17));
   const top = compact ? 34 : 0;

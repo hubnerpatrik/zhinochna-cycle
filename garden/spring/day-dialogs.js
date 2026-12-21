@@ -7,15 +7,20 @@
 import { t } from '../../i18n.js';
 import { h, icon, nextId } from './day-dom.js';
 
-const CLOSE_MS = 200;
+const CLOSE_MS = 150;
 const MAX_TOASTS = 3;
 let dialogOpen = false;
 
+// The sheet's pop-out runs 150 ms (data-state="closed" in sheet.css); then the dialog is removed.
 function animateClose(dialog) {
-  const finish = () => { try { dialog.close(); } catch { /* already closed */ } dialog.remove(); };
-  if (typeof dialog.animate !== 'function') return finish();
-  const fade = dialog.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.95 }], { duration: CLOSE_MS, easing: 'ease-out', fill: 'forwards' });
-  fade.finished.then(finish, finish);
+  dialog.dataset.state = 'closed';
+  window.setTimeout(() => { try { dialog.close(); } catch { /* already closed */ } dialog.remove(); }, CLOSE_MS);
+}
+
+function sheetButton(label, variant) {
+  const button = h('button', `gs-sheet-btn${variant ? ` gs-sheet-btn--${variant}` : ''}`, { type: 'button' });
+  button.append(h('span', null, null, label));
+  return button;
 }
 
 /**
@@ -28,17 +33,15 @@ export function confirmDialog({ title, description, confirmLabel, cancelLabel, d
   return new Promise(resolve => {
     const titleId = nextId('gs-dlg-title');
     const textId = nextId('gs-dlg-text');
-    const dialog = h('dialog', 'gs-day-dialog', {
+    const dialog = h('dialog', 'gs-sheet', {
       role: 'alertdialog', 'aria-labelledby': titleId, 'aria-describedby': description ? textId : null,
     });
-    const cancel = h('button', 'gs-day-dialog-btn gs-day-dialog-btn--outline', { type: 'button' }, t(cancelLabel ?? 'Cancel'));
-    const confirm = h('button', `gs-day-dialog-btn${destructive ? ' gs-day-dialog-btn--destructive' : ''}`, { type: 'button' }, t(confirmLabel ?? 'Confirm'));
+    const cancel = sheetButton(t(cancelLabel ?? 'Cancel'));
+    const confirm = sheetButton(t(confirmLabel ?? 'Confirm'), destructive ? 'danger' : 'primary');
     dialog.append(
-      h('div', 'gs-day-dialog-head', null, [
-        h('h2', 'gs-day-dialog-title', { id: titleId }, t(title)),
-        description ? h('p', 'gs-day-dialog-text', { id: textId }, description) : null,
-      ]),
-      h('div', 'gs-day-dialog-foot', null, [cancel, confirm]),
+      h('h2', 'gs-sheet-title', { id: titleId }, t(title)),
+      description ? h('p', 'gs-sheet-text', { id: textId }, description) : null,
+      h('div', 'gs-sheet-actions', null, [cancel, confirm]),
     );
     let settled = false;
     const settle = value => {

@@ -19,7 +19,7 @@
   --d-teal-text: var(--g-teal-deep);
   --d-mint: color-mix(in srgb, var(--g-teal) 30%, var(--g-snow));
   --d-coverline: var(--g-crimson);
-  --d-adjusted: #2b5690;
+  --d-adjusted: var(--g-teal-deep);
   --d-data-bleeding: var(--g-crimson);
   --d-data-bleeding-edge: var(--g-crimson-deep);
   --d-data-spotting: var(--g-sakura);
@@ -412,7 +412,6 @@
   color: var(--d-paper-hi);
   clip-path: polygon(1.2% 0, 100% 4%, 98.8% 100%, 0 94%);
   transform: translateX(-50%);
-  box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--d-ink) 80%, transparent);
 }
 
 .gs-chart-host .dc-dock button {
@@ -491,9 +490,7 @@
   font-size: 1.0625rem;
 }
 
-.gs-chart-host .dc-dock.is-prompt {
-  border-left: 0;
-}.gs-chart-host .dc-link:focus-visible,
+.gs-chart-host .dc-link:focus-visible,
 .gs-chart-host .dc-dock button:focus-visible,
 .gs-chart-host .dc-back:focus-visible,
 .gs-chart-host .dc-scroll:focus-visible {
@@ -607,15 +604,16 @@ body:has(.gs-stage[data-scene="chart"]:not([hidden])) dialog .btn {
 
 /* ─── a phone or a narrow window: one column, the dock wraps above the home bar ─── */
 @media (max-width: 760px) {
-  .gs-chart-host .dc-page { padding: 76px 14px 168px 14px; }
+  .gs-chart-host .dc-page { padding: 76px 14px 150px 14px; }
   .gs-chart-host .dc-head { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-right: 0; gap: 14px; }
   .gs-chart-host .dc-title { font-size: clamp(1.75rem, 9vw, 2.5rem); white-space: normal; overflow-wrap: anywhere; }
   .gs-chart-host .dc-readout-date { font-size: 1.375rem; }
   .gs-chart-host .dc-chart { margin-left: 0; }
   .gs-chart-host .dc-foot { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .gs-chart-host .dc-dock button { min-height: 36px; padding: 2px 8px; font-size: 0.9375rem; }
+  .gs-chart-host .dc-dock button { min-height: 32px; padding: 2px 6px; font-size: 0.875rem; }
+  .gs-chart-host .dc-zoom { margin-left: 4px; padding-left: 8px; }
   .gs-chart-host .dc-dock-dot { display: none; }
-  .gs-chart-host .dc-dock { bottom: calc(12px + env(safe-area-inset-bottom)); flex-wrap: wrap; justify-content: center; width: calc(100vw - 20px); max-width: none; padding: 8px 14px; }
+  .gs-chart-host .dc-dock { bottom: calc(12px + env(safe-area-inset-bottom)); flex-wrap: wrap; justify-content: center; width: calc(100vw - 20px); max-width: none; gap: 0 2px; padding: 6px 12px; }
 }
 
 /* The chart layer lets clicks through to nothing; the page itself takes them. The stage's HUD

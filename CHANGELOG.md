@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): the month chart is active again ("Graph ›" in a month is its only entry). Every dialog over the garden now shares one paper-sheet look (confirmations, Settings, My Profile, toasts, the time picker and the classic chart editors: fertile range, day info, cycle summary, map settings, profile photo); the chart page and its tool dock follow the garden palette; leftover styles and code from earlier designs are removed. The classic app is unchanged.
 - Variant D (`?ui=d`): the language menu labels read EN, UA, CZ, SK.
 - Variant D (`?ui=d`): PROFILE in the title menu opens My Profile (name, consultant, photo) as a garden-styled modal, saved like in the classic app; Settings keeps the motion pause and "Classic view".
 - Variant D (`?ui=d`): the title menu shows PROFILE instead of GRAPH; it opens, like Settings, a sheet with the garden-motion pause and "Classic view". At the top right only a language menu and Settings (the former Account) remain; Today and pause are gone (Today stays in the title menu and on the T key). A map's chart will be reached only through "Graph ›" in its month. The "personal record, no medical advice" note under the title menu is gone too.

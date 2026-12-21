@@ -1,13 +1,11 @@
-// garden/spring/atl.js — graphic language of the spring garden (ported 1:1 from the prototype atl.tsx).
+// garden/spring/atl.js — graphic language of the spring garden.
 // ─────────────────────────────────────────────
-//   GiantTitle    – huge Didone word (decorative)
 //   ScatterText   – word whose letters fly apart on exit and snap together on entry
 //   BrushStroke   – dry-brush highlight that is drawn left → right behind a selected item
 //   PaintBlot     – big torn paint blot with splatter (background colour fields, splashes)
 //   SkewTag       – slanted caption plate with tracked capitals
 //   CounterPlate  – white plate with a tiny caps label and a big Didone number
 //   CompassLines  – fine construction circles, ticks and rules (Renaissance study sheet)
-//   InkRule       – hairline with diamond ends
 //   GardenDefs    – shared SVG defs (grain pattern, rough-edge filter); mount once
 // Every factory returns { el, update(partialProps), leave?() → Promise }; the caller removes `el`.
 
@@ -66,19 +64,6 @@ function setClass(el, className) {
 const finished = animation => (animation ? animation.finished.catch(() => {}) : Promise.resolve());
 
 // ── type ───────────────────────────────────────────────────────────────────
-
-export function createGiantTitle(props = {}) {
-  const state = { children: '', className: '', style: undefined, ...props };
-  const el = html('span');
-  el.setAttribute('aria-hidden', 'true');
-  const render = () => {
-    el.className = cn('gs-atl-giant', state.className);
-    applyStyle(el, state.style);
-    fill(el, state.children);
-  };
-  render();
-  return { el, update(partial) { Object.assign(state, partial); render(); } };
-}
 
 /**
  * A word made of individually animated letters. On exit the letters scatter
@@ -267,11 +252,6 @@ export function createBrushStroke(props = {}) {
   };
 }
 
-/** Static brush stroke (older call sites). */
-export function createBrushBlot({ variant = 0, color = 'var(--g-crimson)', className, style } = {}) {
-  return createBrushStroke({ color, variant, className, style });
-}
-
 /** Builds the torn blot outline and its splatter drops (deterministic per seed). */
 export function blotPath(seed) {
   const r = rng(seed + 7);
@@ -300,7 +280,8 @@ export function blotPath(seed) {
   });
   return { body: d, drops };
 }
-export const BLOTS = Array.from({ length: 6 }, (_, i) => blotPath(i * 13 + 3));
+
+const BLOTS = Array.from({ length: 6 }, (_, i) => blotPath(i * 13 + 3));
 
 /** Big torn paint blot with splatter. Fills its box (viewBox 0 0 200 200, stretched). */
 export function createPaintBlot(props = {}) {
@@ -415,20 +396,6 @@ export function createCompassLines(props = {}) {
   render();
   return { el, update(partial) { Object.assign(state, partial); render(); } };
 }
-
-export function createInkRule(props = {}) {
-  const state = { className: '', ...props };
-  const el = html('div');
-  el.setAttribute('aria-hidden', 'true');
-  el.append(html('span', 'gs-atl-rule-diamond'), html('span', 'gs-atl-rule-line'), html('span', 'gs-atl-rule-diamond'));
-  const render = () => { el.className = cn('gs-atl-rule', state.className); };
-  render();
-  return { el, update(partial) { Object.assign(state, partial); render(); } };
-}
-
-/** Older call sites. */
-export const createSketchLines = createCompassLines;
-export const createGoldRule = createInkRule;
 
 /** Shared SVG defs (paper grain pattern, rough paint edge). Mount once at the stage root. */
 export function createGardenDefs() {

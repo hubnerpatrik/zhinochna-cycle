@@ -1,5 +1,5 @@
 /* styles/spring/garden.css — the garden line (garden/spring/garden-scene.js).
-   Tailwind utilities of garden-scene.tsx, translated 1:1. Colours come from the .gs-stage tokens;
+   Colours come from the .gs-stage tokens;
    only computed geometry (positions and sizes from the line maths) is set from JS. */
 
 .gs-garden { position: absolute; inset: 0; overflow: hidden; pointer-events: none; line-height: 1.5; }
@@ -7,7 +7,7 @@
 :where(.gs-garden) :where(button) { margin: 0; padding: 0; border: 0; background: transparent; cursor: default; }
 .gs-garden-hosts, .gs-garden-heads { display: contents; }
 
-/* Header: giant cropped word + tracked annotation. */
+/* Header: the tracked annotation line. */
 .gs-garden-header { position: absolute; left: 0; right: 0; top: 0; height: 230px; }
 .gs-garden-header--compact { height: 150px; }
 .gs-garden-annotation {
