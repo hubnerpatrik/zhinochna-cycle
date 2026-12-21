@@ -116,9 +116,13 @@ function buildLogo(parent) {
 
 // ── language menu (top right) ───────────────────────────────────────────────
 
+/** Labels people know from flags and country codes (Patrik); the locale codes stay as they are. */
+const LANGUAGE_LABELS = { en: 'EN', uk: 'UA', cs: 'CZ', sk: 'SK' };
+const languageLabel = code => LANGUAGE_LABELS[code] ?? code.toUpperCase();
+
 function createLanguageMenu(ctx, header, group) {
   const { button, label } = hudButton(group);
-  span('gs-hud-lang-current', getLanguage().toUpperCase(), label);
+  span('gs-hud-lang-current', languageLabel(getLanguage()), label);
   label.append(svg('chevron-down', 'gs-hud-icon gs-hud-icon--small'));
   button.setAttribute('aria-label', `${t('Language')}: ${languages[getLanguage()]}`);
 
@@ -135,7 +139,7 @@ function createLanguageMenu(ctx, header, group) {
     chip.lang = code;
     chip.setAttribute('aria-pressed', String(code === getLanguage()));
     chip.setAttribute('aria-label', name);
-    span('gs-hud-lang-code', code.toUpperCase(), chip);
+    span('gs-hud-lang-code', languageLabel(code), chip);
     span('gs-hud-lang-name', name, chip);
     chip.addEventListener('click', () => {
       hide(false);
