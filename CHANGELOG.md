@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): the "Save profile" button keeps the garden hover (ink with a crimson shadow) instead of the classic rust fill.
 - Garden: a day opened from the month chart ("Edit day") returns to the chart on Back.
 - Variant D (`?ui=d`): every dialog over the garden closes with its button, Esc and a click outside: Esc no longer gets taken by the garden while a classic editor (map settings, day info, cycle summary) is open, a click on the veil closes them, and the "Clear day" confirmation cancels on an outside click.
 - Variant D (`?ui=d`): garden dialogs keep their paper even where the page root lacks the new-look class (the Settings sheet was see-through in the demo).

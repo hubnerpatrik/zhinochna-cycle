@@ -230,6 +230,13 @@
 }
 .gs-profile .btn.gs-sheet-btn > span { display: inline-block; transform: skewX(12deg); }
 .gs-profile .btn.gs-sheet-btn:disabled { opacity: 0.45; }
+/* The classic .btn.primary hover (rust fill, lift) must not leak in: same hover as every garden sheet button. */
+@media (hover: hover) {
+  .gs-profile .btn.gs-sheet-btn:hover:not(:disabled) {
+    transform: skewX(-12deg); translate: 0 -1px; background: var(--gs-sheet-ink); color: var(--gs-sheet-bg);
+    box-shadow: 4px 4px 0 var(--gs-sheet-accent);
+  }
+}
 .gs-profile .profile-photo-control { flex: none; width: 128px; margin: 0; text-align: center; }
 .gs-profile .profile-photo-placeholder {
   display: grid; place-items: center; width: 128px; height: 128px; padding: 0; overflow: hidden; border: 1px solid var(--g-ink);
