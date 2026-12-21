@@ -15,11 +15,22 @@ test('panelBox is a third of the screen on desktop and the top block on a phone'
   assert.equal(phone.height, 577);
 });
 
-test('raggedEdge is deterministic and has 41 points', () => {
+test('raggedEdge is deterministic and has 97 points', () => {
   const a = raggedEdge(11, 'right', 12);
   assert.equal(a, raggedEdge(11, 'right', 12));
-  assert.equal(a.split('calc(').length - 1, 41);
+  assert.equal(a.split('calc(').length - 1, 97);
   assert.ok(raggedEdge(11, 'bottom', 9).startsWith('polygon(0 0, 100% 0, '));
+});
+
+test('raggedEdge tears like paper fibre, not saw teeth', () => {
+  for (const [seed, depth] of [[11, 12], [37, 18], [37, 14], [11, 9]]) {
+    const insets = [...raggedEdge(seed, 'right', depth).matchAll(/100% - ([\d.]+)px/g)].map(m => Number(m[1]));
+    assert.equal(insets.length, 97);
+    for (const v of insets) assert.ok(v >= 2 && v <= 2 + depth * 1.4, `inset ${v} out of range for depth ${depth}`);
+    for (let i = 1; i < insets.length; i++) {
+      assert.ok(Math.abs(insets[i] - insets[i - 1]) <= depth * 0.6, `jump ${insets[i - 1]} → ${insets[i]} at depth ${depth}`);
+    }
+  }
 });
 
 test('bezier ends at the last control point', () => {

@@ -302,7 +302,8 @@ function createDateBlock(compact) {
     // Weekday brush: replaced at once, painted left → right behind the name.
     brush?.remove();
     brush = h('div', 'gs-month-caption-brush', { 'aria-hidden': 'true' });
-    brush.append(createBrushStroke({ color: colors.accent, variant: current.day % 3, className: 'gs-month-fill' }).el);
+    // No bristle lines: thin white streaks through small caps read as smudges, not paint.
+    brush.append(createBrushStroke({ color: colors.accent, variant: current.day % 3, bristles: false, className: 'gs-month-fill' }).el);
     caption.prepend(brush);
     enter(
       brush,
@@ -332,7 +333,8 @@ function createDayPanel(initial) {
   function wipeHidden(reduce) {
     return reduce ? { opacity: 0 } : s.compact ? { clipPath: 'inset(0 0 100% 0)' } : { clipPath: 'inset(0 100% 0 0)' };
   }
-  const wipeShown = reduce => (reduce ? { opacity: 1 } : { clipPath: 'inset(0 0% 0% 0)' });
+  // Shown leaves room past the torn edge so the paint blot that hangs over it is not cut flat.
+  const wipeShown = reduce => (reduce ? { opacity: 1 } : { clipPath: 'inset(0 -72px -48px 0)' });
   function sweep(delay, reduce) {
     if (reduce) return { transition: REDUCED, delay: 0 };
     return s.dimmed ? { transition: tween(240, EASE_WIPE), delay: 0 } : { transition: tween(460, EASE_OUT), delay: ms(delay) };
@@ -485,7 +487,7 @@ function createDayPanel(initial) {
       if (current.isFuture) {
         parts.openBrush = h('span', 'gs-month-open-dashed', { 'aria-hidden': 'true' });
       } else {
-        parts.openBrush = createBrushStroke({ color: colors.accent, variant: 1, className: 'gs-month-open-brush' }).el;
+        parts.openBrush = createBrushStroke({ color: colors.accent, variant: 1, bristles: false, className: 'gs-month-open-brush' }).el;
       }
       parts.open.prepend(parts.openBrush);
       parts.brushKey = brushKey;
