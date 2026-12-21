@@ -319,7 +319,7 @@
 .gs-chart-host .dc-adj-link { fill: none; stroke: var(--d-adjusted); stroke-width: 1.2; stroke-dasharray: 3 3; }
 .gs-chart-host .dc-over { fill: var(--d-wine); font-family: var(--d-font-body); font-size: 0.6875rem; font-weight: 700; }
 .gs-chart-host .dc-over-adjusted { fill: var(--d-adjusted); }
-.gs-chart-host .dc-time { fill: var(--d-muted); font-family: var(--d-font-body); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
+.gs-chart-host .dc-time { fill: var(--d-muted); font-family: var(--d-font-body); font-size: 0.6875rem; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--d-paper); stroke-width: 3px; stroke-linejoin: round; }
 .gs-chart-host .dc-bbt-mark { fill: var(--d-teal-text); font-family: var(--d-font-display); font-size: 0.875rem; font-weight: 700; }
 .gs-chart-host .dc-cross { fill: none; stroke: var(--d-teal-text); stroke-width: 1.5; stroke-linecap: round; }
 
