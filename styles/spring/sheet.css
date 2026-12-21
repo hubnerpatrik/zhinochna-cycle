@@ -1,0 +1,62 @@
+/* styles/spring/sheet.css — the one modal look of the spring garden (Patrik, 2026-12-21).
+   Every dialog over the garden is a paper sheet: snow paper, a thin ink edge, a hard ink
+   shadow, square corners, an ink veil behind; Playfair title, small caps labels, skewed
+   paper-tag buttons. Garden dialogs use these classes; classic editors opened from the garden
+   (chart tools, photo dialog) get the same look through html.d-active rules in classic-sheets.css. */
+
+/* On the root, so classic dialogs in <body> (outside the stage) see them too; same values as
+   the stage tokens in base.css. */
+.d-active {
+  --gs-sheet-bg: #fffdf8;
+  --gs-sheet-ink: #17131c;
+  --gs-sheet-soft: #4b4553;
+  --gs-sheet-accent: #da2149;
+  --gs-sheet-veil: rgb(23 19 28 / 0.35);
+  --gs-sheet-shadow: 4px 4px 0 #17131c;
+  --gs-sheet-display: "Zahrada Didona", "Bodoni MT Black", "Bodoni 72", "Bodoni MT", Didot, ui-serif, Georgia, serif;
+  --gs-sheet-text: "Zahrada Text", "Palatino Linotype", Palatino, "Book Antiqua", ui-serif, Georgia, serif;
+}
+
+.gs-sheet {
+  box-sizing: border-box; inset: 0; margin: auto; width: min(420px, calc(100vw - 16px)); height: fit-content;
+  max-height: calc(100dvh - 32px); overflow-y: auto; padding: 20px 24px 24px;
+  border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-bg); color: var(--gs-sheet-ink);
+  box-shadow: var(--gs-sheet-shadow); font-family: var(--gs-sheet-text); font-size: 15px; outline: none;
+  transform-origin: 50% 40%;
+}
+.gs-sheet:not([open]) { display: none; }
+.gs-sheet::backdrop { background: var(--gs-sheet-veil); }
+.gs-sheet[open] { animation: gs-sheet-in 160ms ease-out both; }
+.gs-sheet[data-state="closed"] { animation: gs-sheet-out 150ms ease-in both; }
+.gs-sheet *, .gs-sheet *::before, .gs-sheet *::after { box-sizing: border-box; }
+.gs-sheet-title {
+  margin: 0 0 14px; font-family: var(--gs-sheet-display); font-size: 28px; font-weight: 400; line-height: 1.05;
+  letter-spacing: -0.02em; color: var(--gs-sheet-ink);
+}
+.gs-sheet-text { margin: 0 0 16px; font-size: 15px; line-height: 1.45; color: var(--gs-sheet-soft); }
+.gs-sheet-label {
+  margin: 0 0 8px; font-family: var(--gs-sheet-text); font-size: 11px; font-weight: 700; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--gs-sheet-soft);
+}
+.gs-sheet-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+/* Skewed paper-tag button; --primary is inked, --danger is crimson. */
+.gs-sheet-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 18px;
+  transform: skewX(-12deg); border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-bg);
+  color: var(--gs-sheet-ink); box-shadow: 3px 3px 0 var(--gs-sheet-ink); cursor: pointer;
+  font-family: var(--gs-sheet-text); font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  white-space: nowrap; transition: translate 150ms, box-shadow 150ms, background-color 150ms, color 150ms;
+}
+.gs-sheet-btn > * { transform: skewX(12deg); }
+.gs-sheet-btn--primary { background: var(--gs-sheet-ink); color: var(--gs-sheet-bg); box-shadow: 3px 3px 0 var(--gs-sheet-accent); }
+.gs-sheet-btn--danger { background: var(--gs-sheet-accent); border-color: var(--gs-sheet-ink); color: var(--gs-sheet-bg); }
+.gs-sheet-btn:disabled { opacity: 0.45; cursor: default; }
+@media (hover: hover) {
+  .gs-sheet-btn:hover:not(:disabled) { translate: 0 -1px; box-shadow: 4px 4px 0 var(--gs-sheet-accent); }
+}
+.gs-sheet-btn:active:not(:disabled) { translate: 0 1px; box-shadow: 1px 1px 0 var(--gs-sheet-ink); }
+
+@keyframes gs-sheet-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes gs-sheet-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px) scale(0.97); } }
+@media (prefers-reduced-motion: reduce) { .gs-sheet[open], .gs-sheet[data-state="closed"] { animation-duration: 1ms; } }

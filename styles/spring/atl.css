@@ -1,12 +1,4 @@
-/* styles/spring/atl.css — graphic language of the spring garden (Tailwind utilities of atl.tsx, translated). */
-
-.gs-atl-ink { color: var(--g-ink); }
-
-.gs-atl-giant {
-  pointer-events: none; user-select: none; white-space: nowrap;
-  font-family: var(--g-font-display); line-height: 0.78; letter-spacing: -0.03em;
-}
-
+/* styles/spring/atl.css — graphic language of the spring garden. */
 
 .gs-atl-scatter { position: relative; display: inline-block; white-space: nowrap; }
 .gs-atl-letter { display: inline-block; }
@@ -48,9 +40,5 @@
 
 .gs-atl-compass { pointer-events: none; position: absolute; overflow: visible; }
 .gs-atl-compass-label { font-family: var(--g-font-text); }
-
-.gs-atl-rule { display: flex; align-items: center; gap: 6px; color: var(--g-ink); }
-.gs-atl-rule-diamond { width: 6px; height: 6px; transform: rotate(45deg); background: currentColor; }
-.gs-atl-rule-line { height: 1px; flex: 1 1 0%; background: currentColor; opacity: 0.7; }
 
 .gs-atl-defs { position: absolute; }

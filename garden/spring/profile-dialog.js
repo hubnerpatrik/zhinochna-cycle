@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────
 // The title menu's PROFILE opens it (Patrik, 2026-12-21). It reuses the classic profile editor
 // (views/profile.js: name, consultant, photo) and the classic save path (store.saveProfile),
-// restyled as a paper sheet in styles/spring/hud.css. The new-look switch is left out: the
+// restyled as a paper sheet (gs-sheet, styles/spring/sheet.css + hud.css). The new-look switch is left out: the
 // garden's Settings already offers "Classic view".
 //
 // createProfileDialog(host) → { open() }
@@ -14,12 +14,14 @@ import { showToast } from './day-dialogs.js';
 
 export function createProfileDialog(host) {
   const dialog = document.createElement('dialog');
-  dialog.className = 'gs-hud-popover gs-profile';
+  dialog.className = 'gs-sheet gs-profile';
   dialog.setAttribute('aria-label', t('My Profile'));
   const close = document.createElement('button');
   close.type = 'button';
-  close.className = 'g-focus gs-profile-dialog-close';
-  close.textContent = t('Close');
+  close.className = 'g-focus gs-sheet-btn gs-profile-dialog-close';
+  const closeLabel = document.createElement('span');
+  closeLabel.textContent = t('Close');
+  close.append(closeLabel);
   const body = document.createElement('div');
   body.className = 'gs-profile-dialog-body';
   dialog.append(close, body);
@@ -52,6 +54,18 @@ export function createProfileDialog(host) {
     showToast(host, 'Profile saved ✓');
   }
 
+  // The classic editor's save button gets the shared sheet button look (views/profile.js stays as is).
+  function styleSave() {
+    const save = body.querySelector('.screen-actions .btn.primary');
+    if (!save) return;
+    save.classList.add('gs-sheet-btn', 'gs-sheet-btn--primary');
+    if (!save.querySelector(':scope > span')) {
+      const wrap = document.createElement('span');
+      wrap.append(...save.childNodes);
+      save.append(wrap);
+    }
+  }
+
   return {
     open() {
       if (dialog.open && dialog.dataset.state === 'open') return;
@@ -64,6 +78,7 @@ export function createProfileDialog(host) {
         onSave: save,
       });
       dialog.dataset.state = 'open';
+      styleSave();
       if (!dialog.open) dialog.showModal();
       body.querySelector('input[name="name"]')?.focus();
     },

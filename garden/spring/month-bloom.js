@@ -1,12 +1,11 @@
 // garden/spring/month-bloom.js — the plucked month flower, composed like a painted calendar page.
 // ─────────────────────────────────────────────
-// The month name cropped by the top edge, a big half gerbera on the right (hub right, one petal
-// per calendar day fanning left), focusable petal twins laid over the drawn petals, and a white
-// paper panel on the left with the lifted day in huge Didone numerals. Port of month-bloom.tsx.
+// A big half gerbera on the right (hub right, one petal per calendar day fanning left), focusable
+// petal twins laid over the drawn petals, and a white paper panel on the left with the lifted
+// day in huge Didone numerals.
 //   createMonthBloom(ctx, props) → { el, update(props), leave() }
 //   props = { monthKey, focusDay, detachedDay, dimmed, onFocusDay, onOpenDay, onOpenChart, viewport, entries }
-// Enter/exit animations follow the prototype's initial/animate/exit props; the shared flower
-// element is claimed through ctx.layout.morph('flower-YYYY-MM', layer).
+// The shared flower element is claimed through ctx.layout.morph('flower-YYYY-MM', layer).
 
 import { t } from '../../i18n.js';
 import { WEEKDAYS } from './dates.js';

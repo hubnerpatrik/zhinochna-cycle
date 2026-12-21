@@ -60,13 +60,10 @@
 
 /* Every scene layer fills the stage. */
 .gs-layer { position: absolute; inset: 0; }
-.gs-display { font-family: var(--g-font-display); font-weight: 900; }
-.gs-text { font-family: var(--g-font-text); }
 .gs-sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
-.gs-caps { text-transform: uppercase; font-weight: 700; }
 
 @keyframes g-sway {
   0%, 100% { transform: rotate(-1.6deg); }
@@ -83,36 +80,24 @@
   20% { opacity: var(--streak-o, 0.55); }
   100% { transform: translateX(130vw) scaleX(1); opacity: 0; }
 }
-@keyframes g-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
-}
 @keyframes g-breathe {
   0%, 100% { transform: scale(1) rotate(0deg); }
   50% { transform: scale(1.035) rotate(0.6deg); }
-}
-@keyframes g-twinkle {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 0.95; }
 }
 
 .g-sway { animation: g-sway var(--sway-dur, 5.5s) ease-in-out infinite; transform-origin: 50% 100%; }
 .g-drift { animation: g-drift var(--drift-dur, 11s) linear infinite; }
 .g-streak { animation: g-streak var(--streak-dur, 7s) cubic-bezier(0.4, 0, 0.2, 1) infinite; transform-origin: 0 50%; }
-.g-float { animation: g-float 3.6s ease-in-out infinite; }
 .g-breathe { animation: g-breathe var(--breathe-dur, 14s) ease-in-out infinite; transform-origin: 50% 50%; }
-.g-twinkle { animation: g-twinkle var(--tw-dur, 4s) ease-in-out infinite; }
 
-/* A visible Pause stops every ambient loop (WCAG 2.2.2). */
+/* The stage's ambient switch (data-ambient) stops every ambient loop (WCAG 2.2.2). */
 [data-ambient="paused"] .g-sway,
 [data-ambient="paused"] .g-drift,
 [data-ambient="paused"] .g-streak,
-[data-ambient="paused"] .g-float,
-[data-ambient="paused"] .g-breathe,
-[data-ambient="paused"] .g-twinkle { animation-play-state: paused; }
+[data-ambient="paused"] .g-breathe { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
-  .g-sway, .g-drift, .g-streak, .g-float, .g-breathe, .g-twinkle { animation: none; }
+  .g-sway, .g-drift, .g-streak, .g-breathe { animation: none; }
   .g-drift, .g-streak { opacity: 0; }
   .gs-stage * { transition-duration: 120ms !important; transition-delay: 0ms !important; }
 }

@@ -1,0 +1,143 @@
+/* styles/spring/classic-sheets.css — the classic editors opened from the garden's chart page get the
+   sheet look of sheet.css: snow paper, thin ink edge, hard ink shadow, square corners, an ink veil.
+   Everything is scoped under html.d-active, so the classic app is untouched. Only surface, type and
+   button looks change; layout, behaviour and motion of the classic modules stay as they are.
+   Covered: .modal cards (markers, fertile range, day info, bleeding, mucus, cervix, other, action),
+   <dialog>s .map-dialog (map settings, profile photo), .cycle-summary-dialog, .profile-details-dialog. */
+
+/* ── veil and sheet surface ── */
+html.d-active .modal { background: var(--gs-sheet-veil); }
+html.d-active .modal-card,
+html.d-active .map-dialog,
+html.d-active .cycle-summary-dialog,
+html.d-active .profile-details-dialog {
+  border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-bg); color: var(--gs-sheet-ink);
+  box-shadow: var(--gs-sheet-shadow); font-family: var(--gs-sheet-text);
+}
+html.d-active .map-dialog::backdrop,
+html.d-active .cycle-summary-dialog::backdrop,
+html.d-active .profile-details-dialog::backdrop,
+html.d-active .mobile-tools-list::backdrop { background: var(--gs-sheet-veil); }
+
+/* A dialog nested in the stage (profile photo dialog inside the profile sheet) must stay centred
+   whatever resets the stage applies to margins (one class of specificity, so the phone bottom sheet rules for dialog.sheet-dialog still win);
+   the same reset also zeroes their padding. */
+:where(html.d-active) :is(.map-dialog, .cycle-summary-dialog, .profile-details-dialog) {
+  inset: 0; margin: auto; height: fit-content; padding: 24px;
+}
+
+/* ── headings ── */
+html.d-active .modal-card h2,
+html.d-active .map-dialog h2,
+html.d-active .cycle-summary-dialog h2,
+html.d-active .profile-details-dialog h2,
+html.d-active #mapDialogTitle,
+html.d-active #profilePhotoTitle {
+  font-family: var(--gs-sheet-display); font-size: 28px; font-weight: 400; line-height: 1.05; letter-spacing: -0.02em;
+  color: var(--gs-sheet-ink);
+}
+html.d-active .modal-card h3,
+html.d-active .cycle-summary-dialog h3,
+html.d-active .modal-card .section-title,
+html.d-active .modal-card .input-label,
+html.d-active .map-dialog label > span,
+html.d-active .cycle-summary-field > span {
+  font-family: var(--gs-sheet-text); font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--gs-sheet-soft);
+}
+html.d-active .modal-card p,
+html.d-active .map-dialog p,
+html.d-active .field-hint,
+html.d-active .profile-details-dialog dt { color: var(--gs-sheet-soft); }
+html.d-active .profile-details-dialog dd { color: var(--gs-sheet-ink); }
+
+/* ── fields: ink underline instead of rounded boxes ── */
+html.d-active .modal-card input:not([type="checkbox"], [type="radio"]),
+html.d-active .modal-card select,
+html.d-active .modal-card textarea,
+html.d-active .map-dialog input,
+html.d-active .map-dialog select,
+html.d-active .cycle-summary-dialog input:not([type="checkbox"], [type="radio"]),
+html.d-active .cycle-summary-dialog select {
+  border: 0; border-bottom: 1px solid var(--gs-sheet-ink); border-radius: 0; background: transparent; box-shadow: none;
+  color: var(--gs-sheet-ink); font-family: var(--gs-sheet-text);
+}
+html.d-active .modal-card input:focus,
+html.d-active .modal-card select:focus,
+html.d-active .map-dialog input:focus,
+html.d-active .cycle-summary-dialog input:focus,
+html.d-active .cycle-summary-dialog select:focus {
+  outline: none; border-bottom-width: 2px; border-bottom-color: var(--gs-sheet-accent); box-shadow: none;
+}
+
+/* ── inner panels (day info groups, previews) lose their rounded cards ── */
+html.d-active #dayInfoModal .info-group,
+html.d-active .cycle-summary-preview {
+  border: 1px solid color-mix(in oklab, var(--gs-sheet-ink) 22%, transparent); border-radius: 0; background: transparent;
+  box-shadow: none;
+}
+
+/* ── buttons: the paper tag of .gs-sheet-btn. Classic markup has no inner span to undo a skew, so
+   these stay upright (ink edge, hard shadow, small caps) instead of leaning. ── */
+html.d-active .modal-card .btn,
+html.d-active .map-dialog .modal-actions button,
+html.d-active .map-dialog .btn,
+html.d-active .cycle-summary-dialog .btn,
+html.d-active .profile-details-dialog .btn {
+  min-height: 44px; border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-bg);
+  color: var(--gs-sheet-ink); box-shadow: 3px 3px 0 var(--gs-sheet-ink); font-family: var(--gs-sheet-text);
+  font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+}
+html.d-active .modal-card .btn.primary,
+html.d-active .map-dialog button[type="submit"],
+html.d-active .map-dialog .btn.primary,
+html.d-active .cycle-summary-dialog .btn.primary,
+html.d-active .profile-details-dialog .btn.primary {
+  background: var(--gs-sheet-ink); color: var(--gs-sheet-bg); box-shadow: 3px 3px 0 var(--gs-sheet-accent);
+}
+html.d-active .modal-card .btn.danger { background: var(--gs-sheet-accent); color: var(--gs-sheet-bg); }
+html.d-active .modal-card .btn:disabled,
+html.d-active .map-dialog .modal-actions button:disabled { opacity: 0.45; }
+@media (hover: hover) {
+  html.d-active .modal-card .btn:hover:not(:disabled),
+  html.d-active .map-dialog .modal-actions button:hover:not(:disabled),
+  html.d-active .map-dialog .btn:hover:not(:disabled),
+  html.d-active .cycle-summary-dialog .btn:hover:not(:disabled),
+  html.d-active .profile-details-dialog .btn:hover:not(:disabled) {
+    background: var(--gs-sheet-bg); color: var(--gs-sheet-ink); box-shadow: 4px 4px 0 var(--gs-sheet-accent);
+  }
+  html.d-active .modal-card .btn.primary:hover:not(:disabled),
+  html.d-active .map-dialog button[type="submit"]:hover:not(:disabled),
+  html.d-active .map-dialog .btn.primary:hover:not(:disabled),
+  html.d-active .cycle-summary-dialog .btn.primary:hover:not(:disabled),
+  html.d-active .profile-details-dialog .btn.primary:hover:not(:disabled) { background: var(--gs-sheet-ink); color: var(--gs-sheet-bg); }
+}
+html.d-active .modal-card .btn:focus-visible,
+html.d-active .map-dialog .modal-actions button:focus-visible { outline: 2px solid var(--gs-sheet-accent); outline-offset: 3px; }
+
+/* ── selects, time picker, calendar cells: square paper instead of rounded cards ── */
+html.d-active .map-dialog select,
+html.d-active .cycle-summary-dialog select { appearance: auto; padding-inline: 2px; }
+html.d-active .time-picker > .time-picker-toggle {
+  border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-bg); color: var(--gs-sheet-ink);
+  box-shadow: 2px 2px 0 var(--gs-sheet-ink);
+}
+html.d-active .time-picker-panel {
+  border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-bg); color: var(--gs-sheet-ink);
+  box-shadow: var(--gs-sheet-shadow); font-family: var(--gs-sheet-text);
+}
+html.d-active .time-picker-heading { color: var(--gs-sheet-ink); }
+html.d-active .time-picker-label { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gs-sheet-soft); }
+html.d-active .time-picker-drum { border-radius: 0; background: var(--gs-sheet-bg); }
+html.d-active .time-picker-drum::before { border-radius: 0; background: color-mix(in oklab, var(--gs-sheet-accent) 14%, transparent); }
+html.d-active .time-picker-drum::after {
+  background: linear-gradient(var(--gs-sheet-bg) 0%, color-mix(in srgb, var(--gs-sheet-bg) 65%, transparent) 15%, transparent 40%, transparent 60%, color-mix(in srgb, var(--gs-sheet-bg) 65%, transparent) 85%, var(--gs-sheet-bg) 100%);
+}
+html.d-active .time-picker-options button { border-radius: 0; color: var(--gs-sheet-ink); font-family: var(--gs-sheet-display); }
+html.d-active .time-picker-options button[aria-selected="true"] { color: var(--gs-sheet-accent); font-weight: 400; }
+html.d-active .modal-card .day,
+html.d-active .modal-card .day-switcher-btn,
+html.d-active .modal-card .calendar-nav button { border-radius: 0; background: var(--gs-sheet-bg); border: 1px solid var(--gs-sheet-ink); color: var(--gs-sheet-ink); }
+html.d-active .modal-card .month-label,
+html.d-active .modal-card #fertileRangeMonthLabel { font-family: var(--gs-sheet-display); font-size: 20px; }
+html.d-active #fertileRangeModal .day.fertile-day { background: color-mix(in oklab, var(--gs-sheet-accent) 16%, var(--gs-sheet-bg)); box-shadow: inset 0 0 0 1px var(--gs-sheet-ink); }

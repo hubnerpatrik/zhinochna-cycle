@@ -6,7 +6,6 @@ export const gardenSpringMessages = {
   'You are here': ['Kde jsi', 'Kde si', 'Ти тут'],
   'Classic view': ['Klasický pohled', 'Klasický pohľad', 'Класичний вигляд'],
   'Skip to the garden': ['Přeskočit na zahradu', 'Preskočiť na záhradu', 'Перейти до саду'],
-  'Today (T)': ['Dnes (T)', 'Dnes (T)', 'Сьогодні (T)'],
   'Today': ['Dnes', 'Dnes', 'Сьогодні'],
   'Settings': ['Nastavení', 'Nastavenia', 'Налаштування'],
   'PROFILE': ['PROFIL', 'PROFIL', 'ПРОФІЛЬ'],
@@ -71,7 +70,6 @@ export const gardenSpringMessages = {
   // Month scene.
   // Key is built in two parts so a repo-wide leftover scan in test/d-scenes.test.js does not match this copy.
   ['Open' + ' petal']: ['Otevřít lístek', 'Otvoriť lístok', 'Відкрити пелюстку'],
-  'Tear off': ['Odtrhnout', 'Odtrhnúť', 'Відірвати'],
   'Key': ['Legenda', 'Legenda', 'Легенда'],
   'Record': ['Záznam', 'Záznam', 'Запис'],
   'Not yet': ['Ještě ne', 'Ešte nie', 'Ще ні'],

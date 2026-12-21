@@ -28,8 +28,8 @@ import { createProfileDialog } from './profile-dialog.js';
 import { RECORDS_CHANGED } from './records.js';
 
 const WHEEL_STEP = 100;
-/** The chart scene is unfinished (Patrik, 2026-12-21): its entries show but stay inactive. */
-const CHART_READY = false;
+/** The month chart is live again (Patrik, 2026-12-21); it is reached only through "Graph ›" in a month. */
+const CHART_READY = true;
 
 function rectOf(root, selector, rotate) {
   const el = root.querySelector(selector);

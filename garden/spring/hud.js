@@ -204,19 +204,24 @@ function createLanguageMenu(ctx, header, group) {
 // ── settings sheet (the Settings button; replaces the Account popover) ──
 
 function createSettingsSheet(ctx, parent, getPaused) {
-  const dialog = el('dialog', 'gs-hud-popover gs-settings', parent);
+  const dialog = el('dialog', 'gs-sheet gs-settings', parent);
   dialog.setAttribute('aria-labelledby', 'gs-settings-title');
-  const heading = el('h2', 'gs-settings-title', dialog);
+  const heading = el('h2', 'gs-sheet-title', dialog);
   heading.id = 'gs-settings-title';
   heading.textContent = t('Settings');
 
-  const actions = el('div', 'gs-settings-actions', dialog);
-  const motion = hudButton(actions);
+  const actions = el('div', 'gs-sheet-actions gs-settings-actions', dialog);
+  const sheetButton = (variant) => {
+    const button = el('button', `g-focus gs-sheet-btn${variant ? ` gs-sheet-btn--${variant}` : ''}`, actions);
+    button.type = 'button';
+    return { button, label: span('gs-settings-btn-label', undefined, button) };
+  };
+  const motion = sheetButton();
   motion.button.addEventListener('click', () => { ctx.nav.toggleAmbient(); syncMotion(); });
-  const classic = hudButton(actions);
+  const classic = sheetButton();
   classic.label.textContent = t('Classic view');
   classic.button.addEventListener('click', () => { close(); ctx.onClassic(); });
-  const done = hudButton(actions);
+  const done = sheetButton('primary');
   done.label.textContent = t('Close');
   done.button.addEventListener('click', () => close());
 
