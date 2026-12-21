@@ -198,6 +198,20 @@ export function createGardenScene(ctx, initialProps) {
   }
 
   // ── strand marks ──
+  /** Rough drawn length of a strand label (display caps ≈ 0.95 em each, plus the "· SOON" suffix). */
+  function labelWidth(name, fontSize, suffix) {
+    return name.length * fontSize * 0.95 + (suffix ? 6 + (t('Soon').length + 2) * 9 * 0.9 : 0);
+  }
+  /** False when a label running along the strand from `node` would be cut by the viewport edge. */
+  function labelFits(node, before, width, r) {
+    const a = (r.L.angleDeg * Math.PI) / 180;
+    const reach = (before ? 12 : 10) + width;
+    const endX = node.x + (before ? -1 : 1) * reach * Math.cos(a);
+    const endY = node.y + (before ? 1 : -1) * reach * Math.sin(a);
+    const pad = 6;
+    return endX >= pad && endX <= r.vp.width - pad && endY <= r.vp.height - pad && endY >= pad;
+  }
+
   function updateMark(mark, item, r) {
     const { flower, t: tIdx, g } = item;
     const { info } = flower;
@@ -216,10 +230,11 @@ export function createGardenScene(ctx, initialProps) {
       html += `<circle r="26" fill="none" stroke="${INK}" stroke-width="0.6" stroke-dasharray="1.5 4"/>`;
     }
     html += `<path d="M 0 ${-rad} L ${rad} 0 L 0 ${rad} L ${-rad} 0 Z" fill="${info.isFuture ? SNOW : tIdx === 0 ? tone.accent : INK}" stroke="${INK}" stroke-width="${info.isFuture || tIdx === 0 ? 1.2 : 0}"${info.isFuture ? ' stroke-dasharray="2 2"' : ''}/>`;
-    if (info.month === 1) {
-      html += `<text transform="${rot}" x="-14" y="-16" fill="${INK_SOFT}" font-size="10" letter-spacing="2.5" font-weight="700" class="gs-garden-svgtext">${info.year}</text>`;
+    // Year marker under the strand, left of the node: clear of the stem, the name and the focus rings.
+    if (info.month === 1 && tIdx !== 0 && labelFits(g.node, true, 34, r)) {
+      html += `<text transform="${rot}" x="-8" y="16" text-anchor="end" fill="${INK_SOFT}" font-size="10" letter-spacing="2.5" font-weight="700" class="gs-garden-svgtext">${info.year}</text>`;
     }
-    if (showName) {
+    if (showName && labelFits(g.node, before, labelWidth(monthName(info), fontSize, suffix), r)) {
       html += `<text transform="${rot}" x="${before ? -12 : 10}" y="${before ? -9 : fontSize + 8}" text-anchor="${before ? 'end' : 'start'}" fill="${near || hovered ? INK : INK_SOFT}" font-size="${fontSize}" class="gs-garden-svgdisplay">${escapeHtml(monthName(info))}`;
       if (suffix) html += `<tspan dx="6" font-size="9" letter-spacing="2" font-weight="700" class="gs-garden-svgtext">· ${escapeHtml(t('Soon').toUpperCase())}</tspan>`;
       html += '</text>';
@@ -557,7 +572,7 @@ export function createGardenScene(ctx, initialProps) {
     if (info.isFuture) tags.append(createSkewTag({ text: t('Soon'), tone: 'paper', className: 'gs-garden-dashed' }).el);
     const nameBox = h('div', 'gs-garden-capname');
     const brush = h('div', 'gs-garden-capbrush');
-    const stroke = createBrushStroke({ color: TONE_COLORS[info.tone].accent, variant: info.month % 3, className: 'gs-garden-capstroke' });
+    const stroke = createBrushStroke({ color: TONE_COLORS[info.tone].accent, variant: info.month % 3, bristles: false, className: 'gs-garden-capstroke' });
     brush.append(stroke.el);
     const span = h('span', 'gs-garden-capword');
     nameBox.append(brush, span);
@@ -847,7 +862,7 @@ export function createGardenScene(ctx, initialProps) {
 
     const nameLen = focused ? monthName(focused.info).length * 0.9 : 8;
     const nameSize = compact ? Math.min(50, (W * 0.76) / nameLen) : Math.min(106, (W * 0.56) / nameLen);
-    if (compact) { captionHost.style.left = '18px'; captionHost.style.right = '18px'; captionHost.style.top = `${H * 0.79}px`; }
+    if (compact) { captionHost.style.left = '18px'; captionHost.style.right = '18px'; captionHost.style.top = `${H * 0.77}px`; }
     else { captionHost.style.left = `${W * 0.316}px`; captionHost.style.right = ''; captionHost.style.top = `${H * 0.74}px`; }
     const capTarget = { opacity: props.dimmed ? 0 : 1 };
     if (!captionHost.dataset.placed) { captionHost.dataset.placed = '1'; setTo(captionHost, capTarget); changed(captionHost, 'o', props.dimmed); }

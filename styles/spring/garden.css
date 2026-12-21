@@ -16,7 +16,8 @@
   font-family: var(--g-font-text); font-size: 11px; font-weight: 700; text-transform: uppercase;
   letter-spacing: 0.28em; color: var(--g-ink-soft);
 }
-.gs-garden-annotation--compact { left: 18px; top: 120px; }
+.gs-garden-annotation--compact { left: 18px; right: 18px; top: 120px; white-space: nowrap; letter-spacing: 0.2em; }
+.gs-garden-annotation--compact .gs-garden-anno-rule { flex: 1 1 auto; width: auto; min-width: 12px; max-width: 64px; }
 .gs-garden-anno-diamond { display: inline-block; width: 6px; height: 6px; rotate: 45deg; background: var(--g-ink); }
 .gs-garden-anno-rule {
   display: inline-block; margin-left: 4px; width: 64px; height: 1px;
@@ -66,7 +67,8 @@
 .gs-garden-cap { position: absolute; left: 0; top: 0; width: max-content; }
 .gs-garden-captags { display: flex; align-items: center; gap: 0.5rem; }
 .gs-garden-capname { position: relative; margin-top: 12px; display: inline-block; transform-origin: left center; rotate: -3deg; }
-.gs-garden-capbrush { position: absolute; left: -10%; top: -34%; width: 122%; height: 168%; }
+/* The slab hugs the word: a short lead-in on the left, the flicked tail just past the last letter. */
+.gs-garden-capbrush { position: absolute; left: -6%; top: -30%; width: 115%; height: 160%; }
 .gs-garden .gs-garden-capstroke { inset: 0; width: 100%; height: 100%; }
 .gs-garden-capword {
   position: relative; display: block; white-space: nowrap; text-transform: uppercase;
@@ -83,7 +85,7 @@
 /* Month timeline under the header (desktop). */
 .gs-garden-rail {
   position: absolute; z-index: 40; display: flex; pointer-events: auto;
-  left: 3.2vw; top: calc(clamp(96px, 13.5vw, 240px) * 0.6 + 26px);
+  left: 3.2vw; top: calc(clamp(96px, 13.5vw, 240px) * 0.6 + 34px);
 }
 .gs-garden-railhair {
   position: absolute; left: 22px; right: 22px; top: 14px; height: 1px; pointer-events: none;
