@@ -44,7 +44,9 @@
 
 /* Skewed paper-tag button; --primary is inked, --danger is crimson. */
 .gs-sheet-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 18px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 0;
+  /* the right padding gives back the trailing tracking so the caps sit centred */
+  padding: 0 calc(18px - 0.14em) 0 18px;
   transform: skewX(-12deg); border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-bg);
   color: var(--gs-sheet-ink); box-shadow: 3px 3px 0 var(--gs-sheet-ink); cursor: pointer;
   font-family: var(--gs-sheet-text); font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;

@@ -12,6 +12,9 @@
   display: inline-block; transform: skewX(12deg);
   font-family: var(--g-font-text); font-size: 12px; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.16em;
+  /* Optical centring on the slab: cancel the trailing tracking after the last letter and lift
+     the caps a hair (the text face sits low in its line box). */
+  margin-right: -0.16em; translate: 0 -0.06em;
 }
 .gs-atl-tag--ink { background: var(--g-ink); color: var(--g-snow); }
 .gs-atl-tag--crimson { background: var(--g-crimson); color: var(--g-snow); }
