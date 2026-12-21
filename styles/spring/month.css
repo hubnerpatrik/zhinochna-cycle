@@ -26,8 +26,8 @@
 /* Day panel. */
 .gs-month-panel { position: absolute; pointer-events: none; }
 .gs-month-panel-paint, .gs-month-panel-paper, .gs-month-sheet { position: absolute; inset: 0; }
-.gs-month-panel:not(.is-compact) .gs-month-panel-paint { right: -14px; }
-.gs-month-panel.is-compact .gs-month-panel-paint { bottom: -10px; }
+.gs-month-panel:not(.is-compact) .gs-month-panel-paint { right: -18px; }
+.gs-month-panel.is-compact .gs-month-panel-paint { bottom: -12px; }
 .gs-month-panel-blot { position: absolute; right: -48px; top: 38%; width: 120px; height: 220px; }
 .gs-month-panel.is-compact .gs-month-panel-blot { right: -30px; bottom: -26px; top: auto; width: 150px; height: 70px; }
 .gs-month-sheet { background: var(--g-snow); }
@@ -58,9 +58,9 @@
 .gs-month-date { position: relative; margin-top: 12px; }
 .gs-month-date.is-compact { margin-top: 6px; }
 .gs-month-date-col { display: flex; flex-direction: column; gap: 8px; }
-.gs-month-date-lower { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; }
+.gs-month-date-lower { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; row-gap: 6px; }
 .gs-month-date-row { display: flex; align-items: flex-end; gap: 12px; }
-.gs-month-date-side { display: flex; min-width: 0; flex-direction: column; gap: 4px; padding-bottom: 2px; }
+.gs-month-date-side { display: flex; min-width: 0; flex-direction: column; gap: 8px; padding-bottom: 2px; }
 .gs-month-digits { position: relative; display: flex; align-items: flex-end; }
 .gs-month-digit-word {
   display: flex; font-family: var(--g-font-display); line-height: 0.8; letter-spacing: -0.04em; color: var(--g-ink);
@@ -69,9 +69,10 @@
 .gs-month-suffix { margin-left: 4px; font-family: var(--g-font-display); line-height: 0.8; color: var(--g-ink); }
 .gs-month-caption {
   position: relative; display: inline-flex; width: fit-content; align-items: center; align-self: flex-start;
-  padding: 4px 20px 4px 4px;
+  padding: 4px 16px 4px 12px;
 }
-.gs-month-caption-brush { position: absolute; inset: -8px -12px; pointer-events: none; }
+/* The slab hugs the word: flush with the column's left edge, a few px of paint above and below. */
+.gs-month-caption-brush { position: absolute; inset: -3px -4px -3px -2px; pointer-events: none; }
 .gs-month-weekday {
   position: relative; font-family: var(--g-font-text); font-size: 13px; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.24em;
@@ -91,8 +92,8 @@
 .gs-month-panel.is-compact .gs-month-scroller { margin-top: 8px; }
 .gs-month-block, .gs-month-facts { display: flex; flex-direction: column; }
 .gs-month-inkbar {
-  position: relative; margin-left: -8px; display: flex; align-items: center; gap: 8px; height: 28px;
-  background: var(--g-ink); padding-left: 8px; padding-right: 40px; color: var(--g-snow);
+  position: relative; margin-left: -8px; display: flex; align-items: center; gap: 10px; height: 28px;
+  background: var(--g-ink); padding-left: 12px; padding-right: 40px; color: var(--g-snow);
   clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
 }
 .gs-month-inkbar.is-compact { height: 24px; }
@@ -140,7 +141,7 @@
 }
 .gs-month-panel.is-compact .gs-month-open-label { font-size: 14px; }
 .gs-month-open-dashed { position: absolute; inset: 4px; border: 1px dashed color-mix(in srgb, var(--g-ink) 50%, transparent); }
-.gs-month-open-brush { left: -14px; top: -10%; height: 120%; width: calc(100% + 28px); }
+.gs-month-open-brush { left: -4px; top: -4%; height: 108%; width: calc(100% + 8px); }
 .gs-month-actions-divider {
   margin: 0 4px; width: 1px; height: 24px; rotate: 12deg; background: color-mix(in srgb, var(--g-ink) 40%, transparent);
 }
@@ -162,10 +163,13 @@
 .gs-month-legend {
   margin-top: auto; display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center;
   border-top: 1px solid color-mix(in srgb, var(--g-ink) 30%, transparent); font-family: var(--g-font-text);
-  color: var(--g-ink-soft); column-gap: 16px; row-gap: 4px; padding-top: 10px; font-size: 12px;
+  color: var(--g-ink-soft); column-gap: 20px; row-gap: 8px; padding-top: 14px; font-size: 13px; line-height: 1.3;
 }
-.gs-month-panel.is-compact .gs-month-legend { column-gap: 12px; row-gap: 2px; padding-top: 8px; font-size: 11px; }
-.gs-month-legend-item { display: flex; align-items: center; gap: 6px; }
+.gs-month-panel.is-compact .gs-month-legend { column-gap: 12px; row-gap: 4px; padding-top: 8px; font-size: 11px; }
+.gs-month-legend-item { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.gs-month-panel.is-compact .gs-month-legend-item { gap: 5px; }
+.gs-month-legend .gs-month-glyph { width: 15px; height: 15px; }
+.gs-month-panel.is-compact .gs-month-legend .gs-month-glyph { width: 13px; height: 13px; }
 
 /* The narrowest phones: the day steps keep only their arrows (their names stay as aria-labels). */
 @media (max-width: 359px) {
