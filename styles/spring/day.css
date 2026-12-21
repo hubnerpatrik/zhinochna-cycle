@@ -49,7 +49,8 @@
 .gs-day-panel--compact { left: 0; right: 0; top: 96px; bottom: 0; width: auto; }
 
 .gs-day-blot { position: absolute; }
-.gs-day-blot--a { top: -6rem; left: -9rem; width: 360px; height: 280px; }
+/* Tucked under the header corner: small enough that its spray stays clear of the HUD bar above. */
+.gs-day-blot--a { top: -3.5rem; left: -7.5rem; width: 290px; height: 225px; }
 .gs-day-blot--a-compact { top: -3rem; right: -2.5rem; width: 190px; height: 150px; }
 .gs-day-blot--b { right: -2.5rem; bottom: -3rem; width: 170px; height: 120px; }
 
@@ -123,6 +124,8 @@
 }
 .gs-day-caps--danger:hover { background: var(--g-crimson-deep); color: var(--g-snow); }
 .gs-day-clear--compact { margin-right: auto; }
+/* Desktop foot: CLEAR DAY ── Save read on one centre line; the connector replaces the underline. */
+.gs-day-foot:not(.gs-day-foot--compact) .gs-day-caps--danger { height: 2rem; border-bottom-color: transparent; }
 .gs-day-icon { width: 1rem; height: 1rem; flex-shrink: 0; }
 .gs-day-icon--lg { width: 1.25rem; height: 1.25rem; }
 
@@ -153,14 +156,17 @@
 
 .gs-day-row { position: relative; min-width: 0; min-height: 4rem; padding: 0.625rem 0 0.625rem 232px; }
 .gs-day-row--compact { min-height: 0; padding: 0.75rem 0 0.875rem; }
-.gs-day-row-brush { top: 5px; left: -2.5rem; width: 268px; height: 56px; }
-.gs-day-row--compact .gs-day-row-brush { top: 3px; left: -1.5rem; width: 78%; height: 46px; }
+.gs-day-row-brush { top: 10px; left: -2.5rem; width: 252px; height: 44px; }
+.gs-day-row--compact .gs-day-row-brush { top: 5px; left: -1.5rem; width: min(70%, 300px); height: 36px; }
+/* The temperature label is taller (4rem): its slab and marker follow the label's centre. */
+.gs-day-row:not(.gs-day-row--compact):has(> .gs-day-label--tall) .gs-day-row-brush { top: 20px; }
+.gs-day-row:not(.gs-day-row--compact):has(> .gs-day-label--tall) .gs-day-row-marker { top: 37px; }
 .gs-day-row-marker {
-  position: absolute; z-index: 10; top: 27px; left: -1rem; pointer-events: none;
+  position: absolute; z-index: 10; top: 26.5px; left: -1rem; pointer-events: none;
   font-size: 11px; line-height: 1; color: var(--g-ink);
   opacity: 0; translate: -6px 0; transition: opacity 200ms, translate 200ms;
 }
-.gs-day-row--compact .gs-day-row-marker { top: 19px; left: -0.875rem; }
+.gs-day-row--compact .gs-day-row-marker { top: 17.5px; left: -0.875rem; }
 .gs-day-row-marker.is-active { opacity: 1; translate: 0 0; }
 .gs-day-row-rule {
   position: absolute; right: -28px; bottom: 0; left: -12px; height: 1px; pointer-events: none;
@@ -301,10 +307,16 @@ label.gs-day-label { user-select: none; }
 .gs-day-save > .gs-day-fill { position: absolute; inset: 0; }
 .gs-day-save:enabled:hover { translate: 0 -2px; }
 .gs-day-save:enabled:active { translate: 0 2px; }
-.gs-day-save:disabled { cursor: not-allowed; opacity: 0.45; }
+.gs-day-save:disabled { cursor: not-allowed; }
+/* The word sits on the slab's centre line (line-height 1, nudged to the stroke body) instead of riding high. */
 .gs-day-save-text {
-  position: relative; font-family: var(--g-font-display); font-size: 56px; line-height: 1.5; letter-spacing: -0.01em; color: var(--g-ink-soft);
+  position: relative; top: 1px; font-family: var(--g-font-display); font-size: 56px; line-height: 1; letter-spacing: -0.01em; color: var(--g-ink-soft);
 }
+/* Nothing to save: a crisp ink outline on the quiet paper slab instead of a faded grey word. */
+.gs-day-save:disabled .gs-day-save-text {
+  color: transparent; -webkit-text-stroke: 1.25px color-mix(in oklab, var(--g-ink-soft) 70%, transparent);
+}
+.gs-day-save:disabled > .gs-day-fill:first-child { opacity: 0.85; }
 .gs-day-save--compact .gs-day-save-text { font-size: 40px; }
 .gs-day-save-text.is-active { color: var(--g-snow); }
 
@@ -371,7 +383,8 @@ label.gs-day-label { user-select: none; }
 }
 .gs-day-toast-action:focus-visible { outline: 2px solid var(--gs-sheet-accent); outline-offset: 2px; }
 @media (max-width: 600px) {
-  .gs-day-toasts { left: 16px; right: 16px; bottom: 16px; width: auto; }
+  /* Above the phone save bar, so Save and Clear day stay reachable while a toast shows. */
+  .gs-day-toasts { left: 16px; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); width: auto; }
 }
 
 /* "Measured at": the painted hour/minute picker (garden/spring/time-picker.js). */
@@ -418,4 +431,6 @@ label.gs-day-label { user-select: none; }
   .gs-day-tags-nav .gs-day-caps--icon { width: 2.25rem; height: 2.25rem; }
   .gs-day-tags .gs-atl-tag { flex: none; padding-inline: 7px; }
   .gs-day-tags .gs-atl-tag-text { white-space: nowrap; font-size: 10px; letter-spacing: 0.12em; }
+  /* Clear day and Save share one line instead of stacking (saves ~70 px of form height). */
+  .gs-day-save--compact { min-width: 140px; padding: 0 1.25rem; }
 }
