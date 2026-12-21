@@ -459,6 +459,10 @@
   opacity: 0.5;
 }
 
+/* Tool icons and the row break are only for the tight phone dock (see fitDock in chart-scene.js). */
+.gs-chart-host .dc-tool .interface-duotone,
+.gs-chart-host .dc-dock-break { display: none; }
+
 .gs-chart-host .dc-zoom {
   display: inline-flex;
   align-items: center;
@@ -633,6 +637,13 @@ body:has(.gs-stage[data-scene="chart"]:not([hidden])) dialog .btn {
   .gs-chart-host .dc-dock.is-prompt { row-gap: 2px; padding-top: 8px; }
   .gs-chart-host .dc-dock.is-prompt .dc-prompt { flex: 1 0 100%; margin: 0; font-size: 0.875rem; line-height: 1.3; text-align: center; }
   .gs-chart-host .dc-dock.is-prompt :is(.dc-dock-save, .dc-dock-done) { margin-left: 6px; }
+  /* Tight: the labelled dock would take three rows. Icon tools on row one, zoom and save on row two. */
+  .gs-chart-host .dc-dock.is-tight { justify-content: space-around; row-gap: 2px; }
+  .gs-chart-host .dc-dock.is-tight .dc-tool { display: inline-grid; place-items: center; min-width: 44px; min-height: 34px; padding: 2px 8px; }
+  .gs-chart-host .dc-dock.is-tight .dc-tool .interface-duotone { display: block; width: 22px; height: 22px; }
+  .gs-chart-host .dc-dock.is-tight .dc-tool-label { display: none; }
+  .gs-chart-host .dc-dock.is-tight .dc-dock-break { display: block; flex: 1 0 100%; height: 0; }
+  .gs-chart-host .dc-dock.is-tight .dc-zoom { margin-left: 0; padding-left: 0; border-left: 0; }
 }
 
 /* The chart layer lets clicks through to nothing; the page itself takes them. The stage's HUD

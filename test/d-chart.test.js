@@ -235,6 +235,14 @@ test('the label gutter narrows on a phone and its row names fit it', async () =>
   assert.match(narrow, /x="80"/, 'labels sit closer to the plot');
 });
 
+test('a tight phone dock keeps every tool name as its accessible label', () => {
+  const chart = read('garden/chart/chart-scene.js');
+  assert.match(chart, /class="dc-tool" data-tool="\$\{id\}" aria-label="\$\{escapeHtml\(t\(label\)\)\}">\$\{interfaceIcon\(icon\)\}/);
+  assert.match(chart, /if \(view\.innerWidth >= 760\) return;/, 'the desktop dock never turns tight');
+  const css = read('styles/spring/chart.css');
+  assert.match(css, /\.dc-dock\.is-tight \.dc-tool-label \{ display: none; \}/);
+});
+
 test('cancelling a coverline tool that changed nothing writes nothing to the store', () => {
   const chart = read('garden/chart/chart-scene.js');
   assert.match(chart, /const changed = JSON\.stringify\(store\.coverlines\) !== JSON\.stringify\(coverDraft\)/);

@@ -22,6 +22,7 @@ import { openMarkersModal } from '../../ui/observation-modals.js';
 import { openFertileRangeModal } from '../../ui/fertile-range-modal.js';
 import { openDayInfoModal } from '../../ui/day-info-modal.js';
 import { showMessage } from '../../ui/toast.js';
+import { interfaceIcon } from '../../ui/interface-icons.js';
 import { saveActiveMap } from '../../active-map/bindings.js';
 import { OBSERVATION_LABELS } from '../../ui/observation-labels.js';
 import { BLEEDING_LABELS } from '../../ui/bleeding-icons.js';
@@ -67,10 +68,10 @@ const monthName = (month, options = { month: 'long' }) => new Intl.DateTimeForma
 const dateOf = key => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8)));
 
 const TOOLS = [
-  ['coverline', 'Coverlines'],
-  ['markers', 'Markers'],
-  ['cross', 'Cross cells'],
-  ['fertile', 'Fertile range'],
+  ['coverline', 'Coverlines', 'coverlines'],
+  ['markers', 'Markers', 'markers'],
+  ['cross', 'Cross cells', 'cross'],
+  ['fertile', 'Fertile range', 'fertile'],
 ];
 
 const SCENE_MARKUP = `
@@ -292,17 +293,33 @@ export function createChartScene({ document = globalThis.document, parent, getHo
           : [['cancel', 'Cancel'], ['save', 'Save']];
       dock.innerHTML = `<p class="dc-prompt">${escapeHtml(t(prompts[tool]))}</p>${actions.map(([action, label]) => `<button type="button" class="dc-dock-btn dc-dock-${action}" data-act="${action}"${action === 'delete' && !hasCoverline() ? ' disabled' : ''}>${escapeHtml(t(label))}</button>`).join('')}`;
       dock.classList.add('is-prompt');
+      dock.classList.remove('is-tight');
       return;
     }
     dock.classList.remove('is-prompt');
     const closed = store.getActiveMap()?.status === 'closed';
-    dock.innerHTML = `${TOOLS.map(([id, label]) => `<button type="button" class="dc-tool" data-tool="${id}">${escapeHtml(t(label))}</button>`).join('<span class="dc-dock-dot" aria-hidden="true">·</span>')}
+    dock.innerHTML = `${TOOLS.map(([id, label, icon]) => `<button type="button" class="dc-tool" data-tool="${id}" aria-label="${escapeHtml(t(label))}">${interfaceIcon(icon)}<span class="dc-tool-label">${escapeHtml(t(label))}</span></button>`).join('<span class="dc-dock-dot" aria-hidden="true">·</span>')}
+      <span class="dc-dock-break" aria-hidden="true"></span>
       <span class="dc-zoom">
         <button type="button" class="dc-zoom-btn" data-zoom="-1" aria-label="${escapeHtml(t('Zoom out'))}"${level === 0 ? ' disabled' : ''}>−</button>
         <span class="dc-zoom-label">${Math.round(ZOOM_LEVELS[level] * 100)} %</span>
         <button type="button" class="dc-zoom-btn" data-zoom="1" aria-label="${escapeHtml(t('Zoom in'))}"${level === ZOOM_LEVELS.length - 1 ? ' disabled' : ''}>+</button>
       </span>
       <button type="button" class="dc-save" data-act="save-map"${closed ? ' disabled' : ''}>${escapeHtml(t('Save Map'))}</button>`;
+    fitDock();
+  }
+
+  /**
+   * On a narrow window the labelled dock can wrap to three rows (always at 320 px, in Czech even
+   * at 390 px). Then it turns tight: the tools show their icons only (names stay as aria-labels)
+   * and zoom with Save Map take the second row.
+   */
+  function fitDock() {
+    dock.classList.remove('is-tight');
+    if (view.innerWidth >= 760) return;
+    const tops = [...dock.querySelectorAll('button')].map(button => button.offsetTop).sort((a, b) => a - b);
+    const rows = tops.filter((top, index) => index === 0 || top - tops[index - 1] > 12).length;
+    dock.classList.toggle('is-tight', rows > 2);
   }
 
   const hasCoverline = () => Object.keys(getCycleCoverlineValues()).length > 0;
