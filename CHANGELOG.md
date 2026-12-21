@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): the black diagonal stroke that crossed the big day number in a month when you moved to another day is gone.
 - Variant D (`?ui=d`): the huge outlined background headline (GARDEN, the month name, the day's date) is gone from every scene, and so is the ink line with the day number that popped out of a hovered petal in a month.
 
 - Variant D (`?ui=d`): the mouse wheel runs the other way: wheel up steps to the next month or day, wheel down to the previous one.
