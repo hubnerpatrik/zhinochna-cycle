@@ -341,6 +341,8 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   function onKeyDown(event) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.target instanceof Element && event.target.closest('dialog')) return;
+    // A modal over the garden owns the keys, even when focus fell back to <body>: Esc is its close.
+    if (document.querySelector('dialog[open], .modal.show')) return;
     const scene = nav.get().scene;
     const navKeys = scene === 'title' || scene === 'garden' || scene === 'month';
     if (event.key === 'Escape') {
@@ -399,9 +401,20 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   const onRecords = () => refresh();
   stage.addEventListener('wheel', onWheel, { passive: true });
 
+  // A click on the veil around a classic editor's <dialog> closes it, like the garden's own sheets
+  // (which run their own closing motion and are left to it).
+  function onBackdropClick(event) {
+    const dialog = event.target;
+    if (!(dialog instanceof HTMLDialogElement) || !dialog.open || dialog.classList.contains('gs-sheet')) return;
+    const r = dialog.getBoundingClientRect();
+    const inside = event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+    if (!inside) dialog.close();
+  }
+
   function listen(on) {
     const method = on ? 'addEventListener' : 'removeEventListener';
     document[method]('keydown', onKeyDown);
+    document[method]('click', onBackdropClick);
     window[method]('garden:back', onBack);
     window[method]('resize', onResize);
     window[method](RECORDS_CHANGED, onRecords);
