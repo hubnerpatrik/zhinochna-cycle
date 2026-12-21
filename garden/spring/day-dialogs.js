@@ -40,7 +40,7 @@ export function confirmDialog({ title, description, confirmLabel, cancelLabel, d
     const confirm = sheetButton(t(confirmLabel ?? 'Confirm'), destructive ? 'danger' : 'primary');
     dialog.append(
       h('h2', 'gs-sheet-title', { id: titleId }, t(title)),
-      description ? h('p', 'gs-sheet-text', { id: textId }, description) : null,
+      ...(description ? [h('p', 'gs-sheet-text', { id: textId }, description)] : []),
       h('div', 'gs-sheet-actions', null, [cancel, confirm]),
     );
     let settled = false;
