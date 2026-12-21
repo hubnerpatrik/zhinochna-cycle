@@ -5,6 +5,18 @@
    to the stage, so the classic app never sees these rules. */
 
 @font-face { font-family: "Zahrada Didona"; src: url("./fonts/zahrada-didona.ttf") format("truetype"); font-weight: 400 900; font-display: swap; }
+/* Zahrada Didona has no Cyrillic, and the next faces in the stack fall back to a thin regular
+   serif, so Ukrainian title words and headings lost all their weight. This face maps Cyrillic only
+   (unicode-range) to the heaviest installed system serif with Cyrillic: nothing is downloaded, and
+   it answers every weight so the browser does not fall through to the thin face. */
+@font-face {
+  font-family: "Zahrada Didona Cyrillic";
+  src: local("Georgia Bold"), local("Georgia-Bold"), local("PT Serif Bold"), local("PTSerif-Bold"),
+    local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Noto Serif Bold"), local("NotoSerif-Bold"),
+    local("Liberation Serif Bold"), local("LiberationSerif-Bold"), local("DejaVu Serif Bold"), local("DejaVuSerif-Bold");
+  font-weight: 400 900;
+  unicode-range: U+0400-052F, U+1C80-1C8F, U+2DE0-2DFF, U+A640-A69F;
+}
 @font-face { font-family: "Zahrada Text"; src: url("./fonts/zahrada-text-regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Zahrada Text"; src: url("./fonts/zahrada-text-bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
 
@@ -24,7 +36,7 @@
   --g-teal-deep: #0c6569;
   --g-sakura: #f2a7b8;
   --g-leaf: #5e9a4e;
-  --g-font-display: "Zahrada Didona", "Bodoni MT Black", "Bodoni 72", "Bodoni MT", Didot, ui-serif, Georgia, serif;
+  --g-font-display: "Zahrada Didona", "Zahrada Didona Cyrillic", "Bodoni MT Black", "Bodoni 72", "Bodoni MT", Didot, ui-serif, Georgia, serif;
   --g-font-text: "Zahrada Text", "Palatino Linotype", Palatino, "Book Antiqua", ui-serif, Georgia, serif;
   /* paper grain as an app-local data image */
   --g-grain-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.07 0 0 0 0 0.11 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
