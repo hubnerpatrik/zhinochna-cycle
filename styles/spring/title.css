@@ -61,6 +61,11 @@
   padding: 0 0.1em; margin: 0; border: 0; background: transparent; text-align: left;
   font-family: var(--g-font-display); line-height: 0.84; letter-spacing: -0.02em;
 }
+/* The focused word is the lit one (brush stroke + caption, focus follows the pointer in the menu):
+   no rectangular ring around a tilted word on top of it. Forced colours keep the ring. */
+@media (forced-colors: none) {
+  .gs-title-word.g-focus:focus-visible { outline: none; box-shadow: none; }
+}
 .gs-title-stroke { position: absolute; pointer-events: none; left: -0.2em; right: -0.34em; top: -0.13em; bottom: -0.17em; }
 .gs-title-wordtext {
   position: relative; display: block; transform-origin: 30% 60%;
