@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): the title menu shows PROFILE instead of GRAPH; it opens a profile sheet with the garden-motion pause and "Classic view". The Today, pause and Account buttons at the top right are replaced by a language menu (Today stays in the title menu and on the T key). A map's chart will be reached only through "Graph ›" in its month. The "personal record, no medical advice" note under the title menu is gone too.
 - Variant D (`?ui=d`): the black diagonal stroke that crossed the big day number in a month when you moved to another day is gone.
 - Variant D (`?ui=d`): the huge outlined background headline (GARDEN, the month name, the day's date) is gone from every scene, and so is the ink line with the day number that popped out of a hovered petal in a month.
 

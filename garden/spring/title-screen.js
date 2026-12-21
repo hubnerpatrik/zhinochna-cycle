@@ -6,7 +6,7 @@
 // numeral of today's day. The logo is the shared element `flower-YYYY-MM`, so entering the
 // garden morphs it into its place on the garden line instead of fading it.
 //
-//   createTitleScreen(ctx, { onEnter, onToday, onChart, viewport, entries }) → { el, update(props), leave() }
+//   createTitleScreen(ctx, { onEnter, onToday, onProfile, viewport, entries }) → { el, update(props), leave() }
 //
 // Enter: everything plays from "hidden" to "shown" (coming back from the garden ×0.8, no logo
 // intro). Leave: letters scatter, a splash of the selected colour bursts behind the menu, the
@@ -29,7 +29,7 @@ import { MENU_ACCENTS, SNOW, TONE_COLORS } from './palette.js';
 const MENU = [
   { key: 'enter', word: 'GARDEN', name: 'Enter the garden', caption: 'enter', accent: MENU_ACCENTS[0], size: 1, indent: 0, hollow: false },
   { key: 'today', word: 'TODAY', name: "Today's petal", caption: "today's petal", accent: MENU_ACCENTS[1], size: 1.22, indent: 0.95, hollow: true },
-  { key: 'chart', word: 'GRAPH', name: "This month's temperature chart", caption: 'temperature chart', accent: MENU_ACCENTS[2], size: 1.6, indent: 0.3, hollow: false },
+  { key: 'profile', word: 'PROFILE', name: 'Profile and settings', caption: 'profile', accent: MENU_ACCENTS[2], size: 1.6, indent: 0.3, hollow: false },
 ];
 
 /** Blot colour behind the logo: always a hue that is not the flower's own. */
@@ -121,10 +121,8 @@ export function createTitleScreen(ctx, initialProps) {
   words.forEach(w => menuList.appendChild(w.li));
 
   const counters = h('div', 'gs-title-abs gs-title-counters');
-  const footer = h('p', 'gs-title-abs gs-title-footer');
-  footer.textContent = t('Cycle Garden is a personal record. No medical advice, no predictions.');
 
-  el.append(partner, lines, numeralBox, ringBox, logoBox, headingWrap, splash, menuList, counters, footer);
+  el.append(partner, lines, numeralBox, ringBox, logoBox, headingWrap, splash, menuList, counters);
 
   let gerbera = null;
   let counterKey = '';
@@ -220,13 +218,6 @@ export function createTitleScreen(ctx, initialProps) {
       'aria-label': t(item.name),
       'data-accent': item.accent.text === SNOW ? 'snow' : 'ink',
     });
-    // An entry without its action (the unfinished chart) stays visible but inactive.
-    const inactive = item.key === 'chart' && !props.onChart;
-    if (inactive) {
-      button.disabled = true;
-      button.classList.add('is-inactive');
-      button.title = t('Coming soon');
-    }
     const strokeBox = h('span', 'gs-title-stroke', { 'aria-hidden': 'true' });
     const brush = createBrushStroke({ color: item.accent.fill, active: false, variant: index, className: 'gs-title-fill-abs' });
     strokeBox.appendChild(brush.el);
@@ -302,7 +293,7 @@ export function createTitleScreen(ctx, initialProps) {
   const actions = [
     () => props.onEnter && props.onEnter(),
     () => props.onToday && props.onToday(),
-    () => props.onChart && props.onChart(),
+    () => props.onProfile && props.onProfile(),
   ];
 
   function select(i) {
@@ -362,7 +353,6 @@ export function createTitleScreen(ctx, initialProps) {
     }
     enterFade(headingInner, 0.5, { x: -24 });
     enterFade(counters, 0.55, { x: 80 });
-    enterFade(footer, 0.75);
   }
 
   // ── content that follows props ──
@@ -457,7 +447,6 @@ export function createTitleScreen(ctx, initialProps) {
       jobs.push(exitFade(ringBox));
       jobs.push(exitFade(headingInner, { x: -24 }));
       jobs.push(exitFade(counters, { x: 80 }));
-      jobs.push(exitFade(footer));
       jobs.push(finishedOf(reduce
         ? animateTo(partner, { opacity: 0 }, REDUCED)
         : animateTo(partner, { opacity: 0, scale: 1.15 }, tween(280, EASE_WIPE))));
