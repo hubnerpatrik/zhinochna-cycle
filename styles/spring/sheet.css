@@ -15,6 +15,8 @@
   --gs-sheet-shadow: 4px 4px 0 #17131c;
   /* Hover wash on paper (the teal of the garden time picker). */
   --gs-sheet-hover: rgb(30 159 164 / 0.22);
+  /* Fertile days: the garden's fertile green (garden/spring/palette.js `fertile`). */
+  --gs-sheet-fertile: #0f8a8f;
   --gs-sheet-display: "Zahrada Didona", "Bodoni MT Black", "Bodoni 72", "Bodoni MT", Didot, ui-serif, Georgia, serif;
   --gs-sheet-text: "Zahrada Text", "Palatino Linotype", Palatino, "Book Antiqua", ui-serif, Georgia, serif;
 }

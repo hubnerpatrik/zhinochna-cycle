@@ -175,7 +175,10 @@ html.d-active .modal-card .day-switcher-btn,
 html.d-active .modal-card .calendar-nav button { border-radius: 0; background: var(--gs-sheet-bg); border: 1px solid var(--gs-sheet-ink); color: var(--gs-sheet-ink); }
 html.d-active .modal-card .month-label,
 html.d-active .modal-card #fertileRangeMonthLabel { font-family: var(--gs-sheet-display); font-size: 20px; }
-html.d-active #fertileRangeModal .day.fertile-day { background: color-mix(in oklab, var(--gs-sheet-accent) 16%, var(--gs-sheet-bg)); box-shadow: inset 0 0 0 1px var(--gs-sheet-ink); }
+html.d-active #fertileRangeModal .day.fertile-day {
+  background: color-mix(in oklab, var(--gs-sheet-fertile) 24%, var(--gs-sheet-bg)); border-color: var(--gs-sheet-fertile);
+  box-shadow: inset 0 0 0 1px var(--gs-sheet-fertile); color: var(--gs-sheet-ink);
+}
 
 /* ── segmented choices (markers, bleeding, mucus…): ink tags, readable at a glance ── */
 html.d-active .modal-card .segmented { gap: 6px; padding: 0; border-radius: 0; background: none; }
