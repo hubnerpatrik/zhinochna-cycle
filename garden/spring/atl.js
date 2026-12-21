@@ -1,7 +1,6 @@
 // garden/spring/atl.js — graphic language of the spring garden (ported 1:1 from the prototype atl.tsx).
 // ─────────────────────────────────────────────
 //   GiantTitle    – huge Didone word (decorative)
-//   CroppedTitle  – giant word cut by the top edge of the screen, slides in from above
 //   ScatterText   – word whose letters fly apart on exit and snap together on entry
 //   BrushStroke   – dry-brush highlight that is drawn left → right behind a selected item
 //   PaintBlot     – big torn paint blot with splatter (background colour fields, splashes)
@@ -79,40 +78,6 @@ export function createGiantTitle(props = {}) {
   };
   render();
   return { el, update(partial) { Object.assign(state, partial); render(); } };
-}
-
-/**
- * Giant word cut by the top edge of the screen (the header of every scene).
- * Decorative: the real heading lives elsewhere (sr-only or visible).
- */
-export function createCroppedTitle(props = {}) {
-  const state = { text: '', className: '', style: undefined, delay: 0, hollow: false, ...props };
-  const el = html('div');
-  el.setAttribute('aria-hidden', 'true');
-  const render = () => {
-    el.className = cn('gs-atl-cropped', state.hollow ? 'g-hollow' : 'gs-atl-ink', state.className);
-    applyStyle(el, state.style);
-    el.textContent = state.text;
-  };
-  render();
-
-  const reduce = prefersReducedMotion();
-  if (reduce) {
-    setTo(el, { opacity: 0 });
-    animateTo(el, { opacity: 1 }, tween(150, 'ease-out'));
-  } else {
-    setTo(el, { y: '-70%', skewX: -10, opacity: 0 });
-    animateTo(el, { y: '-24%', skewX: 0, opacity: 1 }, tween(550, EASE_OUT), { delay: state.delay * 1000 });
-  }
-
-  return {
-    el,
-    update(partial) { Object.assign(state, partial); render(); },
-    leave() {
-      if (reduce) return finished(animateTo(el, { opacity: 0 }, tween(150, 'ease-out')));
-      return finished(animateTo(el, { y: '-80%', opacity: 0 }, tween(220, EASE_OUT)));
-    },
-  };
 }
 
 /**

@@ -10,8 +10,6 @@
 /* Header: giant cropped word + tracked annotation. */
 .gs-garden-header { position: absolute; left: 0; right: 0; top: 0; height: 230px; }
 .gs-garden-header--compact { height: 150px; }
-.gs-garden .gs-garden-title { padding-left: 2.5vw; }
-.gs-garden .gs-garden-title--compact { top: 58px; padding-left: 0.75rem; }
 .gs-garden-annotation {
   position: absolute; display: flex; align-items: center; gap: 0.5rem;
   left: 4vw; top: calc(clamp(96px, 13.5vw, 240px) * 0.6);

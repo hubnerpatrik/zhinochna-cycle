@@ -10,11 +10,10 @@
 
 .gs-month-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gs-month-size-full { width: 100%; height: 100%; }
-.gs-month-stem, .gs-month-stage, .gs-month-titlehost, .gs-month-twins, .gs-month-box, .gs-month-leader { pointer-events: none; }
-.gs-month-stage, .gs-month-titlehost, .gs-month-twins { position: absolute; inset: 0; }
+.gs-month-stem, .gs-month-stage, .gs-month-twins, .gs-month-box { pointer-events: none; }
+.gs-month-stage, .gs-month-twins { position: absolute; inset: 0; }
 .gs-month-box { position: absolute; }
 .gs-month-compass { color: var(--g-ink); }
-.gs-month-title { padding-left: 0.04em; }
 
 /* Petal twins: transparent native buttons over the drawn petals. */
 .gs-month-twin {
@@ -23,14 +22,6 @@
 }
 .gs-month-twin.is-future { cursor: default; }
 .gs-month-twin.is-off { pointer-events: none; }
-
-/* Leader line and day plate. */
-.gs-month-leader-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.gs-month-leader-node { transform-box: fill-box; transform-origin: 50% 50%; }
-.gs-month-leader-plate {
-  position: absolute; background: var(--g-snow); padding: 4px 6px 2px; font-family: var(--g-font-display);
-  line-height: 1; color: var(--g-ink); box-shadow: 2px 2px 0 var(--g-ink);
-}
 
 /* Day panel. */
 .gs-month-panel { position: absolute; pointer-events: none; }

@@ -7,12 +7,6 @@
   font-family: var(--g-font-display); line-height: 0.78; letter-spacing: -0.03em;
 }
 
-.gs-atl-cropped {
-  pointer-events: none; position: absolute; inset-inline: 0; top: 0;
-  user-select: none; overflow: hidden; white-space: nowrap;
-  font-family: var(--g-font-display); line-height: 0.8; letter-spacing: -0.035em;
-  font-size: clamp(96px, 17vw, 300px);
-}
 
 .gs-atl-scatter { position: relative; display: inline-block; white-space: nowrap; }
 .gs-atl-letter { display: inline-block; }
