@@ -9,6 +9,7 @@ import '../styles/spring/index.css';
 import { dFontPreloads, setUiVariant } from '../ui-variant.js';
 import { D_DESKTOP_QUERY } from '../core.js';
 import { attachShell } from '../ui/variant-bridge.js';
+import { store } from '../store.js';
 import { readEntries } from './spring/records.js';
 import { createSpringStage } from './spring/stage.js';
 
@@ -23,19 +24,27 @@ export function startGarden({ document = globalThis.document, storage = globalTh
   const root = document.documentElement;
   let host = null;
   let stage = null;
+  let stageMapId = null;
 
   const shows = () => root.classList.contains('d-desktop')
     && host?.currentRoute()?.screen === 'active-map'
     && Boolean(host?.hasActiveMap?.() ?? true);
 
+  // A narrowed window or another screen only suspends the garden, so the visitor comes back
+  // to the same scene; another map starts a fresh garden.
   function sync() {
     if (!shows()) {
-      stage?.destroy();
-      stage = null;
+      stage?.suspend();
       return;
     }
+    const mapId = store.getActiveMapId?.() ?? null;
+    if (stage && mapId !== stageMapId) {
+      stage.destroy();
+      stage = null;
+    }
+    stageMapId = mapId;
     if (!stage) stage = createSpringStage({ root: document.body, readEntries, onClassic: () => setUiVariant('classic') });
-    else stage.refresh();
+    else stage.resume();
   }
 
   attachShell({

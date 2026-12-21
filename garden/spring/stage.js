@@ -105,7 +105,6 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   let returningDay = null;
   let lastTarget = null;
   let lastOpenDay = null;
-  let keyboardMove = false;
   let wheelAcc = 0;
   let focusTimer = 0;
 
@@ -268,12 +267,16 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
       wipe(prev.scene, s.scene);
       focusScene(s.scene);
     }
-    if (keyboardMove && (s.focusMonth !== prev.focusMonth || s.focusDay !== prev.focusDay)) {
-      keyboardMove = false;
-      const sel = s.scene === 'garden' ? `[data-month-button="${s.focusMonth}"]` : s.scene === 'month' ? `[data-day-button="${s.focusDay}"]` : null;
-      if (sel) requestAnimationFrame(() => stage.querySelector(sel)?.focus({ preventScroll: true }));
-    }
   });
+
+  /** After a keyboard step, focus follows the focused month or day (also when it stayed put at an end). */
+  function focusAfterStep() {
+    requestAnimationFrame(() => {
+      const s = nav.get();
+      const sel = s.scene === 'garden' ? `[data-month-button="${s.focusMonth}"]` : s.scene === 'month' ? `[data-day-button="${s.focusDay}"]` : null;
+      if (sel) stage.querySelector(sel)?.focus({ preventScroll: true });
+    });
+  }
 
   // ── stepping ──
   function stepDay(delta) {
@@ -300,7 +303,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   function arrow(key) {
     const scene = nav.get().scene;
     if (scene === 'title') return moveTitleFocus(key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1);
-    keyboardMove = true;
+    focusAfterStep();
     if (scene === 'garden') return step(key === 'ArrowRight' || key === 'ArrowUp' ? 1 : -1);
     if (scene === 'month') {
       // Desktop: days run top → bottom. Phone: the fan opens upwards, days run right → left.
@@ -329,13 +332,13 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
       arrow(event.key);
     } else if (event.key === 'Home' && !event.repeat) {
       event.preventDefault();
-      keyboardMove = true;
+      focusAfterStep();
       const { openMonth } = nav.get();
       if (scene === 'garden') nav.setFocusMonth(gardenMonthKeys()[0]);
       else if (scene === 'month' && openMonth) nav.setFocusDay(`${openMonth}-01`);
     } else if (event.key === 'End' && !event.repeat) {
       event.preventDefault();
-      keyboardMove = true;
+      focusAfterStep();
       const { openMonth } = nav.get();
       if (scene === 'garden') nav.setFocusMonth(monthKeyOf(todayKey()));
       else if (scene === 'month' && openMonth) {
@@ -367,12 +370,18 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
     resizeFrame = requestAnimationFrame(() => { viewport = readViewport(); render(); });
   };
 
-  stage.addEventListener('keydown', onKeyDown);
-  stage.addEventListener('wheel', onWheel, { passive: true });
-  window.addEventListener('garden:back', onBack);
-  window.addEventListener('resize', onResize);
+  // Keys are heard on the document: after a save or a closed dialog focus may rest on <body>.
   const onRecords = () => refresh();
-  window.addEventListener(RECORDS_CHANGED, onRecords);
+  stage.addEventListener('wheel', onWheel, { passive: true });
+
+  function listen(on) {
+    const method = on ? 'addEventListener' : 'removeEventListener';
+    document[method]('keydown', onKeyDown);
+    window[method]('garden:back', onBack);
+    window[method]('resize', onResize);
+    window[method](RECORDS_CHANGED, onRecords);
+  }
+  listen(true);
 
   function refresh() {
     entries = readEntries();
@@ -387,11 +396,24 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
     nav,
     /** Records changed (a save here, another tab, a cloud sync): redraw with fresh entries. */
     refresh,
+    /** Hides the stage and stops its keys, keeping where the visitor is (e.g. a narrowed window). */
+    suspend() {
+      if (stage.hidden) return;
+      stage.hidden = true;
+      clearTimeout(focusTimer);
+      listen(false);
+    },
+    /** Shows a suspended stage again with fresh records and viewport. */
+    resume() {
+      if (!stage.hidden) { refresh(); return; }
+      stage.hidden = false;
+      listen(true);
+      viewport = readViewport();
+      refresh();
+    },
     destroy() {
       clearTimeout(focusTimer);
-      window.removeEventListener('garden:back', onBack);
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener(RECORDS_CHANGED, onRecords);
+      listen(false);
       startFlight(null);
       stage.remove();
     },
