@@ -14,6 +14,7 @@ vMAJOR.MINOR.PATCH
 
 ## Unreleased
 
+- Variant D (`?ui=d`): replaced by the "Spring Breeze" cycle garden, ported 1:1 from the copilot-try prototype: title menu, diagonal garden line of month gerberas, plucked month with the day panel, the petal flight and the day page with all observations, Save/Clear/Undo. It reads and writes the active map through the classic save path; classic stays the default. Desktop only for now; no chart scene yet.
 - Variant D (`?ui=d`): a changed day row is saved when you leave the day sheet with Back, Done, the browser history or a key (Esc still discards it); leaving the coverline tool without a change no longer writes the map.
 - Look switch: My Profile offers "New look" (cs "Nový vzhled"), and the new look's account menu has "Classic look" (cs "Klasický vzhled") to go back. Leaving the new look reloads the page once so none of its markup stays behind classic; the choice is kept on this device.
 - Variant D (`?ui=d`): back to the approved v3 design, ported faithfully. The painted sign-in flies its gerbera into the diagonal garden while the stem grows; the garden scrolls by wheel or drag; a month zooms into the half flower (wheel and hover pick a day); a petal tears off into a parchment day sheet with editable rows. Motion runs at the approved 0.5 tempo. The v4 "meadow" is removed.

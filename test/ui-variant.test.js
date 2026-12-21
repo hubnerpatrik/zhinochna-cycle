@@ -202,7 +202,8 @@ test('classic users download nothing of D: the D entry and its CSS load only thr
   const dynamic = outside.filter(path => /import\(["']\.\/garden\/index\.js["']\)/.test(read(path)));
   assert.deepEqual(dynamic, ['bootstrap.js']);
   assert.match(read('bootstrap.js'), /startUiVariant\(\{[^}]*load:/);
-  assert.match(read('garden/index.js'), /import ["']\.\.\/styles\/d-index\.css["']/);
+  assert.match(read('garden/index.js'), /import ["']\.\.\/styles\/spring\/index\.css["']/);
+  assert.doesNotMatch(read('styles/index.css'), /spring\//, 'the classic stylesheet imports no garden CSS');
 });
 
 test('the variant is a device preference, never part of account state', () => {

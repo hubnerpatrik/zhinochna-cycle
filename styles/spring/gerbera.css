@@ -1,0 +1,3 @@
+/* styles/spring/gerbera.css — the flower drawing (garden/spring/gerbera.js). */
+.gs-gerbera { overflow: visible; }
+.gs-gerbera-sepal { fill: var(--g-leaf); }

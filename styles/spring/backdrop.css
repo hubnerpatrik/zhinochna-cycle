@@ -1,0 +1,115 @@
+/* styles/spring/backdrop.css — the spring world behind every scene (garden/spring/spring-backdrop.js). */
+
+.gs-bd {
+  --gs-bd-grass-h: 96px;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  background-color: var(--g-paper);
+}
+.gs-bd.is-compact { --gs-bd-grass-h: 64px; }
+
+.gs-bd-sky {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 62%;
+  background: linear-gradient(180deg, var(--g-sky) 0%, color-mix(in srgb, var(--g-sky) 55%, transparent) 45%, transparent 100%);
+}
+.gs-bd-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 75% at 50% 42%, transparent 62%, var(--g-paper-deep) 100%);
+}
+.gs-bd-hairlines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--g-ink);
+}
+
+/* paint fields */
+.gs-bd-fieldhost, .gs-bd-field, .gs-bd-noteshost { position: absolute; inset: 0; }
+.gs-bd-blot { position: absolute; left: 0; top: 0; }
+.gs-bd-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* construction circles */
+.gs-bd-compass { position: absolute; left: 0; top: 0; }
+.gs-bd-compass--a { color: color-mix(in oklab, var(--g-ink) 20%, transparent); }
+.gs-bd-compass--b { color: color-mix(in oklab, var(--g-ink) 25%, transparent); }
+.gs-bd-compass-lines { inset: 0; width: 100%; height: 100%; }
+
+/* tiny tracked-caps annotations (desktop only) */
+.gs-bd-notes {
+  position: absolute;
+  inset: 0;
+  font-family: var(--g-font-text);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1;
+  letter-spacing: 0.34em;
+  color: var(--g-ink-soft);
+}
+.gs-bd-note { position: absolute; }
+.gs-bd-note--left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  transform-origin: top left;
+  left: 14px;
+  top: 62%;
+  transform: rotate(-90deg);
+}
+.gs-bd-note--diag {
+  transform-origin: right;
+  right: 36px;
+  bottom: calc(var(--gs-bd-grass-h) + 34px);
+  transform: rotate(-33.7deg);
+}
+.gs-bd-note--right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  right: 14px;
+  top: 34%;
+  writing-mode: vertical-rl;
+}
+.gs-bd-diamond { width: 6px; height: 6px; transform: rotate(45deg); background-color: currentColor; }
+.gs-bd-diamond--hollow { background-color: transparent; border: 1px solid currentColor; }
+
+/* wind streaks, gliding slightly downhill with the breeze */
+.gs-bd-streaks { position: absolute; inset: -10%; transform: rotate(7deg); }
+.gs-bd-streak { position: absolute; left: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--g-ink) 25%, var(--g-ink) 80%, transparent); }
+.gs-bd-streak--snow { height: 2px; background: linear-gradient(90deg, transparent, var(--g-snow) 30%, var(--g-snow) 70%, transparent); }
+
+/* sakura petals on the breeze */
+.gs-bd-petals { position: absolute; inset: 0; }
+.gs-bd-petal { position: absolute; display: block; }
+.gs-bd-petal-tilt { display: block; width: 100%; height: 100%; }
+.gs-bd-petal-svg { width: 100%; height: 100%; overflow: visible; }
+
+/* ink-and-leaf grass band */
+.gs-bd-grass {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: var(--gs-bd-grass-h);
+  padding-inline: 8px;
+}
+.gs-bd.is-compact .gs-bd-grass { padding-inline: 0; }
+.gs-bd-grass-line { position: absolute; inset-inline: 0; bottom: 0; height: 1px; background-color: color-mix(in oklab, var(--g-ink) 30%, transparent); }
+.gs-bd-tuft { position: relative; height: 100%; width: 120px; }
+.gs-bd.is-compact .gs-bd-tuft { width: 72px; }
+.gs-bd-tuft-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* paper grain over everything */
+.gs-bd-grain { position: absolute; inset: 0; opacity: 0.35; }

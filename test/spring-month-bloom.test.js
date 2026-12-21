@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bezier, factsOf, headerMetrics, noteOf, panelBox, raggedEdge } from '../garden/spring/month-bloom-model.js';
+
+test('headerMetrics clamps the desktop word and fixes the phone one', () => {
+  assert.equal(headerMetrics(1440, false).size, 244.8);
+  assert.equal(headerMetrics(400, false).size, 96);
+  assert.deepEqual(headerMetrics(390, true), { size: 92, top: 34, bottom: 34 + 92 * 0.8 * 0.76 });
+});
+
+test('panelBox is a third of the screen on desktop and the top block on a phone', () => {
+  const layout = { hx: 1231, hy: 468, R: 391, S: 860, k: 3.9, turn: 0 };
+  assert.equal(panelBox(1440, 900, false, layout).width, 547);
+  const phone = panelBox(390, 844, true, { hx: 195, hy: 700, R: 110, S: 242, k: 1.1, turn: 90 });
+  assert.equal(phone.height, 577);
+});
+
+test('raggedEdge is deterministic and has 41 points', () => {
+  const a = raggedEdge(11, 'right', 12);
+  assert.equal(a, raggedEdge(11, 'right', 12));
+  assert.equal(a.split('calc(').length - 1, 41);
+  assert.ok(raggedEdge(11, 'bottom', 9).startsWith('polygon(0 0, 100% 0, '));
+});
+
+test('bezier ends at the last control point', () => {
+  const r = bezier({ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 2 }, { x: 2, y: 2 }, 1);
+  assert.deepEqual(r.p, { x: 2, y: 2 });
+});
+
+test('factsOf lists records in order and noteOf trims', () => {
+  const facts = factsOf({ bleeding: 'menstruation', bleedingIntensity: 'heavy', temp: 36.4, measurementTime: '06:30', sex: true });
+  assert.deepEqual(facts.map(f => f.text), ['period · heavy', '36.40 °C · 06:30', 'yes']);
+  assert.deepEqual(factsOf(undefined), []);
+  assert.equal(noteOf({ other: '  a   b ' }, 10), 'a b');
+  assert.equal(noteOf({ other: 'abcdefghij' }, 5), 'abcd…');
+  assert.equal(noteOf({}, 5), null);
+});

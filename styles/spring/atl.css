@@ -1,0 +1,74 @@
+/* styles/spring/atl.css — graphic language of the spring garden (Tailwind utilities of atl.tsx, translated). */
+
+.gs-atl-ink { color: var(--g-ink); }
+
+.gs-atl-giant {
+  pointer-events: none; user-select: none; white-space: nowrap;
+  font-family: var(--g-font-display); line-height: 0.78; letter-spacing: -0.03em;
+}
+
+.gs-atl-cropped {
+  pointer-events: none; position: absolute; inset-inline: 0; top: 0;
+  user-select: none; overflow: hidden; white-space: nowrap;
+  font-family: var(--g-font-display); line-height: 0.8; letter-spacing: -0.035em;
+  font-size: clamp(96px, 17vw, 300px);
+}
+
+.gs-atl-scatter { position: relative; display: inline-block; white-space: nowrap; }
+.gs-atl-letter { display: inline-block; }
+.gs-atl-space { display: inline-block; width: 0.26em; }
+
+.gs-atl-brush { pointer-events: none; position: absolute; overflow: visible; }
+.gs-atl-blot { pointer-events: none; overflow: visible; }
+
+.gs-atl-tag { display: inline-block; transform: skewX(-12deg); padding: 2px 10px; }
+.gs-atl-tag-text {
+  display: inline-block; transform: skewX(12deg);
+  font-family: var(--g-font-text); font-size: 12px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.16em;
+}
+.gs-atl-tag--ink { background: var(--g-ink); color: var(--g-snow); }
+.gs-atl-tag--crimson { background: var(--g-crimson); color: var(--g-snow); }
+.gs-atl-tag--paper { background: var(--g-snow); color: var(--g-ink); }
+.gs-atl-tag--teal { background: var(--g-teal); color: var(--g-ink); }
+.gs-atl-tag--mustard { background: var(--g-mustard); color: var(--g-ink); }
+
+.gs-atl-counter { position: relative; display: flex; align-items: flex-end; gap: 12px; }
+.gs-atl-plate {
+  position: relative; display: flex; min-width: 210px; align-items: flex-end; justify-content: space-between;
+  gap: 16px; background: var(--g-snow); padding: 4px 16px 2px;
+  clip-path: polygon(4% 0, 100% 0, 100% 100%, 0 100%);
+}
+.gs-atl-plate-label {
+  padding-bottom: 6px; font-family: var(--g-font-text); font-size: 11px; font-weight: 700;
+  text-transform: uppercase; line-height: 1; letter-spacing: 0.14em; color: var(--g-ink-soft);
+}
+.gs-atl-plate-value {
+  font-family: var(--g-font-display); font-size: 34px; line-height: 1; letter-spacing: -0.01em; color: var(--g-ink);
+}
+.gs-atl-plate-unit { margin-left: 4px; font-family: var(--g-font-text); font-size: 14px; font-weight: 700; color: var(--g-ink-soft); }
+.gs-atl-plate-rule {
+  position: absolute; bottom: -4px; left: 0; right: -24px; height: 1px;
+  background: color-mix(in oklab, var(--g-ink) 60%, transparent);
+}
+
+.gs-atl-keys { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.gs-atl-key {
+  display: flex; align-items: center; gap: 6px; transform: skewX(-12deg);
+  background: color-mix(in oklab, var(--g-snow) 90%, transparent); padding: 2px 10px 2px 2px;
+}
+.gs-atl-key-cap {
+  display: inline-flex; height: 20px; min-width: 20px; transform: skewX(12deg);
+  align-items: center; justify-content: center; border-radius: 9999px; background: var(--g-ink);
+  padding-inline: 6px; font-family: var(--g-font-text); font-size: 10px; font-weight: 700; line-height: 1; color: var(--g-snow);
+}
+.gs-atl-key-label { transform: skewX(12deg); font-family: var(--g-font-text); font-size: 12px; font-weight: 700; color: var(--g-ink); }
+
+.gs-atl-compass { pointer-events: none; position: absolute; overflow: visible; }
+.gs-atl-compass-label { font-family: var(--g-font-text); }
+
+.gs-atl-rule { display: flex; align-items: center; gap: 6px; color: var(--g-ink); }
+.gs-atl-rule-diamond { width: 6px; height: 6px; transform: rotate(45deg); background: currentColor; }
+.gs-atl-rule-line { height: 1px; flex: 1 1 0%; background: currentColor; opacity: 0.7; }
+
+.gs-atl-defs { position: absolute; }
