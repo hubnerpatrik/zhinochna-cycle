@@ -5,6 +5,9 @@
 .gs-atl-space { display: inline-block; width: 0.26em; }
 
 .gs-atl-brush { pointer-events: none; position: absolute; overflow: visible; }
+/* Auto bristles (createBrushStroke): the clean silhouette by default; big ribbons opt in to the
+   dry-brush streaks by swapping these two in their own sheet. */
+.gs-atl-brush-dry { display: none; }
 .gs-atl-blot { pointer-events: none; overflow: visible; }
 
 .gs-atl-tag { display: inline-block; transform: skewX(-12deg); padding: 2px 10px; }

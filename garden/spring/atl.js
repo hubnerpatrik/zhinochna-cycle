@@ -150,7 +150,7 @@ export function createScatterText(props = {}) {
 // menu slabs: one crisp, opaque stroke with a firm, slightly slanted start on the left,
 // near-straight top and bottom edges centred on y = 30 (so text sits optically centred), and a
 // dry-brush tail on the right that splits into tapering bristle fingers of uneven length, all
-// inside the box (nothing sticks out to collide with neighbours). With `bristles` the notches
+// inside the box (nothing sticks out to collide with neighbours). With bristles the notches
 // between the fingers run on as hairline cracks into the body (dry-brush streaks).
 const STROKE_SHAPES = [
   {
@@ -233,20 +233,33 @@ function runBrush(el, prop, value, { duration, easing, delay = 0 }) {
  * Dry-brush highlight behind a selected item. Absolutely positioned; size it with
  * className (e.g. "-inset-x-6 inset-y-0"). It is painted from left to right in ~300 ms
  * when it mounts active or when `active` turns on; when it turns off it is wiped away quickly.
+ * Bristle streaks only read as dry paint on a big ribbon: stretched over a small box (tags,
+ * weekday caps, buttons, setting rows) the hairline cracks shrink to smudgy white lines. So by
+ * default (`bristles: 'auto'`) both silhouettes are drawn and CSS shows the clean one; a big
+ * ribbon opts in to the streaks with `.gs-atl-brush-dry { display: inline }` in its own sheet
+ * (see title.css). `bristles: true` / `false` forces one silhouette.
  */
 export function createBrushStroke(props = {}) {
-  const state = { color: '', active: true, variant: 0, className: '', style: undefined, delay: 0, bristles: true, ...props };
+  const state = { color: '', active: true, variant: 0, className: '', style: undefined, delay: 0, bristles: 'auto', ...props };
   const el = svgEl('svg', { viewBox: '0 0 400 60', preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false' });
   const reduce = prefersReducedMotion();
   let built = null;
 
   const drawShapes = () => {
     const v = STROKES[((state.variant % STROKES.length) + STROKES.length) % STROKES.length];
-    const d = state.bristles ? v.dry : v.clean;
-    el.replaceChildren(
+    const paint = d => [
       svgEl('path', { d, fill: state.color }),
       svgEl('path', { d, fill: 'url(#g-grain)', opacity: '0.12' }),
-    );
+    ];
+    if (state.bristles === 'auto') {
+      const clean = svgEl('g', {}, 'gs-atl-brush-clean');
+      const dry = svgEl('g', {}, 'gs-atl-brush-dry');
+      clean.append(...paint(v.clean));
+      dry.append(...paint(v.dry));
+      el.replaceChildren(clean, dry);
+    } else {
+      el.replaceChildren(...paint(state.bristles ? v.dry : v.clean));
+    }
   };
 
   const animateActive = () => {
