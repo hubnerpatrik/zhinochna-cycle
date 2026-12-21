@@ -377,10 +377,11 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
     if (scene !== 'garden' && scene !== 'month') return;
     const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
     if (delta === 0) return;
-    if (event.deltaMode === 1) { step(Math.sign(delta)); return; }
+    // Reversed (Patrik, 2026-12-21): wheel down steps back, wheel up steps forward.
+    if (event.deltaMode === 1) { step(-Math.sign(delta)); return; }
     wheelAcc += delta;
     if (Math.abs(wheelAcc) >= WHEEL_STEP) {
-      step(Math.sign(wheelAcc));
+      step(-Math.sign(wheelAcc));
       wheelAcc = 0;
     }
   }
