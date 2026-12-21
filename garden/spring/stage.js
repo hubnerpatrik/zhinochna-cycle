@@ -25,6 +25,7 @@ import { createSceneWipe } from './scene-wipe.js';
 import { createHud } from './hud.js';
 import { createProfileDialog } from './profile-dialog.js';
 import { RECORDS_CHANGED } from './records.js';
+import { installSelectMenus } from './select-menu.js';
 
 const WHEEL_STEP = 100;
 /** The month chart is live again (Patrik, 2026-12-21); it is reached only through "Graph ›" in a month. */
@@ -93,6 +94,8 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   const hud = createHud(ctx, nav.get());
   stage.append(hud.el);
   const profile = createProfileDialog(stage);
+  // Every <select> in the garden and its dialogs opens a painted list, not the system drop-down.
+  const uninstallSelects = installSelectMenus(document);
   root.append(stage);
 
   const garden = slot(gardenLayer);
@@ -375,6 +378,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
     destroy() {
       clearTimeout(focusTimer);
       listen(false);
+      uninstallSelects();
       stage.remove();
     },
   };
