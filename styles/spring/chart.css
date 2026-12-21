@@ -113,11 +113,17 @@
 
 .gs-chart-host .dc-head {
   display: grid;
-  grid-template-columns: minmax(300px, 1fr) minmax(380px, 560px);
+  /* The month title never shrinks under the day readout: the title column is as wide as the title. */
+  grid-template-columns: max-content minmax(280px, 560px);
   align-items: end;
   gap: 24px 56px;
   min-height: 168px;
-  padding-right: 300px;
+  padding-right: clamp(0px, calc(100vw - 1180px), 300px);
+}
+
+/* Too narrow for both side by side: the day readout goes under the month title. */
+@media (max-width: 1100px) {
+  .gs-chart-host .dc-head { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-right: 0; gap: 18px; }
 }
 
 .gs-chart-host .dc-back {

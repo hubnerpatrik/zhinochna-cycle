@@ -141,3 +141,40 @@ html.d-active .modal-card .calendar-nav button { border-radius: 0; background: v
 html.d-active .modal-card .month-label,
 html.d-active .modal-card #fertileRangeMonthLabel { font-family: var(--gs-sheet-display); font-size: 20px; }
 html.d-active #fertileRangeModal .day.fertile-day { background: color-mix(in oklab, var(--gs-sheet-accent) 16%, var(--gs-sheet-bg)); box-shadow: inset 0 0 0 1px var(--gs-sheet-ink); }
+
+/* ── segmented choices (markers, bleeding, mucus…): ink tags, readable at a glance ── */
+html.d-active .modal-card .segmented { gap: 6px; padding: 0; border-radius: 0; background: none; }
+html.d-active .modal-card .segmented button,
+html.d-active #markersModal .segmented button[data-group] {
+  min-height: 44px; border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-bg);
+  box-shadow: none; color: var(--gs-sheet-ink); font-family: var(--gs-sheet-text); font-size: 14px; font-weight: 700;
+}
+html.d-active .modal-card .segmented button.active,
+html.d-active #markersModal .segmented button[data-group].active {
+  border-color: var(--gs-sheet-ink); background: var(--gs-sheet-ink); color: var(--gs-sheet-bg);
+  box-shadow: 3px 3px 0 var(--gs-sheet-accent);
+}
+@media (hover: hover) {
+  html.d-active .modal-card .segmented button:hover:not(.active):not(.disabled) {
+    background: color-mix(in oklab, var(--gs-sheet-accent) 12%, var(--gs-sheet-bg)); color: var(--gs-sheet-ink);
+  }
+}
+
+/* ── fertile range calendar: one number per day; the cycle-day hint read as a wrong date ── */
+html.d-active #fertileRangeModal .day-cycle-num { display: none; }
+
+/* ── phones: the bottom sheet keeps square paper corners and an ink top edge ── */
+@media (max-width: 560px), (max-height: 500px) and (pointer: coarse) {
+  html.d-active .modal > .modal-card,
+  html.d-active .modal > .modal-card.wide { border-radius: 0; border-bottom: 0; box-shadow: 0 -4px 0 var(--gs-sheet-ink); }
+  html.d-active dialog.sheet-dialog { border-radius: 0; }
+  html.d-active .sheet-handle { background: none; }
+  html.d-active .sheet-handle::before { border-radius: 0; background: var(--gs-sheet-ink); }
+}
+
+/* Plain text actions (e.g. "Clear range") read as ink links, not faint grey. */
+html.d-active .modal-card .text-btn {
+  min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--gs-sheet-ink);
+  font-family: var(--gs-sheet-text); font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
+}
+html.d-active .modal-card .field-hint { font-size: 14px; color: var(--gs-sheet-soft); }
