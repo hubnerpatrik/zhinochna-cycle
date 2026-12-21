@@ -60,7 +60,8 @@
   transition: background-color 160ms ease-out;
 }
 .gs-month-chart-label { display: inline-block; transform: skewX(8deg); }
-@media (hover: hover) { .gs-month-chart:hover { background: var(--g-crimson-deep); } }
+.gs-month-chart:disabled { opacity: 0.32; cursor: default; }
+@media (hover: hover) { .gs-month-chart:enabled:hover { background: var(--g-crimson-deep); } }
 
 /* Date block. */
 .gs-month-date { position: relative; margin-top: 12px; }

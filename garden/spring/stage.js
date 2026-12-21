@@ -27,6 +27,8 @@ import { createHud } from './hud.js';
 import { RECORDS_CHANGED } from './records.js';
 
 const WHEEL_STEP = 100;
+/** The chart scene is unfinished (Patrik, 2026-12-21): its entries show but stay inactive. */
+const CHART_READY = false;
 
 function rectOf(root, selector, rotate) {
   const el = root.querySelector(selector);
@@ -250,7 +252,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
       ...common,
       onEnter: () => nav.enterGarden(),
       onToday: () => nav.goToToday(),
-      onChart: () => nav.openChart(monthKeyOf(todayKey())),
+      onChart: CHART_READY ? () => nav.openChart(monthKeyOf(todayKey())) : null,
     });
     bloom.sync(Boolean(bloomMonth), props => createMonthBloom(ctx, props), {
       ...common,
@@ -260,7 +262,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
       dimmed: s.scene === 'day',
       onFocusDay: d => nav.setFocusDay(d),
       onOpenDay: openDayPage,
-      onOpenChart: () => nav.openChart(bloomMonth),
+      onOpenChart: CHART_READY ? () => nav.openChart(bloomMonth) : null,
     });
     day.sync(s.scene === 'day' && Boolean(s.openDay), props => createDayParchment(ctx, props), {
       ...common,
@@ -314,7 +316,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   }
 
   function moveTitleFocus(delta) {
-    const items = [...stage.querySelectorAll('[data-title-item]')];
+    const items = [...stage.querySelectorAll('[data-title-item]:not(:disabled)')];
     if (!items.length) return;
     const i = items.indexOf(document.activeElement);
     items[(i + delta + items.length) % items.length].focus();
