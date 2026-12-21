@@ -158,14 +158,14 @@
 .gs-hud-popover[data-state="open"] { animation: gs-hud-pop-in 150ms ease both; }
 .gs-hud-popover[data-state="closed"] { animation: gs-hud-pop-out 150ms ease both; }
 /* A modal <dialog> in the centre of the screen; the page behind is veiled. */
-.gs-profile { inset: 0; margin: auto; width: 360px; height: fit-content; transform-origin: 50% 40%; }
-.gs-profile::backdrop { background: color-mix(in oklab, var(--g-ink) 35%, transparent); }
-.gs-profile-title {
+.gs-settings { inset: 0; margin: auto; width: 360px; height: fit-content; transform-origin: 50% 40%; }
+.gs-settings::backdrop, .gs-profile::backdrop { background: color-mix(in oklab, var(--g-ink) 35%, transparent); }
+.gs-settings-title {
   margin: 0 0 16px; font-family: var(--g-font-display); font-size: 28px; font-weight: 400; line-height: 1;
   letter-spacing: -0.02em;
 }
-.gs-profile-actions { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding-inline: 6px; }
-.gs-profile-actions .gs-hud-button { justify-content: center; }
+.gs-settings-actions { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding-inline: 6px; }
+.gs-settings-actions .gs-hud-button { justify-content: center; }
 .gs-hud-popover-label {
   margin-bottom: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--g-ink-soft);
 }
@@ -189,4 +189,61 @@
 @keyframes gs-hud-pop-out {
   from { opacity: 1; transform: none; }
   to { opacity: 0; transform: scale(0.95); }
+}
+
+/* My Profile modal (garden/spring/profile-dialog.js): the classic editor on garden paper. */
+.gs-profile {
+  inset: 0; margin: auto; width: min(640px, calc(100vw - 16px)); height: fit-content;
+  max-height: calc(100dvh - 32px); overflow-y: auto; padding: 20px 24px 24px; transform-origin: 50% 40%;
+}
+.gs-profile-dialog-close {
+  float: right; padding: 6px 2px; background: none; border: 0; font-family: var(--g-font-text);
+  font-size: 12px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--g-ink); cursor: pointer;
+}
+.gs-profile .screen, .gs-profile .screen-shell { margin: 0; padding: 0; max-width: none; min-height: 0; background: none; }
+.gs-profile .screen-hero { margin: 0 0 18px; padding: 0; text-align: left; }
+.gs-profile .screen-hero svg { display: none; }
+.gs-profile .screen-hero h2 {
+  margin: 0 0 6px; font-family: var(--g-font-display); font-size: 32px; font-weight: 400; line-height: 1;
+  letter-spacing: -0.02em; color: var(--g-ink);
+}
+.gs-profile .screen-hero p { margin: 0; font-family: var(--g-font-text); font-size: 14px; color: var(--g-ink-soft); }
+.gs-profile .screen-card {
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+.gs-profile .profile-editor-layout { display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 24px; }
+.gs-profile .profile-fields { flex: 1 1 0%; min-width: 0; max-width: none; }
+.gs-profile .profile-fields > *, .gs-profile input[type="text"] { max-width: none; }
+.gs-profile .input-label {
+  margin-bottom: 4px; font-family: var(--g-font-text); font-size: 11px; font-weight: 700;
+  letter-spacing: 0.22em; text-transform: uppercase; color: var(--g-ink-soft);
+}
+.gs-profile .modal-section { margin-bottom: 18px; }
+.gs-profile input[type="text"] {
+  box-sizing: border-box; width: 100%; min-height: 44px; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--g-ink);
+  border-radius: 0; background: transparent; box-shadow: none; font-family: var(--g-font-text); font-size: 18px; color: var(--g-ink);
+}
+.gs-profile input[type="text"]:focus { outline: none; border-bottom-width: 2px; border-bottom-color: var(--g-crimson); }
+.gs-profile .field-hint { font-family: var(--g-font-text); font-size: 13px; color: var(--g-ink-soft); }
+.gs-profile .screen-actions { margin-top: 18px; padding: 0; justify-content: flex-start; }
+.gs-profile .btn.primary {
+  min-height: 44px; padding: 0 22px; transform: skewX(-12deg); border: 1px solid var(--g-ink); border-radius: 0;
+  background: var(--g-ink); color: var(--g-snow); box-shadow: 3px 3px 0 var(--g-crimson);
+  font-family: var(--g-font-text); font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+}
+.gs-profile .btn.primary > span { display: inline-block; transform: skewX(12deg); }
+.gs-profile .btn.primary:disabled { opacity: 0.45; }
+.gs-profile .profile-photo-control { flex: none; width: 128px; margin: 0; text-align: center; }
+.gs-profile .profile-photo-placeholder {
+  display: grid; place-items: center; width: 128px; height: 128px; padding: 0; overflow: hidden; border: 1px solid var(--g-ink);
+  border-radius: 0; background: var(--g-paper); box-shadow: 3px 3px 0 var(--g-ink); color: var(--g-ink); cursor: pointer;
+}
+.gs-profile .profile-photo-placeholder svg { width: 64px; height: 64px; fill: none; stroke: currentColor; stroke-width: 2; }
+.gs-profile .profile-photo-image { width: 100%; height: 100%; object-fit: cover; }
+.gs-profile #profilePhotoStatus { font-size: 12px; color: var(--g-ink-soft); }
+@media (max-width: 559px) {
+  .gs-profile { padding: 16px; }
+  .gs-profile .profile-editor-layout { flex-direction: column-reverse; align-items: stretch; gap: 16px; }
+  .gs-profile .profile-photo-control, .gs-profile .profile-photo-placeholder { width: 96px; height: auto; }
+  .gs-profile .profile-photo-placeholder { height: 96px; }
 }

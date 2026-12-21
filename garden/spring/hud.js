@@ -2,11 +2,10 @@
 // ─────────────────────────────────────────────
 // A slim bar over the garden stage: Back, the identity plate with "you are here" crumbs and,
 // top right, the language menu and Settings (Patrik, 2026-12-21). Also holds the skip link and
-// the settings sheet (garden motion, "Classic view"), opened by Settings and by the title
-// menu's PROFILE until the profile has its own page.
+// the settings sheet (garden motion, "Classic view") that Settings opens.
 // Port of the HUD in the prototype app-shell.tsx (routing / Toaster plumbing is not part of it).
 //
-// createHud(ctx, props) → { el, update({ scene, focusMonth, openMonth, openDay, ambientPaused }), openProfile() }
+// createHud(ctx, props) → { el, update({ scene, focusMonth, openMonth, openDay, ambientPaused }) }
 // ctx = { nav, onClassic, onLanguage } — Back dispatches window "garden:back"; the sheet's
 // motion button calls ctx.nav.toggleAmbient().
 
@@ -117,9 +116,13 @@ function buildLogo(parent) {
 
 // ── language menu (top right) ───────────────────────────────────────────────
 
+/** Labels people know from flags and country codes (Patrik); the locale codes stay as they are. */
+const LANGUAGE_LABELS = { en: 'EN', uk: 'UA', cs: 'CZ', sk: 'SK' };
+const languageLabel = code => LANGUAGE_LABELS[code] ?? code.toUpperCase();
+
 function createLanguageMenu(ctx, header, group) {
   const { button, label } = hudButton(group);
-  span('gs-hud-lang-current', getLanguage().toUpperCase(), label);
+  span('gs-hud-lang-current', languageLabel(getLanguage()), label);
   label.append(svg('chevron-down', 'gs-hud-icon gs-hud-icon--small'));
   button.setAttribute('aria-label', `${t('Language')}: ${languages[getLanguage()]}`);
 
@@ -136,7 +139,7 @@ function createLanguageMenu(ctx, header, group) {
     chip.lang = code;
     chip.setAttribute('aria-pressed', String(code === getLanguage()));
     chip.setAttribute('aria-label', name);
-    span('gs-hud-lang-code', code.toUpperCase(), chip);
+    span('gs-hud-lang-code', languageLabel(code), chip);
     span('gs-hud-lang-name', name, chip);
     chip.addEventListener('click', () => {
       hide(false);
@@ -198,16 +201,16 @@ function createLanguageMenu(ctx, header, group) {
   button.addEventListener('click', () => (open ? hide(false) : show()));
 }
 
-// ── settings sheet (Settings button and the title menu's PROFILE; replaces the Account popover) ──
+// ── settings sheet (the Settings button; replaces the Account popover) ──
 
-function createProfileSheet(ctx, parent, getPaused) {
-  const dialog = el('dialog', 'gs-hud-popover gs-profile', parent);
-  dialog.setAttribute('aria-labelledby', 'gs-profile-title');
-  const heading = el('h2', 'gs-profile-title', dialog);
-  heading.id = 'gs-profile-title';
+function createSettingsSheet(ctx, parent, getPaused) {
+  const dialog = el('dialog', 'gs-hud-popover gs-settings', parent);
+  dialog.setAttribute('aria-labelledby', 'gs-settings-title');
+  const heading = el('h2', 'gs-settings-title', dialog);
+  heading.id = 'gs-settings-title';
   heading.textContent = t('Settings');
 
-  const actions = el('div', 'gs-profile-actions', dialog);
+  const actions = el('div', 'gs-settings-actions', dialog);
   const motion = hudButton(actions);
   motion.button.addEventListener('click', () => { ctx.nav.toggleAmbient(); syncMotion(); });
   const classic = hudButton(actions);
@@ -277,8 +280,8 @@ export function createHud(ctx, props) {
 
   let backButton = null;
   let last = {};
-  const profile = createProfileSheet(ctx, root, () => last.ambientPaused);
-  settings.button.addEventListener('click', () => profile.open());
+  const settingsSheet = createSettingsSheet(ctx, root, () => last.ambientPaused);
+  settings.button.addEventListener('click', () => settingsSheet.open());
 
   function update(next) {
     const state = { ...last, ...next };
@@ -297,9 +300,9 @@ export function createHud(ctx, props) {
 
     renderCrumbs(crumbHost, state);
     last = state;
-    profile.syncMotion();
+    settingsSheet.syncMotion();
   }
 
   update(props);
-  return { el: root, update, openProfile: () => profile.open() };
+  return { el: root, update };
 }

@@ -13,6 +13,8 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): the language menu labels read EN, UA, CZ, SK.
+- Variant D (`?ui=d`): PROFILE in the title menu opens My Profile (name, consultant, photo) as a garden-styled modal, saved like in the classic app; Settings keeps the motion pause and "Classic view".
 - Variant D (`?ui=d`): the title menu shows PROFILE instead of GRAPH; it opens, like Settings, a sheet with the garden-motion pause and "Classic view". At the top right only a language menu and Settings (the former Account) remain; Today and pause are gone (Today stays in the title menu and on the T key). A map's chart will be reached only through "Graph ›" in its month. The "personal record, no medical advice" note under the title menu is gone too.
 - Variant D (`?ui=d`): the black diagonal stroke that crossed the big day number in a month when you moved to another day is gone.
 - Variant D (`?ui=d`): the huge outlined background headline (GARDEN, the month name, the day's date) is gone from every scene, and so is the ink line with the day number that popped out of a hovered petal in a month.
