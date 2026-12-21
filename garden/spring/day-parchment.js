@@ -452,7 +452,8 @@ export function createDayParchment(ctx, initialProps) {
     } else {
       setPathLength(v.pinPath, 1);
     }
-    v.panel.append(v.card, v.slot, v.tapeA, v.tapeB, v.pin, v.tag);
+    // The pin's thread is drawn over the tag so it ends in the tag's eyelet.
+    v.panel.append(v.card, v.slot, v.tapeA, v.tapeB, v.tag, v.pin);
   }
 
   /* Geometry of the specimen from the viewport height. */
@@ -466,7 +467,7 @@ export function createDayParchment(ctx, initialProps) {
     const cardH = specH + 56;
     const cardLeft = -(cardW - 14);
     const specLeft = cardLeft + 28;
-    const specLen = Math.hypot(specW, specH) * 0.9;
+    const specLen = Math.hypot(specW, specH) * 0.84; // leaves the tip and its today ring clear of the frame corner
     // Where the tilted petal's tip and base sit, relative to the slot centre.
     const tilt = (18 * Math.PI) / 180;
     const tipX = -Math.sin(tilt) * specLen * 0.36;
@@ -477,7 +478,8 @@ export function createDayParchment(ctx, initialProps) {
     place(v.tapeA, { left: specLeft + specW / 2 + tipX - 39, top: `calc(50% + ${tipY - 11}px)` });
     place(v.tapeB, { left: specLeft + specW / 2 - tipX - 39, top: `calc(50% + ${-tipY - 11}px)` });
     place(v.pin, { left: specLeft + specW / 2, top: '50%' });
-    v.pinPath.setAttribute('d', `M ${-tipX * 0.25} ${-tipY * 0.25} L ${cardLeft + 92 - (specLeft + specW / 2)} ${cardH / 2 - 14}`);
+    // Thread from the pin to the eyelet of the tag (tag rotated −3°: eyelet ≈ 118 px right, 7 px down from its corner).
+    v.pinPath.setAttribute('d', `M ${-tipX * 0.25} ${-tipY * 0.25} L ${cardLeft - 40 + 118 - (specLeft + specW / 2)} ${cardH / 2 - 26 + 7}`);
     v.pinRect.setAttribute('x', String(-tipX * 0.25 - 3));
     v.pinRect.setAttribute('y', String(-tipY * 0.25 - 3));
     v.pinRect.setAttribute('transform', `rotate(45 ${-tipX * 0.25} ${-tipY * 0.25})`);
