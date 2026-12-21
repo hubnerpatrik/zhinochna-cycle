@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- One mouse-wheel notch moves the time picker by exactly one value (hour or minute step), in Map settings, the profile and the garden day page; trackpads step once per short swipe.
 - Variant D (`?ui=d`): every drop-down in the garden (day page, map settings, cycle summary, chart editors) opens a painted paper list instead of the system one, with full keyboard support; the time picker in Map settings floats as a paper card with an ink slab for the chosen time instead of being cut off; Day Info and the cycle summary editor read like the day page (ink section bars, ruled results); scrolling sheets get a thin ink scrollbar.
 - Variant D (`?ui=d`): opening a day no longer tears the petal off the flower and flies it across; the day page slides its card in, lays the petal on it, tapes it down and drops the day-number tag below. Leaving the day reverses it gently in one beat with the form sheet: the tag lifts, the tapes peel off, the petal rises and the card slides away.
 - Variant D (`?ui=d`): the "Save profile" button keeps the garden hover (ink with a crimson shadow) instead of the classic rust fill.
