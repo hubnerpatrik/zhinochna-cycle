@@ -41,15 +41,28 @@ function noise(seed) {
   return v - Math.floor(v);
 }
 
-/** Torn right (desktop) or bottom (phone) edge of a paper sheet, as a clip-path polygon. */
+/** Smoothly interpolated value noise: a slow wander between seeded knots. */
+function wander(seed, x) {
+  const i = Math.floor(x);
+  const f = x - i;
+  const ease = f * f * (3 - 2 * f);
+  return noise(seed + i) * (1 - ease) + noise(seed + i + 1) * ease;
+}
+
+/**
+ * Torn right (desktop) or bottom (phone) edge of a paper sheet, as a clip-path polygon.
+ * Paper tears in a slow wander with fine fibre jitter and the odd shallow notch, so the
+ * edge reads as torn paper rather than saw teeth. Insets stay within 2 … 2 + 1.4 × depth.
+ */
 export function raggedEdge(seed, side, depth) {
-  const steps = 40;
+  const steps = 96;
   const pts = [];
   for (let i = 0; i <= steps; i++) {
     const t = (i / steps) * 100;
-    const r = noise(seed + i * 1.7);
-    const tear = r > 0.86 ? depth * 1.8 : r * depth;
-    const inset = (2 + tear).toFixed(1);
+    const slow = wander(seed * 3.1, i / 9);
+    const fibre = noise(seed + i * 1.7);
+    const notch = noise(seed * 7.3 + i * 0.9) > 0.9 ? 0.3 : 0;
+    const inset = (2 + depth * (0.75 * slow + 0.3 * fibre + notch)).toFixed(1);
     pts.push(side === 'right' ? `calc(100% - ${inset}px) ${t}%` : `${t}% calc(100% - ${inset}px)`);
   }
   return side === 'right' ? `polygon(0 0, ${pts.join(', ')}, 0 100%)` : `polygon(0 0, 100% 0, ${pts.reverse().join(', ')})`;
