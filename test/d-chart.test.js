@@ -209,6 +209,32 @@ test('zoom keeps a day readable and the 0.05 °C cell at least 18 px', async () 
   assert.equal(cellHeight(10), 24);
 });
 
+test('the label gutter narrows on a phone and its row names fit it', async () => {
+  const { gutterWidth } = await import('../garden/chart/chart-scene.js');
+  const { fitLabel, gutterMarkup } = await import('../garden/chart/chart-draw.js');
+  assert.equal(gutterWidth(1440), 150, 'a wide window keeps the full gutter');
+  assert.equal(gutterWidth(760), 150);
+  assert.ok(gutterWidth(390) <= 96, 'a phone gives the plot the room');
+  assert.ok(gutterWidth(320) <= gutterWidth(390));
+  assert.ok(gutterWidth(600) > gutterWidth(390) && gutterWidth(600) < 150);
+  const measure = text => text.length * 6;
+  assert.equal(fitLabel('Sex', 60, measure), 'Sex', 'a short name stays whole');
+  const cut = fitLabel('Additional symptoms', 60, measure);
+  assert.ok(cut.endsWith('…') && measure(cut) <= 60, cut);
+  assert.equal(fitLabel('Additional symptoms', 60, measure), 'Additiona…');
+  assert.doesNotMatch(fitLabel('Peak Mucus', 36, measure), / …$/, 'no space before the ellipsis');
+
+  const plot = createGeometry({ columns: [{ key: 'a', temp: 36.5 }], colWidth: 30, top: 30, step: 18, range: { min: 36.0, max: 37.0 } });
+  const layout = { axisTop: 300, ledgerTop: 360, ledger: { rows: [{ label: 'Additional symptoms', group: 'symptoms', y: 0 }] } };
+  const wide = gutterMarkup(plot, layout, 150);
+  assert.match(wide, />Additional symptoms</);
+  assert.match(wide, />Cycle day</);
+  const narrow = gutterMarkup(plot, layout, 84, { compact: true, measure });
+  assert.match(narrow, />CD</, 'the cycle day row uses its short name');
+  assert.match(narrow, />Additional s…</, 'a long row name ends in an ellipsis within the gutter');
+  assert.match(narrow, /x="80"/, 'labels sit closer to the plot');
+});
+
 test('cancelling a coverline tool that changed nothing writes nothing to the store', () => {
   const chart = read('garden/chart/chart-scene.js');
   assert.match(chart, /const changed = JSON\.stringify\(store\.coverlines\) !== JSON\.stringify\(coverDraft\)/);

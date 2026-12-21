@@ -31,6 +31,9 @@ import { sheetMarkup, gutterMarkup, coverMarkup, formatTemp } from './chart-draw
 
 export const ZOOM_LEVELS = Object.freeze([1, 1.5, 2, 3, 4]);
 const GUTTER = 150;
+const GUTTER_TABLET = 112;
+const GUTTER_PHONE = 84;
+const COMPACT_LABEL_PX = 11;
 const PLOT_TOP = 30;
 const MIN_COLUMN = 14;
 const MAX_FIT_COLUMN = 46;
@@ -45,6 +48,15 @@ const ENTER_MS = 2600;
 export function columnWidth(available, count, level) {
   const fit = Math.min(MAX_FIT_COLUMN, Math.max(MIN_COLUMN, available / Math.max(1, count)));
   return Math.min(MAX_COLUMN, Math.round(fit * ZOOM_LEVELS[level] * 100) / 100);
+}
+
+/**
+ * The width of the label gutter left of the plot: the full 150 px on a wide window, narrower on a
+ * tablet and narrowest on a phone, so a 320 px screen still shows a week of the plot.
+ */
+export function gutterWidth(viewportWidth) {
+  if (viewportWidth >= 760) return GUTTER;
+  return viewportWidth >= 480 ? GUTTER_TABLET : GUTTER_PHONE;
 }
 
 /** The height of one 0.05 °C cell: the plot fills about TARGET_PLOT px, never under 18 px a step. */
@@ -132,7 +144,9 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     const crossDraft = tool === 'cross' ? store.crossCellDraft : null;
     const range = temperatureRange(rangeValues(columns, store.entries, coverline, crossDraft));
     const slots = Math.round((range.max - range.min) / 0.05) + 1;
-    const available = Math.max(320, scroll.clientWidth || view.innerWidth - GUTTER - 120);
+    const gutterPx = gutterWidth(view.innerWidth);
+    const compact = gutterPx < GUTTER;
+    const available = Math.max(320, scroll.clientWidth || view.innerWidth - gutterPx - 120);
     const colWidth = columnWidth(available, columns.length, level);
     geometry = createGeometry({ columns, colWidth, top: PLOT_TOP, step: cellHeight(slots), range });
     const { markup, height, layout } = sheetMarkup(geometry, {
@@ -143,15 +157,26 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     sheet.setAttribute('width', String(Math.ceil(geometry.width)));
     sheet.setAttribute('height', String(Math.ceil(height)));
     sheet.setAttribute('viewBox', `0 0 ${Math.ceil(geometry.width)} ${Math.ceil(height)}`);
-    gutter.setAttribute('width', String(GUTTER));
+    gutter.classList.toggle('is-compact', compact);
+    gutter.setAttribute('width', String(gutterPx));
     gutter.setAttribute('height', String(Math.ceil(height)));
-    gutter.innerHTML = gutterMarkup(geometry, layout, GUTTER);
+    gutter.innerHTML = gutterMarkup(geometry, layout, gutterPx, compact ? { compact, measure: measureLabel } : {});
     root.classList.toggle('is-zoomed', geometry.width > scroll.clientWidth + 1);
     root.dataset.tool = tool ?? '';
     drawHeading();
     drawReadout();
     drawFoot();
     drawDock();
+  }
+
+  let labelContext = null;
+  /** The width of a compact gutter label in the page's body face (see .dc-gutter.is-compact). */
+  function measureLabel(text) {
+    labelContext ??= document.createElement('canvas').getContext?.('2d') ?? null;
+    if (!labelContext) return text.length * 6;
+    const family = view.getComputedStyle(root).getPropertyValue('--d-font-body').trim() || 'serif';
+    labelContext.font = `${COMPACT_LABEL_PX}px ${family}`;
+    return labelContext.measureText(text).width;
   }
 
   function drawCoverOnly() {
