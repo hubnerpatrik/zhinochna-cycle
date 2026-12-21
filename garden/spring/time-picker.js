@@ -11,6 +11,7 @@
 
 import { t } from '../../i18n.js';
 import { applyLayoutClass } from '../../ui/layout-classes.js';
+import { createWheelStepper } from '../../ui/wheel-step.js';
 import { h, icon, nextId } from './day-dom.js';
 import { REDUCED, SPRING_SNAP, animateTo, prefersReducedMotion, setTo, tween } from './motion.js';
 
@@ -57,14 +58,25 @@ function createColumn({ label, values, onPick, onClose }) {
     show(value, { scroll: false });
     onPick(value);
   });
-  list.addEventListener('keydown', event => {
+  function move(key) {
     const index = selected == null ? -1 : values.indexOf(selected);
     const moves = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: values.length - 1, PageDown: index + 6, PageUp: index - 6 };
-    if (event.key in moves) {
+    const next = values[Math.max(0, Math.min(values.length - 1, index < 0 && key === 'ArrowUp' ? 0 : moves[key]))];
+    if (next === selected) return;
+    show(next, { smooth: true });
+    onPick(next);
+  }
+  // One wheel notch = one value (Patrik, 2026-12-21), like the arrow keys.
+  const wheelStep = createWheelStepper();
+  list.addEventListener('wheel', event => {
+    event.preventDefault();
+    const step = wheelStep(event.deltaY, event.deltaMode);
+    if (step) move(step > 0 ? 'ArrowDown' : 'ArrowUp');
+  }, { passive: false });
+  list.addEventListener('keydown', event => {
+    if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'].includes(event.key)) {
       event.preventDefault();
-      const next = values[Math.max(0, Math.min(values.length - 1, index < 0 && event.key === 'ArrowUp' ? 0 : moves[event.key]))];
-      show(next, { smooth: true });
-      onPick(next);
+      move(event.key);
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       onClose(true);

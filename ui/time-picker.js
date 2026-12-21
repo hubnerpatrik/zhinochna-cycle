@@ -1,4 +1,5 @@
 import { setText, setTranslatedAttribute } from '../i18n.js';
+import { createWheelStepper } from './wheel-step.js';
 
 const TIME_INPUT_LENGTH = 5;
 const TIME_PART_DIGITS = 2;
@@ -85,7 +86,18 @@ export function enhanceTimeInputs(root) {
         select(index);
         list.scrollTo({ top: index * OPTION_ROW_HEIGHT, behavior: "smooth" });
       };
-      list.addEventListener("wheel", () => { interacting = true; }, { passive: true });
+      // One wheel notch = one value, like the arrow keys; touch and scrollbar drags still free-scroll.
+      const wheelStep = createWheelStepper();
+      list.addEventListener("wheel", event => {
+        event.preventDefault();
+        const direction = wheelStep(event.deltaY, event.deltaMode);
+        if (!direction) return;
+        const index = Math.max(0, Math.min(count / step - 1, Number(readParts()[part]) / step + direction));
+        interacting = false;
+        clearTimeout(timer);
+        select(index);
+        list.scrollTo({ top: index * OPTION_ROW_HEIGHT, behavior: "smooth" });
+      }, { passive: false });
       list.addEventListener("pointerdown", () => { interacting = true; });
       // The browser says when scrolling (including its momentum) has ended; the timer is only the fallback.
       if ("onscrollend" in window) list.addEventListener("scrollend", settle);
