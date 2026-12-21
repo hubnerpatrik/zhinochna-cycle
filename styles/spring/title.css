@@ -1,0 +1,95 @@
+/* styles/spring/title.css — the title screen (ported 1:1 from the prototype's Tailwind utilities).
+   Computed geometry (positions, sizes, the menu tilt) is set from garden/spring/title-screen.js.
+   Tailwind v4 breakpoints: sm = 640px; `max-sm:` = below 40rem. */
+
+.gs-title { position: absolute; inset: 0; overflow: hidden; }
+:where(.gs-title) :where(h1, h2) { margin: 0; font-size: inherit; font-weight: inherit; }
+:where(.gs-title) :where(ul) { margin: 0; padding: 0; list-style: none; }
+:where(.gs-title) :where(p) { margin: 0; }
+
+.gs-title-abs { position: absolute; pointer-events: none; }
+.gs-title-fill { width: 100%; height: 100%; }
+.gs-title-fill-abs { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* construction hairlines */
+.gs-title-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--g-ink); }
+
+/* today's day numeral + vertical month name */
+.gs-title-numeral { right: 0; top: 0; display: flex; align-items: flex-start; user-select: none; }
+.gs-title-monthname {
+  margin-right: 8px;
+  font-family: var(--g-font-text); font-weight: 700; text-transform: uppercase; line-height: 1;
+  color: var(--g-crimson-deep);
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  font-size: 15px; letter-spacing: 0.42em;
+}
+.gs-title-daynumeral { font-family: var(--g-font-display); line-height: 0.8; letter-spacing: -0.04em; }
+.is-compact .gs-title-monthname { font-size: 11px; }
+
+/* construction ring */
+.gs-title-compass { inset: 0; width: 100%; height: 100%; color: var(--g-ink); opacity: 0.35; }
+
+/* heading set along a construction diagonal */
+.gs-title-heading-wrap { transform: rotate(-52deg); transform-origin: 0 50%; }
+.gs-title-heading { display: flex; align-items: center; gap: 12px; }
+.gs-title-badge {
+  position: relative; display: grid; place-items: center; flex-shrink: 0;
+  width: 28px; height: 28px; border-radius: 9999px;
+  border: 1px solid rgba(23, 19, 28, 0.7); background: var(--g-snow);
+}
+.gs-title-badge-dot { width: 8px; height: 8px; transform: rotate(45deg); background: var(--g-ink); }
+.gs-title-h1 {
+  white-space: nowrap; font-family: var(--g-font-text); font-weight: 700; text-transform: uppercase;
+  line-height: 1; color: var(--g-ink); font-size: 13px; letter-spacing: 0.38em;
+}
+.is-compact .gs-title-h1 { font-size: 11px; }
+@media (width < 40rem) {
+  .gs-title-badge { display: none; }
+  .gs-title-h1 {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+}
+
+/* colour splash behind the scattering letters on exit */
+.gs-title-splash { opacity: 0; scale: 0.3; }
+
+/* the menu: giant tilted words */
+.gs-title-menu { position: absolute; margin: 0; padding: 0; list-style: none; transform-origin: 0 0; }
+.gs-title-word {
+  position: relative; display: block; min-height: 44px; cursor: pointer; white-space: nowrap;
+  padding: 0 0.1em; margin: 0; border: 0; background: transparent; text-align: left;
+  font-family: var(--g-font-display); line-height: 0.84; letter-spacing: -0.02em;
+}
+.gs-title-stroke { position: absolute; pointer-events: none; left: -0.2em; right: -0.34em; top: -0.13em; bottom: -0.17em; }
+.gs-title-wordtext {
+  position: relative; display: block; transform-origin: 30% 60%;
+  transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.gs-title-word .gs-title-wordtext:not(.g-hollow) { color: var(--g-ink); }
+.gs-title-word.is-lit[data-accent="snow"] .gs-title-wordtext { color: var(--g-snow); text-shadow: 0.045em 0.045em 0 var(--g-ink); }
+.gs-title-word.is-lit[data-accent="ink"] .gs-title-wordtext { color: var(--g-ink); text-shadow: 0.04em 0.04em 0 var(--g-snow); }
+.gs-title-caption {
+  position: absolute; right: 0.06em; top: 86%; z-index: 10; pointer-events: none;
+  font-size: 15px; line-height: 1.4;
+}
+.gs-title-tag-lg > span { font-size: 15px; }
+
+/* counters and key hints, bottom right */
+.gs-title-counters {
+  right: 0; bottom: 62px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+}
+.is-compact .gs-title-counters { bottom: 58px; }
+.gs-title-plate-records { margin-right: -8px; }
+.gs-title-plate-cycle { margin-right: 24px; }
+.is-compact .gs-title-plate { scale: 0.9; transform-origin: right; margin-right: 0; }
+
+/* footer */
+.gs-title-footer {
+  bottom: 20px; left: 4%; max-width: 50ch; padding: 4px 12px;
+  background: rgba(255, 253, 248, 0.9); font-family: var(--g-font-text);
+  font-size: 12px; line-height: 1.375; color: var(--g-ink-soft);
+}
+.is-compact .gs-title-footer { bottom: 12px; left: 12px; right: 12px; max-width: none; padding: 4px 10px; font-size: 11px; }
+
+

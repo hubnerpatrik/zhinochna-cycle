@@ -1,0 +1,118 @@
+// garden/spring/day-dialogs.js — the day page's confirm dialog and toasts, as native elements.
+// ─────────────────────────────────────────────
+// The prototype used shadcn AlertDialog and sonner. Here: a modal <dialog> (focus trapped by
+// the browser, Esc = cancel, one at a time) and a small toast region inside the stage
+// (same text, an Undo action, 6 s, paused while hovered or focused).
+
+import { t } from '../../i18n.js';
+import { h, icon, nextId } from './day-dom.js';
+
+const CLOSE_MS = 200;
+const MAX_TOASTS = 3;
+let dialogOpen = false;
+
+function animateClose(dialog) {
+  const finish = () => { try { dialog.close(); } catch { /* already closed */ } dialog.remove(); };
+  if (typeof dialog.animate !== 'function') return finish();
+  const fade = dialog.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.95 }], { duration: CLOSE_MS, easing: 'ease-out', fill: 'forwards' });
+  fade.finished.then(finish, finish);
+}
+
+/**
+ * Promise-based confirm: { title, description?, confirmLabel?, cancelLabel?, destructive? } → boolean.
+ * A second call while one is open resolves false at once (like the prototype).
+ */
+export function confirmDialog({ title, description, confirmLabel, cancelLabel, destructive }) {
+  if (dialogOpen) return Promise.resolve(false);
+  dialogOpen = true;
+  return new Promise(resolve => {
+    const titleId = nextId('gs-dlg-title');
+    const textId = nextId('gs-dlg-text');
+    const dialog = h('dialog', 'gs-day-dialog', {
+      role: 'alertdialog', 'aria-labelledby': titleId, 'aria-describedby': description ? textId : null,
+    });
+    const cancel = h('button', 'gs-day-dialog-btn gs-day-dialog-btn--outline', { type: 'button' }, t(cancelLabel ?? 'Cancel'));
+    const confirm = h('button', `gs-day-dialog-btn${destructive ? ' gs-day-dialog-btn--destructive' : ''}`, { type: 'button' }, t(confirmLabel ?? 'Confirm'));
+    dialog.append(
+      h('div', 'gs-day-dialog-head', null, [
+        h('h2', 'gs-day-dialog-title', { id: titleId }, t(title)),
+        description ? h('p', 'gs-day-dialog-text', { id: textId }, description) : null,
+      ]),
+      h('div', 'gs-day-dialog-foot', null, [cancel, confirm]),
+    );
+    let settled = false;
+    const settle = value => {
+      if (settled) return;
+      settled = true;
+      dialogOpen = false;
+      resolve(value);
+      animateClose(dialog);
+    };
+    cancel.addEventListener('click', () => settle(false));
+    confirm.addEventListener('click', () => settle(true));
+    // Esc cancels; the browser would close the dialog itself, so we take over.
+    dialog.addEventListener('cancel', event => { event.preventDefault(); settle(false); });
+    // The stage's own Esc handling must not see keys meant for the dialog.
+    dialog.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
+    (document.querySelector('.gs-stage') || document.body).append(dialog);
+    dialog.showModal();
+    cancel.focus();
+  });
+}
+
+function toastRegion(host) {
+  const stage = host?.closest?.('.gs-stage') || document.querySelector('.gs-stage') || document.body;
+  let region = stage.querySelector(':scope > .gs-day-toasts');
+  if (!region) {
+    region = h('div', 'gs-day-toasts', { role: 'region', 'aria-label': t('Notifications'), 'aria-live': 'polite' });
+    stage.append(region);
+  }
+  return region;
+}
+
+/**
+ * A toast in the stage: show(host, message, { duration = 4000, action: { label, onClick }, error }).
+ * `host` is any element inside the stage (the toast region outlives the day page).
+ */
+export function showToast(host, message, { duration = 4000, action, error = false } = {}) {
+  const region = toastRegion(host);
+  const toast = h('div', 'gs-day-toast', { role: 'status' });
+  if (error) toast.append(icon('octagon-x', 'gs-day-toast-icon'));
+  toast.append(h('span', 'gs-day-toast-text', null, t(message)));
+  let timer = 0;
+  let remaining = duration;
+  let startedAt = 0;
+  let closed = false;
+  const dismiss = () => {
+    if (closed) return;
+    closed = true;
+    clearTimeout(timer);
+    const gone = () => toast.remove();
+    if (typeof toast.animate !== 'function') return gone();
+    toast.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' }).finished.then(gone, gone);
+  };
+  let paused = false;
+  const run = () => { paused = false; startedAt = Date.now(); timer = setTimeout(dismiss, remaining); };
+  const pause = () => {
+    if (paused || closed) return;
+    paused = true;
+    clearTimeout(timer);
+    remaining -= Date.now() - startedAt;
+  };
+  if (action) {
+    const button = h('button', 'gs-day-toast-action', { type: 'button' }, t(action.label));
+    button.addEventListener('click', () => { action.onClick(); dismiss(); });
+    toast.append(button);
+  }
+  toast.addEventListener('pointerenter', pause);
+  toast.addEventListener('pointerleave', () => { if (!closed && paused && !toast.matches(':focus-within')) run(); });
+  toast.addEventListener('focusin', pause);
+  toast.addEventListener('focusout', () => { if (!closed && paused && !toast.matches(':hover')) run(); });
+  region.append(toast);
+  while (region.children.length > MAX_TOASTS) region.firstElementChild.remove();
+  if (typeof toast.animate === 'function') {
+    toast.animate([{ opacity: 0, translate: '0 15px' }, { opacity: 1, translate: '0 0' }], { duration: 400, easing: 'cubic-bezier(.21,1.02,.73,1)' });
+  }
+  run();
+  return { dismiss };
+}

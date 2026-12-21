@@ -1,0 +1,121 @@
+/* styles/spring/garden.css — the garden line (garden/spring/garden-scene.js).
+   Tailwind utilities of garden-scene.tsx, translated 1:1. Colours come from the .gs-stage tokens;
+   only computed geometry (positions and sizes from the line maths) is set from JS. */
+
+.gs-garden { position: absolute; inset: 0; overflow: hidden; pointer-events: none; line-height: 1.5; }
+.gs-garden svg { display: block; vertical-align: middle; }
+:where(.gs-garden) :where(button) { margin: 0; padding: 0; border: 0; background: transparent; cursor: default; }
+.gs-garden-hosts, .gs-garden-heads { display: contents; }
+
+/* Header: giant cropped word + tracked annotation. */
+.gs-garden-header { position: absolute; left: 0; right: 0; top: 0; height: 230px; }
+.gs-garden-header--compact { height: 150px; }
+.gs-garden .gs-garden-title { padding-left: 2.5vw; }
+.gs-garden .gs-garden-title--compact { top: 58px; padding-left: 0.75rem; }
+.gs-garden-annotation {
+  position: absolute; display: flex; align-items: center; gap: 0.5rem;
+  left: 4vw; top: calc(clamp(96px, 13.5vw, 240px) * 0.6);
+  font-family: var(--g-font-text); font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.28em; color: var(--g-ink-soft);
+}
+.gs-garden-annotation--compact { left: 18px; top: 120px; }
+.gs-garden-anno-diamond { display: inline-block; width: 6px; height: 6px; rotate: 45deg; background: var(--g-ink); }
+.gs-garden-anno-rule {
+  display: inline-block; margin-left: 4px; width: 64px; height: 1px;
+  background: color-mix(in srgb, var(--g-ink) 50%, transparent);
+}
+
+/* Strand and stems layer (decorative; may transform, no heads inside). */
+.gs-garden-decor { position: absolute; inset: 0; pointer-events: none; transform-origin: 50% 50%; }
+.gs-garden-strand { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gs-garden-strandfade { transform-box: fill-box; transform-origin: 50% 50%; }
+.gs-garden-hair { stroke: var(--g-ink); }
+.gs-garden-svgtext { font-family: var(--g-font-text); }
+.gs-garden-svgdisplay { font-family: var(--g-font-display); text-transform: uppercase; }
+
+.gs-garden-stalk { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.gs-garden-stalksway { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.gs-garden-stalksvg { position: absolute; left: 0; top: 0; overflow: visible; }
+.gs-garden-stem { stroke: var(--g-leaf); }
+.gs-garden-leaf { fill: var(--g-leaf); stroke: var(--g-ink); transform-box: fill-box; transform-origin: 50% 50%; }
+.gs-garden-leaf--lime { fill: var(--g-lime); }
+.gs-garden-stub { fill: var(--g-lime); stroke: var(--g-ink); }
+.gs-garden-fibre { stroke: var(--g-ink); }
+
+/* Heads: a fixed-size box moved by translate + scale (its size must equal HEAD_BOX in the script). */
+.gs-garden-head { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.gs-garden-headbox { position: absolute; left: 0; top: 0; width: 400px; height: 400px; transform-origin: 0 0; }
+.gs-garden-headlayer, .gs-garden-headdepth, .gs-garden-headsway { position: absolute; inset: 0; }
+.gs-garden-gerbera { position: relative; display: block; width: 100%; height: 100%; }
+.gs-garden-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.gs-garden-ringcircle {
+  fill: none; stroke: var(--g-ink); stroke-opacity: 0.7; stroke-width: 1.5; stroke-dasharray: 4.5 3;
+  vector-effect: non-scaling-stroke;
+}
+.gs-garden-hit {
+  position: absolute; left: 0; top: 0; min-width: 44px; min-height: 44px;
+  border-radius: 9999px; pointer-events: auto; cursor: pointer;
+}
+.gs-garden .gs-garden-hit--blocked { cursor: not-allowed; }
+
+/* Hover caption on a non-focused month. */
+.gs-garden-hovercap { position: absolute; z-index: 50; white-space: nowrap; pointer-events: none; }
+.gs-garden-dashed { outline: 1px dashed var(--g-ink); }
+
+/* Selected month: giant name on a fresh brush stroke. */
+.gs-garden-caption { position: absolute; z-index: 40; pointer-events: none; }
+.gs-garden-captionshift { position: absolute; inset: 0; }
+.gs-garden-cap { position: absolute; left: 0; top: 0; width: max-content; }
+.gs-garden-captags { display: flex; align-items: center; gap: 0.5rem; }
+.gs-garden-capname { position: relative; margin-top: 12px; display: inline-block; transform-origin: left center; rotate: -3deg; }
+.gs-garden-capbrush { position: absolute; left: -10%; top: -34%; width: 122%; height: 168%; }
+.gs-garden .gs-garden-capstroke { inset: 0; width: 100%; height: 100%; }
+.gs-garden-capword {
+  position: relative; display: block; white-space: nowrap; text-transform: uppercase;
+  font-family: var(--g-font-display); line-height: 0.86; letter-spacing: -0.01em;
+}
+.gs-garden-capline { margin-top: 12px; display: flex; align-items: center; gap: 12px; padding-right: 8px; }
+.gs-garden-capdiamond { display: inline-block; flex-shrink: 0; width: 6px; height: 6px; rotate: 45deg; background: var(--g-ink); }
+.gs-garden-capdays {
+  white-space: nowrap; font-family: var(--g-font-text); font-size: 13px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.2em; color: var(--g-ink);
+}
+.gs-garden-caprule { height: 1px; min-width: 4rem; flex: 1 1 0%; background: color-mix(in srgb, var(--g-ink) 60%, transparent); }
+
+/* Month timeline under the header (desktop). */
+.gs-garden-rail {
+  position: absolute; z-index: 40; display: flex; pointer-events: auto;
+  left: 3.2vw; top: calc(clamp(96px, 13.5vw, 240px) * 0.6 + 26px);
+}
+.gs-garden-railhair {
+  position: absolute; left: 22px; right: 22px; top: 14px; height: 1px; pointer-events: none;
+  background: color-mix(in srgb, var(--g-ink) 45%, transparent);
+}
+.gs-garden-railbtn {
+  position: relative; display: flex; width: 44px; height: 44px; flex-direction: column;
+  align-items: center; justify-content: flex-start; padding-top: 9px;
+}
+.gs-garden-railyear {
+  position: absolute; top: -12px; font-family: var(--g-font-text); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.14em; color: var(--g-ink-soft);
+}
+.gs-garden-raildiamondwrap { display: flex; height: 11px; align-items: center; justify-content: center; }
+.gs-garden-raildiamond { display: block; rotate: 45deg; }
+.gs-garden-raildiamond.is-future { border: 1px dashed var(--g-ink); background: var(--g-snow); }
+.gs-garden-raildiamond.is-on { border: 1px solid var(--g-ink); }
+.gs-garden-raildiamond.is-off { background: color-mix(in srgb, var(--g-ink) 80%, transparent); }
+.gs-garden-railbtn:hover .gs-garden-raildiamond.is-off { background: var(--g-ink); }
+.gs-garden-railletter { margin-top: 4px; line-height: 1; }
+.gs-garden-railletter.is-on { font-family: var(--g-font-display); font-size: 14px; color: var(--g-ink); }
+.gs-garden-railletter.is-current {
+  font-family: var(--g-font-text); font-size: 11px; font-weight: 700; color: var(--g-ink);
+  text-decoration: underline; text-decoration-color: var(--g-crimson); text-decoration-thickness: 2px; text-underline-offset: 2px;
+}
+.gs-garden-railletter.is-off { font-family: var(--g-font-text); font-size: 11px; color: var(--g-ink-soft); }
+.gs-garden-railbtn:hover .gs-garden-railletter.is-off { color: var(--g-ink); }
+
+/* Bottom-right plate + key hints. */
+.gs-garden-plate {
+  position: absolute; z-index: 40; bottom: 20px; right: 3vw; pointer-events: none;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 12px;
+}

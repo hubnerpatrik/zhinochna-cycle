@@ -1,41 +1,67 @@
-// garden/index.js — lazy entry of Variant D (Fantazie), imported only while D is active.
+// garden/index.js — lazy entry of Variant D, imported only while D is active.
 // ─────────────────────────────────────────────
-// It mounts the desktop shell (title band, `Zahrada · Graf`, account menu, keyboard) and the
-// scene stage (garden, flower, day and the month's chart). Its JS and CSS
-// are a separate chunk, so the classic app never downloads any of it.
+// Variant D is the spring garden (garden/spring/, ported 1:1 from the "copilot try"
+// prototype): one continuous canvas over the active map's screen. It reads and writes the
+// active map through the classic save path (garden/spring/records.js). Its JS and CSS are a
+// separate chunk, so the classic app never downloads any of it.
 
-import '../styles/d-index.css';
-import { dFontPreloads } from '../ui-variant.js';
-import { D_DESKTOP_QUERY } from '../core.js';
+import '../styles/spring/index.css';
+import { setUiVariant } from '../ui-variant.js';
+import { onLanguageChange, setLanguage } from '../i18n.js';
 import { attachShell } from '../ui/variant-bridge.js';
-import { mountDShell } from '../shell/d-shell.js';
-import { createSceneStage } from './scenes.js';
+import { store } from '../store.js';
+import { readEntries } from './spring/records.js';
+import { createSpringStage } from './spring/stage.js';
 
-const LANGUAGE_STORAGE_KEY = 'cycle-app-language';
-// One sample per critical face; loading them uses the preloads from index.html.
-const CRITICAL_FACES = ['400 1em "D Alegreya"', '900 1em "D Playfair Display"'];
-
-function storedLanguage(storage) {
-  try { return storage?.getItem(LANGUAGE_STORAGE_KEY) ?? null; } catch { return null; }
-}
-
-/** Starts Variant D for this page. Returns the critical font files it warmed. */
-export function startGarden({ document = globalThis.document, storage = globalThis.localStorage } = {}) {
-  const sample = storedLanguage(storage) === 'uk' ? 'Квітень' : 'Květen';
-  CRITICAL_FACES.forEach(face => document.fonts?.load(face, sample).catch(() => {}));
-  let host = null;
-  const stage = createSceneStage({ document, getHost: () => host });
-  const shell = mountDShell({ document, stage });
+/** Starts Variant D for this page. */
+export function startGarden({ document = globalThis.document } = {}) {
   const root = document.documentElement;
+  let host = null;
+  let stage = null;
+  let stageMapId = null;
+
+  const shows = () => root.classList.contains('d-active')
+    && host?.currentRoute()?.screen === 'active-map'
+    && Boolean(host?.hasActiveMap?.() ?? true);
+
+  // A narrowed window or another screen only suspends the garden, so the visitor comes back
+  // to the same scene; another map starts a fresh garden.
+  function sync() {
+    if (!shows()) {
+      stage?.suspend();
+      return;
+    }
+    const mapId = store.getActiveMapId?.() ?? null;
+    if (stage && mapId !== stageMapId) {
+      stage.destroy();
+      stage = null;
+    }
+    stageMapId = mapId;
+    if (!stage) stage = build();
+    else stage.resume();
+  }
+
+  const build = (initialNav = null) => createSpringStage({
+    root: document.body, readEntries, mapId: stageMapId, initialNav,
+    onClassic: () => setUiVariant('classic'),
+    onLanguage: code => setLanguage(code),
+  });
+
+  // Every scene writes its words when it is built: a new language rebuilds the stage where the
+  // visitor stands (scene, month, day), like the classic app re-renders its screens.
+  onLanguageChange(() => {
+    if (!stage) return;
+    const here = stage.nav.get();
+    const suspended = stage.el.hidden;
+    stage.destroy();
+    stage = build(here);
+    if (suspended) stage.suspend();
+  });
+
   attachShell({
-    connect(value) { host = value; shell.connect(value); },
-    update: () => shell.update(),
-    // Every scene, the chart included, covers the classic calendar, rows and chart, so render() may skip them.
-    coversStage: () => root.classList.contains('d-desktop') && host?.currentRoute()?.screen === 'active-map',
+    connect(value) { host = value; sync(); },
+    update: sync,
+    // The garden covers the classic calendar, rows and chart, so render() may skip them.
+    coversStage: () => shows() && host?.currentRoute()?.screen === 'active-map',
   });
-  // Narrowing the window shows the classic panels again: draw them fresh.
-  globalThis.matchMedia?.(D_DESKTOP_QUERY).addEventListener?.('change', () => {
-    if (host?.currentRoute()?.screen === 'active-map') host.render?.();
-  });
-  return dFontPreloads(storedLanguage(storage));
 }

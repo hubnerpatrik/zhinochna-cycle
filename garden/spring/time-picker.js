@@ -1,0 +1,203 @@
+// garden/spring/time-picker.js — the day page's "Measured at" field: a painted hour/minute picker.
+// ─────────────────────────────────────────────
+// Replaces the browser's native time dropdown (blue system list) with the garden's own look:
+// the value sits on the row's ink hairline; a click opens a paper card with two columns,
+// hours and minutes; the chosen cell is a skewed ink slab. Keyboard: arrows move inside a
+// column, Tab goes to the next one, Enter or Esc closes, Home/End jump. Mouse: one click per
+// column. The card floats on the stage (fixed, under the field) so no later row can cover it;
+// it follows the field when the page scrolls and closes once the field scrolls away. It never owns data: `onChange("HH:MM" | "")` reports every pick.
+//
+//   createTimePicker({ id, label, onChange }) → { el, set(value) }
+
+import { t } from '../../i18n.js';
+import { applyLayoutClass } from '../../ui/layout-classes.js';
+import { h, icon, nextId } from './day-dom.js';
+import { REDUCED, SPRING_SNAP, animateTo, prefersReducedMotion, setTo, tween } from './motion.js';
+
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const MINUTES = Array.from({ length: 60 }, (_, i) => i);
+const pad = n => String(n).padStart(2, '0');
+
+/** "07:05" → { hour: 7, minute: 5 }; anything else → null. */
+export function parseTime(value) {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(value ?? ''));
+  return match ? { hour: Number(match[1]), minute: Number(match[2]) } : null;
+}
+
+/** { hour, minute } → "HH:MM". */
+export const formatTime = ({ hour, minute }) => `${pad(hour)}:${pad(minute)}`;
+
+/** One scrolling column (role listbox) of numbers; the chosen one is aria-selected. */
+function createColumn({ label, values, onPick, onClose }) {
+  const id = nextId('gs-time-col');
+  const list = h('div', 'gs-time-col g-focus', { role: 'listbox', tabindex: '0', 'aria-label': label });
+  const options = values.map(value => {
+    const option = h('div', 'gs-time-opt', { role: 'option', id: `${id}-${value}`, 'aria-selected': 'false', 'data-value': String(value) }, pad(value));
+    list.append(option);
+    return option;
+  });
+  let selected = null;
+
+  function show(value, { scroll = true, smooth = false } = {}) {
+    selected = value;
+    options.forEach((option, i) => option.setAttribute('aria-selected', String(values[i] === value)));
+    const option = value == null ? null : options[values.indexOf(value)];
+    if (option) list.setAttribute('aria-activedescendant', option.id);
+    else list.removeAttribute('aria-activedescendant');
+    if (scroll && option) {
+      const top = option.offsetTop - (list.clientHeight - option.offsetHeight) / 2;
+      list.scrollTo({ top, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+    }
+  }
+
+  list.addEventListener('click', event => {
+    const option = event.target.closest?.('.gs-time-opt');
+    if (!option) return;
+    const value = Number(option.dataset.value);
+    show(value, { scroll: false });
+    onPick(value);
+  });
+  list.addEventListener('keydown', event => {
+    const index = selected == null ? -1 : values.indexOf(selected);
+    const moves = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: values.length - 1, PageDown: index + 6, PageUp: index - 6 };
+    if (event.key in moves) {
+      event.preventDefault();
+      const next = values[Math.max(0, Math.min(values.length - 1, index < 0 && event.key === 'ArrowUp' ? 0 : moves[event.key]))];
+      show(next, { smooth: true });
+      onPick(next);
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onClose(true);
+    }
+  });
+  return { el: list, show };
+}
+
+export function createTimePicker({ id, label, onChange }) {
+  const el = h('div', 'gs-time');
+  const valueEl = h('span', 'gs-time-value');
+  const trigger = h('button', 'gs-day-line-input gs-day-time-input gs-time-trigger g-focus', {
+    type: 'button', id, 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
+  }, [valueEl, icon('clock', 'gs-time-icon')]);
+  const panelId = nextId('gs-time-panel');
+  trigger.setAttribute('aria-controls', panelId);
+  const panel = h('div', 'gs-time-panel', { id: panelId, role: 'dialog', 'aria-label': label, hidden: true });
+  el.append(trigger);
+  const inside = node => el.contains(node) || panel.contains(node);
+
+  let value = '';
+  let open = false;
+
+  const current = () => parseTime(value);
+  function pick(part, number) {
+    const now = current() ?? { hour: 7, minute: 0 };
+    value = formatTime({ ...now, [part]: number });
+    render();
+    hours.show(parseTime(value).hour, { scroll: false });
+    minutes.show(parseTime(value).minute, { scroll: false });
+    onChange(value);
+  }
+
+  const hours = createColumn({ label: t('Hours'), values: HOURS, onPick: n => pick('hour', n), onClose: close });
+  const minutes = createColumn({ label: t('Minutes'), values: MINUTES, onPick: n => pick('minute', n), onClose: close });
+  const sep = h('span', 'gs-time-sep', { 'aria-hidden': 'true' }, ':');
+  const clear = h('button', 'gs-time-btn g-focus', { type: 'button' }, t('Clear'));
+  const done = h('button', 'gs-time-btn gs-time-btn--ink g-focus', { type: 'button' }, t('Done'));
+  const columns = h('div', 'gs-time-cols', undefined, [hours.el, sep, minutes.el]);
+  panel.append(columns, h('div', 'gs-time-foot', undefined, [clear, done]));
+
+  clear.addEventListener('click', () => {
+    value = '';
+    render();
+    onChange('');
+    close(true);
+  });
+  done.addEventListener('click', () => close(true));
+
+  function render() {
+    valueEl.textContent = value || '--:--';
+    valueEl.classList.toggle('is-empty', !value);
+    clear.disabled = !value;
+  }
+
+  // The page scrolled under the card (not a column inside it): the card would drift, so close.
+  function onScroll(event) {
+    if (event?.target instanceof Node && panel.contains(event.target)) return;
+    const box = trigger.getBoundingClientRect();
+    if (box.bottom < 0 || box.top > window.innerHeight) { close(false); return; }
+    position();
+  }
+
+  function onOutside(event) {
+    if (!inside(event.target)) close(false);
+  }
+
+  const place = (x, y) => applyLayoutClass(panel, panelId, { '--gs-time-x': x, '--gs-time-y': y });
+
+  /** Under the field, or above it when there is no room below. */
+  function position() {
+    const box = trigger.getBoundingClientRect();
+    const left = Math.max(8, Math.min(box.left, window.innerWidth - panel.offsetWidth - 8));
+    const below = box.bottom + 6;
+    const height = panel.offsetHeight;
+    place(left, below + height > window.innerHeight - 8 ? Math.max(8, box.top - 6 - height) : below);
+  }
+
+  function openPanel() {
+    if (open) return;
+    open = true;
+    (el.closest('.gs-stage') ?? document.body).append(panel);
+    panel.hidden = false;
+    position();
+
+    trigger.setAttribute('aria-expanded', 'true');
+    const time = current();
+    hours.show(time?.hour ?? 7);
+    minutes.show(time?.minute ?? 0);
+    if (!time) { hours.show(null, { scroll: false }); minutes.show(null, { scroll: false }); }
+    if (prefersReducedMotion()) { setTo(panel, { opacity: 0 }); animateTo(panel, { opacity: 1 }, REDUCED); }
+    else { setTo(panel, { opacity: 0, y: -10, skewX: -6 }); animateTo(panel, { opacity: 1, y: 0, skewX: 0 }, SPRING_SNAP); }
+    hours.el.focus({ preventScroll: true });
+    document.addEventListener('pointerdown', onOutside, true);
+    document.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onScroll);
+  }
+
+  function close(focusTrigger) {
+    if (!open) return;
+    open = false;
+    trigger.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', onOutside, true);
+    document.removeEventListener('scroll', onScroll, true);
+    window.removeEventListener('resize', onScroll);
+    const finish = () => { if (!open) { panel.hidden = true; panel.remove(); } };
+    const anim = animateTo(panel, { opacity: 0, y: -6 }, prefersReducedMotion() ? REDUCED : tween(140, 'ease-out'));
+    if (anim?.finished) anim.finished.then(finish, finish); else finish();
+    if (focusTrigger) trigger.focus({ preventScroll: true });
+  }
+
+  trigger.addEventListener('click', () => (open ? close(true) : openPanel()));
+  // Keys inside the card belong to it: Esc closes the card, not the day page.
+  panel.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); close(true); }
+    event.stopPropagation();
+  });
+  el.addEventListener('focusout', event => {
+    if (open && event.relatedTarget && !inside(event.relatedTarget)) close(false);
+  });
+  panel.addEventListener('focusout', event => {
+    if (open && event.relatedTarget && !inside(event.relatedTarget)) close(false);
+  });
+
+  render();
+  return {
+    el,
+    /** Shows the draft's value ("HH:MM" or ""), without reporting a change. */
+    set(next) {
+      const clean = parseTime(next) ? next : '';
+      if (clean === value) return;
+      value = clean;
+      render();
+    },
+  };
+}

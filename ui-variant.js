@@ -2,11 +2,9 @@
 // ─────────────────────────────────────────────
 // A device preference, never part of account state: `?ui=d|classic` wins and is
 // remembered in localStorage; otherwise the stored choice applies; otherwise classic.
-// The inline script in index.html <head> mirrors resolveUiVariant() and dFontPreloads()
-// so the root classes and font preloads exist before the first paint
+// The inline script in index.html <head> mirrors resolveUiVariant() so the root classes
+// exist before the first paint
 // (test/ui-variant.test.js keeps the two in step).
-
-import { D_DESKTOP_QUERY } from './core.js';
 
 export const UI_VARIANT_STORAGE_KEY = 'cycle-app-ui';
 export const UI_VARIANTS = Object.freeze(['classic', 'd']);
@@ -17,15 +15,6 @@ export function resolveUiVariant({ search = '', stored = null } = {}) {
   const requested = new URLSearchParams(search).get('ui');
   if (isVariant(requested)) return { variant: requested, persist: requested };
   return { variant: isVariant(stored) ? stored : 'classic', persist: null };
-}
-
-/** D runs only for the D variant on a desktop-wide window; narrower windows keep classic. */
-export const isDActive = (variant, desktopMatches) => variant === 'd' && Boolean(desktopMatches);
-
-/** Two critical files per language: Alegreya (body) and Playfair 900 (titles). */
-export function dFontPreloads(language) {
-  const subset = language === 'uk' ? 'cyrillic' : 'latin';
-  return ['alegreya', 'playfair-900'].map(stem => `/fonts/d/${stem}-${subset}.v1.woff2`);
 }
 
 function readStorage(storage, key) {
@@ -42,7 +31,6 @@ let controller = null;
 export function startUiVariant({
   location = globalThis.location,
   storage = globalThis.localStorage,
-  matchMedia = globalThis.matchMedia,
   document = globalThis.document,
   reload = () => globalThis.location?.reload(),
   load,
@@ -57,34 +45,22 @@ export function startUiVariant({
   }
 
   const root = document.documentElement;
-  let media = null;
   let loaded = false;
-  const sync = () => {
-    const active = isDActive(variant, media?.matches);
-    root.classList.toggle('d-desktop', active);
+  const apply = () => {
+    const active = variant === 'd';
+    root.classList.toggle('theme-d', active);
+    root.classList.toggle('d-active', active);
     if (active && !loaded) {
       loaded = true;
       load?.();
     }
   };
-  const apply = () => {
-    if (variant !== 'd') {
-      root.classList.remove('theme-d', 'd-desktop');
-      return;
-    }
-    if (!media) {
-      media = matchMedia(D_DESKTOP_QUERY);
-      media.addEventListener?.('change', sync);
-    }
-    root.classList.add('theme-d');
-    sync();
-  };
-  if (variant === 'd') apply();
+  apply();
 
   controller = {
     variant,
     current: () => variant,
-    active: () => isDActive(variant, media?.matches),
+    active: () => variant === 'd',
     set(next) {
       if (!isVariant(next)) return;
       variant = next;

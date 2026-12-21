@@ -17,10 +17,10 @@ export async function startLocalPreview({ app, root, storeReady }) {
     renderWelcomeView(root, { onMode: () => { location.hash = ""; location.reload(); } });
     return;
   }
-  // /#/signin-preview shows the sign-in screen (Variant D with ?ui=d); any submit opens the demo,
-  // exactly as bootstrap.js does after a real sign-in, so the flight into the garden can be seen.
+  // /#/signin-preview shows the sign-in screen ; any submit opens the demo,
+  // exactly as bootstrap.js does after a real sign-in.
   if (location.hash === "#/signin-preview") {
-    const { renderAuthView, leaveAuthView } = await import("../views/auth.js");
+    const { renderAuthView } = await import("../views/auth.js");
     document.body.classList.add("auth-locked");
     root.classList.remove("hidden");
     const preview = (mode, failure = {}) => renderAuthView(root, {
@@ -37,7 +37,7 @@ export async function startLocalPreview({ app, root, storeReady }) {
         }
         history.replaceState(null, "", `/${location.search}#/sign-in`);
         await openDemo({ app, storeReady });
-        if (!leaveAuthView(root)) root.classList.add("hidden");
+        root.classList.add("hidden");
       },
     });
     preview("sign-in");

@@ -1,5 +1,5 @@
 import { MAP_NAME_MAX_LENGTH } from './form-limits.js';
-import { ISO_DATE_KEY_LENGTH, formatDateKey } from './date-utils.js';
+import { ISO_DATE_KEY_LENGTH } from './date-utils.js';
 import { store } from "./store.js";
 import { t } from "./i18n.js";
 import { renderMenuView } from "./views/menu.js";
@@ -17,7 +17,6 @@ import { changeScreen } from "./ui/screen-transition.js";
 import { downloadFile } from './browser-download.js';
 import { exportMap, readMapImport } from './map-transfer.js';
 import { currentUiVariant, setUiVariant } from './ui-variant.js';
-import { resolveScene, sceneParams } from './shell/scene-route.js';
 
 const BACKUP_URL_LIFETIME_MS = 0;
 
@@ -92,9 +91,6 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
       }
     }
     const clean = new URLSearchParams({ map: mapId });
-    // The Variant D scene (shell/scene-route.js); the default garden adds nothing to the URL.
-    const scene = resolveScene(params, { todayKey: formatDateKey(new Date()) });
-    for (const [key, value] of sceneParams(scene)) clean.set(key, value);
     const page = params.get("page");
     const day = params.get("day");
     const date = day && new Date(`${day}T12:00:00Z`);
@@ -297,13 +293,6 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
 
   function modalRoute(modalId) {
     const params = new URLSearchParams({ map: store.getActiveMapId() });
-    // Editors keep the Variant D scene under them (classic routes carry none).
-    const current = navigation.current?.params;
-    const view = current?.get("view");
-    if (view) params.set("view", view);
-    for (const key of view === "day" ? ["month", "day"] : ["month"]) {
-      if (current?.get(key)) params.set(key, current.get(key));
-    }
     params.set("page", MODAL_ROUTES[modalId]);
     if (store.selectedKey) params.set("day", store.selectedKey);
     if (store.selectedPointType === "adjusted") params.set("point", "adjusted");
@@ -343,11 +332,6 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
     },
     get currentRoute() {
       return navigation.current;
-    },
-    /** The active map's Variant D scene, or null on any other screen. */
-    get currentView() {
-      const route = navigation.current;
-      return route?.screen === "active-map" ? resolveScene(route.params, { todayKey: formatDateKey(new Date()) }).scene : null;
     },
   };
 }

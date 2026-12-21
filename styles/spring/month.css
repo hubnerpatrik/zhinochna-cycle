@@ -1,0 +1,185 @@
+/* styles/spring/month.css — the plucked month scene (garden/spring/month-bloom.js).
+   Tailwind utilities of the prototype translated 1:1 (4 px spacing unit). Only computed
+   geometry (boxes, font sizes, paddings from JS maths) is set inline by the module. */
+
+.gs-month { position: absolute; inset: 0; overflow: hidden; line-height: 1.5; }
+:where(.gs-month) :where(p, h2, ul) { margin: 0; padding: 0; }
+:where(.gs-month) :where(ul) { list-style: none; }
+:where(.gs-month) :where(button) { background: transparent; border: 0; padding: 0; cursor: pointer; }
+:where(.gs-month) :where(button:disabled) { cursor: not-allowed; }
+
+.gs-month-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gs-month-size-full { width: 100%; height: 100%; }
+.gs-month-stem, .gs-month-stage, .gs-month-titlehost, .gs-month-twins, .gs-month-box, .gs-month-leader { pointer-events: none; }
+.gs-month-stage, .gs-month-titlehost, .gs-month-twins { position: absolute; inset: 0; }
+.gs-month-box { position: absolute; }
+.gs-month-compass { color: var(--g-ink); }
+.gs-month-title { padding-left: 0.04em; }
+
+/* Petal twins: transparent native buttons over the drawn petals. */
+.gs-month-twin {
+  position: absolute; border-radius: 9999px; background: transparent;
+  transform-origin: 50% 50%; pointer-events: auto; cursor: pointer;
+}
+.gs-month-twin.is-future { cursor: default; }
+.gs-month-twin.is-off { pointer-events: none; }
+
+/* Leader line and day plate. */
+.gs-month-leader-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gs-month-leader-node { transform-box: fill-box; transform-origin: 50% 50%; }
+.gs-month-leader-plate {
+  position: absolute; background: var(--g-snow); padding: 4px 6px 2px; font-family: var(--g-font-display);
+  line-height: 1; color: var(--g-ink); box-shadow: 2px 2px 0 var(--g-ink);
+}
+
+/* Day panel. */
+.gs-month-panel { position: absolute; pointer-events: none; }
+.gs-month-panel-paint, .gs-month-panel-paper, .gs-month-sheet { position: absolute; inset: 0; }
+.gs-month-panel:not(.is-compact) .gs-month-panel-paint { right: -14px; }
+.gs-month-panel.is-compact .gs-month-panel-paint { bottom: -10px; }
+.gs-month-panel-blot { position: absolute; right: -48px; top: 38%; width: 120px; height: 220px; }
+.gs-month-panel.is-compact .gs-month-panel-blot { right: -30px; bottom: -26px; top: auto; width: 150px; height: 70px; }
+.gs-month-sheet { background: var(--g-snow); }
+.gs-month-grain { opacity: 0.15; }
+.gs-month-content {
+  position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: auto;
+  color: var(--g-ink); padding-bottom: 18px;
+}
+.gs-month-panel.is-compact .gs-month-content { padding-bottom: 16px; }
+
+.gs-month-header { display: flex; align-items: center; gap: 8px; }
+.gs-month-header-name {
+  font-family: var(--g-font-text); font-size: 12px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.24em; color: var(--g-ink-soft);
+}
+.gs-month-header-rule { height: 1px; flex: 1 1 0%; background: color-mix(in srgb, var(--g-ink) 40%, transparent); }
+.gs-month-chart {
+  flex: none; min-height: 32px; padding: 4px 12px 5px; transform: skewX(-8deg);
+  background: var(--g-ink); color: var(--g-snow);
+  font-family: var(--g-font-text); font-size: 13px; font-weight: 700; letter-spacing: 0.06em;
+  transition: background-color 160ms ease-out;
+}
+.gs-month-chart-label { display: inline-block; transform: skewX(8deg); }
+@media (hover: hover) { .gs-month-chart:hover { background: var(--g-crimson-deep); } }
+
+/* Date block. */
+.gs-month-date { position: relative; margin-top: 12px; }
+.gs-month-date.is-compact { margin-top: 6px; }
+.gs-month-date-col { display: flex; flex-direction: column; gap: 8px; }
+.gs-month-date-lower { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; }
+.gs-month-date-row { display: flex; align-items: flex-end; gap: 12px; }
+.gs-month-date-side { display: flex; min-width: 0; flex-direction: column; gap: 4px; padding-bottom: 2px; }
+.gs-month-digits { position: relative; display: flex; align-items: flex-end; }
+.gs-month-digit-word {
+  display: flex; font-family: var(--g-font-display); line-height: 0.8; letter-spacing: -0.04em; color: var(--g-ink);
+}
+.gs-month-digit { display: inline-block; }
+.gs-month-suffix { margin-left: 4px; font-family: var(--g-font-display); line-height: 0.8; color: var(--g-ink); }
+.gs-month-slash {
+  position: absolute; left: -6%; top: 50%; width: 112%; height: 3px; transform-origin: 0 50%;
+  background: var(--g-ink); rotate: -16deg; pointer-events: none;
+}
+.gs-month-caption {
+  position: relative; display: inline-flex; width: fit-content; align-items: center; align-self: flex-start;
+  padding: 4px 20px 4px 4px;
+}
+.gs-month-caption-brush { position: absolute; inset: -8px -12px; pointer-events: none; }
+.gs-month-weekday {
+  position: relative; font-family: var(--g-font-text); font-size: 13px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.24em;
+}
+.gs-month-extras-host { display: contents; }
+.gs-month-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gs-month-cycle {
+  font-family: var(--g-font-text); font-size: 13px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.14em; color: var(--g-ink);
+}
+.gs-month-cycle-n {
+  font-family: var(--g-font-display); font-size: 20px; text-transform: none; line-height: 1; letter-spacing: normal;
+}
+
+/* Record rows. */
+.gs-month-scroller { min-height: 0; flex-shrink: 1; overflow-x: hidden; overflow-y: auto; margin-top: 20px; }
+.gs-month-panel.is-compact .gs-month-scroller { margin-top: 8px; }
+.gs-month-block, .gs-month-facts { display: flex; flex-direction: column; }
+.gs-month-inkbar {
+  position: relative; margin-left: -8px; display: flex; align-items: center; gap: 8px; height: 28px;
+  background: var(--g-ink); padding-left: 8px; padding-right: 40px; color: var(--g-snow);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+}
+.gs-month-inkbar.is-compact { height: 24px; }
+.gs-month-inkbar.is-gap { margin-top: 16px; }
+.gs-month-inkbar.is-gap-s { margin-top: 8px; }
+.gs-month-inkbar-dot { width: 8px; height: 8px; flex-shrink: 0; rotate: 45deg; }
+.gs-month-inkbar-label {
+  font-family: var(--g-font-text); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.22em;
+}
+.gs-month-row {
+  margin-right: -24px; padding-right: 24px; display: grid; align-items: center; column-gap: 8px; min-height: 32px;
+  grid-template-columns: 18px 118px 1fr; border-bottom: 1px solid color-mix(in srgb, var(--g-ink) 25%, transparent);
+}
+.gs-month-row.is-compact { min-height: 28px; grid-template-columns: 16px 92px 1fr; }
+.gs-month-row-glyph { display: flex; align-items: center; justify-content: center; }
+.gs-month-glyph { width: 16px; height: 16px; flex-shrink: 0; }
+.gs-month-glyph.is-s { width: 14px; height: 14px; }
+.gs-month-row-label {
+  font-family: var(--g-font-text); font-weight: 700; text-transform: uppercase; color: var(--g-ink-soft);
+  font-size: 11px; letter-spacing: 0.16em;
+}
+.gs-month-row.is-compact .gs-month-row-label { font-size: 10px; letter-spacing: 0.12em; }
+.gs-month-row-text { min-width: 0; overflow-wrap: break-word; font-family: var(--g-font-text); color: var(--g-ink); font-size: 15px; }
+.gs-month-row.is-compact .gs-month-row-text { font-size: 14px; }
+.gs-month-note {
+  border-bottom: 1px solid color-mix(in srgb, var(--g-ink) 25%, transparent); padding: 6px 0;
+  font-family: var(--g-font-text); color: var(--g-ink); font-size: 15px; line-height: 1.375;
+}
+.gs-month-note.is-compact { font-size: 14px; }
+.gs-month-note-empty { color: var(--g-ink-soft); }
+
+/* Actions. */
+.gs-month-actions { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 28px; }
+.gs-month-panel.is-compact .gs-month-actions { margin-top: 12px; }
+.gs-month-open {
+  position: relative; display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center;
+  min-height: 56px; padding: 0 32px; transition: transform 150ms cubic-bezier(.4, 0, .2, 1), translate 150ms cubic-bezier(.4, 0, .2, 1);
+}
+.gs-month-panel.is-compact .gs-month-open { min-height: 48px; padding: 0 20px; }
+.gs-month-open:enabled:hover { translate: 0 -2px; }
+.gs-month-open:enabled:active { translate: 0 1px; }
+.gs-month-open-label {
+  position: relative; font-family: var(--g-font-text); font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.16em; font-size: 16px;
+}
+.gs-month-panel.is-compact .gs-month-open-label { font-size: 14px; }
+.gs-month-open-dashed { position: absolute; inset: 4px; border: 1px dashed color-mix(in srgb, var(--g-ink) 50%, transparent); }
+.gs-month-open-brush { left: -14px; top: -10%; height: 120%; width: calc(100% + 28px); }
+.gs-month-actions-divider {
+  margin: 0 4px; width: 1px; height: 24px; rotate: 12deg; background: color-mix(in srgb, var(--g-ink) 40%, transparent);
+}
+.gs-month-step {
+  display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; gap: 6px; padding: 0 8px;
+  font-family: var(--g-font-text); font-size: 14px; font-weight: 700; color: var(--g-ink);
+}
+.gs-month-step:disabled { color: var(--g-ink-soft); opacity: 0.6; }
+.gs-month-step-label { white-space: nowrap; border-bottom: 1px solid color-mix(in srgb, var(--g-ink) 40%, transparent); }
+.gs-month-step:enabled:hover .gs-month-step-label { border-bottom-color: var(--g-ink); }
+.gs-month-step-arrow {
+  font-family: var(--g-font-display); font-size: 22px; line-height: 1;
+  transition: transform 150ms cubic-bezier(.4, 0, .2, 1), translate 150ms cubic-bezier(.4, 0, .2, 1);
+}
+.gs-month-step:enabled:hover .gs-month-step-arrow.is-prev { translate: -2px 0; }
+.gs-month-step:enabled:hover .gs-month-step-arrow.is-next { translate: 2px 0; }
+
+/* Legend. */
+.gs-month-legend {
+  margin-top: auto; display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center;
+  border-top: 1px solid color-mix(in srgb, var(--g-ink) 30%, transparent); font-family: var(--g-font-text);
+  color: var(--g-ink-soft); column-gap: 16px; row-gap: 4px; padding-top: 10px; font-size: 12px;
+}
+.gs-month-panel.is-compact .gs-month-legend { column-gap: 12px; row-gap: 2px; padding-top: 8px; font-size: 11px; }
+.gs-month-legend-item { display: flex; align-items: center; gap: 6px; }
+
+/* The narrowest phones: the day steps keep only their arrows (their names stay as aria-labels). */
+@media (max-width: 359px) {
+  .gs-month-panel.is-compact .gs-month-step-label { display: none; }
+}
