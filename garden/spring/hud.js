@@ -279,8 +279,9 @@ export function createHud(ctx, props) {
   createLanguageMenu(ctx, header, group);
   const settings = hudButton(group);
   settings.label.append(svg('settings', 'gs-hud-icon gs-hud-icon--small'));
-  span('gs-hud-lg-only', t('Settings'), settings.label);
-  span('gs-sr-only gs-hud-sr-below-lg', t('Settings'), settings.label);
+  // The word stays visible (Patrik); only the narrowest phones fall back to the gear alone.
+  span('gs-hud-wide-only', t('Settings'), settings.label);
+  span('gs-sr-only gs-hud-sr-narrow', t('Settings'), settings.label);
   settings.button.setAttribute('aria-haspopup', 'dialog');
 
   let backButton = null;
@@ -295,7 +296,9 @@ export function createHud(ctx, props) {
     if (scene !== 'title' && !backButton) {
       const back = hudButton(backSlot);
       back.button.title = t('Back (Esc)');
-      back.label.append(svg('arrow-left', 'gs-hud-icon'), t('Back'));
+      back.label.append(svg('arrow-left', 'gs-hud-icon'));
+      span('gs-hud-wide-only', t('Back'), back.label);
+      span('gs-sr-only gs-hud-sr-narrow', t('Back'), back.label);
       back.button.addEventListener('click', () => window.dispatchEvent(new Event('garden:back')));
       backButton = back.button;
     } else if (scene === 'title' && backButton) {

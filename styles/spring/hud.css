@@ -129,11 +129,18 @@
 
 /* top-right language menu */
 .gs-hud-group { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.gs-hud-lg-only { display: none; }
-@media (min-width: 1024px) {
-  .gs-hud-lg-only { display: inline; }
-  .gs-hud-sr-below-lg { display: none; }
+/* Words on Back and Settings; phones under 480 px show Back as an arrow, under 360 px Settings as a gear. */
+.gs-hud-wide-only { display: inline; }
+.gs-hud-sr-narrow { display: none; }
+@media (max-width: 479px) {
+  .gs-hud-root .gs-hud > .gs-hud-contents .gs-hud-wide-only { display: none; }
+  .gs-hud-root .gs-hud > .gs-hud-contents .gs-hud-sr-narrow { display: block; }
 }
+@media (max-width: 359px) {
+  .gs-hud-group .gs-hud-wide-only { display: none; }
+  .gs-hud-group .gs-hud-sr-narrow { display: block; }
+}
+
 .gs-hud-lang-current { font-family: var(--g-font-display); font-size: 16px; letter-spacing: 0.04em; }
 
 /* Language popover (not a modal): the sheet's paper from the shared tokens. */
