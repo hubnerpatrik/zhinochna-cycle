@@ -14,15 +14,15 @@ import { monthInfo, monthPetals } from './garden-model.js';
 import { bloomLayout, bloomPoint, petalAngle } from './geometry.js';
 import {
   EASE_OUT, EASE_WIPE, REDUCED, SPRING_PLUCK, SPRING_SNAP,
-  animateTo, drawPath, play, prefersReducedMotion, setPathLength, setTo, tween,
+  animateTo, play, prefersReducedMotion, setTo, tween,
 } from './motion.js';
 import { DATA_COLORS, INK, TONE_COLORS } from './palette.js';
 import {
-  createBrushStroke, createCompassLines, createCroppedTitle, createPaintBlot, createSkewTag,
+  createBrushStroke, createCompassLines, createPaintBlot, createSkewTag,
 } from './atl.js';
 import { createGerbera } from './gerbera.js';
 import {
-  COUNTER_BLOT, bezier, compassReach, factsOf, headerMetrics, noteOf, panelBox, raggedEdge,
+  COUNTER_BLOT, bezier, compassReach, factsOf, noteOf, panelBox, raggedEdge,
 } from './month-bloom-model.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -176,94 +176,6 @@ function createStem(initial) {
       cancelled = true;
       return settled(animateTo(el, { opacity: 0, y: 40 }, tween(180, EASE_WIPE)));
     },
-  };
-}
-
-/* ── Leader: ink line from the lifted petal tip to the paper panel ───────── */
-
-function leaderGeometry({ layout, angle, box, compact }) {
-  const tip = bloomPoint(layout, angle, 106);
-  const out = bloomPoint(layout, angle, 118);
-  const lab = bloomPoint(layout, angle, compact ? 124 : 136);
-  // The plate sits below the giant cropped month word.
-  const label = compact ? { x: lab.x - 14, y: Math.max(box.height + 14, lab.y) } : { x: lab.x, y: Math.max(152, lab.y - 20) };
-  // Leaving the outer arc of a left (or upward) half-disc straight left (or up) never crosses
-  // another petal; lines near the top bend down onto the paper instead (still outside the fan).
-  const end = compact
-    ? { x: out.x, y: box.top + box.height - 2 }
-    : { x: box.left + box.width - 2, y: Math.min(box.height - 40, Math.max(out.y, box.contentTop + 24)) };
-  return { tip, out, label, end, d: `M ${tip.x} ${tip.y} L ${out.x} ${out.y} L ${end.x} ${end.y}` };
-}
-
-function createLeader(initial) {
-  const el = h('div', 'gs-month-fill gs-month-leader', { 'aria-hidden': 'true' });
-  const svg = svgEl('svg', 'gs-month-leader-svg', { 'aria-hidden': 'true', focusable: 'false' });
-  const diamond = svgEl('rect', null, { width: '10', height: '10', fill: INK });
-  el.append(svg);
-  let key = null;
-  let parts = null;
-  let state = 'in';
-  let plate = null;
-
-  function fresh(petalKey, g, compact, reduce) {
-    svg.replaceChildren();
-    plate?.remove();
-    const path = svgEl('path', null, { d: g.d, fill: 'none', stroke: INK, 'stroke-width': '1.2' });
-    const node = svgEl('g', 'gs-month-leader-node');
-    node.append(
-      svgEl('circle', null, { cx: g.tip.x, cy: g.tip.y, r: '7', fill: 'none', stroke: INK, 'stroke-width': '1.2' }),
-      svgEl('circle', null, { cx: g.tip.x, cy: g.tip.y, r: '12', fill: 'none', stroke: INK, 'stroke-width': '0.6', 'stroke-dasharray': '1.5 3' }),
-    );
-    svg.append(path, node, diamond);
-    plate = h('span', 'gs-month-leader-plate');
-    svg.after(plate);
-    parts = { path, node, circles: node.children };
-    key = petalKey;
-    if (reduce) {
-      setTo(path, { opacity: 0 }); animateTo(path, { opacity: 1 }, REDUCED);
-      setTo(node, { opacity: 0 }); animateTo(node, { opacity: 1 }, REDUCED);
-      setTo(plate, { x: '-50%', y: '-50%', opacity: 0 }); animateTo(plate, { x: '-50%', y: '-50%', opacity: 1 }, REDUCED);
-    } else {
-      setPathLength(path, 0);
-      drawPath(path, 1, tween(320, EASE_OUT));
-      setTo(node, { opacity: 0, scale: 0.3 }); animateTo(node, { opacity: 1, scale: 1 }, SPRING_SNAP);
-      setTo(plate, { x: '-50%', y: '-50%', opacity: 0, scale: 0.4, rotate: -20 });
-      animateTo(plate, { x: '-50%', y: '-50%', opacity: 1, scale: 1, rotate: 0 }, SPRING_SNAP);
-    }
-  }
-
-  function update(next) {
-    const { petal, compact, reduce } = next;
-    const g = leaderGeometry(next);
-    if (key !== petal.dateKey || !parts) fresh(petal.dateKey, g, compact, reduce);
-    parts.path.setAttribute('d', g.d);
-    for (const c of parts.circles) { c.setAttribute('cx', g.tip.x); c.setAttribute('cy', g.tip.y); }
-    diamond.setAttribute('x', g.end.x - 5);
-    diamond.setAttribute('y', g.end.y - 5);
-    diamond.setAttribute('transform', `rotate(45 ${g.end.x} ${g.end.y})`);
-    plate.textContent = String(petal.day);
-    plate.style.left = px(g.label.x);
-    plate.style.top = px(g.label.y);
-    plate.style.fontSize = px(compact ? 22 : 30);
-  }
-
-  update(initial);
-  setTo(el, { opacity: 0 });
-  animateTo(el, { opacity: 1 }, tween(120, EASE_DEFAULT));
-
-  return {
-    el,
-    update(next) {
-      if (state === 'out') { state = 'in'; animateTo(el, { opacity: 1 }, tween(120, EASE_DEFAULT)); }
-      update(next);
-    },
-    /** AnimatePresence exit; `onGone` runs if it was not brought back meanwhile. */
-    hide(onGone) {
-      if (state === 'out') return;
-      state = 'out';
-      settled(animateTo(el, { opacity: 0 }, tween(100, EASE_DEFAULT))).then(() => { if (state === 'out') onGone(); });
-    },
-    leave() { return settled(animateTo(el, { opacity: 0 }, tween(100, EASE_DEFAULT))); },
   };
 }
 
@@ -658,7 +570,6 @@ export function createMonthBloom(ctx, initialProps) {
   let lastFocusDay;
   let lastDimmed = null;
   let lastTurn = null;
-  let leaderNode = null;
 
   const el = h('section', 'gs-month');
   const srTitle = h('h2', 'gs-sr-only');
@@ -673,10 +584,7 @@ export function createMonthBloom(ctx, initialProps) {
   layer.append(rotator);
   flowerBox.append(layer);
   const twinsHost = h('div', 'gs-month-twins');
-  const titleHost = h('div', 'gs-month-titlehost', { 'aria-hidden': 'true' });
   let panel = null;
-  let title = null;
-  let titleText = null;
   let stem = null;
   let gerbera = null;
   const twins = new Map();
@@ -767,7 +675,6 @@ export function createMonthBloom(ctx, initialProps) {
     const { width, height, compact } = viewport;
     const layout = bloomLayout(width, height, compact);
     const box = panelBox(width, height, compact, layout);
-    const head = headerMetrics(width, compact);
     const first = !mounted;
 
     const focusIndex = focusDay ? petals.findIndex(p => p.dateKey === focusDay) : -1;
@@ -784,17 +691,6 @@ export function createMonthBloom(ctx, initialProps) {
       onOpenChart: props.onOpenChart,
     };
     if (!panel) { panel = createDayPanel(panelProps); el.prepend(panel.el); } else panel.update(panelProps);
-
-    // Giant month word, cut by the top edge.
-    const text = t(info.nameNominative).toUpperCase();
-    if (!title) {
-      title = createCroppedTitle({ text, delay: 0.16, hollow: true, className: 'gs-month-title' });
-      titleHost.append(title.el);
-    } else if (titleText !== text) title.update?.({ text });
-    titleText = text;
-    Object.assign(title.el.style, { fontSize: px(head.size), top: px(head.top) });
-    if (lastDimmed === null) setTo(titleHost, { opacity: dimmed ? 0 : 1 });
-    else if (lastDimmed !== dimmed) animateTo(titleHost, { opacity: dimmed ? 0 : 1 }, reduce ? REDUCED : tween(250, EASE_DEFAULT));
 
     // Stage: the dimmed pose.
     stage.style.transformOrigin = `${layout.hx}px ${layout.hy}px`;
@@ -813,7 +709,6 @@ export function createMonthBloom(ctx, initialProps) {
 
     // The flower and its rotation.
     setBox(flowerBox, layout.hx - layout.S / 2, layout.hy - layout.S / 2, layout.S, layout.S);
-    const markPetal = focusIndex >= 0 && mode === 'half' && !dimmed && petals[focusIndex].dateKey !== detachedDay ? petals[focusIndex] : null;
     const gProps = { petals, tone: info.tone, mode, activeDay: focusDay, detachedDay };
     if (!gerbera) {
       gerbera = createGerbera({ ...gProps, marks: true, unfurlStagger: true, className: 'gs-month-fill' });
@@ -828,16 +723,6 @@ export function createMonthBloom(ctx, initialProps) {
     syncTwins(layout, dimmed);
     followFocus();
 
-    // Leader line and day plate for the lifted petal.
-    if (markPetal) {
-      const angle = petalAngle(focusIndex, petals.length, 'half') + layout.turn;
-      const leaderProps = { layout, angle, petal: markPetal, box, compact, reduce };
-      if (!leaderNode) { leaderNode = createLeader(leaderProps); el.append(leaderNode.el); }
-      else leaderNode.update(leaderProps);
-    } else if (leaderNode) {
-      const gone = leaderNode;
-      gone.hide(() => { gone.el.remove(); if (leaderNode === gone) leaderNode = null; });
-    }
 
     lastDimmed = dimmed;
     if (first) mounted = true;
@@ -846,7 +731,7 @@ export function createMonthBloom(ctx, initialProps) {
 
   // Static scaffolding and entrance animations of the decorative layers.
   derive();
-  el.append(titleHost, stage);
+  el.append(stage);
   stage.append(blotBox, compassBox, flowerBox, twinsHost);
   const blot = createPaintBlot({ color: COUNTER_BLOT[info.tone], variant: 2, className: 'gs-month-size-full' });
   blotBox.append(blot.el);
@@ -878,8 +763,6 @@ export function createMonthBloom(ctx, initialProps) {
         settled(animateTo(blotBox, { opacity: 0 }, tween(160, EASE_DEFAULT))),
         settled(animateTo(compassBox, { opacity: 0 }, tween(150, EASE_DEFAULT))),
       ];
-      if (title.leave) tasks.push(title.leave());
-      if (leaderNode) tasks.push(leaderNode.leave());
       await Promise.all(tasks);
       panel.destroy();
       if (layerId) ctx.layout.release(layerId, layer);

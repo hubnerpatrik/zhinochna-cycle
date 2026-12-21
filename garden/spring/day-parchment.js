@@ -11,7 +11,7 @@
 
 import { t } from '../../i18n.js';
 import {
-  createBrushStroke, createCompassLines, createCroppedTitle, createPaintBlot, createSkewTag,
+  createBrushStroke, createCompassLines, createPaintBlot, createSkewTag,
 } from './atl.js';
 import { addDays, dateLabel, gardenMonthKeys, longDateLabel, monthKeyOf, MONTHS_NOMINATIVE, parseDateKey, todayKey, weekdayIndex, WEEKDAYS } from './dates.js';
 import { buildEntry, draftKey, isEmptyEntry, parseTemp, toDraft } from './day-draft.js';
@@ -226,11 +226,6 @@ export function createDayParchment(ctx, initialProps) {
 
   /* Building the view ------------------------------------------------- */
 
-  function titleText() {
-    const date = parseDateKey(state.props.dateKey);
-    return `${date.getDate()} ${t(MONTHS_NOMINATIVE[date.getMonth()]).toUpperCase()}`;
-  }
-
   function buildView(animate) {
     const compact = state.compact;
     const reduce = prefersReducedMotion();
@@ -250,19 +245,12 @@ export function createDayParchment(ctx, initialProps) {
 
     root.replaceChildren();
 
-    /* Backdrop: veil, giant date word, snow band. */
+    /* Backdrop: veil, snow band. */
     v.veil = h('div', 'gs-day-veil', { 'aria-hidden': 'true' });
     reduce
       ? fade(v.veil)
       : reveal(v.veil, { opacity: 0 }, { opacity: 1 }, tween(350, EASE_OUT));
-    v.titleText = titleText();
-    v.title = createCroppedTitle({
-      text: v.titleText,
-      delay: 0.1,
-      hollow: true,
-      style: compact ? { fontSize: '84px', top: '22px' } : { fontSize: 'clamp(110px, 12.5vw, 200px)', top: '6px' },
-    });
-    root.append(v.veil, v.title.el);
+    root.append(v.veil);
     if (!reduce && animate) {
       v.band = h('div', 'gs-day-band', { 'aria-hidden': 'true' });
       setTo(v.band, { x: '110vw', opacity: 1 });
@@ -512,8 +500,6 @@ export function createDayParchment(ctx, initialProps) {
     const entry = saved();
 
     /* Header. */
-    const titleNow = `${date.getDate()} ${t(monthName).toUpperCase()}`;
-    if (v.titleText !== titleNow) { v.titleText = titleNow; v.title.update({ text: titleNow }); }
     v.sr.textContent = longDateLabel(dateKey);
     v.dayNum.textContent = String(date.getDate());
     v.weekday.textContent = t(weekday);
@@ -623,7 +609,6 @@ export function createDayParchment(ctx, initialProps) {
       [v.tapeA, v.tapeB, v.pinRect, v.tag].forEach(el => exit(el, gone, reduce ? REDUCED : tween(120, 'linear')));
       exit(v.pinPath, gone, reduce ? REDUCED : tween(120, 'linear'));
     }
-    if (v.title?.leave) out.push(Promise.resolve(v.title.leave()).catch(() => {}));
     const cap = new Promise(resolve => setTimeout(resolve, 1200));
     return Promise.race([Promise.all(out), cap]).then(() => {});
   }

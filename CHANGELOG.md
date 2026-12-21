@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): the huge outlined background headline (GARDEN, the month name, the day's date) is gone from every scene, and so is the ink line with the day number that popped out of a hovered petal in a month.
 
 - Variant D (`?ui=d`): the mouse wheel runs the other way: wheel up steps to the next month or day, wheel down to the previous one.
 - Variant D (`?ui=d`): the temperature chart is unfinished, so GRAPH in the title menu and "Graph ›" in a month are shown but inactive ("Coming soon"). The ink focus ring around the chosen month flower and the chosen petal is gone; the centred flower and the lifted petal show the choice.

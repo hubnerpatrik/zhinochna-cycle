@@ -20,7 +20,7 @@ import {
   animateTo, prefersReducedMotion, setTo, tween,
 } from './motion.js';
 import { INK, INK_SOFT, SNOW, TONE_COLORS } from './palette.js';
-import { createBrushStroke, createCounterPlate, createCroppedTitle, createSkewTag } from './atl.js';
+import { createBrushStroke, createCounterPlate, createSkewTag } from './atl.js';
 import { createGerbera } from './gerbera.js';
 
 /** Side of the fixed head box in px; must match `.gs-garden-headbox` in styles/spring/garden.css. */
@@ -144,12 +144,11 @@ export function createGardenScene(ctx, initialProps) {
 
   const header = h('div', 'gs-garden-header');
   header.setAttribute('aria-hidden', 'true');
-  const title = createCroppedTitle({ text: t('GARDEN'), hollow: true, delay: prefersReducedMotion() ? 0 : 0.05, className: 'gs-garden-title' });
   const annotation = h('div', 'gs-garden-annotation');
   const annoDiamond = h('span', 'gs-garden-anno-diamond');
   const annoText = h('span');
   annotation.append(annoDiamond, annoText, h('span', 'gs-garden-anno-rule'));
-  header.append(title.el, annotation);
+  header.append(annotation);
 
   const decor = h('div', 'gs-garden-decor');
   decor.setAttribute('aria-hidden', 'true');
@@ -749,12 +748,6 @@ export function createGardenScene(ctx, initialProps) {
     const compact = r.compact;
     header.classList.toggle('gs-garden-header--compact', compact);
     annotation.classList.toggle('gs-garden-annotation--compact', compact);
-    if (changed(title.el, 'compact', compact)) {
-      title.update({
-        className: `gs-garden-title${compact ? ' gs-garden-title--compact' : ''}`,
-        style: { fontSize: compact ? '17vw' : 'clamp(96px, 13.5vw, 240px)' },
-      });
-    }
     annoText.textContent = `${labelOf(props.months[0])} — ${labelOf(props.months[props.months.length - 1])}`;
     const target = { opacity: props.dimmed ? 0 : 1, y: props.dimmed && !r.reduce ? -24 : 0 };
     if (!header.dataset.placed) { header.dataset.placed = '1'; setTo(header, target); changed(header, 't', JSON.stringify(target)); }
