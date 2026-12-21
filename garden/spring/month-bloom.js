@@ -478,6 +478,11 @@ function createDayPanel(initial) {
     const chartLabel = h('span', 'gs-month-chart-label');
     chartLabel.textContent = `${t('Graph')} ›`;
     chart.append(chartLabel);
+    if (!s.onOpenChart) {
+      // The chart is unfinished: the tag stays, inactive.
+      chart.disabled = true;
+      chart.title = t('Coming soon');
+    }
     chart.addEventListener('click', () => s.onOpenChart?.());
     header.append(year.el, monthEl, h('span', 'gs-month-header-rule', { 'aria-hidden': 'true' }), chart);
 

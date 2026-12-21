@@ -220,6 +220,13 @@ export function createTitleScreen(ctx, initialProps) {
       'aria-label': t(item.name),
       'data-accent': item.accent.text === SNOW ? 'snow' : 'ink',
     });
+    // An entry without its action (the unfinished chart) stays visible but inactive.
+    const inactive = item.key === 'chart' && !props.onChart;
+    if (inactive) {
+      button.disabled = true;
+      button.classList.add('is-inactive');
+      button.title = t('Coming soon');
+    }
     const strokeBox = h('span', 'gs-title-stroke', { 'aria-hidden': 'true' });
     const brush = createBrushStroke({ color: item.accent.fill, active: false, variant: index, className: 'gs-title-fill-abs' });
     strokeBox.appendChild(brush.el);
@@ -277,7 +284,7 @@ export function createTitleScreen(ctx, initialProps) {
     }
 
     button.addEventListener('click', () => actions[index]());
-    button.addEventListener('pointerenter', () => select(index));
+    button.addEventListener('pointerenter', () => { if (!button.disabled) select(index); });
     button.addEventListener('focus', () => select(index));
 
     return {
