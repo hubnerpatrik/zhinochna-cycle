@@ -7,7 +7,7 @@
 // marks by hand. Persistence goes only through records.js (saveEntry / clearEntry / readEntry).
 //
 // createDayParchment(ctx, props) → { el, update(props), leave() → Promise }
-//   props = { dateKey, petalArrived, onClose, onShiftDay, viewport, entries }
+//   props = { dateKey, onClose, onShiftDay, viewport, entries }
 
 import { t } from '../../i18n.js';
 import {
@@ -30,7 +30,9 @@ import { clearEntry, readEntry, saveEntry } from './records.js';
 const PANEL_TOP = 124;
 const PANEL_BOTTOM = 22;
 const TOAST_MS = 6000;
-const EXIT_OUT = { duration: 340 * BACK_SPEED, easing: 'cubic-bezier(.6,0,.84,0)' };
+// Gentle leave of the pinned specimen: slow start, soft landing (no snap).
+const EASE_PEEL = 'cubic-bezier(.45,0,.35,1)';
+const LEAVE_MS = 520;
 
 /* ── Torn paper edge ──────────────────────────────────────────────────── */
 
@@ -230,7 +232,7 @@ export function createDayParchment(ctx, initialProps) {
     const compact = state.compact;
     const reduce = prefersReducedMotion();
     const queue = [];
-    const v = { compact, specKey: '', statusKind: '', petal: null, petalWrap: null };
+    const v = { compact, specKey: '', statusKind: '', petal: null, petalWrap: null, petalEnters: animate };
 
     // A "variant" in motion terms: the closed pose is set now, the open animation starts after mount.
     const reveal = (el, closed, open, transition, delay = 0) => {
@@ -488,7 +490,7 @@ export function createDayParchment(ctx, initialProps) {
   function render() {
     const v = state.view;
     if (!v || state.left) return;
-    const { dateKey, petalArrived, viewport } = state.props;
+    const { dateKey, viewport } = state.props;
     const entries = state.props.entries || {};
     const today = todayKey();
     const isToday = dateKey === today;
@@ -528,17 +530,17 @@ export function createDayParchment(ctx, initialProps) {
       peak: entry?.isPeak === true,
       today: isToday,
     };
-    if (petalArrived && !v.petal) {
+    if (!v.petal) {
       v.petal = createRestingPetal({ color: tone.accent, length, marks });
       v.petalWrap = h('div', 'gs-day-petal-wrap', { 'aria-hidden': 'true' }, v.petal.el);
       v.petalHost.prepend(v.petalWrap);
-    } else if (petalArrived) {
+      // Laid on the card once it has slid in, just before the tape presses it down.
+      if (v.petalEnters) {
+        setTo(v.petalWrap, { opacity: 0, y: -18, rotate: -5 });
+        animateTo(v.petalWrap, { opacity: 1, y: 0, rotate: 0 }, SPRING_PAPER, { delay: 380 });
+      }
+    } else {
       v.petal.update({ color: tone.accent, length, marks });
-    } else if (v.petal) {
-      const wrap = v.petalWrap;
-      v.petal = null;
-      v.petalWrap = null;
-      done(animateTo(wrap, { opacity: 0 }, REDUCED)).then(() => wrap.remove());
     }
 
     /* Form and save bar. */
@@ -602,13 +604,20 @@ export function createDayParchment(ctx, initialProps) {
 
     exit(v.veil, gone, reduce ? REDUCED : tween(300 * BACK_SPEED, EASE_OUT));
     if (v.band) v.band.style.opacity = '0';
-    exit(v.sheet, reduce ? gone : { x: '112%', rotate: 1.5 }, reduce ? REDUCED : EXIT_OUT);
-    v.blots.forEach(el => exit(el, reduce ? gone : { opacity: 0, scale: 0.6, x: 120 }, reduce ? REDUCED : EXIT_OUT));
+    // One beat for everything (Patrik, 2026-12-21): the menu sheet and the pinned petal leave together;
+    // the tag lifts, the tapes peel off and the petal rises while the card and sheet slide away.
+    const together = reduce ? REDUCED : tween(LEAVE_MS, EASE_PEEL);
+    exit(v.sheet, reduce ? gone : { x: '112%', rotate: 1.5 }, together);
+    v.blots.forEach(el => exit(el, reduce ? gone : { opacity: 0, scale: 0.6, x: 120 }, together));
     if (!v.compact) {
-      exit(v.card, reduce ? gone : { opacity: 0, x: -90, rotate: -5 }, reduce ? REDUCED : EXIT_OUT);
-      [v.tapeA, v.tapeB, v.pinRect, v.tag].forEach(el => exit(el, gone, reduce ? REDUCED : tween(120, 'linear')));
-      exit(v.pinPath, gone, reduce ? REDUCED : tween(120, 'linear'));
+      exit(v.tag, reduce ? gone : { opacity: 0, y: -16, rotate: -9 }, together);
+      exit(v.pinRect, gone, together);
+      exit(v.pinPath, gone, together);
+      exit(v.tapeA, reduce ? gone : { opacity: 0, scale: 1.25, rotate: -42, y: -12 }, together);
+      exit(v.tapeB, reduce ? gone : { opacity: 0, scale: 1.25, rotate: 6, y: -12 }, together);
+      exit(v.card, reduce ? gone : { opacity: 0, x: -90, rotate: -5 }, together);
     }
+    exit(v.petalWrap, reduce ? gone : { opacity: 0, y: -22, rotate: -6 }, together);
     const cap = new Promise(resolve => setTimeout(resolve, 1200));
     return Promise.race([Promise.all(out), cap]).then(() => {});
   }

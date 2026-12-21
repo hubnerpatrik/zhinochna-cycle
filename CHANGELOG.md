@@ -14,6 +14,7 @@ vMAJOR.MINOR.PATCH
 
 ## Unreleased
 - Variant D (`?ui=d`): every drop-down in the garden (day page, map settings, cycle summary, chart editors) opens a painted paper list instead of the system one, with full keyboard support; the time picker in Map settings floats as a paper card with an ink slab for the chosen time instead of being cut off; Day Info and the cycle summary editor read like the day page (ink section bars, ruled results); scrolling sheets get a thin ink scrollbar.
+- Variant D (`?ui=d`): opening a day no longer tears the petal off the flower and flies it across; the day page slides its card in, lays the petal on it, tapes it down and drops the day-number tag below. Leaving the day reverses it gently in one beat with the form sheet: the tag lifts, the tapes peel off, the petal rises and the card slides away.
 - Variant D (`?ui=d`): the "Save profile" button keeps the garden hover (ink with a crimson shadow) instead of the classic rust fill.
 - Garden: a day opened from the month chart ("Edit day") returns to the chart on Back.
 - Variant D (`?ui=d`): every dialog over the garden closes with its button, Esc and a click outside: Esc no longer gets taken by the garden while a classic editor (map settings, day info, cycle summary) is open, a click on the veil closes them, and the "Clear day" confirmation cancels on an outside click.

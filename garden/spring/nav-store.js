@@ -26,8 +26,6 @@ export function createNavStore({ today = todayKey, initial = null } = {}) {
     openDay: null,
     /** Scene the day page returns to: 'chart' when opened from the chart, otherwise the flower. */
     dayReturn: null,
-    /** Screen rect { x, y, width, height, rotate } of the petal when it was torn off. */
-    petalFrom: null,
     /** +1 when going deeper, -1 when going back. */
     direction: 1,
     ambientPaused: false,
@@ -70,9 +68,9 @@ export function createNavStore({ today = todayKey, initial = null } = {}) {
 
     setFocusDay: dateKey => set({ focusDay: dateKey }),
 
-    openDayPage(dateKey, from, returnTo = null) {
+    openDayPage(dateKey, returnTo = null) {
       if (dateKey > today()) return;
-      set({ scene: 'day', direction: 1, openDay: dateKey, focusDay: dateKey, petalFrom: from, dayReturn: returnTo, openMonth: monthKeyOf(dateKey), focusMonth: monthKeyOf(dateKey) });
+      set({ scene: 'day', direction: 1, openDay: dateKey, focusDay: dateKey, dayReturn: returnTo, openMonth: monthKeyOf(dateKey), focusMonth: monthKeyOf(dateKey) });
     },
 
     /** Move the open day page to a neighbouring day without leaving the page. */
@@ -80,7 +78,7 @@ export function createNavStore({ today = todayKey, initial = null } = {}) {
       if (dateKey > today()) return;
       const month = monthKeyOf(dateKey);
       if (!months().includes(month)) return;
-      set({ openDay: dateKey, focusDay: dateKey, openMonth: month, focusMonth: month, petalFrom: null });
+      set({ openDay: dateKey, focusDay: dateKey, openMonth: month, focusMonth: month });
     },
 
     /** The temperature chart of a month that has started (from its flower or the title). */

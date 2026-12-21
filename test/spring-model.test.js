@@ -78,7 +78,7 @@ test('a day opened from the chart returns to the chart on back', () => {
   nav.enterGarden();
   nav.pluckMonth('2026-11');
   nav.openChart('2026-11');
-  nav.openDayPage('2026-11-07', null, 'chart');
+  nav.openDayPage('2026-11-07', 'chart');
   assert.equal(nav.get().scene, 'day');
   nav.shiftOpenDay('2026-11-08');
   nav.back();
