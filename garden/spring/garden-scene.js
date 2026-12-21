@@ -114,6 +114,13 @@ function labelOf(monthKey) {
   return `${t(MONTHS_NOMINATIVE[month - 1])} ${year}`;
 }
 const depthOpacity = tIdx => (tIdx === 0 ? 1 : Math.max(0.42, 1 - Math.abs(tIdx) * 0.13));
+/**
+ * Head opacity while the bloom / day page is in front. A closed bud is drawn pale, so it keeps 0.4;
+ * an open flower at 0.4 still reads as a full coloured flower behind the month flower, so it goes
+ * down to the bud's visual weight (and drops its marks, see `updateHead`).
+ */
+const DIM_OPEN = 0.2;
+const DIM_BUD = 0.4;
 
 /** Resolves once `el` is in the document (the stage appends it right after creation). */
 function afterMount(el, fn, tries = 10) {
@@ -451,7 +458,7 @@ export function createGardenScene(ctx, initialProps) {
       animateTo(head.wrapper, { opacity: 1 }, r.reduce ? REDUCED : tween(350, EASE_OUT), { delay: moveDelay });
     }
     // depth (initial = false: no fade on first render)
-    const depthTarget = props.dimmed ? 0.4 : depthOpacity(tIdx);
+    const depthTarget = props.dimmed ? (info.isFuture ? DIM_BUD : DIM_OPEN) : depthOpacity(tIdx);
     if (first) {
       head.depth.style.opacity = String(depthTarget);
       changed(head.depth, 'o', depthTarget);
@@ -469,7 +476,7 @@ export function createGardenScene(ctx, initialProps) {
 
     // flower drawing
     const mode = info.isFuture ? 'bud' : head.folded ? 'half' : 'full';
-    const marksOn = Math.abs(tIdx) <= 1;
+    const marksOn = Math.abs(tIdx) <= 1 && !props.dimmed;
     const sig = `${mode}|${marksOn}|${info.tone}`;
     if (head.petalsRef !== flower.petals || head.gerberaSig !== sig) {
       if (!first) head.gerbera.update({ petals: flower.petals, tone: info.tone, mode, marks: marksOn });
