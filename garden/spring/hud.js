@@ -9,7 +9,7 @@
 // ctx = { nav, onClassic } — Back dispatches window "garden:back", Today calls
 // ctx.nav.goToToday(), Pause calls ctx.nav.toggleAmbient().
 
-import { t } from '../../i18n.js';
+import { getLanguage, languages, t } from '../../i18n.js';
 import { longDateLabel, monthLabel } from './dates.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -75,8 +75,9 @@ function hudButton(parent) {
 
 function crumbItems({ scene, focusMonth, openMonth, openDay }) {
   const items = [t('Garden')];
-  if (scene === 'month' || scene === 'day') items.push(monthLabel(openMonth ?? focusMonth));
+  if (scene === 'month' || scene === 'day' || scene === 'chart') items.push(monthLabel(openMonth ?? focusMonth));
   if (scene === 'day' && openDay) items.push(longDateLabel(openDay));
+  if (scene === 'chart') items.push(t('Graph'));
   return items;
 }
 
@@ -130,6 +131,28 @@ function createAccountMenu(ctx, header, group) {
   popover.id = 'gs-hud-account-menu';
   popover.setAttribute('role', 'dialog');
   popover.setAttribute('aria-label', text);
+  // Language: four paper chips, the current one inked; the garden redraws in the new language.
+  const langId = 'gs-hud-language-label';
+  const langLabel = el('p', 'gs-hud-popover-label', popover);
+  langLabel.id = langId;
+  langLabel.textContent = t('Language');
+  const langs = el('div', 'gs-hud-langs', popover);
+  langs.setAttribute('role', 'group');
+  langs.setAttribute('aria-labelledby', langId);
+  for (const [code, name] of Object.entries(languages)) {
+    const chip = el('button', 'g-focus gs-hud-lang', langs);
+    chip.type = 'button';
+    chip.lang = code;
+    chip.setAttribute('aria-pressed', String(code === getLanguage()));
+    chip.setAttribute('aria-label', name);
+    span('gs-hud-lang-code', code.toUpperCase(), chip);
+    span('gs-hud-lang-name', name, chip);
+    chip.addEventListener('click', () => {
+      if (code === getLanguage()) return;
+      hide(false);
+      ctx.onLanguage?.(code);
+    });
+  }
   const action = hudButton(popover);
   action.button.classList.add('gs-hud-popover-action');
   action.label.textContent = t('Classic view');
@@ -159,7 +182,7 @@ function createAccountMenu(ctx, header, group) {
     popover.dataset.state = 'open';
     button.setAttribute('aria-expanded', 'true');
     place();
-    action.button.focus();
+    (langs.querySelector('[aria-pressed="true"]') ?? action.button).focus();
     document.addEventListener('pointerdown', onOutside, true);
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', place);

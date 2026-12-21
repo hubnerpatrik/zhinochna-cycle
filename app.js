@@ -212,7 +212,6 @@ export function startApplication(auth) {
   provideShellHost({
     navigate: (route, options) => router.navigate(route, options),
     currentRoute: () => router.currentRoute,
-    currentView: () => router.currentView,
     render: () => render(),
     editDay: () => openActionModal(),
     back: () => router.back(),

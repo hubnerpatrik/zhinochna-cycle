@@ -6,7 +6,7 @@
 // numeral of today's day. The logo is the shared element `flower-YYYY-MM`, so entering the
 // garden morphs it into its place on the garden line instead of fading it.
 //
-//   createTitleScreen(ctx, { onEnter, onToday, viewport, entries }) → { el, update(props), leave() }
+//   createTitleScreen(ctx, { onEnter, onToday, onChart, viewport, entries }) → { el, update(props), leave() }
 //
 // Enter: everything plays from "hidden" to "shown" (coming back from the garden ×0.8, no logo
 // intro). Leave: letters scatter, a splash of the selected colour bursts behind the menu, the
@@ -14,7 +14,7 @@
 
 import { t } from '../../i18n.js';
 import {
-  createBrushStroke, createCompassLines, createCounterPlate, createKeyHints,
+  createBrushStroke, createCompassLines, createCounterPlate,
   createPaintBlot, createScatterText, createSkewTag,
 } from './atl.js';
 import { MONTHS_NOMINATIVE, monthKeyOf, todayKey } from './dates.js';
@@ -24,12 +24,12 @@ import {
   EASE_OUT, EASE_OVERSHOOT, EASE_WIPE, REDUCED, SPRING_PLUCK, SPRING_SNAP,
   animateTo, play, prefersReducedMotion, setTo, tween,
 } from './motion.js';
-import { DATA_COLORS, INK, MENU_ACCENTS, SNOW, TONE_COLORS } from './palette.js';
+import { MENU_ACCENTS, SNOW, TONE_COLORS } from './palette.js';
 
 const MENU = [
   { key: 'enter', word: 'GARDEN', name: 'Enter the garden', caption: 'enter', accent: MENU_ACCENTS[0], size: 1, indent: 0, hollow: false },
   { key: 'today', word: 'TODAY', name: "Today's petal", caption: "today's petal", accent: MENU_ACCENTS[1], size: 1.22, indent: 0.95, hollow: true },
-  { key: 'legend', word: 'KEY', name: 'Key: how to read the flower', caption: 'read the flower', accent: MENU_ACCENTS[2], size: 1.6, indent: 0.3, hollow: false },
+  { key: 'chart', word: 'GRAPH', name: "This month's temperature chart", caption: 'temperature chart', accent: MENU_ACCENTS[2], size: 1.6, indent: 0.3, hollow: false },
 ];
 
 /** Blot colour behind the logo: always a hue that is not the flower's own. */
@@ -37,18 +37,6 @@ const PARTNER = { crimson: 'teal', orange: 'teal', mustard: 'crimson', lime: 'cr
 
 const WORD_STEP = 0.11;
 
-const LEGEND = [
-  { key: 'menstruation', label: 'period' },
-  { key: 'spotting', label: 'spotting' },
-  { key: 'fertile', label: 'fertile (marked by hand)' },
-  { key: 'temp', label: 'temperature' },
-  { key: 'peak', label: 'peak' },
-  { key: 'empty', label: 'no record' },
-  { key: 'future', label: 'future day' },
-  { key: 'today', label: 'today' },
-];
-
-const SAMPLE_PETAL = 'M0 -1 C -6.5 -6, -6.5 -19, 0 -26 C 6.5 -19, 6.5 -6, 0 -1 Z';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 let uidCounter = 0;
@@ -63,57 +51,6 @@ function h(tag, className, attrs = {}) {
 
 const finishedOf = animation => (animation ? animation.finished.catch(() => {}) : Promise.resolve());
 
-// ── legend petal samples ──────────────────────────────────────────────────
-
-function sampleDrop(hollow) {
-  const y = -20;
-  const stroke = hollow ? DATA_COLORS.spotting : INK;
-  return `<path d="M 0 ${y - 3.6} C 2 ${y - 1}, 2.4 ${y + 0.6}, 0 ${y + 2} C -2.4 ${y + 0.6}, -2 ${y - 1}, 0 ${y - 3.6} Z" fill="${SNOW}" stroke="${stroke}" stroke-opacity="${hollow ? 1 : 0.55}" stroke-width="${hollow ? 0.9 : 0.5}"/>`;
-}
-
-/** Mini petal drawn with the same marks as the garden flowers. */
-function createPetalSample(kind, tone) {
-  const uid = nextUid();
-  const colors = TONE_COLORS[tone];
-  const recorded = kind === 'fertile' || kind === 'temp' || kind === 'peak';
-  const fill = kind === 'menstruation' ? DATA_COLORS.menstruation : kind === 'future' ? 'none' : recorded ? `url(#rec-${uid})` : SNOW;
-  const strokeColor = kind === 'spotting' ? DATA_COLORS.spotting : INK;
-  const strokeOpacity = kind === 'empty' ? 0.58 : kind === 'future' ? 0.5 : 1;
-  const strokeWidth = kind === 'spotting' ? 1.5 : 1;
-  const dash = kind === 'spotting' ? ' stroke-dasharray="0.1 3"' : kind === 'future' ? ' stroke-dasharray="3.2 2.6"' : '';
-  const cap = kind === 'spotting' ? 'round' : 'butt';
-  let marks = '';
-  if (kind === 'fertile') marks = `<path d="${SAMPLE_PETAL}" fill="url(#hatch-${uid})"/>`;
-  if (kind === 'menstruation') marks = sampleDrop(false);
-  if (kind === 'spotting') marks = sampleDrop(true);
-  if (kind === 'temp') {
-    marks = `<g><circle cx="0" cy="-15" r="3.2" fill="none" stroke="${SNOW}" stroke-width="2.6"/><circle cx="0" cy="-15" r="3.2" fill="none" stroke="${DATA_COLORS.temp}" stroke-width="1.4"/></g>`;
-  }
-  if (kind === 'peak') {
-    marks = `<path d="M 0 -18 L 1.2 -14.2 L 4.6 -13 L 1.2 -11.8 L 0 -8 L -1.2 -11.8 L -4.6 -13 L -1.2 -14.2 Z" fill="${DATA_COLORS.peak}" stroke="${SNOW}" stroke-width="0.8" stroke-linejoin="round" paint-order="stroke"/>`;
-  }
-  if (kind === 'today') {
-    marks = `<g><circle cx="0" cy="-30.6" r="2.6" fill="${colors.accent}" stroke="${INK}" stroke-width="1"/><circle cx="0" cy="-30.6" r="4.6" fill="none" stroke="${INK}" stroke-width="0.8"/></g>`;
-  }
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '-16 -36 32 38');
-  svg.setAttribute('class', 'gs-title-sample');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  svg.innerHTML = `<defs>
-    <linearGradient id="rec-${uid}" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0%" stop-color="${colors.accent}" stop-opacity="0.75"/>
-      <stop offset="34%" stop-color="${colors.tint}"/>
-      <stop offset="100%" stop-color="${colors.tint}"/>
-    </linearGradient>
-    <pattern id="hatch-${uid}" width="3.4" height="3.4" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
-      <line x1="0.8" y1="0" x2="0.8" y2="3.4" stroke="${DATA_COLORS.fertile}" stroke-width="1.25"/>
-    </pattern>
-  </defs>
-  <path d="${SAMPLE_PETAL}" fill="${fill}" stroke="${strokeColor}" stroke-opacity="${strokeOpacity}" stroke-width="${strokeWidth}"${dash} stroke-linecap="${cap}"/>${marks}`;
-  return svg;
-}
-
 // ── the screen ────────────────────────────────────────────────────────────
 
 export function createTitleScreen(ctx, initialProps) {
@@ -124,12 +61,10 @@ export function createTitleScreen(ctx, initialProps) {
   const speed = back ? 0.8 : 1;
   const uid = nextUid();
   const headingId = `title-heading-${uid}`;
-  const legendId = `title-legend-${uid}`;
 
   let props = { ...initialProps };
   let selected = 0;
   let armed = false;
-  let legendCard = null;
   let leaving = false;
   let state = null; // derived data: { month, tone, petals, recorded, cycleDay, ... }
   let flowerId = null;
@@ -186,12 +121,10 @@ export function createTitleScreen(ctx, initialProps) {
   words.forEach(w => menuList.appendChild(w.li));
 
   const counters = h('div', 'gs-title-abs gs-title-counters');
-  const hintsBox = h('div', 'gs-title-abs gs-title-hints');
-  hintsBox.appendChild(createKeyHints({ items: [{ k: '↵', label: t('Confirm') }, { k: '↑↓', label: t('Select') }] }).el);
   const footer = h('p', 'gs-title-abs gs-title-footer');
   footer.textContent = t('Cycle Garden is a personal record. No medical advice, no predictions.');
 
-  el.append(partner, lines, numeralBox, ringBox, logoBox, headingWrap, splash, menuList, counters, hintsBox, footer);
+  el.append(partner, lines, numeralBox, ringBox, logoBox, headingWrap, splash, menuList, counters, footer);
 
   let gerbera = null;
   let counterKey = '';
@@ -264,12 +197,18 @@ export function createTitleScreen(ctx, initialProps) {
     menuList.style.left = `${menuLeft}px`;
     menuList.style.top = `${menuTop}px`;
     menuList.style.transform = `rotate(${tilt}deg)`;
-    words.forEach((word, i) => {
+    const setWords = size => words.forEach((word, i) => {
       const item = MENU[i];
-      word.li.style.marginLeft = `${(compact ? item.indent * 0.35 : item.indent) * base}px`;
-      word.li.style.marginTop = i === 0 ? '0px' : `${base * (compact ? 0.16 : 0.05)}px`;
-      word.setFontSize(base * item.size);
+      word.li.style.marginLeft = `${(compact ? item.indent * 0.35 : item.indent) * size}px`;
+      word.li.style.marginTop = i === 0 ? '0px' : `${size * (compact ? 0.16 : 0.05)}px`;
+      word.setFontSize(size * item.size);
     });
+    setWords(base);
+    // Longer words of other languages (ZAHRADA, ЛЕГЕНДА…) must not run off the screen: the
+    // whole menu shrinks until its widest word fits beside its indent.
+    const room = words.map(word => (w - 12 - menuLeft - parseFloat(word.li.style.marginLeft)) / Math.max(1, word.button.offsetWidth));
+    const fit = Math.min(1, ...room);
+    if (fit < 1) setWords(base * fit);
   }
 
   // ── the menu words ──
@@ -281,10 +220,6 @@ export function createTitleScreen(ctx, initialProps) {
       'aria-label': t(item.name),
       'data-accent': item.accent.text === SNOW ? 'snow' : 'ink',
     });
-    if (item.key === 'legend') {
-      button.setAttribute('aria-expanded', 'false');
-      button.setAttribute('aria-controls', legendId);
-    }
     const strokeBox = h('span', 'gs-title-stroke', { 'aria-hidden': 'true' });
     const brush = createBrushStroke({ color: item.accent.fill, active: false, variant: index, className: 'gs-title-fill-abs' });
     strokeBox.appendChild(brush.el);
@@ -347,7 +282,6 @@ export function createTitleScreen(ctx, initialProps) {
 
     return {
       li, button, setFontSize, setLit,
-      setExpanded: open => button.setAttribute('aria-expanded', String(open)),
       leave() {
         const letters = scatter.leave ? scatter.leave() : Promise.resolve();
         // The brush stroke wipes off with the whole screen; a lit caption exits on its own.
@@ -361,7 +295,7 @@ export function createTitleScreen(ctx, initialProps) {
   const actions = [
     () => props.onEnter && props.onEnter(),
     () => props.onToday && props.onToday(),
-    () => toggleLegend(),
+    () => props.onChart && props.onChart(),
   ];
 
   function select(i) {
@@ -372,76 +306,6 @@ export function createTitleScreen(ctx, initialProps) {
 
   function refreshLit() {
     words.forEach((word, i) => word.setLit(armed && selected === i));
-  }
-
-  // ── legend ──
-  function onEscapeTitle() { closeLegend(); }
-
-  function toggleLegend() {
-    if (legendCard && !legendCard.exiting) closeLegend(); else openLegend();
-  }
-
-  function openLegend() {
-    if (legendCard) legendCard.el.remove();
-    legendCard = buildLegendCard();
-    el.appendChild(legendCard.el);
-    words[2].setExpanded(true);
-    window.addEventListener('garden:escape-title', onEscapeTitle);
-    const card = legendCard.el;
-    if (reduce) {
-      setTo(card, { opacity: 0 });
-      animateTo(card, { opacity: 1 }, REDUCED);
-    } else {
-      setTo(card, { opacity: 0, x: 60, rotate: 3 });
-      animateTo(card, { opacity: 1, x: 0, rotate: -1.5 }, SPRING_SNAP);
-    }
-  }
-
-  function exitLegend() {
-    const current = legendCard;
-    if (!current || current.exiting) return Promise.resolve();
-    current.exiting = true;
-    const anim = reduce
-      ? animateTo(current.el, { opacity: 0 }, REDUCED)
-      : animateTo(current.el, { opacity: 0, x: 60, skewX: -8 }, tween(200, EASE_WIPE));
-    return finishedOf(anim).then(() => {
-      current.el.remove();
-      if (legendCard === current) legendCard = null;
-    });
-  }
-
-  function closeLegend({ focus = true } = {}) {
-    if (!legendCard || legendCard.exiting) return;
-    window.removeEventListener('garden:escape-title', onEscapeTitle);
-    words[2].setExpanded(false);
-    exitLegend();
-    if (focus) words[2].button.focus();
-  }
-
-  function buildLegendCard() {
-    const headId = `${legendId}-heading`;
-    const card = h('div', 'gs-title-legend', { id: legendId, role: 'region', 'aria-labelledby': headId });
-    const head = h('h2', 'gs-title-legend-head', { id: headId });
-    head.textContent = t('How to read the flower');
-    const list = h('ul', 'gs-title-legend-list');
-    const rows = LEGEND.map(row => {
-      const li = h('li', 'gs-title-legend-row');
-      const label = document.createElement('span');
-      label.textContent = t(row.label);
-      li.appendChild(label);
-      list.appendChild(li);
-      return { li, row, label };
-    });
-    const close = h('button', 'g-focus gs-title-close', { type: 'button' });
-    const closeLabel = document.createElement('span');
-    closeLabel.textContent = t('Close');
-    close.appendChild(closeLabel);
-    close.addEventListener('click', () => closeLegend());
-    card.append(head, list, close);
-    const card_ = { el: card, exiting: false, rows, fill() { rows.forEach(r => { r.sample?.remove(); r.sample = createPetalSample(r.row.key, state.tone); r.li.prepend(r.sample); }); } };
-    card_.tone = state.tone;
-    card_.fill();
-    return card_;
   }
 
   // ── motion: enter ──
@@ -491,7 +355,6 @@ export function createTitleScreen(ctx, initialProps) {
     }
     enterFade(headingInner, 0.5, { x: -24 });
     enterFade(counters, 0.55, { x: 80 });
-    enterFade(hintsBox, 0.7, { x: 40 });
     enterFade(footer, 0.75);
   }
 
@@ -548,14 +411,12 @@ export function createTitleScreen(ctx, initialProps) {
     renderPartner();
     renderCounters();
     if (first || prevEntries !== state.entries || !gerbera) renderLogo();
-    if (legendCard && !legendCard.exiting && legendCard.tone !== state.tone) {
-      legendCard.tone = state.tone;
-      legendCard.fill();
-    }
   }
 
   // ── start ──
   refresh(true);
+  // The display font may arrive after the first layout: fit the words again once it has.
+  document.fonts?.ready.then(() => { if (!leaving) applyLayout(); });
   enterAll();
   armTimer = window.setTimeout(() => {
     armed = true;
@@ -575,7 +436,6 @@ export function createTitleScreen(ctx, initialProps) {
       if (leaving) return Promise.resolve();
       leaving = true;
       window.clearTimeout(armTimer);
-      window.removeEventListener('garden:escape-title', onEscapeTitle);
       const jobs = [];
       // splash of the selected colour behind the scattering letters
       const accent = MENU[selected].accent.fill;
@@ -590,13 +450,11 @@ export function createTitleScreen(ctx, initialProps) {
       jobs.push(exitFade(ringBox));
       jobs.push(exitFade(headingInner, { x: -24 }));
       jobs.push(exitFade(counters, { x: 80 }));
-      jobs.push(exitFade(hintsBox, { x: 40 }));
       jobs.push(exitFade(footer));
       jobs.push(finishedOf(reduce
         ? animateTo(partner, { opacity: 0 }, REDUCED)
         : animateTo(partner, { opacity: 0, scale: 1.15 }, tween(280, EASE_WIPE))));
       jobs.push(...words.map(w => w.leave()));
-      if (legendCard) jobs.push(exitLegend());
       return Promise.all(jobs).then(() => {
         // Another owner has usually claimed the id already; release only drops our own claim.
         if (flowerId) layout.release(flowerId, logoLayer);

@@ -4,9 +4,10 @@
 // is not menstruation. Nothing here predicts or scores anything.
 
 import {
-  addDays, dayDifference, dayKeysOfMonth, daysInMonth, longDateLabel, monthKeyOf,
+  addDays, dayDifference, dayKeysOfMonth, daysInMonth, longDateLabel, monthKeyOf, monthLabel,
   MONTHS_NOMINATIVE, parseMonthKey, todayKey, weekdayIndex,
 } from './dates.js';
+import { getLanguage, getLocale, t } from '../../i18n.js';
 
 export const TONES = Object.freeze(['crimson', 'orange', 'mustard', 'lime', 'teal', 'sakura']);
 
@@ -34,24 +35,24 @@ export function cycleDayOf(dateKey, starts) {
 
 const BLEEDING_LABEL = Object.freeze({ menstruation: 'period', spotting: 'spotting', none: '' });
 
-/** Screen-reader label of a petal (English source parts; the caller translates). */
+/** Screen-reader label parts of a petal, already in the current language. */
 export function petalLabelParts(p) {
   const parts = [longDateLabel(p.dateKey)];
-  if (p.isToday) parts.push('today');
-  if (p.cycleDay) parts.push(`cycle day ${p.cycleDay}`);
+  if (p.isToday) parts.push(t('today'));
+  if (p.cycleDay) parts.push(`${t('cycle day')} ${p.cycleDay}`);
   if (p.isFuture) {
-    parts.push('future day');
+    parts.push(t('future day'));
   } else if (!p.hasRecord) {
-    parts.push('no record');
+    parts.push(t('no record'));
   } else {
-    if (p.bleeding !== 'none' && BLEEDING_LABEL[p.bleeding]) parts.push(BLEEDING_LABEL[p.bleeding]);
-    if (p.temp != null) parts.push(`temperature ${p.temp.toFixed(2)} °C`);
-    if (p.hasMucus) parts.push('mucus noted');
-    if (p.hasCervix) parts.push('cervix noted');
-    if (p.isFertile) parts.push('marked as fertile day');
-    if (p.isPeak) parts.push('peak');
-    if (p.sex) parts.push('intercourse');
-    if (p.hasNote) parts.push('note');
+    if (p.bleeding !== 'none' && BLEEDING_LABEL[p.bleeding]) parts.push(t(BLEEDING_LABEL[p.bleeding]));
+    if (p.temp != null) parts.push(`${t('temperature')} ${p.temp.toFixed(2)} °C`);
+    if (p.hasMucus) parts.push(t('mucus noted'));
+    if (p.hasCervix) parts.push(t('cervix noted'));
+    if (p.isFertile) parts.push(t('marked as fertile day'));
+    if (p.isPeak) parts.push(t('peak'));
+    if (p.sex) parts.push(t('intercourse'));
+    if (p.hasNote) parts.push(t('note'));
   }
   return parts;
 }
@@ -106,8 +107,21 @@ export function monthInfo(monthKey, entries, today = todayKey()) {
 
 /** Accessible label for a month flower (English source). */
 export function monthFlowerLabel(info) {
-  const name = `${info.nameNominative} ${info.year}`;
-  if (info.isFuture) return `${name}, bud, month has not started yet`;
-  const days = info.recordedDays === 1 ? '1 recorded day' : `${info.recordedDays} recorded days`;
-  return `${name}${info.isCurrent ? ', this month' : ''}, ${days}`;
+  const name = monthLabel(info.monthKey);
+  if (info.isFuture) return `${name}, ${t('bud, month has not started yet')}`;
+  return `${name}${info.isCurrent ? `, ${t('this month')}` : ''}, ${recordedDaysLabel(info.recordedDays)}`;
 }
+
+/** "1 recorded day", "3 recorded days", "5 recorded days" with the language's plural forms. */
+export function recordedDaysLabel(count) {
+  const forms = RECORDED_DAYS[getLanguage()] ?? RECORDED_DAYS.en;
+  const category = new Intl.PluralRules(getLocale()).select(count);
+  return `${count} ${forms[category] ?? forms.other}`;
+}
+
+const RECORDED_DAYS = Object.freeze({
+  en: { one: 'recorded day', other: 'recorded days' },
+  cs: { one: 'zaznamenaný den', few: 'zaznamenané dny', many: 'zaznamenaného dne', other: 'zaznamenaných dní' },
+  sk: { one: 'zaznamenaný deň', few: 'zaznamenané dni', many: 'zaznamenaného dňa', other: 'zaznamenaných dní' },
+  uk: { one: 'записаний день', few: 'записані дні', many: 'записаних днів', other: 'записаного дня' },
+});

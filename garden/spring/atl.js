@@ -7,7 +7,6 @@
 //   PaintBlot     – big torn paint blot with splatter (background colour fields, splashes)
 //   SkewTag       – slanted caption plate with tracked capitals
 //   CounterPlate  – white plate with a tiny caps label and a big Didone number
-//   KeyHints      – "↵ Confirm · Esc Back" chips in the bottom corner
 //   CompassLines  – fine construction circles, ticks and rules (Renaissance study sheet)
 //   InkRule       – hairline with diamond ends
 //   GardenDefs    – shared SVG defs (grain pattern, rough-edge filter); mount once
@@ -399,23 +398,6 @@ export function createCounterPlate(props = {}) {
     const parts = [state.value instanceof Node ? state.value : document.createTextNode(state.value === undefined || state.value === null ? '' : String(state.value))];
     if (state.unit) { unitEl.textContent = state.unit; parts.push(unitEl); }
     valueEl.replaceChildren(...parts);
-  };
-  render();
-  return { el, update(partial) { Object.assign(state, partial); render(); } };
-}
-
-/** Bottom-corner hints. Informational text, not controls. Hide them on touch-size screens. */
-export function createKeyHints(props = {}) {
-  const state = { items: [], className: '', ...props };
-  const el = html('ul');
-  el.setAttribute('aria-label', t('Keys'));
-  const render = () => {
-    el.className = cn('gs-atl-keys', state.className);
-    el.replaceChildren(...state.items.map(h => {
-      const li = html('li', 'gs-atl-key');
-      li.append(html('span', 'gs-atl-key-cap', h.k), html('span', 'gs-atl-key-label', h.label));
-      return li;
-    }));
   };
   render();
   return { el, update(partial) { Object.assign(state, partial); render(); } };

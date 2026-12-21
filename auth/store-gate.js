@@ -1,4 +1,4 @@
-// auth/d-entry.js — how the sign-in lifecycle hands over to Variant D. Pure.
+// auth/store-gate.js — how the sign-in lifecycle hands over to the lazily loaded Variant D chunk. Pure.
 // ─────────────────────────────────────────────
 // The D chunk imports the singleton `store`, which reads its persistence when it is first
 // imported. It must therefore load only after bootstrap.js has chosen the signed-in account's
@@ -13,6 +13,3 @@ export function createStoreGate() {
 
 /** Wraps `load` so it runs only after `ready`. */
 export const gatedLoad = (ready, load) => () => ready.then(load);
-
-/** Signed-out visitors of Variant D (desktop) land on its painted sign-in, not the classic welcome page. */
-export const landingMode = (mode, dDesktop) => (mode === 'welcome' && dDesktop ? 'sign-in' : mode);

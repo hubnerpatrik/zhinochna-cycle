@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const { createStoreGate, gatedLoad, landingMode } = await import('../auth/d-entry.js');
+const { createStoreGate, gatedLoad } = await import('../auth/store-gate.js');
 
 test('Variant D code that builds the store waits until the account storage is chosen', async () => {
   const gate = createStoreGate();
@@ -19,14 +19,6 @@ test('Variant D code that builds the store waits until the account storage is ch
   assert.equal(await gatedLoad(gate.ready, () => 'again')(), 'again', 'after release it loads at once');
 });
 
-test('signed-out visitors of Variant D land on the painted sign-in, not the classic welcome page', () => {
-  assert.equal(landingMode('welcome', true), 'sign-in');
-  assert.equal(landingMode('welcome', false), 'welcome');
-  for (const mode of ['sign-in', 'sign-up', 'forgot-password', 'verify-email', 'loading', 'error']) {
-    assert.equal(landingMode(mode, true), mode);
-  }
-});
-
 test('bootstrap gates the D chunk on the account storage and never imports the store early', () => {
   const bootstrap = read('bootstrap.js');
   assert.match(bootstrap, /gatedLoad\(storeGate\.ready/);
@@ -35,16 +27,5 @@ test('bootstrap gates the D chunk on the account storage and never imports the s
   assert.ok(open > bootstrap.indexOf('configurePersistence(() => cloud)'), 'released after the cloud adapter is configured');
   assert.ok(open < bootstrap.indexOf('startApplication(auth)'), 'released before the app starts');
   assert.match(bootstrap, /await gardenLoaded/);
-  assert.match(bootstrap, /landingMode\(/);
   assert.match(read('dev/local-preview.js'), /storeReady\?\.\(\)/);
-});
-
-test('the D sign-in has no way back to the classic welcome page', () => {
-  const auth = read('views/auth.js');
-  assert.match(auth, /!d && \(mode === "sign-in" \|\| mode === "sign-up"\)[^\n]*data-auth-mode="welcome"/);
-});
-
-test('the D session check shows no gerbera and no unstyled text', () => {
-  const auth = read('views/auth.js');
-  assert.match(auth, /d && mode === "loading"[\s\S]{0,400}dl-screen hidden/);
 });

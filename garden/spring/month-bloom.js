@@ -4,7 +4,7 @@
 // per calendar day fanning left), focusable petal twins laid over the drawn petals, and a white
 // paper panel on the left with the lifted day in huge Didone numerals. Port of month-bloom.tsx.
 //   createMonthBloom(ctx, props) → { el, update(props), leave() }
-//   props = { monthKey, focusDay, detachedDay, dimmed, onFocusDay, onOpenDay, viewport, entries }
+//   props = { monthKey, focusDay, detachedDay, dimmed, onFocusDay, onOpenDay, onOpenChart, viewport, entries }
 // Enter/exit animations follow the prototype's initial/animate/exit props; the shared flower
 // element is claimed through ctx.layout.morph('flower-YYYY-MM', layer).
 
@@ -18,7 +18,7 @@ import {
 } from './motion.js';
 import { DATA_COLORS, INK, TONE_COLORS } from './palette.js';
 import {
-  createBrushStroke, createCompassLines, createCroppedTitle, createKeyHints, createPaintBlot, createSkewTag,
+  createBrushStroke, createCompassLines, createCroppedTitle, createPaintBlot, createSkewTag,
 } from './atl.js';
 import { createGerbera } from './gerbera.js';
 import {
@@ -473,7 +473,13 @@ function createDayPanel(initial) {
     const year = createSkewTag({ text: String(s.year), tone: 'ink' });
     const monthEl = h('span', 'gs-month-header-name');
     monthEl.textContent = t(s.monthName);
-    header.append(year.el, monthEl, h('span', 'gs-month-header-rule', { 'aria-hidden': 'true' }));
+    // The month's temperature chart: a small ink tag at the end of the header line.
+    const chart = h('button', 'g-focus gs-month-chart', { type: 'button' });
+    const chartLabel = h('span', 'gs-month-chart-label');
+    chartLabel.textContent = `${t('Graph')} ›`;
+    chart.append(chartLabel);
+    chart.addEventListener('click', () => s.onOpenChart?.());
+    header.append(year.el, monthEl, h('span', 'gs-month-header-rule', { 'aria-hidden': 'true' }), chart);
 
     const date = createDateBlock(compact);
     const scroller = h('div', 'gs-month-scroller');
@@ -647,7 +653,6 @@ export function createMonthBloom(ctx, initialProps) {
   let lastFocusDay;
   let lastDimmed = null;
   let lastTurn = null;
-  let hintsDimmed = null;
   let leaderNode = null;
 
   const el = h('section', 'gs-month');
@@ -669,7 +674,6 @@ export function createMonthBloom(ctx, initialProps) {
   let titleText = null;
   let stem = null;
   let gerbera = null;
-  let hints = null;
   const twins = new Map();
 
   const timers = [];
@@ -772,6 +776,7 @@ export function createMonthBloom(ctx, initialProps) {
     const panelProps = {
       box, tone: info.tone, monthName: info.nameNominative, year: info.year, petals, current, currentIndex,
       entry: entries[current.dateKey], compact, height, dimmed, onFocusDay: props.onFocusDay, onOpenDay: props.onOpenDay,
+      onOpenChart: props.onOpenChart,
     };
     if (!panel) { panel = createDayPanel(panelProps); el.prepend(panel.el); } else panel.update(panelProps);
 
@@ -822,36 +827,17 @@ export function createMonthBloom(ctx, initialProps) {
     if (markPetal) {
       const angle = petalAngle(focusIndex, petals.length, 'half') + layout.turn;
       const leaderProps = { layout, angle, petal: markPetal, box, compact, reduce };
-      if (!leaderNode) { leaderNode = createLeader(leaderProps); el.insertBefore(leaderNode.el, hints ? hints.el : null); }
+      if (!leaderNode) { leaderNode = createLeader(leaderProps); el.append(leaderNode.el); }
       else leaderNode.update(leaderProps);
     } else if (leaderNode) {
       const gone = leaderNode;
       gone.hide(() => { gone.el.remove(); if (leaderNode === gone) leaderNode = null; });
     }
 
-    renderHints(compact, dimmed, reduce);
     lastDimmed = dimmed;
     if (first) mounted = true;
   }
 
-  function renderHints(compact, dimmed, reduce) {
-    if (compact) {
-      if (hints) { hints.el.remove(); hints = null; hintsDimmed = null; }
-      return;
-    }
-    if (!hints) {
-      const keys = createKeyHints({ items: [{ k: '↵', label: t('Tear off') }, { k: '↑↓', label: t('Day') }, { k: 'Esc', label: t('Back') }] });
-      const wrap = h('div', 'gs-month-hints');
-      wrap.append(keys.el);
-      hints = { el: wrap };
-      el.append(wrap);
-      setTo(wrap, reduce ? { opacity: 0 } : { opacity: 0, x: 40 });
-      animateTo(wrap, dimmed ? { opacity: 0, x: 0 } : { opacity: 1, x: 0 }, SPRING_SNAP, { delay: dimmed ? 0 : 450 });
-    } else if (hintsDimmed !== dimmed) {
-      animateTo(hints.el, dimmed ? { opacity: 0, x: 0 } : { opacity: 1, x: 0 }, SPRING_SNAP, { delay: dimmed ? 0 : 450 });
-    }
-    hintsDimmed = dimmed;
-  }
 
   // Static scaffolding and entrance animations of the decorative layers.
   derive();
@@ -889,7 +875,6 @@ export function createMonthBloom(ctx, initialProps) {
       ];
       if (title.leave) tasks.push(title.leave());
       if (leaderNode) tasks.push(leaderNode.leave());
-      if (hints) tasks.push(settled(animateTo(hints.el, { opacity: 0 }, tween(120, EASE_DEFAULT))));
       await Promise.all(tasks);
       panel.destroy();
       if (layerId) ctx.layout.release(layerId, layer);

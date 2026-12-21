@@ -15,7 +15,6 @@
 .gs-month-box { position: absolute; }
 .gs-month-compass { color: var(--g-ink); }
 .gs-month-title { padding-left: 0.04em; }
-.gs-month-hints { position: absolute; bottom: 16px; right: 20px; pointer-events: none; }
 
 /* Petal twins: transparent native buttons over the drawn petals. */
 .gs-month-twin {
@@ -54,6 +53,14 @@
   letter-spacing: 0.24em; color: var(--g-ink-soft);
 }
 .gs-month-header-rule { height: 1px; flex: 1 1 0%; background: color-mix(in srgb, var(--g-ink) 40%, transparent); }
+.gs-month-chart {
+  flex: none; min-height: 32px; padding: 4px 12px 5px; transform: skewX(-8deg);
+  background: var(--g-ink); color: var(--g-snow);
+  font-family: var(--g-font-text); font-size: 13px; font-weight: 700; letter-spacing: 0.06em;
+  transition: background-color 160ms ease-out;
+}
+.gs-month-chart-label { display: inline-block; transform: skewX(8deg); }
+@media (hover: hover) { .gs-month-chart:hover { background: var(--g-crimson-deep); } }
 
 /* Date block. */
 .gs-month-date { position: relative; margin-top: 12px; }
@@ -130,7 +137,7 @@
 .gs-month-note-empty { color: var(--g-ink-soft); }
 
 /* Actions. */
-.gs-month-actions { display: flex; flex-shrink: 0; align-items: center; gap: 4px; margin-top: 28px; }
+.gs-month-actions { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 28px; }
 .gs-month-panel.is-compact .gs-month-actions { margin-top: 12px; }
 .gs-month-open {
   position: relative; display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center;
@@ -154,7 +161,7 @@
   font-family: var(--g-font-text); font-size: 14px; font-weight: 700; color: var(--g-ink);
 }
 .gs-month-step:disabled { color: var(--g-ink-soft); opacity: 0.6; }
-.gs-month-step-label { border-bottom: 1px solid color-mix(in srgb, var(--g-ink) 40%, transparent); }
+.gs-month-step-label { white-space: nowrap; border-bottom: 1px solid color-mix(in srgb, var(--g-ink) 40%, transparent); }
 .gs-month-step:enabled:hover .gs-month-step-label { border-bottom-color: var(--g-ink); }
 .gs-month-step-arrow {
   font-family: var(--g-font-display); font-size: 22px; line-height: 1;
@@ -171,3 +178,8 @@
 }
 .gs-month-panel.is-compact .gs-month-legend { column-gap: 12px; row-gap: 2px; padding-top: 8px; font-size: 11px; }
 .gs-month-legend-item { display: flex; align-items: center; gap: 6px; }
+
+/* The narrowest phones: the day steps keep only their arrows (their names stay as aria-labels). */
+@media (max-width: 359px) {
+  .gs-month-panel.is-compact .gs-month-step-label { display: none; }
+}

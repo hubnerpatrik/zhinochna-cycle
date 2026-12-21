@@ -13,14 +13,14 @@
 import { t } from '../../i18n.js';
 import { escapeHtml } from '../../views/view-utils.js';
 import { MONTHS_NOMINATIVE, parseMonthKey } from './dates.js';
-import { monthFlowerLabel, monthInfo, monthPetals } from './garden-model.js';
+import { monthFlowerLabel, monthInfo, monthPetals, recordedDaysLabel } from './garden-model.js';
 import { DIM_SCALE, DIM_SHIFT, BUD_BOOST, f1, lineLayout, geomAt, headBox, helixPath, monthSeed, stalkShape, tornEnd } from './garden-line.js';
 import {
   BACK_SPEED, EASE_OUT, EASE_WIPE, REDUCED, SPRING_DRIFT, SPRING_SNAP,
   animateTo, prefersReducedMotion, setTo, tween,
 } from './motion.js';
 import { INK, INK_SOFT, SNOW, TONE_COLORS } from './palette.js';
-import { createBrushStroke, createCounterPlate, createCroppedTitle, createKeyHints, createSkewTag } from './atl.js';
+import { createBrushStroke, createCounterPlate, createCroppedTitle, createSkewTag } from './atl.js';
 import { createGerbera } from './gerbera.js';
 
 /** Side of the fixed head box in px; must match `.gs-garden-headbox` in styles/spring/garden.css. */
@@ -112,9 +112,6 @@ const monthName = info => t(info.nameNominative);
 function labelOf(monthKey) {
   const { year, month } = parseMonthKey(monthKey);
   return `${t(MONTHS_NOMINATIVE[month - 1])} ${year}`;
-}
-function recordedDaysLabel(n) {
-  return n === 1 ? t('1 recorded day') : `${n} ${t('recorded days')}`;
 }
 const depthOpacity = tIdx => (tIdx === 0 ? 1 : Math.max(0.42, 1 - Math.abs(tIdx) * 0.13));
 
@@ -473,7 +470,7 @@ export function createGardenScene(ctx, initialProps) {
     head.button.style.height = `${hit}px`;
     if (first) setTo(head.button, { x: c.x - hit / 2, y: c.y - hit / 2 });
     else if (changed(head.button, 'pose', `${c.x},${c.y},${hit}`)) animateTo(head.button, { x: c.x - hit / 2, y: c.y - hit / 2 }, SPRING_DRIFT, { delay: moveDelay });
-    head.button.setAttribute('aria-label', t(monthFlowerLabel(info)));
+    head.button.setAttribute('aria-label', monthFlowerLabel(info));
     setAttrs(head.button, {
       'aria-current': flower.info.isCurrent ? 'date' : null,
       'aria-disabled': info.isFuture ? 'true' : null,
@@ -688,7 +685,7 @@ export function createGardenScene(ctx, initialProps) {
     }
   }
 
-  // ── bottom-right plate + key hints ──
+  // ── bottom-right plate ──
   function updatePlate(r, focused, focusIndex) {
     if (r.compact || !focused) {
       if (plate) { plate.el.remove(); plate = null; }
@@ -697,8 +694,7 @@ export function createGardenScene(ctx, initialProps) {
     const value = `${String(focusIndex + 1).padStart(2, '0')}/${props.months.length}`;
     if (!plate) {
       const counter = createCounterPlate({ label: t('Month'), value });
-      const hints = createKeyHints({ items: [{ k: '↵', label: t('Pluck') }, { k: '←→', label: t('Month') }, { k: 'Esc', label: t('Back') }] });
-      const el = h('div', 'gs-garden-plate', [counter.el, hints.el]);
+      const el = h('div', 'gs-garden-plate', [counter.el]);
       el.setAttribute('aria-hidden', 'true');
       root.insertBefore(el, live);
       plate = { el, counter, value };
@@ -870,7 +866,7 @@ export function createGardenScene(ctx, initialProps) {
 
     updateRail(r);
     updatePlate(r, focused, focusIndex);
-    live.textContent = focused && !props.dimmed ? t(monthFlowerLabel(focused.info)) : '';
+    live.textContent = focused && !props.dimmed ? monthFlowerLabel(focused.info) : '';
     st.firstRender = false;
   }
 

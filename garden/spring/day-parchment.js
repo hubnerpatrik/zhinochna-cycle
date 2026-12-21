@@ -11,9 +11,9 @@
 
 import { t } from '../../i18n.js';
 import {
-  createBrushStroke, createCompassLines, createCroppedTitle, createKeyHints, createPaintBlot, createSkewTag,
+  createBrushStroke, createCompassLines, createCroppedTitle, createPaintBlot, createSkewTag,
 } from './atl.js';
-import { addDays, gardenMonthKeys, longDateLabel, monthKeyOf, MONTHS_NOMINATIVE, parseDateKey, todayKey, weekdayIndex, WEEKDAYS } from './dates.js';
+import { addDays, dateLabel, gardenMonthKeys, longDateLabel, monthKeyOf, MONTHS_NOMINATIVE, parseDateKey, todayKey, weekdayIndex, WEEKDAYS } from './dates.js';
 import { buildEntry, draftKey, isEmptyEntry, parseTemp, toDraft } from './day-draft.js';
 import { confirmDialog, showToast } from './day-dialogs.js';
 import { h, icon, nextId, svg } from './day-dom.js';
@@ -177,7 +177,7 @@ export function createDayParchment(ctx, initialProps) {
   }
 
   async function onClear() {
-    const dateRest = longDateLabel(state.props.dateKey).slice(WEEKDAYS[weekdayIndex(state.props.dateKey)].length + 1);
+    const dateRest = dateLabel(state.props.dateKey);
     const ok = await confirmDialog({
       title: 'Clear day?',
       description: `${t('All observations from')} ${dateRest} ${t('will be removed.')}`,
@@ -362,7 +362,8 @@ export function createDayParchment(ctx, initialProps) {
     if (compact) {
       v.prev = capsButton({ ariaLabel: t('Previous day'), iconName: 'chevron-left', className: 'gs-day-caps--icon' });
       v.next = capsButton({ ariaLabel: t('Next day'), iconName: 'chevron-right', className: 'gs-day-caps--icon' });
-      const close = capsButton({ label: t('Close'), iconName: 'x', className: 'gs-day-caps--tight' });
+      // Phones: an icon-only close keeps the tags and the day steps on one line.
+      const close = capsButton({ ariaLabel: t('Close'), iconName: 'x', className: 'gs-day-caps--icon' });
       close.addEventListener('click', () => state.props.onClose());
       tags.append(h('div', 'gs-day-tags-nav', null, [v.prev, v.next, close]));
     }
@@ -391,7 +392,6 @@ export function createDayParchment(ctx, initialProps) {
 
     const foot = h('div', `gs-day-foot${compact ? ' gs-day-foot--compact' : ''}`);
     foot.append(h('span', `gs-day-rule gs-day-rule--top${compact ? ' gs-day-rule--compact' : ''}`, { 'aria-hidden': 'true' }));
-    if (!compact) foot.append(createKeyHints({ items: [{ k: 'Esc', label: t('Back') }], className: 'gs-day-keys' }).el);
     v.status = h('p', `gs-day-status${compact ? ' gs-day-status--compact' : ''}`, { 'aria-live': 'polite' });
     v.clear = h('button', `gs-day-caps gs-day-caps--danger g-focus${compact ? ' gs-day-clear--compact' : ''}`, { type: 'button' }, t('Clear day'));
     v.clear.addEventListener('click', () => { onClear(); });

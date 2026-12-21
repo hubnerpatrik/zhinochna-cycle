@@ -1,10 +1,9 @@
 import { escapeHtml, gardenSprig } from "./view-utils.js";
 import { makeSheetDialog } from '../ui/sheet-dialog.js';
 import { prepareProfilePhoto, isStoredProfilePhoto } from '../profile-photo.js';
-import { mountLanguagePicker, setText } from '../i18n.js';
+import { setText } from '../i18n.js';
 
-// Device preferences under My Profile: the new-look switch, plus language and sign-out,
-// which Variant D shows here because its frame has no classic header (`.d-only`).
+// Device preferences under My Profile: the new-look switch.
 function preferencesMarkup({ variant }) {
   return `
         <section class="screen-card profile-preferences" aria-label="New look" data-i18n-aria-label="New look">
@@ -12,22 +11,12 @@ function preferencesMarkup({ variant }) {
             <input type="checkbox" role="switch" id="uiVariantSwitch"${variant === 'd' ? ' checked' : ''}>
             <span data-i18n>New look</span>
           </label>
-          <p class="field-hint" data-i18n>Desktop only, at least 1024 px wide. Applies to this device only.</p>
-          <div class="profile-account d-only">
-            <details class="language-picker"></details>
-            <button type="button" class="btn secondary" id="profileSignOutBtn" data-i18n>Sign out</button>
-          </div>
+          <p class="field-hint" data-i18n>Applies to this device only.</p>
         </section>`;
 }
 
 function bindPreferences(container, { onVariantChange }) {
   container.querySelector('#uiVariantSwitch')?.addEventListener('change', event => onVariantChange?.(event.target.checked ? 'd' : 'classic'));
-  mountLanguagePicker(container.querySelector('.profile-account .language-picker'));
-  const signOut = container.querySelector('#profileSignOutBtn');
-  // The header's sign-out owns the session flow (bootstrap.js); local preview has none.
-  const headerSignOut = globalThis.document?.getElementById('signOutBtn');
-  if (!headerSignOut) signOut?.remove();
-  else signOut?.addEventListener('click', () => headerSignOut.click());
 }
 
 // The profile holds account identity only; measurement settings are stored with each map.

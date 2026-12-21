@@ -285,7 +285,6 @@ label.gs-day-label { user-select: none; }
   padding: 0.5rem 2.5rem 1rem;
 }
 .gs-day-foot--compact { padding: 0.5rem 1.25rem max(10px, env(safe-area-inset-bottom)); }
-.gs-day-keys { align-self: flex-end; padding-bottom: 0.75rem; }
 .gs-day-status { min-width: 0; min-height: 1.75rem; flex: 1 1 0%; font-size: 14px; line-height: 1.375; font-weight: 700; color: var(--g-ink); }
 .gs-day-status--compact { min-height: 0; flex: 0 0 100%; }
 .gs-day-status--compact:empty { display: none; }
@@ -406,4 +405,50 @@ label.gs-day-label { user-select: none; }
 .gs-day-toast-action:focus-visible { outline: 2px solid oklch(0.42 0.17 25); outline-offset: 2px; }
 @media (max-width: 600px) {
   .gs-day-toasts { left: 16px; right: 16px; bottom: 16px; width: auto; }
+}
+
+/* "Measured at": the painted hour/minute picker (garden/spring/time-picker.js). */
+.gs-time { position: relative; }
+.gs-time-trigger { display: inline-flex; align-items: center; justify-content: space-between; gap: 0.75rem; text-align: left; cursor: pointer; }
+.gs-time-value.is-empty { color: var(--g-ink-soft); }
+.gs-time-icon { width: 1.125rem; height: 1.125rem; flex: none; }
+.gs-time-panel {
+  position: fixed; z-index: 60; left: var(--gs-time-x, 0); top: var(--gs-time-y, 0); width: 13.5rem; padding: 0.75rem 0.75rem 0.625rem;
+  background: var(--g-snow); color: var(--g-ink); border: 1.5px solid var(--g-ink);
+  box-shadow: 6px 6px 0 color-mix(in oklab, var(--g-ink) 85%, transparent);
+}
+.gs-time-panel[hidden] { display: none; }
+.gs-time-cols { display: flex; align-items: stretch; gap: 0.25rem; }
+.gs-time-sep { align-self: center; font-family: var(--g-font-display); font-size: 26px; line-height: 1; }
+.gs-time-col {
+  flex: 1 1 0%; height: 13.5rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  scroll-padding-block: 5.5rem; padding-block: 5.5rem;
+}
+.gs-time-col:focus-visible { outline: 2px solid var(--g-teal); outline-offset: 2px; }
+.gs-time-opt {
+  display: flex; align-items: center; justify-content: center; height: 2.5rem; cursor: pointer; user-select: none;
+  font-family: var(--g-font-display); font-size: 22px; font-variant-numeric: tabular-nums; color: var(--g-ink-soft);
+  transition: color 120ms ease-out, background-color 120ms ease-out;
+}
+.gs-time-opt[aria-selected="true"] { background: var(--g-ink); color: var(--g-snow); transform: skewX(-10deg); }
+@media (hover: hover) { .gs-time-opt:hover:not([aria-selected="true"]) { background: color-mix(in oklab, var(--g-teal) 22%, transparent); color: var(--g-ink); } }
+.gs-time-foot { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.625rem; padding-top: 0.5rem; border-top: 1px solid color-mix(in oklab, var(--g-ink) 30%, transparent); }
+.gs-time-btn {
+  min-height: 2.25rem; padding: 0 0.875rem; transform: skewX(-10deg);
+  font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--g-ink);
+}
+.gs-time-btn:disabled { opacity: 0.4; cursor: default; }
+.gs-time-btn--ink { background: var(--g-ink); color: var(--g-snow); }
+@media (hover: hover) { .gs-time-btn--ink:hover { background: var(--g-crimson-deep); } }
+
+/* The narrowest phones (≈320 px): a lower header so the form starts higher. */
+@media (max-width: 359px) {
+  .gs-day-header.gs-day-pad--compact { padding-top: 0.75rem; padding-bottom: 0.5rem; }
+  .gs-day-daynum--compact { font-size: 52px; line-height: 1.1; }
+  .gs-day-monthline--compact { font-size: 17px; line-height: 1.2; }
+  .gs-day-headrow--compact { gap: 0.75rem; }
+  .gs-day-tags { gap: 0.375rem; margin-top: 0.5rem; flex-wrap: nowrap; }
+  .gs-day-tags-nav .gs-day-caps--icon { width: 2.25rem; height: 2.25rem; }
+  .gs-day-tags .gs-atl-tag { flex: none; padding-inline: 7px; }
+  .gs-day-tags .gs-atl-tag-text { white-space: nowrap; font-size: 10px; letter-spacing: 0.12em; }
 }

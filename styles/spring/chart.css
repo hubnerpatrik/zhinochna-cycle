@@ -1,0 +1,623 @@
+/* styles/spring/chart.css — the month's temperature chart as a scene of the spring garden.
+   The chart page itself (garden/chart/) keeps its layout and every classic tool; this file
+   scopes it to the garden's chart layer and paints it with the garden's own tokens: the
+   --d-* names the chart was written with are mapped onto the spring --g-* palette here.
+   Motion: the page enters once (opacity, transform, the line drawn by a clip); zoom settles
+   with a transform; nothing loops. */
+
+.gs-chart-host {
+  --d-ink: var(--g-ink);
+  --d-ink-deep: var(--g-ink);
+  --d-muted: var(--g-ink-soft);
+  --d-bone: var(--g-paper);
+  --d-paper: var(--g-paper);
+  --d-paper-hi: var(--g-snow);
+  --d-wine: var(--g-crimson-deep);
+  --d-rose: var(--g-sakura);
+  --d-blush: color-mix(in srgb, var(--g-sakura) 55%, var(--g-snow));
+  --d-field-rose: var(--g-sky);
+  --d-teal-text: var(--g-teal-deep);
+  --d-mint: color-mix(in srgb, var(--g-teal) 30%, var(--g-snow));
+  --d-coverline: var(--g-crimson);
+  --d-adjusted: #2b5690;
+  --d-data-bleeding: var(--g-crimson);
+  --d-data-bleeding-edge: var(--g-crimson-deep);
+  --d-data-spotting: var(--g-sakura);
+  --d-data-mark: color-mix(in srgb, var(--g-teal) 30%, var(--g-snow));
+  --d-data-mark-edge: var(--g-teal-deep);
+  --d-font-display: var(--g-font-display);
+  --d-font-body: var(--g-font-text);
+}
+
+.gs-chart-host .dc-scene[hidden] { display: none; }
+
+.gs-chart-host .d-cap {
+  font-family: var(--d-font-body);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+/* ─── the page and its ground ─── */
+
+.gs-chart-host .dc-scene:not([hidden]) {
+  --dc-ease: cubic-bezier(.22, 1, .36, 1);
+  --dc-paper: var(--d-paper);
+  --dc-grid: color-mix(in srgb, var(--d-ink) 9%, transparent);
+  --dc-grid-major: color-mix(in srgb, var(--d-ink) 22%, transparent);
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: block;
+  overflow: hidden auto;
+  color: var(--d-ink);
+  font-family: var(--d-font-body);
+  background: var(--d-bone);
+  scrollbar-gutter: stable;
+}
+
+.gs-chart-host .dc-ground {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gs-chart-host .dc-band {
+  position: absolute;
+  top: -15%;
+  right: -14%;
+  width: 40%;
+  height: 135%;
+  background: var(--d-field-rose);
+  opacity: 0.55;
+  transform: skewX(-17deg);
+}
+
+.gs-chart-host .dc-band-line {
+  position: absolute;
+  top: -15%;
+  right: 21%;
+  width: 1px;
+  height: 135%;
+  background: var(--d-rose);
+  opacity: 0.35;
+  transform: skewX(-17deg);
+}
+
+.gs-chart-host .dc-scene::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2;
+  pointer-events: none;
+  height: 64px;
+  background: var(--d-bone);
+  box-shadow: 0 12px 18px 4px var(--d-bone);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.gs-chart-host .dc-scene.is-scrolled::after {
+  opacity: 0.94;
+}
+
+.gs-chart-host .dc-page {
+  position: relative;
+  padding: 26px 40px 132px 58px;
+}
+
+
+/* ─── heading: back link, kicker, the month, its cycles; the selected day beside it ─── */
+
+.gs-chart-host .dc-head {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(380px, 560px);
+  align-items: end;
+  gap: 24px 56px;
+  min-height: 168px;
+  padding-right: 300px;
+}
+
+.gs-chart-host .dc-back {
+  display: inline-flex;
+  gap: 6px;
+  padding: 6px 4px;
+  margin-left: -4px;
+  color: var(--d-muted);
+  font-size: 1.125rem;
+  text-decoration: none;
+}
+
+.gs-chart-host .dc-kicker {
+  margin: 12px 0 0;
+  color: var(--d-muted);
+}
+
+.gs-chart-host .dc-title {
+  margin: 4px 0 0;
+  font-family: var(--d-font-display);
+  font-size: 3.25rem;
+  font-weight: 900;
+  line-height: 1.04;
+  white-space: nowrap;
+}
+
+.gs-chart-host .dc-sub {
+  min-height: 1.4em;
+  margin: 4px 0 0;
+  color: var(--d-muted);
+  font-size: 1.0625rem;
+}
+
+.gs-chart-host .dc-readout {
+  align-self: end;
+  min-width: 0;
+  padding-bottom: 2px;
+}
+
+.gs-chart-host .dc-readout p {
+  margin: 0;
+}
+
+.gs-chart-host .dc-readout-kicker {
+  color: var(--d-muted);
+}
+
+.gs-chart-host .dc-readout-date {
+  margin-top: 2px;
+  font-family: var(--d-font-display);
+  font-size: 1.875rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.gs-chart-host .dc-readout-values {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 8px;
+  padding: 5px 18px 6px 14px;
+  background: var(--d-ink);
+  color: var(--d-paper-hi);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  clip-path: polygon(0 0, 100% 0, 97% 100%, 1% 100%);
+}
+
+.gs-chart-host .dc-readout-sep {
+  opacity: 0.55;
+}
+
+.gs-chart-host .dc-readout-facts {
+  margin-top: 6px;
+  color: var(--d-muted);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.gs-chart-host .dc-readout-empty {
+  color: var(--d-muted);
+  font-size: 1.125rem;
+}
+
+.gs-chart-host .dc-readout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 6px;
+}
+
+.gs-chart-host .dc-link {
+  position: relative;
+  isolation: isolate;
+  min-height: 32px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--d-ink);
+  font-family: var(--d-font-display);
+  font-size: 1rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.gs-chart-host .dc-link::after {
+  content: " ›";
+}
+
+.gs-chart-host .dc-link::before {
+  content: "";
+  position: absolute;
+  inset: 7px -4px 5px;
+  z-index: -1;
+  background: transparent;
+  transform: skewX(-12deg);
+  transition: background-color 180ms ease;
+}
+
+/* ─── the chart: the gutter with labels, the sheet with plot, axis and ledger ─── */
+
+.gs-chart-host .dc-chart {
+  display: flex;
+  align-items: flex-start;
+  margin: 14px 0 0 -92px;
+}
+
+.gs-chart-host .dc-gutter {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.gs-chart-host .dc-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--d-ink) 30%, transparent) transparent;
+  outline-offset: 4px;
+}
+
+.gs-chart-host .dc-sheet {
+  display: block;
+  overflow: visible;
+  user-select: none;
+  touch-action: pan-x pan-y;
+}
+
+.gs-chart-host .dc-scene.is-zoomed .dc-sheet { cursor: grab; }
+.gs-chart-host .dc-sheet.is-panning { cursor: grabbing; }
+.gs-chart-host .dc-scene[data-tool="coverline"] .dc-sheet,
+.gs-chart-host .dc-scene[data-tool="cross"] .dc-sheet,
+.gs-chart-host .dc-scene[data-tool="markers"] .dc-sheet { cursor: crosshair; }
+.gs-chart-host .dc-sheet.is-grab-h { cursor: ns-resize; }
+.gs-chart-host .dc-sheet.is-grab-v { cursor: ew-resize; }
+.gs-chart-host .dc-sheet.is-resize-h { cursor: ew-resize; }
+.gs-chart-host .dc-sheet.is-resize-v { cursor: ns-resize; }
+
+/* zoom settles from the old scale to the new one: transform only */
+.gs-chart-host .dc-sheet.is-zooming .dc-sheet-body {
+  transform-origin: var(--dc-zoom-origin, 0) 0;
+  animation: dc-zoom 320ms var(--dc-ease) both;
+}
+
+@keyframes dc-zoom {
+  from { transform: scaleX(var(--dc-zoom-from, 1)); }
+}
+
+/* SVG paint */
+
+.gs-chart-host .dc-grid { fill: none; stroke: var(--dc-grid); stroke-width: 1; shape-rendering: crispEdges; }
+.gs-chart-host .dc-grid-major { stroke: var(--dc-grid-major); }
+.gs-chart-host .dc-led-rule { fill: none; stroke: color-mix(in srgb, var(--d-ink) 6%, transparent); shape-rendering: crispEdges; }
+.gs-chart-host .dc-fertile { fill: color-mix(in srgb, var(--d-mint) 24%, transparent); }
+.gs-chart-host .dc-sel { fill: color-mix(in srgb, var(--d-rose) 18%, transparent); stroke: color-mix(in srgb, var(--d-wine) 45%, transparent); stroke-width: 1; }
+.gs-chart-host .dc-hover { fill: color-mix(in srgb, var(--d-ink) 5%, transparent); opacity: 0; transition: opacity 120ms ease; }
+.gs-chart-host .dc-hover.is-on { opacity: 1; }
+
+.gs-chart-host .dc-cycle-sep { fill: none; stroke: var(--d-wine); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.gs-chart-host .dc-cycle-label { fill: var(--d-wine); font-family: var(--d-font-body); font-size: 0.8125rem; }
+
+.gs-chart-host .dc-line { fill: none; stroke: var(--d-ink); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.gs-chart-host .dc-line-gap { fill: none; stroke: color-mix(in srgb, var(--d-ink) 55%, transparent); stroke-width: 1.4; stroke-dasharray: 3 5; }
+.gs-chart-host .dc-pt { fill: var(--d-paper); stroke: var(--d-ink); stroke-width: 2; }
+.gs-chart-host .dc-pt.is-selected { fill: var(--d-ink); }
+.gs-chart-host .dc-factor { fill: none; stroke: var(--d-wine); stroke-width: 1.4; stroke-dasharray: 2.5 2.5; }
+.gs-chart-host .dc-peak { fill: none; stroke: var(--d-teal-text); stroke-width: 1.8; }
+.gs-chart-host .dc-adj { fill: var(--d-adjusted); }
+.gs-chart-host .dc-adj-link { fill: none; stroke: var(--d-adjusted); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.gs-chart-host .dc-over { fill: var(--d-wine); font-family: var(--d-font-body); font-size: 0.6875rem; font-weight: 700; }
+.gs-chart-host .dc-over-adjusted { fill: var(--d-adjusted); }
+.gs-chart-host .dc-time { fill: var(--d-muted); font-family: var(--d-font-body); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
+.gs-chart-host .dc-bbt-mark { fill: var(--d-teal-text); font-family: var(--d-font-display); font-size: 0.875rem; font-weight: 700; }
+.gs-chart-host .dc-cross { fill: none; stroke: var(--d-teal-text); stroke-width: 1.5; stroke-linecap: round; }
+
+.gs-chart-host .dc-cover { fill: none; stroke: var(--d-coverline); stroke-width: 1.6; }
+.gs-chart-host .dc-cover.is-editing { stroke-width: 2.6; }
+.gs-chart-host .dc-cover-label { fill: var(--d-coverline); font-family: var(--d-font-body); font-size: 0.75rem; font-weight: 700; paint-order: stroke; stroke: var(--d-paper); stroke-width: 4px; stroke-linejoin: round; }
+.gs-chart-host .dc-handle { fill: var(--d-paper-hi); stroke: var(--d-coverline); stroke-width: 2; }
+
+.gs-chart-host .dc-day { fill: var(--d-muted); font-family: var(--d-font-body); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.gs-chart-host .dc-day.is-outside { opacity: 0.5; }
+.gs-chart-host .dc-day.is-today { fill: var(--d-wine); font-weight: 700; }
+.gs-chart-host .dc-day.is-selected { fill: var(--d-ink); font-weight: 700; }
+.gs-chart-host .dc-today { fill: var(--d-wine); }
+.gs-chart-host .dc-cd { fill: color-mix(in srgb, var(--d-muted) 75%, transparent); font-family: var(--d-font-body); font-size: 0.6875rem; }
+
+.gs-chart-host .dc-tick,
+.gs-chart-host .dc-unit { fill: var(--d-muted); font-family: var(--d-font-body); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.gs-chart-host .dc-axis-name { fill: color-mix(in srgb, var(--d-muted) 80%, transparent); font-family: var(--d-font-body); font-size: 0.75rem; }
+.gs-chart-host .dc-row-name { fill: var(--d-muted); font-family: var(--d-font-body); font-size: 0.8125rem; }
+.gs-chart-host .dc-row-name-bleeding { fill: var(--d-wine); }
+.gs-chart-host .dc-row-name-marks { fill: var(--d-teal-text); }
+
+/* the ledger: data colours always with their edge */
+.gs-chart-host .dc-led-bleed { fill: var(--d-data-bleeding); stroke: var(--d-data-bleeding-edge); stroke-width: 1; }
+.gs-chart-host .dc-led-spot { fill: var(--d-data-spotting); stroke: var(--d-data-bleeding-edge); stroke-width: 1.2; }
+.gs-chart-host .dc-led-mark { fill: var(--d-data-mark); stroke: var(--d-data-mark-edge); stroke-width: 1; }
+.gs-chart-host .dc-led-dot { fill: var(--d-ink); }
+.gs-chart-host .dc-led-bleeding .dc-led-dot { fill: var(--d-wine); }
+.gs-chart-host .dc-led-mucus .dc-led-dot { fill: var(--d-teal-text); }
+.gs-chart-host .dc-led-word { fill: var(--d-ink); font-family: var(--d-font-body); font-size: 0.75rem; font-weight: 700; }
+.gs-chart-host .dc-led-peak { fill: var(--d-teal-text); font-family: var(--d-font-display); }
+.gs-chart-host .dc-led .observation-duotone { --observation-icon-fill: var(--d-mint); --observation-icon-paper: var(--d-paper); color: var(--d-teal-text); }
+.gs-chart-host .dc-led-cervix .observation-duotone { --observation-icon-fill: var(--d-field-rose); color: var(--d-wine); }
+
+/* ─── the foot: the cycle summary and the map ─── */
+
+.gs-chart-host .dc-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 40px 72px;
+  max-width: 1040px;
+  margin-top: 44px;
+  padding-top: 26px;
+  border-top: 1px solid color-mix(in srgb, var(--d-ink) 14%, transparent);
+}
+
+.gs-chart-host .dc-foot-kicker {
+  margin: 0;
+  color: var(--d-muted);
+}
+
+.gs-chart-host .dc-foot-title {
+  margin: 4px 0 2px;
+  font-family: var(--d-font-display);
+  font-size: 1.75rem;
+  font-weight: 900;
+}
+
+.gs-chart-host .dc-foot-note {
+  margin: 0 0 12px;
+  color: var(--d-muted);
+  font-size: 0.9375rem;
+}
+
+.gs-chart-host .dc-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0 32px;
+  margin: 0 0 10px;
+}
+
+.gs-chart-host .dc-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 5px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--d-ink) 8%, transparent);
+  font-size: 0.9375rem;
+}
+
+.gs-chart-host .dc-rows dt { color: var(--d-muted); }
+.gs-chart-host .dc-rows dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* ─── the dock: an ink strip with the tools, or the prompt of the open tool ─── */
+
+.gs-chart-host .dc-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 80px);
+  min-height: 52px;
+  padding: 6px 30px 6px 26px;
+  background: var(--d-ink);
+  color: var(--d-paper-hi);
+  clip-path: polygon(1.2% 0, 100% 4%, 98.8% 100%, 0 94%);
+  transform: translateX(-50%);
+  box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--d-ink) 80%, transparent);
+}
+
+.gs-chart-host .dc-dock button {
+  position: relative;
+  isolation: isolate;
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--d-font-display);
+  font-size: 1.125rem;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gs-chart-host .dc-dock button::before {
+  content: "";
+  position: absolute;
+  inset: 6px -2px;
+  z-index: -1;
+  background: transparent;
+  transform: skewX(-12deg);
+  transition: background-color 180ms ease;
+}
+
+.gs-chart-host .dc-dock button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.gs-chart-host .dc-dock-dot {
+  opacity: 0.5;
+}
+
+.gs-chart-host .dc-zoom {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 14px;
+  padding-left: 14px;
+  border-left: 1px solid color-mix(in srgb, var(--d-paper-hi) 30%, transparent);
+}
+
+.gs-chart-host .dc-dock .dc-zoom-btn {
+  min-width: 40px;
+  font-family: var(--d-font-body);
+  font-style: normal;
+  font-size: 1.375rem;
+}
+
+.gs-chart-host .dc-zoom-label {
+  min-width: 4.2em;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.gs-chart-host .dc-dock .dc-save,
+.gs-chart-host .dc-dock .dc-dock-save,
+.gs-chart-host .dc-dock .dc-dock-done {
+  margin-left: 12px;
+  color: var(--d-ink);
+}
+
+.gs-chart-host .dc-dock .dc-save::before,
+.gs-chart-host .dc-dock .dc-dock-save::before,
+.gs-chart-host .dc-dock .dc-dock-done::before {
+  background: var(--d-blush);
+}
+
+.gs-chart-host .dc-prompt {
+  margin: 0 16px 0 0;
+  max-width: 34rem;
+  color: var(--d-paper-hi);
+  font-size: 1.0625rem;
+}
+
+.gs-chart-host .dc-dock.is-prompt {
+  border-left: 0;
+}.gs-chart-host .dc-link:focus-visible,
+.gs-chart-host .dc-dock button:focus-visible,
+.gs-chart-host .dc-back:focus-visible,
+.gs-chart-host .dc-scroll:focus-visible {
+  outline: 2px solid var(--d-wine);
+  outline-offset: 3px;
+}
+
+.gs-chart-host .dc-dock button:focus-visible {
+  outline-color: var(--d-paper-hi);
+}
+
+@media (hover: hover) {
+  .gs-chart-host .dc-link:hover::before { background: var(--d-blush); }
+  .gs-chart-host .dc-back:hover { color: var(--d-ink); }
+  .gs-chart-host .dc-dock button:hover:not(:disabled)::before { background: color-mix(in srgb, var(--d-rose) 55%, transparent); }
+  .gs-chart-host .dc-dock .dc-save:hover:not(:disabled)::before,
+  .gs-chart-host .dc-dock .dc-dock-save:hover::before,
+  .gs-chart-host .dc-dock .dc-dock-done:hover::before { background: var(--d-paper-hi); }
+}
+
+/* ─── the classic editors the chart opens (markers, fertile marks, the day, its info, the
+   cycle summary, map info): the same dialogs, set in the page's paper, ink and type ─── */
+
+body:has(.gs-stage[data-scene="chart"]:not([hidden])) {
+  --surface: #fffdf8;
+  --surface-alt: #f6f2e9;
+  --card: #fffdf8;
+  --ink: #17131c;
+  --text: #17131c;
+  --muted: #4b4553;
+  --ink-muted: #4b4553;
+  --line: color-mix(in srgb, #17131c 18%, transparent);
+  --line-soft: color-mix(in srgb, #17131c 8%, transparent);
+  --hairline: color-mix(in srgb, #17131c 14%, transparent);
+  --action: #17131c;
+  --action-hover: #17131c;
+  --action-ink: #fffdf8;
+  --action-soft: #f2a7b8;
+  --action-tint: #f8d3db;
+  --action-fill: #17131c;
+  --action-fill-hover: #17131c;
+  --action-fill-ink: #fffdf8;
+  --font-sans: "Zahrada Text", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+/* Messages rise above the dock. */
+body:has(.gs-stage[data-scene="chart"]:not([hidden])) #toast {
+  bottom: 96px;
+  font-family: "Zahrada Text", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+body:has(.gs-stage[data-scene="chart"]:not([hidden])) .modal-card,
+body:has(.gs-stage[data-scene="chart"]:not([hidden])) dialog {
+  font-family: "Zahrada Text", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+body:has(.gs-stage[data-scene="chart"]:not([hidden])) .modal-card h2,
+body:has(.gs-stage[data-scene="chart"]:not([hidden])) dialog h2 {
+  font-family: "Zahrada Didona", "Bodoni 72", Didot, Georgia, serif;
+  font-weight: 700;
+}
+
+body:has(.gs-stage[data-scene="chart"]:not([hidden])) .modal-card .btn,
+body:has(.gs-stage[data-scene="chart"]:not([hidden])) dialog .btn {
+  font-family: "Zahrada Didona", "Bodoni 72", Didot, Georgia, serif;
+  font-weight: 700;
+}
+
+/* ─── entrance: frame, then content, the line drawn last ─── */
+
+.gs-chart-host .dc-scene.is-entering .dc-stg {
+  animation: dc-rise 900ms var(--dc-ease) both;
+}
+
+.gs-chart-host .dc-scene.is-entering .dc-kicker { animation-delay: 60ms; }
+.gs-chart-host .dc-scene.is-entering .dc-title { animation-delay: 120ms; }
+.gs-chart-host .dc-scene.is-entering .dc-sub { animation-delay: 240ms; }
+.gs-chart-host .dc-scene.is-entering .dc-readout { animation-delay: 320ms; }
+.gs-chart-host .dc-scene.is-entering .dc-chart { animation-name: dc-fade; animation-duration: 800ms; animation-delay: 200ms; }
+.gs-chart-host .dc-scene.is-entering .dc-line-group { animation: dc-draw 1800ms cubic-bezier(.45, 0, .55, 1) 500ms both; }
+.gs-chart-host .dc-scene.is-entering .dc-points { animation: dc-fade 700ms ease 1100ms both; }
+.gs-chart-host .dc-scene.is-entering .dc-dock { animation: dc-dock 800ms var(--dc-ease) 600ms both; }
+
+@keyframes dc-rise {
+  from { opacity: 0; transform: translateX(26px); }
+}
+
+@keyframes dc-fade {
+  from { opacity: 0; }
+}
+
+@keyframes dc-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes dc-dock {
+  from { opacity: 0; transform: translate(-50%, 24px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-chart-host .dc-scene.is-entering :is(.dc-stg, .dc-line-group, .dc-points, .dc-dock),
+  .gs-chart-host .dc-sheet.is-zooming .dc-sheet-body {
+    animation: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .gs-chart-host .dc-scene:not([hidden]) { --dc-grid: color-mix(in srgb, var(--d-ink) 30%, transparent); --dc-grid-major: var(--d-ink); }
+}
+
+/* ─── a phone or a narrow window: one column, the dock wraps above the home bar ─── */
+@media (max-width: 760px) {
+  .gs-chart-host .dc-page { padding: 76px 14px 168px 14px; }
+  .gs-chart-host .dc-head { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-right: 0; gap: 14px; }
+  .gs-chart-host .dc-title { font-size: clamp(1.75rem, 9vw, 2.5rem); white-space: normal; overflow-wrap: anywhere; }
+  .gs-chart-host .dc-readout-date { font-size: 1.375rem; }
+  .gs-chart-host .dc-chart { margin-left: 0; }
+  .gs-chart-host .dc-foot { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .gs-chart-host .dc-dock { bottom: calc(12px + env(safe-area-inset-bottom)); flex-wrap: wrap; justify-content: center; width: calc(100vw - 20px); max-width: none; padding: 8px 14px; }
+}
+
+/* The chart layer lets clicks through to nothing; the page itself takes them. The stage's HUD
+   (back, crumbs, account) sits on top, so the page starts below it and has no back link. */
+.gs-chart-host { pointer-events: auto; }
+.gs-chart-host .dc-back { display: none; }
+.gs-chart-host .dc-page { padding-top: 84px; }

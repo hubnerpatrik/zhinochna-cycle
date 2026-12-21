@@ -6,27 +6,21 @@
 // separate chunk, so the classic app never downloads any of it.
 
 import '../styles/spring/index.css';
-import { dFontPreloads, setUiVariant } from '../ui-variant.js';
-import { D_DESKTOP_QUERY } from '../core.js';
+import { setUiVariant } from '../ui-variant.js';
+import { onLanguageChange, setLanguage } from '../i18n.js';
 import { attachShell } from '../ui/variant-bridge.js';
 import { store } from '../store.js';
 import { readEntries } from './spring/records.js';
 import { createSpringStage } from './spring/stage.js';
 
-const LANGUAGE_STORAGE_KEY = 'cycle-app-language';
-
-function storedLanguage(storage) {
-  try { return storage?.getItem(LANGUAGE_STORAGE_KEY) ?? null; } catch { return null; }
-}
-
-/** Starts Variant D for this page. Returns the critical font files it warmed. */
-export function startGarden({ document = globalThis.document, storage = globalThis.localStorage } = {}) {
+/** Starts Variant D for this page. */
+export function startGarden({ document = globalThis.document } = {}) {
   const root = document.documentElement;
   let host = null;
   let stage = null;
   let stageMapId = null;
 
-  const shows = () => root.classList.contains('d-desktop')
+  const shows = () => root.classList.contains('d-active')
     && host?.currentRoute()?.screen === 'active-map'
     && Boolean(host?.hasActiveMap?.() ?? true);
 
@@ -43,9 +37,26 @@ export function startGarden({ document = globalThis.document, storage = globalTh
       stage = null;
     }
     stageMapId = mapId;
-    if (!stage) stage = createSpringStage({ root: document.body, readEntries, onClassic: () => setUiVariant('classic') });
+    if (!stage) stage = build();
     else stage.resume();
   }
+
+  const build = (initialNav = null) => createSpringStage({
+    root: document.body, readEntries, mapId: stageMapId, initialNav,
+    onClassic: () => setUiVariant('classic'),
+    onLanguage: code => setLanguage(code),
+  });
+
+  // Every scene writes its words when it is built: a new language rebuilds the stage where the
+  // visitor stands (scene, month, day), like the classic app re-renders its screens.
+  onLanguageChange(() => {
+    if (!stage) return;
+    const here = stage.nav.get();
+    const suspended = stage.el.hidden;
+    stage.destroy();
+    stage = build(here);
+    if (suspended) stage.suspend();
+  });
 
   attachShell({
     connect(value) { host = value; sync(); },
@@ -53,9 +64,4 @@ export function startGarden({ document = globalThis.document, storage = globalTh
     // The garden covers the classic calendar, rows and chart, so render() may skip them.
     coversStage: () => shows() && host?.currentRoute()?.screen === 'active-map',
   });
-  globalThis.matchMedia?.(D_DESKTOP_QUERY).addEventListener?.('change', () => {
-    sync();
-    if (!shows() && host?.currentRoute()?.screen === 'active-map') host.render?.();
-  });
-  return dFontPreloads(storedLanguage(storage));
 }

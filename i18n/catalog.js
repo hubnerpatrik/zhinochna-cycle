@@ -8,9 +8,8 @@ import { profilePhotoMessages } from './profile-photo.js';
 import { feedbackImprovementMessages } from './feedback-improvements.js';
 import { homeMessages } from './home.js';
 import { observationCardMessages } from './observation-card.js';
-import { gardenMessages } from './garden.js';
+import { variantDMessages } from './variant-d.js';
 import { gardenSpringMessages } from './garden-spring.js';
-import { dayEditorMessages } from './day-editor.js';
 import { chartDMessages } from './chart-d.js';
 
 export const messages = {
@@ -23,9 +22,8 @@ export const messages = {
   ...formFeedbackMessages,
   ...feedbackMessages,
   ...authMessages,
-  ...gardenMessages,
+  ...variantDMessages,
   ...gardenSpringMessages,
-  ...dayEditorMessages,
   ...chartDMessages,
   'Create your profile to get started.': ['Začni vytvořením profilu.', 'Začni vytvorením profilu.', 'Створіть профіль, щоб почати.'],
   'Language': ['Jazyk', 'Jazyk', 'Мова'],

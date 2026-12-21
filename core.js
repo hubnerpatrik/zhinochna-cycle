@@ -14,7 +14,6 @@ export const PHONE_LAYOUT_QUERY = "(max-width: 560px), (max-height: 500px) and (
 
 // Variant D runs its desktop shell from this width; narrower windows keep the classic layout.
 // Mirrored by the inline head script in index.html (it cannot import modules).
-export const D_DESKTOP_QUERY = "(min-width: 1024px)";
 
 export const DEFAULT_LAYOUT = Object.freeze({
   columnWidth: 50,

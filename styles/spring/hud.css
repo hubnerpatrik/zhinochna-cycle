@@ -162,6 +162,20 @@
 .gs-hud-popover[data-state="open"] { animation: gs-hud-pop-in 150ms ease both; }
 .gs-hud-popover[data-state="closed"] { animation: gs-hud-pop-out 150ms ease both; }
 .gs-hud-popover-action { display: flex; }
+.gs-hud-popover-label {
+  margin-bottom: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--g-ink-soft);
+}
+.gs-hud-langs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+.gs-hud-lang {
+  display: flex; align-items: baseline; gap: 8px; min-height: 44px; min-width: 0; padding: 0 12px;
+  border: 1px solid var(--g-ink); transform: skewX(-8deg); text-align: left;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+.gs-hud-lang > * { transform: skewX(8deg); }
+.gs-hud-lang-code { font-family: var(--g-font-display); font-size: 18px; line-height: 44px; }
+.gs-hud-lang-name { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.gs-hud-lang[aria-pressed="true"] { background: var(--g-ink); color: var(--g-snow); }
+@media (hover: hover) { .gs-hud-lang:hover:not([aria-pressed="true"]) { background: color-mix(in oklab, var(--g-teal) 22%, transparent); } }
 
 @keyframes gs-hud-pop-in {
   from { opacity: 0; transform: translateY(-8px) scale(0.95); }

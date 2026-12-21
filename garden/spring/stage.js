@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────
 // Owns scene order, keyboard, wheel, focus-follow, the petal flight and the scene wipes;
 // scenes only draw themselves and report intent. Layers (z): 0 backdrop, 10 garden,
-// 15 pluck splash, 20 title / bloom, 25 tear splash, 30 day page, 40 flight, 45 sweep, 50 HUD.
+// 15 pluck splash, 20 title / bloom, 25 tear splash, 30 day page, 35 chart, 40 flight, 45 sweep, 50 HUD.
 // A scene is created when the prototype would mount it and leaves (its exit motion) when
 // it would unmount, like AnimatePresence.
 
@@ -20,6 +20,7 @@ import { createGardenScene } from './garden-scene.js';
 import { createTitleScreen } from './title-screen.js';
 import { createMonthBloom } from './month-bloom.js';
 import { createDayParchment } from './day-parchment.js';
+import { createChartPage } from './chart-page.js';
 import { createFlyingPetal } from './flying-petal.js';
 import { createSceneWipe } from './scene-wipe.js';
 import { createHud } from './hud.js';
@@ -63,10 +64,16 @@ function slot(parent) {
 }
 
 /** Mounts the garden stage into `root`. Returns { el, refresh(), destroy() }. */
-export function createSpringStage({ root = document.body, readEntries, onClassic } = {}) {
-  const nav = createNavStore();
+export function createSpringStage({ root = document.body, readEntries, onClassic, onLanguage, mapId = null, initialNav = null } = {}) {
+  const nav = createNavStore({ initial: initialNav });
   const layout = createSharedLayout();
-  const ctx = { nav, layout, onClassic };
+  // A language change may leave the day page: it asks the page's guard (unsaved edits) first.
+  const changeLanguage = async code => {
+    const { scene, dayGuard } = nav.get();
+    if (scene === 'day' && dayGuard && !(await dayGuard())) return;
+    onLanguage?.(code);
+  };
+  const ctx = { nav, layout, onClassic, onLanguage: changeLanguage };
 
   const stage = document.createElement('main');
   stage.id = 'garden-stage';
@@ -81,8 +88,9 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   const frontLayer = layer(20, { passThrough: true });
   const tearSplashLayer = layer(25, { passThrough: true });
   const dayLayer = layer(30, { passThrough: true });
+  const chartLayer = layer(35, { passThrough: true });
   const sweepLayer = layer(45, { passThrough: true });
-  stage.append(createGardenDefs().el, backdropLayer, gardenLayer, pluckSplashLayer, frontLayer, tearSplashLayer, dayLayer, sweepLayer);
+  stage.append(createGardenDefs().el, backdropLayer, gardenLayer, pluckSplashLayer, frontLayer, tearSplashLayer, dayLayer, chartLayer, sweepLayer);
 
   let viewport = readViewport();
   let entries = readEntries();
@@ -96,15 +104,17 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   const title = slot(frontLayer);
   const bloom = slot(frontLayer);
   const day = slot(dayLayer);
+  const chart = slot(chartLayer);
 
   // Flight state (petal → page and back).
   let flight = null;
   let flightEl = null;
   let flightId = 0;
-  let petalArrived = false;
+  // A stage rebuilt on the day page (language change) shows the page at once, with no flight.
+  let petalArrived = nav.get().scene === 'day';
   let returningDay = null;
   let lastTarget = null;
-  let lastOpenDay = null;
+  let lastOpenDay = nav.get().openDay;
   let wheelAcc = 0;
   let focusTimer = 0;
 
@@ -211,7 +221,8 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
       const selector = scene === 'title' ? '[data-title-item]'
         : scene === 'garden' ? `[data-month-button="${focusMonth}"]`
           : scene === 'month' ? `[data-day-button="${focusDay}"]`
-            : '[data-parchment-start]';
+            : scene === 'chart' ? '.dc-scroll'
+              : '[data-parchment-start]';
       stage.querySelector(selector)?.focus({ preventScroll: true });
     }, scene === 'day' ? 560 : 280);
   }
@@ -223,7 +234,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
     const bloomMonth = s.scene === 'month' || s.scene === 'day' ? s.openMonth : null;
     stage.dataset.ambient = s.ambientPaused ? 'paused' : 'running';
     stage.dataset.scene = s.scene;
-    backdrop.update({ scene: s.scene, viewport });
+    backdrop.update({ scene: s.scene === 'chart' ? 'month' : s.scene, viewport });
     hud.update(s);
 
     garden.sync(s.scene !== 'title', props => createGardenScene(ctx, props), {
@@ -231,7 +242,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
       months: gardenMonthKeys(),
       focusMonth: s.focusMonth,
       pluckedMonth: bloomMonth,
-      dimmed: s.scene === 'month' || s.scene === 'day',
+      dimmed: s.scene === 'month' || s.scene === 'day' || s.scene === 'chart',
       onFocusMonth: m => nav.setFocusMonth(m),
       onOpenMonth: m => nav.pluckMonth(m),
     });
@@ -239,6 +250,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
       ...common,
       onEnter: () => nav.enterGarden(),
       onToday: () => nav.goToToday(),
+      onChart: () => nav.openChart(monthKeyOf(todayKey())),
     });
     bloom.sync(Boolean(bloomMonth), props => createMonthBloom(ctx, props), {
       ...common,
@@ -248,6 +260,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
       dimmed: s.scene === 'day',
       onFocusDay: d => nav.setFocusDay(d),
       onOpenDay: openDayPage,
+      onOpenChart: () => nav.openChart(bloomMonth),
     });
     day.sync(s.scene === 'day' && Boolean(s.openDay), props => createDayParchment(ctx, props), {
       ...common,
@@ -255,6 +268,13 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
       petalArrived,
       onClose: () => void back(),
       onShiftDay: d => nav.shiftOpenDay(d),
+    });
+    chart.sync(s.scene === 'chart' && Boolean(s.openMonth), props => createChartPage(ctx, props), {
+      monthKey: s.openMonth,
+      focusDay: s.focusDay,
+      mapId,
+      onOpenDay: dateKey => openDayPage(dateKey),
+      onBack: () => void back(),
     });
   }
 
@@ -318,12 +338,12 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.target instanceof Element && event.target.closest('dialog')) return;
     const scene = nav.get().scene;
-    const navKeys = scene !== 'day';
+    const navKeys = scene === 'title' || scene === 'garden' || scene === 'month';
     if (event.key === 'Escape') {
       event.preventDefault();
-      // On the title, Esc closes the KEY legend (the title listens for this event).
-      if (scene === 'title') window.dispatchEvent(new Event('garden:escape-title'));
-      else void back();
+      if (scene === 'title') return;
+      if (scene === 'chart' && chart.scene?.cancelTool()) return;
+      void back();
       return;
     }
     if (!navKeys || isFormTag(event.target)) return;

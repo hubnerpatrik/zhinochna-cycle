@@ -216,9 +216,9 @@ test('the legacy card colour and the chart surface resolve to the surface token'
   for (const body of rules(allCss(), '#mobileMapDock')) assert.doesNotMatch(body, /#[0-9a-fA-F]{3,8}\b/);
 });
 
-test('colour values live only in tokens.css and the D tokens; other stylesheets reference tokens', () => {
+test('colour values live only in tokens.css; other stylesheets reference tokens', () => {
   const offenders = [];
-  for (const name of readdirSync(STYLES).filter(file => file.endsWith('.css') && !['tokens.css', 'd-tokens.css'].includes(file))) {
+  for (const name of readdirSync(STYLES).filter(file => file.endsWith('.css') && file !== 'tokens.css')) {
     const hits = read(name).replace(/\/\*[\s\S]*?\*\//g, '').match(/#[0-9a-fA-F]{3,8}\b/g) || [];
     if (hits.length) offenders.push(`${name}: ${hits.length}`);
   }
@@ -265,88 +265,4 @@ test('locking the page for an overlay reserves no empty scrollbar strip beside i
   const rootRules = [...css.matchAll(/html:has\([^{]*\{([^}]*)\}/g)].map(match => match[1]);
   assert.ok(rootRules.length > 0);
   for (const body of rootRules) assert.doesNotMatch(body, /scrollbar-gutter\s*:\s*stable/);
-});
-
-// Variant D (d-spec-v2 §2.1): every text pair is checked on the grounds it may sit on.
-const D_GROUNDS = ['bone', 'paper', 'paper-hi', 'sand', 'mint', 'mint-soft', 'blush', 'field-sage'];
-const D_TINTS = ['field-rose', 'field-teal'];
-const dToken = name => token(read('d-tokens.css'), `--d-${name}`);
-
-test('D tokens are hex colours scoped to the D theme', () => {
-  const css = read('d-tokens.css');
-  assert.match(css, /^\.theme-d\s*\{/m, 'the D tokens are declared on .theme-d');
-  for (const name of ['ink', 'ink-deep', 'bone', 'paper', 'paper-hi', 'sand', 'muted', 'faint', 'teal-text', 'teal', 'teal-ui',
-    'rose', 'rose-ui', 'wine', 'mint', 'mint-soft', 'blush', 'field-rose', 'field-sage', 'field-teal', 'rule',
-    'data-bleeding', 'data-mark', 'coverline', 'coverline-on-ink', 'adjusted', 'adjusted-on-ink']) {
-    assert.match(dToken(name) || '', /^#[0-9a-f]{6}$/, `--d-${name} is a lowercase hex colour`);
-  }
-  assert.equal(dToken('faint'), '#605254', 'faint carries the a11y fix');
-  assert.equal(dToken('teal-text'), '#385c59', 'teal-text carries the a11y fix');
-  assert.equal(dToken('wine'), '#83424c', 'wine carries the a11y fix');
-});
-
-test('D text tokens pass 4.5:1 on every ground they may sit on', () => {
-  for (const ground of [...D_GROUNDS, ...D_TINTS]) {
-    for (const ink of ['ink', 'muted']) {
-      const ratio = contrast(dToken(ink), dToken(ground));
-      assert.ok(ratio >= 4.5, `${ink} on ${ground} is ${ratio.toFixed(2)}:1`);
-    }
-  }
-  // faint, teal-text, wine and the data inks are kept off field-rose and field-teal.
-  for (const ground of D_GROUNDS) {
-    for (const ink of ['faint', 'teal-text', 'wine', 'coverline', 'adjusted']) {
-      const ratio = contrast(dToken(ink), dToken(ground));
-      assert.ok(ratio >= 4.5, `${ink} on ${ground} is ${ratio.toFixed(2)}:1`);
-    }
-  }
-});
-
-test('text on D fills and brush strokes is ink or paper-hi, never a decorative colour', () => {
-  for (const fill of ['wine', 'teal-text', 'ink']) {
-    const ratio = contrast(dToken('paper-hi'), dToken(fill));
-    assert.ok(ratio >= 4.5, `paper-hi on ${fill} is ${ratio.toFixed(2)}:1`);
-  }
-  assert.ok(contrast(dToken('ink'), dToken('rose')) >= 4.5, 'ink text on the rose brush');
-  assert.ok(contrast(dToken('paper-hi'), dToken('rose')) < 4.5, 'paper-hi on rose fails, so the rule stays ink');
-  for (const ground of ['ink', 'ink-deep']) {
-    for (const name of ['bone', 'paper-hi', 'coverline-on-ink', 'adjusted-on-ink']) {
-      const ratio = contrast(dToken(name), dToken(ground));
-      assert.ok(ratio >= 4.5, `${name} on ${ground} is ${ratio.toFixed(2)}:1`);
-    }
-  }
-});
-
-test('D boundaries and data edges reach 3:1, so marks never rely on a pale fill alone', () => {
-  const pairs = [
-    ['rose-ui', 'bone'], ['rose-ui', 'paper'], ['teal-ui', 'bone'], ['rule', 'paper-hi'], ['rule', 'paper'],
-    ['wine', 'paper'], ['wine', 'bone'], ['teal-text', 'paper'], ['teal-text', 'data-mark'], ['faint', 'paper'],
-  ];
-  for (const [mark, ground] of pairs) {
-    const ratio = contrast(dToken(mark), dToken(ground));
-    assert.ok(ratio >= 3, `${mark} against ${ground} is ${ratio.toFixed(2)}:1`);
-  }
-  const css = read('d-tokens.css');
-  assert.match(css, /--d-data-bleeding-edge:\s*var\(--d-wine\)/, 'bleeding always has its wine edge');
-  assert.match(css, /--d-data-mark-edge:\s*var\(--d-teal-text\)/, 'the user mark always has its teal-text edge');
-});
-
-test('D tokens strengthen every line under prefers-contrast: more', () => {
-  const css = read('d-tokens.css');
-  const start = css.search(/@media \(prefers-contrast: more\)/);
-  assert.ok(start >= 0, 'd-tokens.css has a prefers-contrast: more block');
-  assert.match(css.slice(start), /--d-hair:\s*var\(--d-ink\)/);
-  assert.match(css.slice(start), /--d-rule:\s*var\(--d-ink\)/);
-});
-
-test('twin of the bloom rule: --d-* tokens are used only under .theme-d selectors', () => {
-  const offenders = [];
-  for (const name of readdirSync(STYLES).filter(file => file.endsWith('.css'))) {
-    const source = read(name).replace(/\/\*[\s\S]*?\*\//g, '');
-    for (const [, selectors, body] of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      if (!/--d-[\w-]+/.test(body)) continue;
-      const parts = selectors.split(',').map(part => part.trim());
-      if (!parts.every(part => /^(html)?\.theme-d\b/.test(part))) offenders.push(`${name}: ${selectors.trim()}`);
-    }
-  }
-  assert.deepEqual(offenders, [], 'D tokens leak into classic selectors');
 });

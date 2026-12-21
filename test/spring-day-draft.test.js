@@ -62,3 +62,13 @@ test('isEmptyEntry', () => {
   assert.equal(isEmptyEntry({}), true);
   assert.equal(isEmptyEntry({ sex: true }), false);
 });
+
+test('time picker reads and writes only HH:MM', async () => {
+  const { parseTime, formatTime } = await import('../garden/spring/time-picker.js');
+  assert.deepEqual(parseTime('07:05'), { hour: 7, minute: 5 });
+  assert.deepEqual(parseTime('23:59'), { hour: 23, minute: 59 });
+  assert.equal(parseTime('24:00'), null);
+  assert.equal(parseTime('7:05'), null);
+  assert.equal(parseTime(''), null);
+  assert.equal(formatTime({ hour: 6, minute: 0 }), '06:00');
+});

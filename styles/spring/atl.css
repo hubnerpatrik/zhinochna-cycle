@@ -52,18 +52,6 @@
   background: color-mix(in oklab, var(--g-ink) 60%, transparent);
 }
 
-.gs-atl-keys { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.gs-atl-key {
-  display: flex; align-items: center; gap: 6px; transform: skewX(-12deg);
-  background: color-mix(in oklab, var(--g-snow) 90%, transparent); padding: 2px 10px 2px 2px;
-}
-.gs-atl-key-cap {
-  display: inline-flex; height: 20px; min-width: 20px; transform: skewX(12deg);
-  align-items: center; justify-content: center; border-radius: 9999px; background: var(--g-ink);
-  padding-inline: 6px; font-family: var(--g-font-text); font-size: 10px; font-weight: 700; line-height: 1; color: var(--g-snow);
-}
-.gs-atl-key-label { transform: skewX(12deg); font-family: var(--g-font-text); font-size: 12px; font-weight: 700; color: var(--g-ink); }
-
 .gs-atl-compass { pointer-events: none; position: absolute; overflow: visible; }
 .gs-atl-compass-label { font-family: var(--g-font-text); }
 

@@ -1,6 +1,7 @@
 // garden/spring/nav-store.js — where the visitor is on the one continuous canvas.
 // ─────────────────────────────────────────────
 //   title → garden (line of month flowers) → month (plucked flower, petals = days) → day (page).
+//   The month's temperature chart is a side page of the month: chart → back → month.
 // Back always walks one level up; the scenes play their entrance in reverse.
 // A tiny observable store (the prototype used zustand): get(), set(patch), subscribe(fn).
 
@@ -8,7 +9,10 @@ import { gardenMonthKeys, monthKeyOf, todayKey } from './dates.js';
 
 const months = () => gardenMonthKeys();
 
-export function createNavStore({ today = todayKey } = {}) {
+/** The parts of a nav state worth keeping when the stage is rebuilt (e.g. a language change). */
+const KEPT = ['scene', 'focusMonth', 'openMonth', 'focusDay', 'openDay', 'ambientPaused'];
+
+export function createNavStore({ today = todayKey, initial = null } = {}) {
   let state = {
     scene: 'title',
     /** Month centred on the garden line. */
@@ -27,6 +31,7 @@ export function createNavStore({ today = todayKey } = {}) {
     /** Registered by the open day page: resolves true when it is fine to leave. */
     dayGuard: null,
   };
+  if (initial) for (const key of KEPT) if (key in initial) state[key] = initial[key];
   const listeners = new Set();
 
   const get = () => state;
@@ -75,9 +80,19 @@ export function createNavStore({ today = todayKey } = {}) {
       set({ openDay: dateKey, focusDay: dateKey, openMonth: month, focusMonth: month, petalFrom: null });
     },
 
+    /** The temperature chart of a month that has started (from its flower or the title). */
+    openChart(monthKey) {
+      if (monthKey > monthKeyOf(today())) return;
+      const now = today();
+      const focusDay = state.openMonth === monthKey && state.focusDay ? state.focusDay
+        : monthKeyOf(now) === monthKey ? now : `${monthKey}-01`;
+      set({ scene: 'chart', direction: 1, focusMonth: monthKey, openMonth: monthKey, focusDay, openDay: null });
+    },
+
     back() {
       const { scene } = state;
-      if (scene === 'day') set({ scene: 'month', direction: -1, openDay: null });
+      if (scene === 'chart') set({ scene: 'month', direction: -1, openDay: null });
+      else if (scene === 'day') set({ scene: 'month', direction: -1, openDay: null });
       else if (scene === 'month') set({ scene: 'garden', direction: -1, openMonth: null });
       else if (scene === 'garden') set({ scene: 'title', direction: -1 });
     },

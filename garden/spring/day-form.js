@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────
 // Row = label on the left, controls on the right, a hairline under it; the row holding focus
 // gets a teal brush behind its label and a ▶ marker. Native controls in the prototype's look:
-// <select>, checkbox, aria-pressed toggle buttons, the Yes/No switch. The form never owns the
+// <select>, checkbox, aria-pressed toggle buttons, the Yes/No switch, the painted time picker. The form never owns the
 // data: it reads the draft on sync() and reports edits through env.set(field, value).
 
 import { t } from '../../i18n.js';
@@ -10,6 +10,7 @@ import { createBrushStroke, createSkewTag } from './atl.js';
 import { NOTE_MAX, parseTemp } from './day-draft.js';
 import { h, nextId } from './day-dom.js';
 import { REDUCED, SPRING_SNAP, animateTo, prefersReducedMotion, setTo } from './motion.js';
+import { createTimePicker } from './time-picker.js';
 
 const FACTOR_NONE = '__none';
 const FACTORS = [
@@ -71,13 +72,13 @@ function createRow(env, seed = 0) {
 }
 
 /** A segmented toggle group (aria-pressed buttons). */
-function createChoice(env, { legend, field, options, clearable, seed }) {
+function createChoice(env, { legend, field, options, clearable, seed, context }) {
   const row = createRow(env, seed);
   const id = nextId('gs-day-legend');
   const group = h('div', 'gs-day-toggles', { role: 'group', 'aria-labelledby': id });
   const buttons = options.map(([value, label]) => {
     const marker = h('span', 'gs-day-cell-marker', { 'aria-hidden': 'true', hidden: true }, '▶');
-    const button = h('button', 'gs-day-cell g-focus', { type: 'button', 'aria-pressed': 'false', 'data-state': 'off' }, [marker, t(label)]);
+    const button = h('button', 'gs-day-cell g-focus', { type: 'button', 'aria-pressed': 'false', 'data-state': 'off' }, [marker, t(label, context)]);
     button.addEventListener('click', () => {
       if (env.getDraft()[field] === value) {
         if (clearable) env.set(field, '');
@@ -215,12 +216,11 @@ export function createDayForm(env) {
 
   const timeRow = createRow(env, 1);
   const timeId = nextId('gs-day-time');
-  const timeInput = h('input', 'gs-day-line-input gs-day-time-input g-focus', { id: timeId, type: 'time', lang: 'en' });
-  timeInput.addEventListener('input', () => env.set('measurementTime', timeInput.value));
-  timeRow.add(h('label', labelClass(env.compact), { for: timeId }, t('Measured at')), timeInput);
+  const time = createTimePicker({ id: timeId, label: t('Measured at'), onChange: value => env.set('measurementTime', value) });
+  timeRow.add(h('label', labelClass(env.compact), { for: timeId }, t('Measured at')), time.el);
   s1.el.append(timeRow.el);
   s1.rows.push(timeRow.el);
-  synced.push({ sync(draft) { if (timeInput.value !== draft.measurementTime) timeInput.value = draft.measurementTime; } });
+  synced.push({ sync(draft) { time.set(draft.measurementTime); } });
 
   const factorRow = createRow(env, 2);
   const factorId = nextId('gs-day-factor');
@@ -266,9 +266,9 @@ export function createDayForm(env) {
 
   /* IV Cervix */
   const s4 = createSection(env, { numeral: 'IV', title: 'Cervix' });
-  addStatic(s4, createChoice(env, { legend: 'Firmness', field: 'cervixFirmness', options: FIRMNESS, clearable: true, seed: 1 }));
-  addStatic(s4, createChoice(env, { legend: 'Height', field: 'cervixHeight', options: HEIGHT, clearable: true, seed: 2 }));
-  addStatic(s4, createChoice(env, { legend: 'Openness', field: 'cervixOpenness', options: OPENNESS, clearable: true, seed: 0 }));
+  addStatic(s4, createChoice(env, { legend: 'Firmness', field: 'cervixFirmness', options: FIRMNESS, clearable: true, seed: 1, context: 'cervix' }));
+  addStatic(s4, createChoice(env, { legend: 'Height', field: 'cervixHeight', options: HEIGHT, clearable: true, seed: 2, context: 'cervix' }));
+  addStatic(s4, createChoice(env, { legend: 'Openness', field: 'cervixOpenness', options: OPENNESS, clearable: true, seed: 0, context: 'cervix' }));
   sections.push(s4);
 
   /* V Marked by hand */

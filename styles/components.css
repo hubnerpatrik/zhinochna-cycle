@@ -1383,7 +1383,3 @@ html.screen-back::view-transition-new(root) { animation-name: screen-in-left; }
   accent-color: var(--action);
 }
 
-.profile-account {
-  align-items: center;
-  gap: 12px;
-}

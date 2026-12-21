@@ -3,7 +3,7 @@
 // One sheet holds the plot (0.05 °C cells), the day axis and the ledger of observations, all on
 // the same day columns, so they scroll and zoom as one. A narrow gutter beside it holds the
 // temperature labels and the row names at the same heights. Every colour is a CSS class
-// (styles/d-chart.css); user text is escaped. Markers, coverlines, crossed cells and fertile
+// (styles/spring/chart.css); user text is escaped. Markers, coverlines, crossed cells and fertile
 // marks are drawn only where the user put them: the chart never evaluates a cycle.
 
 import { t, getLocale } from '../../i18n.js';

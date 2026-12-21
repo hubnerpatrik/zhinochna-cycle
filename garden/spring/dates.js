@@ -1,7 +1,9 @@
-// garden/spring/dates.js — date keys and English labels (pure, local time).
+// garden/spring/dates.js — date keys and date labels (local time).
 // ─────────────────────────────────────────────
-// Helpers on "YYYY-MM-DD" / "YYYY-MM" strings. Labels are English source strings;
-// callers pass visible ones through t() from i18n.js.
+// Helpers on "YYYY-MM-DD" / "YYYY-MM" strings. The name lists are English source strings
+// (callers pass them through t()); the whole-date labels are already in the current language.
+
+import { getLanguage, getLocale } from '../../i18n.js';
 
 export const MONTHS_NOMINATIVE = Object.freeze([
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -73,14 +75,25 @@ export function dayDifference(a, b) {
 /** "Friday 18 December 2026" */
 export function longDateLabel(dateKey) {
   const d = parseDateKey(dateKey);
+  if (getLanguage() !== 'en') return capitalise(new Intl.DateTimeFormat(getLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d));
   return `${WEEKDAYS[weekdayIndex(dateKey)]} ${d.getDate()} ${MONTHS_NOMINATIVE[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-/** "December 2026" */
+/** "18 December 2026" (no weekday), in the current language. */
+export function dateLabel(dateKey) {
+  const d = parseDateKey(dateKey);
+  if (getLanguage() !== 'en') return new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  return `${d.getDate()} ${MONTHS_NOMINATIVE[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/** "December 2026", in the current language ("Prosinec 2026"). */
 export function monthLabel(monthKey) {
   const { year, month } = parseMonthKey(monthKey);
+  if (getLanguage() !== 'en') return capitalise(new Intl.DateTimeFormat(getLocale(), { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1)));
   return `${MONTHS_NOMINATIVE[month - 1]} ${year}`;
 }
+
+const capitalise = text => text.charAt(0).toLocaleUpperCase(getLocale()) + text.slice(1);
 
 /**
  * The months on the garden line: the twelve months ending with the current one,

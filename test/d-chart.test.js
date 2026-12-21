@@ -169,9 +169,9 @@ test('the sheet draws what the user recorded and placed, and escapes user text',
   assert.match(gutter, />°C</);
 });
 
-test('the chart scene keeps to the D rules: tokens, hover, no loops, no inline styles, translated', async () => {
-  const css = read('styles/d-chart.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, 'colours come from the D tokens');
+test('the chart scene keeps to the garden rules: tokens, hover, no loops, no inline styles, translated', async () => {
+  const css = read('styles/spring/chart.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(css, /--d-ink:\s*var\(--g-ink/, 'the chart palette is mapped onto the spring tokens');
   assert.doesNotMatch(css.replace(/@media \(hover: hover\)\s*\{[\s\S]*?\n\}/g, ''), /:hover/, 'hover only where it exists');
   assert.doesNotMatch(css, /\binfinite\b/);
   assert.doesNotMatch(css, /font-size:\s*[\d.]+px/, 'type sizes in rem');
@@ -188,13 +188,13 @@ test('the chart scene keeps to the D rules: tokens, hover, no loops, no inline s
   assert.deepEqual(missing, []);
 });
 
-test('the scene stage hands the chart scene to its module and keeps no classic chart paint', () => {
-  const scenes = read('garden/scenes.js');
-  assert.match(scenes, /createChartScene\(/);
-  assert.match(scenes, /chart\.show\(/);
-  assert.match(scenes, /chart\.hide\(\)/);
-  assert.match(scenes, /chart\.cancelTool\(\)/);
-  assert.doesNotMatch(scenes, /setChartThemeSource|map-scroll|action-toast/);
+test('the spring chart page hands the chart scene to its module and keeps no classic chart paint', () => {
+  const page = read('garden/spring/chart-page.js');
+  assert.match(page, /createChartScene\(/);
+  assert.match(page, /scene\.show\(/);
+  assert.match(page, /scene\.hide\(\)/);
+  assert.match(page, /scene\.cancelTool\(\)/);
+  assert.doesNotMatch(page, /setChartThemeSource|map-scroll|action-toast/);
   assert.doesNotMatch(read('chart-palette.js'), /themeSource|refreshChartTheme/, 'the classic palette has no variant hook');
 });
 

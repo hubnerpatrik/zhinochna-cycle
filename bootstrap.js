@@ -5,12 +5,12 @@ import { authErrorFields, authErrorMessage, isEmailUnverified, readAuthCallback,
 import { configurePersistence, useAccountStorage } from "./storage/local-storage-adapter.js";
 import { CloudStorageAdapter, createCloudTransport } from "./storage/cloud-storage-adapter.js";
 import { setupCloudStatus } from "./views/cloud-status.js";
-import { leaveAuthView, renderAuthView } from "./views/auth.js";
+import { renderAuthView } from "./views/auth.js";
 import { renderWelcomeView } from "./views/welcome.js";
 import { setupFeedback, concealFeedback } from './ui/feedback.js';
 import { initializeFieldErrors } from './ui/field-errors.js';
 import { startUiVariant } from "./ui-variant.js";
-import { createStoreGate, gatedLoad, landingMode } from "./auth/d-entry.js";
+import { createStoreGate, gatedLoad } from "./auth/store-gate.js";
 
 const MAX_TIMER_DELAY_MS = 2_147_483_647;
 const CLOUD_CHECK_INTERVAL_MS = 45_000;
@@ -67,7 +67,7 @@ function concealApp() {
 }
 
 function show(requestedMode, message = "", error = false, fieldErrors = []) {
-  const modeName = landingMode(requestedMode, document.documentElement.classList.contains("d-desktop"));
+  const modeName = requestedMode;
   mode = modeName;
   concealApp();
   root.classList.remove("hidden");
@@ -142,8 +142,7 @@ async function enter(session, epoch = sessionEpoch) {
   clearTimeout(expiryTimer);
   const untilExpiry = new Date(session.session.expiresAt).getTime() - Date.now();
   expiryTimer = setTimeout(() => { concealApp(); void checkSession(); }, Math.min(untilExpiry, MAX_TIMER_DELAY_MS));
-  // Variant D fades its sign-in out over the garden; everything else hides it at once.
-  if (!leaveAuthView(root)) root.classList.add("hidden");
+  root.classList.add("hidden");
   document.body.classList.remove("auth-locked");
   document.body.classList.toggle("mobile-map-active", mapModeBeforeLock);
   app.inert = false;
