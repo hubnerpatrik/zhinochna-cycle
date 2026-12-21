@@ -152,3 +152,10 @@
 .gs-pass { pointer-events: none; }
 .gs-z-20 > * { pointer-events: auto; }
 .gs-stage:focus { outline: none; }
+
+/* Month heads and petals already show the focused one (centred head, lifted petal with its
+   leader line): no extra ring around them (Patrik, 2026-12-21). Forced colours keep it. */
+@media (forced-colors: none) {
+  .gs-garden-hit.g-focus:focus-visible,
+  .gs-month-twin.g-focus:focus-visible { outline: none; box-shadow: none; }
+}
