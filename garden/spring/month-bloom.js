@@ -4,7 +4,7 @@
 // petal twins laid over the drawn petals, and a white paper panel on the left with the lifted
 // day in huge Didone numerals.
 //   createMonthBloom(ctx, props) → { el, update(props), leave() }
-//   props = { monthKey, focusDay, detachedDay, dimmed, onFocusDay, onOpenDay, onOpenChart, viewport, entries }
+//   props = { monthKey, focusDay, dimmed, onFocusDay, onOpenDay, onOpenChart, viewport, entries }
 // The shared flower element is claimed through ctx.layout.morph('flower-YYYY-MM', layer).
 
 import { t } from '../../i18n.js';
@@ -595,7 +595,7 @@ export function createMonthBloom(ctx, initialProps) {
   }
 
   function syncTwins(layout, dimmed) {
-    const { focusDay, detachedDay } = props;
+    const { focusDay } = props;
     const seen = new Set();
     petals.forEach((p, i) => {
       seen.add(p.dateKey);
@@ -612,14 +612,13 @@ export function createMonthBloom(ctx, initialProps) {
       const spacing = ((172 / Math.max(1, petals.length - 1)) * Math.PI) / 180 * 62 * layout.k;
       const w = Math.min(44, Math.max(24, spacing));
       const hgt = Math.max(44, 0.55 * layout.R);
-      const hidden = p.dateKey === detachedDay;
       const isStop = focusDay ? p.dateKey === focusDay : i === 0;
       b.setAttribute('aria-label', p.label);
       if (p.isFuture) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
       if (p.isToday) b.setAttribute('aria-current', 'date'); else b.removeAttribute('aria-current');
-      b.tabIndex = hidden ? -1 : isStop ? 0 : -1;
+      b.tabIndex = isStop ? 0 : -1;
       b.classList.toggle('is-future', p.isFuture);
-      b.classList.toggle('is-off', hidden || dimmed);
+      b.classList.toggle('is-off', dimmed);
       Object.assign(b.style, {
         left: px(c.x - w / 2), top: px(c.y - hgt / 2), width: px(w), height: px(hgt), transform: `rotate(${angle}deg)`,
       });
@@ -651,7 +650,7 @@ export function createMonthBloom(ctx, initialProps) {
   function render() {
     derive();
     const reduce = prefersReducedMotion();
-    const { focusDay, detachedDay, dimmed, viewport, entries } = props;
+    const { focusDay, dimmed, viewport, entries } = props;
     const { width, height, compact } = viewport;
     const layout = bloomLayout(width, height, compact);
     const box = panelBox(width, height, compact, layout);
@@ -689,7 +688,7 @@ export function createMonthBloom(ctx, initialProps) {
 
     // The flower and its rotation.
     setBox(flowerBox, layout.hx - layout.S / 2, layout.hy - layout.S / 2, layout.S, layout.S);
-    const gProps = { petals, tone: info.tone, mode, activeDay: focusDay, detachedDay };
+    const gProps = { petals, tone: info.tone, mode, activeDay: focusDay };
     if (!gerbera) {
       gerbera = createGerbera({ ...gProps, marks: true, unfurlStagger: true, className: 'gs-month-fill' });
       rotator.append(gerbera.el);

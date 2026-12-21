@@ -1,14 +1,14 @@
 // garden/spring/stage.js — the one continuous canvas (port of the prototype's pages/home.tsx).
 // ─────────────────────────────────────────────
-// Owns scene order, keyboard, wheel, focus-follow, the petal flight and the scene wipes;
+// Owns scene order, keyboard, wheel, focus-follow and the scene wipes;
 // scenes only draw themselves and report intent. Layers (z): 0 backdrop, 10 garden,
-// 15 pluck splash, 20 title / bloom, 25 tear splash, 30 day page, 35 chart, 40 flight, 45 sweep, 50 HUD.
+// 15 pluck splash, 20 title / bloom, 25 tear splash, 30 day page, 35 chart, 45 sweep, 50 HUD.
 // A scene is created when the prototype would mount it and leaves (its exit motion) when
 // it would unmount, like AnimatePresence.
 
 import { addDays, daysInMonth, gardenMonthKeys, monthKeyOf, todayKey } from './dates.js';
 import { monthInfo } from './garden-model.js';
-import { bloomLayout, bloomPoint, petalAngle } from './geometry.js';
+import { bloomLayout } from './geometry.js';
 import { MENU_ACCENTS, TONE_COLORS } from './palette.js';
 import { prefersReducedMotion } from './motion.js';
 import { readViewport } from './viewport.js';
@@ -21,7 +21,6 @@ import { createTitleScreen } from './title-screen.js';
 import { createMonthBloom } from './month-bloom.js';
 import { createDayParchment } from './day-parchment.js';
 import { createChartPage } from './chart-page.js';
-import { createFlyingPetal } from './flying-petal.js';
 import { createSceneWipe } from './scene-wipe.js';
 import { createHud } from './hud.js';
 import { createProfileDialog } from './profile-dialog.js';
@@ -30,14 +29,6 @@ import { RECORDS_CHANGED } from './records.js';
 const WHEEL_STEP = 100;
 /** The month chart is live again (Patrik, 2026-12-21); it is reached only through "Graph ›" in a month. */
 const CHART_READY = true;
-
-function rectOf(root, selector, rotate) {
-  const el = root.querySelector(selector);
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  if (r.width === 0 && r.height === 0) return null;
-  return { x: r.x, y: r.y, width: r.width, height: r.height, rotate };
-}
 
 function layer(z, { passThrough = false } = {}) {
   const el = document.createElement('div');
@@ -110,72 +101,22 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   const day = slot(dayLayer);
   const chart = slot(chartLayer);
 
-  // Flight state (petal → page and back).
-  let flight = null;
-  let flightEl = null;
-  let flightId = 0;
-  // A stage rebuilt on the day page (language change) shows the page at once, with no flight.
-  let petalArrived = nav.get().scene === 'day';
-  let returningDay = null;
-  let lastTarget = null;
-  let lastOpenDay = nav.get().openDay;
   let wheelAcc = 0;
   let focusTimer = 0;
 
-  const angleOf = dateKey => {
-    const index = Number(dateKey.slice(8, 10)) - 1;
-    return petalAngle(index, daysInMonth(monthKeyOf(dateKey)), 'half') + (viewport.compact ? 90 : 0);
-  };
   const accentOf = month => TONE_COLORS[monthInfo(month, entries).tone].accent;
 
-  function startFlight(next) {
-    flightEl?.remove();
-    flight = next;
-    if (!next) { flightEl = null; return; }
-    const id = next.id;
-    const petal = createFlyingPetal({
-      flight: next,
-      color: accentOf(monthKeyOf(next.dateKey)),
-      onDone: () => {
-        if (flight?.id !== id) return;
-        if (next.direction === 1) petalArrived = true;
-        else returningDay = null;
-        startFlight(null);
-        render();
-      },
-    });
-    flightEl = petal.el;
-    stage.append(flightEl);
-  }
-
   // ── petal → page ──
+  // The petal stays on the flower (Patrik, 2026-12-21): the page pins its own copy to the card.
   function openDayPage(dateKey, returnTo = null) {
     if (dateKey > todayKey()) return;
-    const from = returnTo ? null : rectOf(stage, `[data-petal-anchor="${dateKey}"]`, angleOf(dateKey));
-    petalArrived = false;
-    returningDay = null;
-    startFlight(null);
-    nav.openDayPage(dateKey, from, returnTo);
-    // Launch once the page has mounted and its slot can be measured.
-    let tries = 0;
-    const launch = () => {
-      const to = rectOf(stage, '[data-petal-target]', -18);
-      if (!to && tries++ < 30) { requestAnimationFrame(launch); return; }
-      if (nav.get().scene !== 'day') return;
-      if (!to || !from || prefersReducedMotion()) { petalArrived = true; render(); return; }
-      lastTarget = to;
-      startFlight({ id: ++flightId, dateKey, from, to, direction: 1 });
-    };
-    requestAnimationFrame(() => requestAnimationFrame(launch));
+    nav.openDayPage(dateKey, returnTo);
   }
 
   async function back() {
     if (nav.get().scene === 'day') {
       const guard = nav.get().dayGuard;
       if (guard && !(await guard())) return;
-      lastTarget = rectOf(stage, '[data-petal-target]', -18) ?? lastTarget;
-      petalArrived = false;
-      startFlight(null);
     }
     nav.back();
   }
@@ -202,20 +143,6 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
     host.replaceChildren();
     const effect = createSceneWipe({ shot: { id: Date.now(), ...shot }, onDone: () => effect.el.remove() });
     host.append(effect.el);
-  }
-
-  // Back from the page: the petal flies home before it re-attaches.
-  function returnFlight(before, scene) {
-    if (before !== 'day' || scene === 'day') return;
-    const dayKey = lastOpenDay;
-    if (scene !== 'month' || !dayKey || !lastTarget || prefersReducedMotion()) return;
-    returningDay = dayKey;
-    // Land where the petal will rest once the flower has come forward again.
-    const l = bloomLayout(viewport.width, viewport.height, viewport.compact);
-    const angle = angleOf(dayKey);
-    const mid = bloomPoint(l, angle, 59);
-    const side = 64 * l.k;
-    startFlight({ id: ++flightId, dateKey: dayKey, from: lastTarget, to: { x: mid.x - side / 2, y: mid.y - side / 2, width: side, height: side, rotate: angle }, direction: -1 });
   }
 
   function focusScene(scene) {
@@ -260,7 +187,6 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
       ...common,
       monthKey: bloomMonth,
       focusDay: s.focusDay,
-      detachedDay: s.openDay ?? returningDay,
       dimmed: s.scene === 'day',
       onFocusDay: d => nav.setFocusDay(d),
       onOpenDay: openDayPage,
@@ -269,7 +195,6 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
     day.sync(s.scene === 'day' && Boolean(s.openDay), props => createDayParchment(ctx, props), {
       ...common,
       dateKey: s.openDay,
-      petalArrived,
       onClose: () => void back(),
       onShiftDay: d => nav.shiftOpenDay(d),
     });
@@ -284,8 +209,6 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
 
   nav.subscribe((s, prev) => {
     if (s.scene !== prev.scene) layout.snapshot();
-    if (s.scene === 'day' && s.openDay) lastOpenDay = s.openDay;
-    if (s.scene !== prev.scene) returnFlight(prev.scene, s.scene);
     render();
     if (s.scene !== prev.scene) {
       wipe(prev.scene, s.scene);
@@ -452,7 +375,6 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
     destroy() {
       clearTimeout(focusTimer);
       listen(false);
-      startFlight(null);
       stage.remove();
     },
   };
