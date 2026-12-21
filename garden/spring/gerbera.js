@@ -114,6 +114,19 @@ export function petalPaint(p, { i, count, isActive, bud, marks, uid }) {
   };
 }
 
+/**
+ * Everything a petal's inner markup depends on. update() only rebuilds a petal whose key changed,
+ * so hovering a day touches two petals instead of re-creating the whole flower.
+ */
+export function petalContentKey(p, { i, count, isActive, angle, bud, marks, w, L, r0, detail, uid }) {
+  const paint = petalPaint(p, { i, count, isActive, bud, marks, uid });
+  return [
+    p.dateKey, isActive ? angle : '', bud, w, L, r0, detail, p.isFertile, p.isFuture, p.temp, p.isPeak, p.isToday,
+    paint.fill, paint.fillOpacity, paint.stroke, paint.strokeOpacity, paint.strokeWidth, paint.dash, paint.linecap,
+    paint.blood, paint.spot, paint.recorded, paint.future,
+  ].join('|');
+}
+
 // ── DOM helpers ────────────────────────────────────────────────────────────
 
 function svg(tag, attrs = {}) {
@@ -170,11 +183,13 @@ function gradient(id, stops) {
   return g;
 }
 
+/** Writes only the inline styles that changed, so an unchanged petal costs no style invalidation. */
+function setStyles(el, styles) {
+  for (const [name, value] of Object.entries(styles)) if (el.style[name] !== value) el.style[name] = value;
+}
+
 function viewBoxStyle(el, transform, extra = {}) {
-  el.style.transform = transform;
-  el.style.transformBox = 'view-box';
-  el.style.transformOrigin = '0px 0px';
-  Object.assign(el.style, extra);
+  setStyles(el, { transformBox: 'view-box', transformOrigin: '0px 0px', ...extra, transform });
 }
 
 // ── the flower ─────────────────────────────────────────────────────────────
@@ -215,7 +230,7 @@ export function createGerbera(props = {}) {
       const rotateG = svg('g');
       const liftG = svg('g');
       rotateG.append(liftG);
-      node = { rotateG, liftG };
+      node = { rotateG, liftG, key: null };
       petalNodes.set(key, node);
     }
     return node;
@@ -231,7 +246,8 @@ export function createGerbera(props = {}) {
     const paint = petalPaint(p, { i, count, isActive, bud, marks, uid });
     const { blood, spot, recorded, future } = paint;
     const shape = bud ? budPetalPath(angle, L, r0) : d;
-    const { rotateG, liftG } = petalNode(p.dateKey);
+    const node = petalNode(p.dateKey);
+    const { rotateG, liftG } = node;
 
     viewBoxStyle(rotateG, `rotate(${angle}deg)`, {
       transition: `transform 760ms ${ROTATE_EASE} ${state.unfurlStagger ? i * 14 : 0}ms`,
@@ -240,6 +256,10 @@ export function createGerbera(props = {}) {
       transition: `transform 240ms ${LIFT_EASE}, opacity 160ms linear`,
       opacity: hidden ? '0' : '1',
     });
+
+    const key = petalContentKey(p, { i, count, isActive, angle, bud, marks, w, L, r0, detail, uid });
+    if (node.key === key) return rotateG;
+    node.key = key;
 
     const content = [];
     if (isActive) {
@@ -351,9 +371,13 @@ export function createGerbera(props = {}) {
       detail: state.marks && !bud,
     };
 
-    el.setAttribute('class', ['gs-gerbera', state.className].filter(Boolean).join(' '));
-    Object.assign(el.style, state.style);
-    renderDefs(colors);
+    const className = ['gs-gerbera', state.className].filter(Boolean).join(' ');
+    if (el.getAttribute('class') !== className) el.setAttribute('class', className);
+    if (state.style) setStyles(el, state.style);
+    const frameKey = [state.tone, bud, state.marks, ctx.detail].join('|');
+    const frameChanged = frameKey !== lastFrameKey;
+    lastFrameKey = frameKey;
+    if (frameChanged) renderDefs(colors);
 
     const keys = new Set(petals.map(p => p.dateKey));
     for (const key of [...petalNodes.keys()]) {
@@ -362,10 +386,13 @@ export function createGerbera(props = {}) {
     const ordered = petals.map((p, i) => renderPetal(p, i, ctx));
     if (ordered.some((node, i) => petalHost.children[i] !== node)) petalHost.replaceChildren(...ordered);
 
-    renderHub(ctx);
-    renderSepals(bud);
+    if (frameChanged) {
+      renderHub(ctx);
+      renderSepals(bud);
+    }
   }
 
+  let lastFrameKey = null;
   render();
   return {
     el,

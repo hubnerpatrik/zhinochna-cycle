@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { budPetalPath, baseHatch, dropPath, starPath, petalNudge, shadowOffset, petalPaint } from "../garden/spring/gerbera.js";
-import { rng, blotPath } from "../garden/spring/atl.js";
+import { budPetalPath, baseHatch, dropPath, starPath, petalNudge, shadowOffset, petalPaint, petalContentKey } from "../garden/spring/gerbera.js";
+import { rng, blotPath, roughBlot } from "../garden/spring/atl.js";
 
 test("bud petal path starts and ends at the hub radius and closes", () => {
   const d = budPetalPath(0, 58, 18);
@@ -59,4 +59,46 @@ test("blot paths are stable per seed with nine drops", () => {
   assert.deepEqual(one, blotPath(3));
   assert.equal(one.drops.length, 9);
   assert.ok(one.body.startsWith("M ") && one.body.endsWith(" Z"));
+});
+
+test("petal content key changes only with what the petal draws", () => {
+  const p = { dateKey: "2026-12-03", bleeding: "", hasRecord: true, temp: 36.5, isPeak: false, isFertile: false, isFuture: false, isToday: false };
+  const ctx = { count: 31, bud: false, marks: true, w: 5, L: 60, r0: 18, detail: true, uid: "u" };
+  const key = (q, isActive, angle, c = ctx) => petalContentKey(q, { ...c, i: 2, isActive, angle });
+  assert.equal(key(p, false, 10), key({ ...p }, false, 10));
+  assert.equal(key(p, false, 10), key(p, false, 40), "an inactive petal ignores its angle");
+  assert.notEqual(key(p, true, 10), key(p, true, 40), "the active petal's shadow follows its angle");
+  assert.notEqual(key(p, false, 10), key(p, true, 10));
+  assert.notEqual(key(p, false, 10), key({ ...p, temp: null }, false, 10));
+  assert.notEqual(key(p, false, 10), key({ ...p, isToday: true }, false, 10));
+  assert.notEqual(key(p, false, 10), key(p, false, 10, { ...ctx, L: 70 }));
+});
+
+test("rough blot bakes the torn edge into the path, close to the plain outline", () => {
+  const plain = blotPath(3);
+  const rough = roughBlot(3);
+  assert.deepEqual(rough, roughBlot(3), "deterministic per seed");
+  assert.notEqual(rough.body, plain.body);
+  assert.ok(rough.body.startsWith("M ") && rough.body.endsWith(" Z"));
+  assert.equal(rough.drops.length, plain.drops.length);
+  const nums = d => d.match(/-?\d+(\.\d+)?/g).map(Number);
+  // On-curve points: "M x y Q cx cy x y …" for the plain blot, every pair for the polyline.
+  const onCurve = d => {
+    const n = nums(d);
+    if (!d.includes("Q")) return n.reduce((acc, v, i) => (i % 2 ? acc : [...acc, [v, n[i + 1]]]), []);
+    const pts = [[n[0], n[1]]];
+    for (let i = 2; i + 3 < n.length; i += 4) pts.push([n[i + 2], n[i + 3]]);
+    return pts;
+  };
+  const box = d => {
+    const pts = onCurve(d);
+    const xs = pts.map(q => q[0]);
+    const ys = pts.map(q => q[1]);
+    return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  };
+  const a = box(plain.body);
+  const b = box(rough.body);
+  for (let i = 0; i < 4; i++) assert.ok(Math.abs(a[i] - b[i]) <= 6, `edge ${i} moved ${a[i]} → ${b[i]}`);
+  assert.ok(nums(rough.body).length > nums(plain.body).length * 2, "dense enough for a fibrous edge");
+  rough.drops.forEach(d => assert.ok(d.startsWith("M ") && d.endsWith(" Z")));
 });

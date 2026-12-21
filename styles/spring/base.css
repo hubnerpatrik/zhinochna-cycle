@@ -92,30 +92,27 @@
   20% { opacity: var(--streak-o, 0.55); }
   100% { transform: translateX(130vw) scaleX(1); opacity: 0; }
 }
-@keyframes g-breathe {
-  0%, 100% { transform: scale(1) rotate(0deg); }
-  50% { transform: scale(1.035) rotate(0.6deg); }
-}
 
 .g-sway { animation: g-sway var(--sway-dur, 5.5s) ease-in-out infinite; transform-origin: 50% 100%; }
 .g-drift { animation: g-drift var(--drift-dur, 11s) linear infinite; }
 .g-streak { animation: g-streak var(--streak-dur, 7s) cubic-bezier(0.4, 0, 0.2, 1) infinite; transform-origin: 0 50%; }
-.g-breathe { animation: g-breathe var(--breathe-dur, 14s) ease-in-out infinite; transform-origin: 50% 50%; }
 
 /* The stage's ambient switch (data-ambient) stops every ambient loop (WCAG 2.2.2). */
 [data-ambient="paused"] .g-sway,
 [data-ambient="paused"] .g-drift,
-[data-ambient="paused"] .g-streak,
-[data-ambient="paused"] .g-breathe { animation-play-state: paused; }
+[data-ambient="paused"] .g-streak { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
-  .g-sway, .g-drift, .g-streak, .g-breathe { animation: none; }
+  .g-sway, .g-drift, .g-streak { animation: none; }
   .g-drift, .g-streak { opacity: 0; }
   .gs-stage * { transition-duration: 120ms !important; transition-delay: 0ms !important; }
 }
 
-/* Paper grain overlay: put on an absolutely positioned decorative element. */
-.g-grain { background-image: var(--g-grain-img); background-size: 220px 220px; mix-blend-mode: multiply; }
+/* Paper grain overlay: put on an absolutely positioned decorative element.
+   Plain alpha, not mix-blend-mode: multiply. The grain is near-black, so the result differs by
+   under 2 % per channel, but a blend mode makes the compositor re-blend the whole screen on every
+   frame of any animation underneath (measured: about 30 → 50 fps idle in software compositing). */
+.g-grain { background-image: var(--g-grain-img); background-size: 220px 220px; }
 
 /* Text over busy art keeps a soft paper halo so it stays readable. */
 .g-halo { text-shadow: 0 0 2px rgba(246, 242, 233, 0.95), 0 0 16px rgba(246, 242, 233, 0.9); }

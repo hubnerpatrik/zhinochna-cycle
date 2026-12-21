@@ -297,11 +297,11 @@ export function createBrushStroke(props = {}) {
   };
 }
 
-/** Builds the torn blot outline and its splatter drops (deterministic per seed). */
-export function blotPath(seed) {
+/** The torn blot's control points and splatter drops (deterministic per seed). */
+function blotShape(seed) {
   const r = rng(seed + 7);
   const n = 46;
-  const pts = [];
+  const points = [];
   const p1 = r() * 6;
   const p2 = r() * 6;
   for (let i = 0; i < n; i++) {
@@ -309,24 +309,120 @@ export function blotPath(seed) {
     let rad = 66 * (1 + 0.14 * Math.sin(3 * a + p1) + 0.09 * Math.sin(7 * a + p2) + 0.05 * Math.sin(13 * a));
     if (r() > 0.78) rad *= 1.18 + r() * 0.3; // torn spikes
     else if (r() > 0.85) rad *= 0.9;
-    pts.push([100 + Math.cos(a) * rad * 1.25, 100 + Math.sin(a) * rad * 0.82]);
+    points.push([100 + Math.cos(a) * rad * 1.25, 100 + Math.sin(a) * rad * 0.82]);
   }
-  let d = `M ${((pts[0][0] + pts[n - 1][0]) / 2).toFixed(1)} ${((pts[0][1] + pts[n - 1][1]) / 2).toFixed(1)}`;
-  for (let i = 0; i < n; i++) {
-    const [x, y] = pts[i];
-    const [nx, ny] = pts[(i + 1) % n];
-    d += ` Q ${x.toFixed(1)} ${y.toFixed(1)} ${((x + nx) / 2).toFixed(1)} ${((y + ny) / 2).toFixed(1)}`;
-  }
-  d += ' Z';
   const drops = Array.from({ length: 9 }, () => {
     const a = r() * Math.PI * 2;
     const dist = 92 + r() * 30;
     return { x: 100 + Math.cos(a) * dist * 1.2, y: 100 + Math.sin(a) * dist * 0.8, r: 1.2 + r() * 4.2 };
   });
-  return { body: d, drops };
+  return { points, drops };
 }
 
-const BLOTS = Array.from({ length: 6 }, (_, i) => blotPath(i * 13 + 3));
+/** Builds the smooth blot outline and its splatter drops (deterministic per seed). */
+export function blotPath(seed) {
+  const { points, drops } = blotShape(seed);
+  return { body: smoothClosed(points), drops };
+}
+
+// ── baked rough edge ───────────────────────────────────────────────────────
+// The blots used an feTurbulence + feDisplacementMap filter for their torn edge. Filters are
+// re-rasterised on every scale change, which made scene transitions stutter, so the same
+// displacement (fractal noise, base frequency 0.035, 3 octaves, scale 9) is baked into the path.
+
+function hash2(ix, iy, seed) {
+  let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ Math.imul(seed, 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function valueNoise(x, y, seed) {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const top = hash2(ix, iy, seed) + (hash2(ix + 1, iy, seed) - hash2(ix, iy, seed)) * sx;
+  const bottom = hash2(ix, iy + 1, seed) + (hash2(ix + 1, iy + 1, seed) - hash2(ix, iy + 1, seed)) * sx;
+  return top + (bottom - top) * sy;
+}
+
+/** Fractal value noise in 0…1, like feTurbulence type="fractalNoise". */
+function fractalNoise(x, y, seed, frequency = 0.035, octaves = 3, gain = 0.5) {
+  let sum = 0;
+  let amp = 1;
+  let norm = 0;
+  let f = frequency;
+  for (let o = 0; o < octaves; o++) {
+    sum += valueNoise(x * f, y * f, seed + o * 17) * amp;
+    norm += amp;
+    amp *= gain;
+    f *= 2;
+  }
+  return sum / norm;
+}
+
+const ROUGH_SCALE = 9;
+// Three octaves give the wobble of the original filter; two finer, stronger ones put back the
+// fibre the filter added at pixel level.
+const displace = ([x, y]) => [
+  x + ROUGH_SCALE * (fractalNoise(x, y, 4, 0.035, 6, 0.62) - 0.5),
+  y + ROUGH_SCALE * (fractalNoise(x, y, 9, 0.035, 6, 0.62) - 0.5),
+];
+
+/** Closed polyline through `pts`: keeps the fibre jagged instead of smoothing it away. */
+function polyClosed(pts) {
+  const f = v => v.toFixed(1);
+  return `M ${pts.map(([x, y]) => `${f(x)} ${f(y)}`).join(' L ')} Z`;
+}
+
+/** Closed smooth path through `pts` (quadratic curves through the midpoints). */
+function smoothClosed(pts) {
+  const n = pts.length;
+  const f = v => v.toFixed(1);
+  let d = `M ${f((pts[0][0] + pts[n - 1][0]) / 2)} ${f((pts[0][1] + pts[n - 1][1]) / 2)}`;
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pts[i];
+    const [nx, ny] = pts[(i + 1) % n];
+    d += ` Q ${f(x)} ${f(y)} ${f((x + nx) / 2)} ${f((y + ny) / 2)}`;
+  }
+  return `${d} Z`;
+}
+
+/** Points along the closed midpoint-quadratic curve through `ctrl`, `perSegment` per control point. */
+function sampleClosed(ctrl, perSegment) {
+  const n = ctrl.length;
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = mid(ctrl[(i - 1 + n) % n], ctrl[i]);
+    const p1 = ctrl[i];
+    const p2 = mid(ctrl[i], ctrl[(i + 1) % n]);
+    for (let k = 0; k < perSegment; k++) {
+      const t = k / perSegment;
+      const u = 1 - t;
+      out.push([u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]]);
+    }
+  }
+  return out;
+}
+
+/** The blot of blotPath(seed) with its torn edge baked in: { body, drops: [path d] }. */
+export function roughBlot(seed) {
+  const { points, drops } = blotShape(seed);
+  const body = polyClosed(sampleClosed(points, 14).map(displace));
+  const dropPaths = drops.map(({ x, y, r }) => {
+    const ring = Array.from({ length: 12 }, (_, i) => {
+      const a = (i / 12) * Math.PI * 2;
+      return [x + Math.cos(a) * r, y + Math.sin(a) * r];
+    });
+    return smoothClosed(ring.map(displace)); // drops stay round-ish, like wet paint
+  });
+  return { body, drops: dropPaths };
+}
+
+const BLOTS = Array.from({ length: 6 }, (_, i) => roughBlot(i * 13 + 3));
 
 /** Big torn paint blot with splatter. Fills its box (viewBox 0 0 200 200, stretched). */
 export function createPaintBlot(props = {}) {
@@ -336,9 +432,9 @@ export function createPaintBlot(props = {}) {
     setClass(el, cn('gs-atl-blot', state.className));
     applyStyle(el, state.style);
     const b = BLOTS[((state.variant % BLOTS.length) + BLOTS.length) % BLOTS.length];
-    const g = svgEl('g', { filter: 'url(#g-rough)' });
+    const g = svgEl('g');
     g.append(svgEl('path', { d: b.body, fill: state.color }));
-    if (state.splatter) for (const d of b.drops) g.append(svgEl('circle', { cx: d.x, cy: d.y, r: d.r, fill: state.color }));
+    if (state.splatter) for (const d of b.drops) g.append(svgEl('path', { d, fill: state.color }));
     el.replaceChildren(g, svgEl('path', { d: b.body, fill: 'url(#g-grain)', opacity: '0.18' }));
   };
   render();
@@ -442,7 +538,7 @@ export function createCompassLines(props = {}) {
   return { el, update(partial) { Object.assign(state, partial); render(); } };
 }
 
-/** Shared SVG defs (paper grain pattern, rough paint edge). Mount once at the stage root. */
+/** Shared SVG defs (paper grain pattern). Mount once at the stage root. */
 export function createGardenDefs() {
   const el = svgEl('svg', { width: 0, height: 0, 'aria-hidden': 'true', focusable: 'false' }, 'gs-atl-defs');
   const defs = svgEl('defs');
@@ -453,12 +549,7 @@ export function createGardenDefs() {
   );
   const pattern = svgEl('pattern', { id: 'g-grain', width: '120', height: '120', patternUnits: 'userSpaceOnUse' });
   pattern.append(svgEl('rect', { width: '120', height: '120', filter: 'url(#g-grain-filter)' }));
-  const rough = svgEl('filter', { id: 'g-rough', x: '-10%', y: '-10%', width: '120%', height: '120%' });
-  rough.append(
-    svgEl('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.035', numOctaves: '3', seed: '4', result: 'n' }),
-    svgEl('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: '9', xChannelSelector: 'R', yChannelSelector: 'G' }),
-  );
-  defs.append(grainFilter, pattern, rough);
+  defs.append(grainFilter, pattern);
   el.append(defs);
   return { el, update() {} };
 }

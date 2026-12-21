@@ -45,6 +45,9 @@
 .gs-garden-head { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .gs-garden-headbox { position: absolute; left: 0; top: 0; width: 400px; height: 400px; transform-origin: 0 0; }
 .gs-garden-headlayer, .gs-garden-headdepth, .gs-garden-headsway { position: absolute; inset: 0; }
+/* Behind an open day or chart the garden is a faded backdrop: hold its sway still. Each swaying
+   head is its own layer, and their motion under the page made every frame re-composite it. */
+.gs-stage:is([data-scene="day"], [data-scene="chart"]) :is(.gs-garden-headsway, .gs-garden-stalksway) { animation-play-state: paused; }
 .gs-garden-gerbera { position: relative; display: block; width: 100%; height: 100%; }
 .gs-garden-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .gs-garden-ringcircle {

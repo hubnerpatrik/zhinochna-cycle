@@ -597,6 +597,8 @@ export function createMonthBloom(ctx, initialProps) {
     queueMicrotask(() => { if (el.isConnected) fn(); else requestAnimationFrame(fn); });
   }
 
+  const twinBoxes = new WeakMap(); // twin button → last written geometry key
+
   function syncTwins(layout, dimmed) {
     const { focusDay } = props;
     const seen = new Set();
@@ -616,15 +618,20 @@ export function createMonthBloom(ctx, initialProps) {
       const w = Math.min(44, Math.max(24, spacing));
       const hgt = Math.max(44, 0.55 * layout.R);
       const isStop = focusDay ? p.dateKey === focusDay : i === 0;
-      b.setAttribute('aria-label', p.label);
+      if (b.getAttribute('aria-label') !== p.label) b.setAttribute('aria-label', p.label);
       if (p.isFuture) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
       if (p.isToday) b.setAttribute('aria-current', 'date'); else b.removeAttribute('aria-current');
       b.tabIndex = isStop ? 0 : -1;
       b.classList.toggle('is-future', p.isFuture);
       b.classList.toggle('is-off', dimmed);
-      Object.assign(b.style, {
-        left: px(c.x - w / 2), top: px(c.y - hgt / 2), width: px(w), height: px(hgt), transform: `rotate(${angle}deg)`,
-      });
+      // Hovering re-renders the bloom; only touch the hit box when its geometry really moved.
+      const box = `${c.x - w / 2}|${c.y - hgt / 2}|${w}|${hgt}|${angle}`;
+      if (twinBoxes.get(b) !== box) {
+        twinBoxes.set(b, box);
+        Object.assign(b.style, {
+          left: px(c.x - w / 2), top: px(c.y - hgt / 2), width: px(w), height: px(hgt), transform: `rotate(${angle}deg)`,
+        });
+      }
       if (!b.parentNode) twinsHost.append(b);
     });
     for (const [key, b] of twins) if (!seen.has(key)) { b.remove(); twins.delete(key); }
@@ -640,10 +647,12 @@ export function createMonthBloom(ctx, initialProps) {
     }
   }
 
+  // Undimmed means `filter: none`, not blur(0px): any filter keeps the whole flower in an offscreen
+  // surface that the compositor redraws whenever something under it moves.
   function dimTarget(reduce, dimmed) {
     return reduce
       ? { opacity: dimmed ? 0.4 : 1 }
-      : { x: dimmed ? '6%' : '0%', y: dimmed ? '3%' : '0%', scale: dimmed ? 0.94 : 1, opacity: dimmed ? 0.45 : 1, filter: dimmed ? 'blur(2px)' : 'blur(0px)' };
+      : { x: dimmed ? '6%' : '0%', y: dimmed ? '3%' : '0%', scale: dimmed ? 0.94 : 1, opacity: dimmed ? 0.45 : 1, filter: dimmed ? 'blur(2px)' : 'none' };
   }
 
   function setBox(box, left, top, width, height) {

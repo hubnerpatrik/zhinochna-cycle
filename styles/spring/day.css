@@ -342,7 +342,9 @@ label.gs-day-label { user-select: none; }
 .gs-day-card-compass {
   top: 50%; left: 50%; width: 260px; height: 260px; translate: -50% -50%; color: var(--g-ink); opacity: 0.12;
 }
-.gs-day-slot { position: absolute; pointer-events: none; }
+/* isolation keeps the tapes' multiply blend inside the specimen slot, so the compositor
+   doesn't re-blend the whole page behind it on every animation frame. */
+.gs-day-slot { position: absolute; pointer-events: none; isolation: isolate; }
 .gs-day-petal-wrap { position: absolute; inset: 0; pointer-events: none; }
 .gs-day-petal {
   position: absolute; top: 50%; left: 50%; overflow: visible; rotate: -18deg;
