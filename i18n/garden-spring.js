@@ -3,19 +3,15 @@
 export const gardenSpringMessages = {
   // Shell, HUD and title screen.
   'Cycle Garden': ['Zahrada cyklu', 'Záhrada cyklu', 'Сад циклу'],
-  'Cycle Garden is a personal record. No medical advice, no predictions.': [
-    'Zahrada cyklu je osobní záznam. Žádné lékařské rady, žádné předpovědi.',
-    'Záhrada cyklu je osobný záznam. Žiadne lekárske rady, žiadne predpovede.',
-    'Сад циклу — це особистий запис. Жодних медичних порад, жодних прогнозів.',
-  ],
   'You are here': ['Kde jsi', 'Kde si', 'Ти тут'],
   'Classic view': ['Klasický pohled', 'Klasický pohľad', 'Класичний вигляд'],
   'Skip to the garden': ['Přeskočit na zahradu', 'Preskočiť na záhradu', 'Перейти до саду'],
   'Today (T)': ['Dnes (T)', 'Dnes (T)', 'Сьогодні (T)'],
   'Today': ['Dnes', 'Dnes', 'Сьогодні'],
-  'GRAPH': ['GRAF', 'GRAF', 'ГРАФІК'],
-  "This month's temperature chart": ['Graf teplot tohoto měsíce', 'Graf teplôt tohto mesiaca', 'Графік температур цього місяця'],
-  'temperature chart': ['graf teplot', 'graf teplôt', 'графік температур'],
+  'Settings': ['Nastavení', 'Nastavenia', 'Налаштування'],
+  'PROFILE': ['PROFIL', 'PROFIL', 'ПРОФІЛЬ'],
+  'Profile and settings': ['Profil a nastavení', 'Profil a nastavenia', 'Профіль і налаштування'],
+  'profile': ['profil', 'profil', 'профіль'],
   // Spoken labels of petals and month flowers (screen readers).
   'cycle day': ['den cyklu', 'deň cyklu', 'день циклу'],
   'mucus noted': ['zaznamenaný hlen', 'zaznamenaný hlien', 'слиз записано'],

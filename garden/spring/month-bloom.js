@@ -235,7 +235,7 @@ function createExtras(current) {
   return box;
 }
 
-/** Huge Didone numerals that roll and get slashed on change. */
+/** Huge Didone numerals that roll on change. */
 function createDateBlock(compact) {
   const el = h('div', `gs-month-date${compact ? ' is-compact' : ''}`);
   const sr = h('p', 'gs-sr-only');
@@ -254,7 +254,6 @@ function createDateBlock(compact) {
 
   let key = null;
   let outer = null;
-  let slash = null;
   let brush = null;
 
   function buildDigits(current, dayFont, reduce, delay, instant) {
@@ -272,18 +271,6 @@ function createDateBlock(compact) {
       );
     });
     return span;
-  }
-
-  function slashIn(reduce) {
-    const next = h('span', 'gs-month-slash', { 'aria-hidden': 'true' });
-    if (reduce) return next;
-    digits.append(next);
-    play(next, [
-      { scale: '0 1', opacity: 1, offset: 0 },
-      { scale: '1 1', opacity: 1, offset: 0.45 },
-      { scale: '1 1', opacity: 0, offset: 1 },
-    ], { duration: 340, easing: EASE_OUT });
-    return next;
   }
 
   function update({ current, tone, dayFont, reduce, delay, instant }) {
@@ -313,12 +300,6 @@ function createDateBlock(compact) {
     }
     outer = buildDigits(current, dayFont, reduce, delay, instant || first);
     digits.insertBefore(outer, suffix);
-    // The slash that crosses the numerals whenever the lifted day changes (not on first mount).
-    if (slash) {
-      const gone = slash;
-      settled(animateTo(gone, { opacity: 0 }, tween(50, EASE_DEFAULT))).then(() => gone.remove());
-    }
-    slash = first || instant ? null : slashIn(reduce);
     // Weekday brush: replaced at once, painted left → right behind the name.
     brush?.remove();
     brush = h('div', 'gs-month-caption-brush', { 'aria-hidden': 'true' });

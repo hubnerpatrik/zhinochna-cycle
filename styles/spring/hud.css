@@ -126,20 +126,16 @@
 .gs-hud-crumb-diamond { width: 6px; height: 6px; transform: rotate(45deg); background-color: var(--g-crimson); }
 .gs-hud-crumb-current { color: var(--g-ink); }
 
-/* right-hand buttons */
+/* top-right language menu */
 .gs-hud-group { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.gs-hud-sm-only { display: none; }
-@media (min-width: 640px) {
-  .gs-hud-sm-only { display: inline; }
-  .gs-hud-sr-below-sm { display: none; }
-}
 .gs-hud-lg-only { display: none; }
 @media (min-width: 1024px) {
   .gs-hud-lg-only { display: inline; }
   .gs-hud-sr-below-lg { display: none; }
 }
+.gs-hud-lang-current { font-family: var(--g-font-display); font-size: 16px; letter-spacing: 0.04em; }
 
-/* account popover (same look as the prototype's storage note) */
+/* profile sheet and language popover (same paper look as the prototype's storage note) */
 .gs-hud-popover {
   position: fixed;
   z-index: 50;
@@ -161,11 +157,20 @@
 .gs-hud-popover[hidden] { display: none; }
 .gs-hud-popover[data-state="open"] { animation: gs-hud-pop-in 150ms ease both; }
 .gs-hud-popover[data-state="closed"] { animation: gs-hud-pop-out 150ms ease both; }
-.gs-hud-popover-action { display: flex; }
+/* A modal <dialog> in the centre of the screen; the page behind is veiled. */
+.gs-profile { inset: 0; margin: auto; width: 360px; height: fit-content; transform-origin: 50% 40%; }
+.gs-profile::backdrop { background: color-mix(in oklab, var(--g-ink) 35%, transparent); }
+.gs-profile-title {
+  margin: 0 0 16px; font-family: var(--g-font-display); font-size: 28px; font-weight: 400; line-height: 1;
+  letter-spacing: -0.02em;
+}
+.gs-profile-actions { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding-inline: 6px; }
+.gs-profile-actions .gs-hud-button { justify-content: center; }
 .gs-hud-popover-label {
   margin-bottom: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--g-ink-soft);
 }
 .gs-hud-langs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+.gs-hud-langs:last-child { margin-bottom: 0; }
 .gs-hud-lang {
   display: flex; align-items: baseline; gap: 8px; min-height: 44px; min-width: 0; padding: 0 12px;
   border: 1px solid var(--g-ink); transform: skewX(-8deg); text-align: left;

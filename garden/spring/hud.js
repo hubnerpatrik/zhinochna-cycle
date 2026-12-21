@@ -1,13 +1,14 @@
 // garden/spring/hud.js — the heads-up bar of the one-canvas app.
 // ─────────────────────────────────────────────
-// A slim bar over the garden stage: Back, the identity plate with "you are here" crumbs,
-// Today, the motion pause, and the account menu (in the repo it replaces the prototype's
-// storage note: one popover with the "Classic view" action). Also holds the skip link.
+// A slim bar over the garden stage: Back, the identity plate with "you are here" crumbs and,
+// top right, the language menu and Settings (Patrik, 2026-12-21). Also holds the skip link and
+// the settings sheet (garden motion, "Classic view"), opened by Settings and by the title
+// menu's PROFILE until the profile has its own page.
 // Port of the HUD in the prototype app-shell.tsx (routing / Toaster plumbing is not part of it).
 //
-// createHud(ctx, props) → { el, update({ scene, focusMonth, openMonth, openDay, ambientPaused }) }
-// ctx = { nav, onClassic } — Back dispatches window "garden:back", Today calls
-// ctx.nav.goToToday(), Pause calls ctx.nav.toggleAmbient().
+// createHud(ctx, props) → { el, update({ scene, focusMonth, openMonth, openDay, ambientPaused }), openProfile() }
+// ctx = { nav, onClassic, onLanguage } — Back dispatches window "garden:back"; the sheet's
+// motion button calls ctx.nav.toggleAmbient().
 
 import { getLanguage, languages, t } from '../../i18n.js';
 import { longDateLabel, monthLabel } from './dates.js';
@@ -17,19 +18,16 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 // lucide icon bodies (24 × 24, stroke 2, round caps and joins)
 const ICONS = {
   'arrow-left': [['path', { d: 'm12 19-7-7 7-7' }], ['path', { d: 'M19 12H5' }]],
-  sun: [
-    ['circle', { cx: 12, cy: 12, r: 4 }],
-    ['path', { d: 'M12 2v2' }], ['path', { d: 'M12 20v2' }],
-    ['path', { d: 'm4.93 4.93 1.41 1.41' }], ['path', { d: 'm17.66 17.66 1.41 1.41' }],
-    ['path', { d: 'M2 12h2' }], ['path', { d: 'M20 12h2' }],
-    ['path', { d: 'm6.34 17.66-1.41 1.41' }], ['path', { d: 'm19.07 4.93-1.41 1.41' }],
-  ],
   pause: [
     ['rect', { x: 14, y: 3, width: 5, height: 18, rx: 1 }],
     ['rect', { x: 5, y: 3, width: 5, height: 18, rx: 1 }],
   ],
+  'chevron-down': [['path', { d: 'm6 9 6 6 6-6' }]],
+  settings: [
+    ['path', { d: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z' }],
+    ['circle', { cx: 12, cy: 12, r: 3 }],
+  ],
   play: [['path', { d: 'M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z' }]],
-  user: [['path', { d: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2' }], ['circle', { cx: 12, cy: 7, r: 4 }]],
 };
 
 function svg(name, className) {
@@ -117,28 +115,21 @@ function buildLogo(parent) {
   parent.append(logo);
 }
 
-// ── account menu (replaces the prototype's storage note) ────────────────────
+// ── language menu (top right) ───────────────────────────────────────────────
 
-function createAccountMenu(ctx, header, group) {
+function createLanguageMenu(ctx, header, group) {
   const { button, label } = hudButton(group);
-  label.append(svg('user', 'gs-hud-icon gs-hud-icon--small'));
-  const text = t('Account');
-  span('gs-hud-lg-only', text, label);
-  span('gs-sr-only gs-hud-sr-below-lg', text, label);
+  span('gs-hud-lang-current', getLanguage().toUpperCase(), label);
+  label.append(svg('chevron-down', 'gs-hud-icon gs-hud-icon--small'));
+  button.setAttribute('aria-label', `${t('Language')}: ${languages[getLanguage()]}`);
 
   const popover = el('div', 'gs-hud-popover', header);
   popover.hidden = true;
-  popover.id = 'gs-hud-account-menu';
+  popover.id = 'gs-hud-language-menu';
   popover.setAttribute('role', 'dialog');
-  popover.setAttribute('aria-label', text);
-  // Language: four paper chips, the current one inked; the garden redraws in the new language.
-  const langId = 'gs-hud-language-label';
-  const langLabel = el('p', 'gs-hud-popover-label', popover);
-  langLabel.id = langId;
-  langLabel.textContent = t('Language');
+  popover.setAttribute('aria-label', t('Language'));
+  // Four paper chips, the current one inked; the garden redraws in the new language.
   const langs = el('div', 'gs-hud-langs', popover);
-  langs.setAttribute('role', 'group');
-  langs.setAttribute('aria-labelledby', langId);
   for (const [code, name] of Object.entries(languages)) {
     const chip = el('button', 'g-focus gs-hud-lang', langs);
     chip.type = 'button';
@@ -148,14 +139,10 @@ function createAccountMenu(ctx, header, group) {
     span('gs-hud-lang-code', code.toUpperCase(), chip);
     span('gs-hud-lang-name', name, chip);
     chip.addEventListener('click', () => {
-      if (code === getLanguage()) return;
       hide(false);
-      ctx.onLanguage?.(code);
+      if (code !== getLanguage()) ctx.onLanguage?.(code);
     });
   }
-  const action = hudButton(popover);
-  action.button.classList.add('gs-hud-popover-action');
-  action.label.textContent = t('Classic view');
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', popover.id);
@@ -170,11 +157,6 @@ function createAccountMenu(ctx, header, group) {
     popover.style.left = `${Math.max(0, Math.min(rect.right - width, window.innerWidth - width))}px`;
   }
 
-  function finishHide() {
-    window.clearTimeout(hideTimer);
-    if (!open) popover.hidden = true;
-  }
-
   function show() {
     window.clearTimeout(hideTimer);
     open = true;
@@ -182,7 +164,7 @@ function createAccountMenu(ctx, header, group) {
     popover.dataset.state = 'open';
     button.setAttribute('aria-expanded', 'true');
     place();
-    (langs.querySelector('[aria-pressed="true"]') ?? action.button).focus();
+    langs.querySelector('[aria-pressed="true"]')?.focus();
     document.addEventListener('pointerdown', onOutside, true);
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', place);
@@ -196,7 +178,7 @@ function createAccountMenu(ctx, header, group) {
     document.removeEventListener('pointerdown', onOutside, true);
     document.removeEventListener('keydown', onKey, true);
     window.removeEventListener('resize', place);
-    hideTimer = window.setTimeout(finishHide, 160);
+    hideTimer = window.setTimeout(() => { if (!open) popover.hidden = true; }, 160);
     if (returnFocus) button.focus();
   }
 
@@ -206,14 +188,63 @@ function createAccountMenu(ctx, header, group) {
   }
 
   function onKey(event) {
-    if (event.key === 'Escape') hide(true);
+    if (event.key !== 'Escape') return;
+    // The stage would take Esc as "back"; here it only closes the menu.
+    event.stopPropagation();
+    event.preventDefault();
+    hide(true);
   }
 
   button.addEventListener('click', () => (open ? hide(false) : show()));
-  action.button.addEventListener('click', () => {
-    hide(true);
-    ctx.onClassic();
-  });
+}
+
+// ── settings sheet (Settings button and the title menu's PROFILE; replaces the Account popover) ──
+
+function createProfileSheet(ctx, parent, getPaused) {
+  const dialog = el('dialog', 'gs-hud-popover gs-profile', parent);
+  dialog.setAttribute('aria-labelledby', 'gs-profile-title');
+  const heading = el('h2', 'gs-profile-title', dialog);
+  heading.id = 'gs-profile-title';
+  heading.textContent = t('Settings');
+
+  const actions = el('div', 'gs-profile-actions', dialog);
+  const motion = hudButton(actions);
+  motion.button.addEventListener('click', () => { ctx.nav.toggleAmbient(); syncMotion(); });
+  const classic = hudButton(actions);
+  classic.label.textContent = t('Classic view');
+  classic.button.addEventListener('click', () => { close(); ctx.onClassic(); });
+  const done = hudButton(actions);
+  done.label.textContent = t('Close');
+  done.button.addEventListener('click', () => close());
+
+  function syncMotion() {
+    const paused = Boolean(getPaused());
+    motion.button.setAttribute('aria-pressed', String(paused));
+    motion.label.replaceChildren(svg(paused ? 'play' : 'pause', 'gs-hud-icon'), t(paused ? 'Resume garden motion' : 'Pause garden motion'));
+  }
+
+  function close() {
+    if (!dialog.open || dialog.dataset.state === 'closed') return;
+    dialog.dataset.state = 'closed';
+    // The pop-out runs 150 ms; then the dialog leaves the top layer and focus returns.
+    window.setTimeout(() => { if (dialog.dataset.state === 'closed') dialog.close(); }, 150);
+  }
+
+  // Esc and a click on the backdrop close it with the same pop-out.
+  dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+  dialog.addEventListener('click', event => { if (event.target === dialog) close(); });
+
+  return {
+    open() {
+      if (dialog.open && dialog.dataset.state === 'open') return;
+      syncMotion();
+      dialog.dataset.state = 'open';
+      if (!dialog.open) dialog.showModal();
+      motion.button.focus();
+    },
+    syncMotion() { if (dialog.open) syncMotion(); },
+    isOpen: () => dialog.open,
+  };
 }
 
 // ── HUD ─────────────────────────────────────────────────────────────────────
@@ -237,27 +268,21 @@ export function createHud(ctx, props) {
   const crumbHost = span('gs-hud-crumbs-wrap', undefined, plate);
 
   const group = el('div', 'gs-hud-group', header);
-
-  const today = hudButton(group);
-  today.button.title = t('Today (T)');
-  today.label.append(svg('sun', 'gs-hud-icon'));
-  span('gs-hud-sm-only', t('Today'), today.label);
-  span('gs-sr-only gs-hud-sr-below-sm', t('Today'), today.label);
-  today.button.addEventListener('click', () => ctx.nav.goToToday());
-
-  const pause = hudButton(group);
-  pause.button.addEventListener('click', () => ctx.nav.toggleAmbient());
-  const pauseIcon = span('gs-hud-contents', undefined, pause.label);
-  span('gs-sr-only', t('Pause garden motion'), pause.label);
-
-  createAccountMenu(ctx, header, group);
+  createLanguageMenu(ctx, header, group);
+  const settings = hudButton(group);
+  settings.label.append(svg('settings', 'gs-hud-icon gs-hud-icon--small'));
+  span('gs-hud-lg-only', t('Settings'), settings.label);
+  span('gs-sr-only gs-hud-sr-below-lg', t('Settings'), settings.label);
+  settings.button.setAttribute('aria-haspopup', 'dialog');
 
   let backButton = null;
   let last = {};
+  const profile = createProfileSheet(ctx, root, () => last.ambientPaused);
+  settings.button.addEventListener('click', () => profile.open());
 
   function update(next) {
     const state = { ...last, ...next };
-    const { scene, ambientPaused } = state;
+    const { scene } = state;
 
     if (scene !== 'title' && !backButton) {
       const back = hudButton(backSlot);
@@ -270,16 +295,11 @@ export function createHud(ctx, props) {
       backButton = null;
     }
 
-    today.button.disabled = scene === 'day';
-
-    pause.button.setAttribute('aria-pressed', String(Boolean(ambientPaused)));
-    pause.button.title = ambientPaused ? t('Resume garden motion') : t('Pause garden motion');
-    pauseIcon.replaceChildren(svg(ambientPaused ? 'play' : 'pause', 'gs-hud-icon'));
-
     renderCrumbs(crumbHost, state);
     last = state;
+    profile.syncMotion();
   }
 
   update(props);
-  return { el: root, update };
+  return { el: root, update, openProfile: () => profile.open() };
 }

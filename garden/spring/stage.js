@@ -252,7 +252,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
       ...common,
       onEnter: () => nav.enterGarden(),
       onToday: () => nav.goToToday(),
-      onChart: CHART_READY ? () => nav.openChart(monthKeyOf(todayKey())) : null,
+      onProfile: () => hud.openProfile(),
     });
     bloom.sync(Boolean(bloomMonth), props => createMonthBloom(ctx, props), {
       ...common,
