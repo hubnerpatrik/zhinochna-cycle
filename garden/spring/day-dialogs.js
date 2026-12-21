@@ -105,7 +105,8 @@ export function showToast(host, message, { duration = 4000, action, error = fals
     remaining -= Date.now() - startedAt;
   };
   if (action) {
-    const button = h('button', 'gs-day-toast-action', { type: 'button' }, t(action.label));
+    // The label sits in a span so the tag can shear while the caps stay upright.
+    const button = h('button', 'gs-day-toast-action', { type: 'button' }, h('span', null, undefined, t(action.label)));
     button.addEventListener('click', () => { action.onClick(); dismiss(); });
     toast.append(button);
   }

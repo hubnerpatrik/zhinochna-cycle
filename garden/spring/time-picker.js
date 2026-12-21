@@ -101,8 +101,9 @@ export function createTimePicker({ id, label, onChange }) {
   const hours = createColumn({ label: t('Hours'), values: HOURS, onPick: n => pick('hour', n), onClose: close });
   const minutes = createColumn({ label: t('Minutes'), values: MINUTES, onPick: n => pick('minute', n), onClose: close });
   const sep = h('span', 'gs-time-sep', { 'aria-hidden': 'true' }, ':');
-  const clear = h('button', 'gs-time-btn g-focus', { type: 'button' }, t('Clear'));
-  const done = h('button', 'gs-time-btn gs-time-btn--ink g-focus', { type: 'button' }, t('Done'));
+  // The label sits in a span so the slab can shear while the caps stay upright.
+  const clear = h('button', 'gs-time-btn g-focus', { type: 'button' }, h('span', null, undefined, t('Clear')));
+  const done = h('button', 'gs-time-btn gs-time-btn--ink g-focus', { type: 'button' }, h('span', null, undefined, t('Done')));
   const columns = h('div', 'gs-time-cols', undefined, [hours.el, sep, minutes.el]);
   panel.append(columns, h('div', 'gs-time-foot', undefined, [clear, done]));
 

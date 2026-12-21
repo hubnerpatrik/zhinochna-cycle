@@ -381,6 +381,8 @@ label.gs-day-label { user-select: none; }
   box-shadow: 2px 2px 0 var(--gs-sheet-accent); cursor: pointer;
   font-family: var(--gs-sheet-text); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
 }
+/* The tag shears; its caps stand upright (as on the sheet buttons) and give back the trailing tracking. */
+.gs-day-toast-action > span { display: inline-block; margin-right: -0.14em; transform: skewX(12deg); }
 .gs-day-toast-action:focus-visible { outline: 2px solid var(--gs-sheet-accent); outline-offset: 2px; }
 @media (max-width: 600px) {
   /* Above the phone save bar, so Save and Clear day stay reachable while a toast shows. */
@@ -398,7 +400,13 @@ label.gs-day-label { user-select: none; }
   box-shadow: var(--gs-sheet-shadow); font-family: var(--gs-sheet-text);
 }
 .gs-time-panel[hidden] { display: none; }
-.gs-time-cols { display: flex; align-items: stretch; gap: 0.25rem; }
+.gs-time-cols { position: relative; display: flex; align-items: stretch; gap: 0.25rem; }
+/* The numbers fade out at the column ends instead of being cut mid-glyph by the scroll edge. */
+.gs-time-cols::before, .gs-time-cols::after {
+  content: ""; position: absolute; z-index: 1; left: 0; right: 0; height: 2.25rem; pointer-events: none;
+}
+.gs-time-cols::before { top: 0; background: linear-gradient(var(--gs-sheet-bg), transparent); }
+.gs-time-cols::after { bottom: 0; background: linear-gradient(transparent, var(--gs-sheet-bg)); }
 .gs-time-sep { align-self: center; font-family: var(--g-font-display); font-size: 26px; line-height: 1; }
 .gs-time-col {
   flex: 1 1 0%; height: 13.5rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
@@ -406,17 +414,29 @@ label.gs-day-label { user-select: none; }
 }
 .gs-time-col:focus-visible { outline: 2px solid var(--g-teal); outline-offset: 2px; }
 .gs-time-opt {
+  position: relative; isolation: isolate;
   display: flex; align-items: center; justify-content: center; height: 2.5rem; cursor: pointer; user-select: none;
   font-family: var(--g-font-display); font-size: 22px; font-variant-numeric: tabular-nums; color: var(--g-ink-soft);
-  transition: color 120ms ease-out, background-color 120ms ease-out;
+  transition: color 120ms ease-out;
 }
-.gs-time-opt[aria-selected="true"] { background: var(--g-ink); color: var(--g-snow); transform: skewX(-10deg); }
-@media (hover: hover) { .gs-time-opt:hover:not([aria-selected="true"]) { background: color-mix(in oklab, var(--g-teal) 22%, transparent); color: var(--g-ink); } }
+/* The slab behind the number shears; the digits stay upright (Metaphor: upright type on a slanted slab).
+   Hover and selection share one slab shape; only its fill and opacity change. */
+.gs-time-opt::before {
+  content: ""; position: absolute; inset: 0 0.125rem; z-index: -1; transform: skewX(-10deg); opacity: 0;
+  background: color-mix(in oklab, var(--g-teal) 22%, transparent); transition: opacity 120ms ease-out;
+}
+.gs-time-opt[aria-selected="true"] { color: var(--g-snow); }
+.gs-time-opt[aria-selected="true"]::before { background: var(--g-ink); opacity: 1; }
+@media (hover: hover) {
+  .gs-time-opt:hover:not([aria-selected="true"]) { color: var(--g-ink); }
+  .gs-time-opt:hover:not([aria-selected="true"])::before { opacity: 1; }
+}
 .gs-time-foot { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.625rem; padding-top: 0.5rem; border-top: 1px solid color-mix(in oklab, var(--g-ink) 30%, transparent); }
 .gs-time-btn {
   min-height: 2.25rem; padding: 0 0.875rem; transform: skewX(-10deg);
   font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--g-ink);
 }
+.gs-time-btn > span { display: inline-block; margin-right: -0.16em; transform: skewX(10deg); }
 .gs-time-btn:disabled { opacity: 0.4; cursor: default; }
 .gs-time-btn--ink { background: var(--g-ink); color: var(--g-snow); }
 @media (hover: hover) { .gs-time-btn--ink:hover { background: var(--g-crimson-deep); } }
