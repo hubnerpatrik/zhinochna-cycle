@@ -219,16 +219,38 @@ export function createGardenScene(ctx, initialProps) {
     return endX >= pad && endX <= r.vp.width - pad && endY <= r.vp.height - pad && endY >= pad;
   }
 
+  /** How a month's name is drawn along the strand (or `show: false`). */
+  function labelSpec(item, r) {
+    const { flower: { info }, t: tIdx, g } = item;
+    const near = Math.abs(tIdx) === 1;
+    const fontSize = r.compact ? (near ? 15 : 12) : near ? 22 : Math.abs(tIdx) === 2 ? 16 : 12;
+    const before = tIdx < 0;
+    const suffix = info.isFuture && !r.compact && Math.abs(tIdx) <= 2;
+    const width = labelWidth(monthName(info), fontSize, suffix);
+    const show = tIdx !== 0 && Math.abs(tIdx) <= (r.compact ? 1 : 5) && labelFits(g.node, before, width, r);
+    return { show, fontSize, before, suffix, width };
+  }
+
+  /**
+   * True when the year marker (under the strand, left of January's node) would run into
+   * December's name, which is drawn under the strand to the right of its own node.
+   */
+  function yearMeetsPrevName(item, r) {
+    const prev = items[items.indexOf(item) - 1];
+    if (!prev || prev.t <= 0) return false;
+    const spec = labelSpec(prev, r);
+    if (!spec.show) return false;
+    const gap = Math.hypot(item.g.node.x - prev.g.node.x, item.g.node.y - prev.g.node.y);
+    return 10 + spec.width + 8 + 34 > gap;
+  }
+
   function updateMark(mark, item, r) {
     const { flower, t: tIdx, g } = item;
     const { info } = flower;
     const rad = tIdx === 0 ? 7 : 3 + 2.5 * g.k;
     const tone = TONE_COLORS[info.tone];
     const near = Math.abs(tIdx) === 1;
-    const fontSize = r.compact ? (near ? 15 : 12) : near ? 22 : Math.abs(tIdx) === 2 ? 16 : 12;
-    const before = tIdx < 0;
-    const showName = tIdx !== 0 && Math.abs(tIdx) <= (r.compact ? 1 : 5);
-    const suffix = info.isFuture && !r.compact && Math.abs(tIdx) <= 2;
+    const { show: showName, fontSize, before, suffix } = labelSpec(item, r);
     const hovered = st.hoverMonth === flower.monthKey;
     const rot = `rotate(${-r.L.angleDeg})`;
     let html = '';
@@ -238,10 +260,13 @@ export function createGardenScene(ctx, initialProps) {
     }
     html += `<path d="M 0 ${-rad} L ${rad} 0 L 0 ${rad} L ${-rad} 0 Z" fill="${info.isFuture ? SNOW : tIdx === 0 ? tone.accent : INK}" stroke="${INK}" stroke-width="${info.isFuture || tIdx === 0 ? 1.2 : 0}"${info.isFuture ? ' stroke-dasharray="2 2"' : ''}/>`;
     // Year marker under the strand, left of the node: clear of the stem, the name and the focus rings.
+    // When December's name already runs up to the node there, it moves above the strand instead
+    // (January's own name is then below, to the right).
     if (info.month === 1 && tIdx !== 0 && labelFits(g.node, true, 34, r)) {
-      html += `<text transform="${rot}" x="-8" y="16" text-anchor="end" fill="${INK_SOFT}" font-size="10" letter-spacing="2.5" font-weight="700" class="gs-garden-svgtext">${info.year}</text>`;
+      const y = tIdx > 0 && yearMeetsPrevName(item, r) ? -8 : 16;
+      html += `<text transform="${rot}" x="-8" y="${y}" text-anchor="end" fill="${INK_SOFT}" font-size="10" letter-spacing="2.5" font-weight="700" class="gs-garden-svgtext">${info.year}</text>`;
     }
-    if (showName && labelFits(g.node, before, labelWidth(monthName(info), fontSize, suffix), r)) {
+    if (showName) {
       html += `<text transform="${rot}" x="${before ? -12 : 10}" y="${before ? -9 : fontSize + 8}" text-anchor="${before ? 'end' : 'start'}" fill="${near || hovered ? INK : INK_SOFT}" font-size="${fontSize}" class="gs-garden-svgdisplay">${escapeHtml(monthName(info))}`;
       if (suffix) html += `<tspan dx="6" font-size="9" letter-spacing="2" font-weight="700" class="gs-garden-svgtext">· ${escapeHtml(t('Soon').toUpperCase())}</tspan>`;
       html += '</text>';
