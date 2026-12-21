@@ -71,10 +71,7 @@ html.d-active .cycle-summary-dialog select:focus {
 }
 
 /* ── inner panels (day info groups, previews) lose their rounded cards ── */
-html.d-active .cycle-summary-preview {
-  border: 1px solid color-mix(in oklab, var(--gs-sheet-ink) 22%, transparent); border-radius: 0; background: transparent;
-  box-shadow: none;
-}
+
 
 /* ── buttons: the paper tag of .gs-sheet-btn. Classic markup has no inner span to undo a skew, so
    these stay upright (ink edge, hard shadow, small caps) instead of leaning. ── */
@@ -240,3 +237,28 @@ html.d-active #dayInfoModal .info-value {
 }
 html.d-active #dayInfoModal .info-value br { display: block; content: ""; }
 html.d-active #dayInfoModal .info-value span { display: inline-block; }
+
+/* ── Cycle summary editor: the day page's language. Ink section bars, aligned ruled fields and the
+   calculated results as a ruled ledger in readable type. ── */
+html.d-active .cycle-summary-dialog { width: min(620px, calc(100vw - 24px)); }
+html.d-active .cycle-summary-dialog h3 {
+  display: flex; width: fit-content; min-width: 62%; height: 2rem; align-items: center; margin: 1.75rem 0 0.875rem;
+  padding: 0 2rem 0 0.75rem; background: var(--gs-sheet-ink); color: var(--gs-sheet-bg);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  font-size: 0.75rem; letter-spacing: 0.24em; line-height: 1;
+}
+html.d-active .cycle-summary-fields { gap: 1rem 1.5rem; align-items: end; margin-bottom: 1.25rem; }
+html.d-active .cycle-summary-field { gap: 0.25rem; }
+html.d-active .cycle-summary-content > .cycle-summary-field { margin-top: 0.25rem; }
+html.d-active .cycle-summary-preview { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+html.d-active .cycle-summary-dialog .cycle-summary-rows { gap: 0; margin: 0; }
+html.d-active .cycle-summary-dialog .cycle-summary-row {
+  align-items: baseline; gap: 1rem; padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid color-mix(in oklab, var(--gs-sheet-ink) 16%, transparent);
+  font-family: var(--gs-sheet-text); font-size: 15px; line-height: 1.35;
+}
+html.d-active .cycle-summary-dialog .cycle-summary-row > span { color: var(--gs-sheet-soft); }
+html.d-active .cycle-summary-dialog .cycle-summary-row strong { font-family: var(--gs-sheet-display); font-size: 17px; font-weight: 400; color: var(--gs-sheet-ink); }
+html.d-active .cycle-summary-dialog .cycle-summary-row:nth-child(11) { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 2px solid var(--gs-sheet-ink); }
+html.d-active .cycle-summary-dialog .cycle-summary-note { margin-top: 0.75rem; font-size: 13px; color: var(--gs-sheet-soft); }
+html.d-active .cycle-summary-dialog .cycle-summary-note strong { font-weight: 400; }
