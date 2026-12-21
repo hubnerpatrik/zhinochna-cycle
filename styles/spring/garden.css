@@ -65,10 +65,12 @@
 .gs-garden-caption { position: absolute; z-index: 40; pointer-events: none; }
 .gs-garden-captionshift { position: absolute; inset: 0; }
 .gs-garden-cap { position: absolute; left: 0; top: 0; width: max-content; }
-.gs-garden-captags { display: flex; align-items: center; gap: 0.5rem; }
-.gs-garden-capname { position: relative; margin-top: 12px; display: inline-block; transform-origin: left center; rotate: -3deg; }
-/* The slab hugs the word: a short lead-in on the left, the flicked tail just past the last letter. */
-.gs-garden-capbrush { position: absolute; left: -6%; top: -30%; width: 115%; height: 160%; }
+/* The tags ride the name's slope and sit on the slab's top edge (Metaphor's label-on-slab). */
+.gs-garden-captags { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.5rem; transform-origin: left bottom; rotate: -3deg; }
+.gs-garden-capname { position: relative; display: inline-block; transform-origin: left center; rotate: -3deg; }
+/* The slab hugs the word: a short lead-in on the left, the flicked tail just past the last letter,
+   and a few px of paint over the cap line so the letters do not break out of its top edge. */
+.gs-garden-capbrush { position: absolute; left: -6%; top: -36%; width: 115%; height: 172%; }
 .gs-garden .gs-garden-capstroke { inset: 0; width: 100%; height: 100%; }
 .gs-garden-capword {
   position: relative; display: block; white-space: nowrap; text-transform: uppercase;

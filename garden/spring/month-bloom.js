@@ -351,7 +351,8 @@ function createDayPanel(initial) {
     const paintBg = h('div', 'gs-month-fill');
     paintBg.style.background = colors.accent;
     paintBg.style.clipPath = raggedEdge(37, side, compact ? 14 : 18);
-    const blot = createPaintBlot({ color: colors.accent, variant: 4, className: 'gs-month-panel-blot' });
+    // Desktop takes the star-shaped splat: variant 4's flat top read as a cut-off block on the edge.
+    const blot = createPaintBlot({ color: colors.accent, variant: compact ? 4 : 1, className: 'gs-month-panel-blot' });
     paint.append(paintBg, blot.el);
 
     const paper = h('div', 'gs-month-panel-paper');
