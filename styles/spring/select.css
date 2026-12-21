@@ -36,7 +36,8 @@
   font-size: 16px; line-height: 1.2; color: var(--gs-sheet-ink);
 }
 .gs-select-option.is-active { background: var(--gs-sheet-hover); }
-.gs-select-option[aria-selected="true"] { background: var(--gs-sheet-ink); color: var(--gs-sheet-bg); transform: skewX(-10deg); }
+/* The skewed slab is inset a little so its slanted corners stay inside the list's border. */
+.gs-select-option[aria-selected="true"] { margin-inline: 0.25rem; background: var(--gs-sheet-ink); color: var(--gs-sheet-bg); transform: skewX(-10deg); }
 .gs-select-option[aria-selected="true"].is-active { outline: 2px solid var(--gs-sheet-accent); outline-offset: -2px; }
 .gs-select-option[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 
