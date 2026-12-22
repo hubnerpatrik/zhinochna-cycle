@@ -424,7 +424,7 @@ html.theme-d .ga-exit .ga-look { display: block; inset: 0; overflow: hidden; con
 html.theme-d .ga-exit .auth-shell { position: absolute; overflow: hidden; }
 html.theme-d .ga-exit .auth-shell .auth-card,
 html.theme-d .ga-exit .auth-shell .auth-card h1 { animation: none; }
-.ga-exit svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ga-exit-rings, .ga-exit-lift svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .ga-exit-lift .ga-bloom { will-change: opacity; }
 .ga-exit-rings { inset: 0; }
 .ga-exit-rings circle { fill: none; vector-effect: non-scaling-stroke; will-change: transform; }

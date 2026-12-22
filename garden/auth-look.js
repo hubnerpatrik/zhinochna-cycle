@@ -314,10 +314,10 @@ const EASE_LEAVE = 'cubic-bezier(0.4, 0, 0.6, 1)';
 const EASE_OPEN = 'cubic-bezier(0.45, 0, 0.2, 1)';
 // Beats (ms): the sign-in clears, the astrolabe turns, the garden opens.
 const CLEAR_MS = 560;
-const TURN_AT = 300;
-const TURN_MS = 1500;
-const OPEN_AT = 1300;
-const OPEN_MS = 1100;
+const TURN_AT = 240;
+const TURN_MS = 1400;
+const OPEN_AT = 1080;
+const OPEN_MS = 1150;
 
 /** The garden's title screen is laid out under the overlay (its title flower has a size). */
 function gardenReady() {
@@ -374,6 +374,10 @@ function playExit(look) {
     node.style.animation = 'none';
     node.style.transform = held === 'none' ? '' : held;
   }
+  // The breeze drifts on CSS loops too: moving the stage would restart every petal and streak at
+  // its first frame, so each loop is put back to the moment it showed.
+  const drifting = look.querySelector('.ga-breeze')?.getAnimations({ subtree: true })
+    .map(animation => [animation.effect?.target, animation.animationName, animation.currentTime]) ?? [];
   const lookIndex = [...document.body.children].indexOf(look);
   scene.append(look);
   const card = document.getElementById('authRoot')?.cloneNode(true);
@@ -390,6 +394,10 @@ function playExit(look) {
     scene.append(card);
   }
   document.body.append(overlay);
+  for (const animation of look.querySelector('.ga-breeze')?.getAnimations({ subtree: true }) ?? []) {
+    const was = drifting.find(([target, name]) => target === animation.effect?.target && name === animation.animationName);
+    if (was && was[2] !== null) animation.currentTime = was[2];
+  }
   if (card) {
     card.scrollTop = shellScroll;
     // The waiting button breathes from the moment the form was sent; its copy carries on from there
@@ -514,7 +522,7 @@ function playExit(look) {
       { transform: 'scale(0.9)', opacity: 0 }], { ...open, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' });
     // The astrolabe keeps turning as it fades, a step ahead of the flower.
     for (const node of bloom?.querySelectorAll('.ga-ring-outer, .ga-ring-inner') ?? []) {
-      run(node, [{ opacity: 1 }, { opacity: 0 }], { duration: OPEN_MS * 0.36, easing: 'ease-in' });
+      run(node, [{ opacity: 1 }, { opacity: 0 }], { duration: OPEN_MS * 0.46, easing: 'ease-in' });
     }
     // As the circle leaves its petal tips, the flower fades into the garden. On a phone the garden's
     // own flower lies exactly under it (auth.css), so one simply becomes the other; elsewhere the garden's
