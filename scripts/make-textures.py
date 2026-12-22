@@ -147,10 +147,42 @@ def grunge_sheet(w=1600, h=1000):
     return rgba(ink, snow * (1 - marks))
 
 
+def sheet_paper(w=1200, h=900):
+    """Worn paper for dialogs and popovers (stretched to the box): faint stains, darker worn
+    edges, grit, and a little spatter in two corners; the middle stays clean for text."""
+    def grab(n):
+        return np.asarray(Image.fromarray(((np.clip(n, -3, 3) + 3) / 6 * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), np.float32) / 255 * 6 - 3
+    fbm = grab(0.6 * tile_noise(1024, 60, 60) + 0.3 * tile_noise(1024, 12, 12) + 0.15 * tile_noise(1024, 3, 3))
+    yy, xx = np.mgrid[0:h, 0:w]
+    # distance to the nearest edge, 0 at the edge, 1 from 9 % inwards
+    border = np.minimum(np.minimum(xx, w - 1 - xx) / (w * 0.09), np.minimum(yy, h - 1 - yy) / (h * 0.09))
+    worn = np.clip(1 - border, 0, 1) ** 2
+    ink = smooth_step(0.7, 0.75, fbm) * 0.035 + worn * smooth_step(-0.3, 0.2, fbm) * 0.16
+    snow = smooth_step(-0.9, -0.95, fbm) * 0.5
+    fine = np.asarray(Image.fromarray(((np.clip(tile_noise(1024, 0.8, 0.8), -3, 3) + 3) / 6 * 255).astype(np.uint8)).resize((w, h)), np.float32) / 255 * 6 - 3
+    ink += np.clip(fine - 2.3, 0, None) * 0.2
+    speck = (rng.random((h, w)) > 0.9985).astype(np.float32) * rng.uniform(0.2, 0.55, (h, w))
+    img = Image.new('L', (w, h), 0)
+    d = ImageDraw.Draw(img)
+    for _ in range(10):  # scuffs
+        x0, y0 = rng.uniform(0, w), rng.uniform(0, h)
+        ang = math.radians(rng.normal(-20, 10))
+        ln = rng.uniform(30, 160)
+        d.line((x0, y0, x0 + math.cos(ang) * ln, y0 + math.sin(ang) * ln), fill=255, width=1)
+    scuff = np.asarray(img, np.float32) / 255
+    sp = Image.new('L', (w, h), 0)
+    spatter(ImageDraw.Draw(sp), max(w, h), w * 0.97, h * 0.05, 70, w * 0.05, 4, 255)
+    spatter(ImageDraw.Draw(sp), max(w, h), w * 0.03, h * 0.96, 50, w * 0.04, 3.5, 255)
+    spa = np.asarray(sp, np.float32) / 255
+    ink = np.clip(ink + speck + spa * 0.5, 0, 0.7)
+    return rgba(ink, np.clip(snow + scuff * 0.6, 0, 0.8) * (1 - spa))
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     paint_tile().save(os.path.join(OUT, 'paint.webp'), 'WEBP', quality=80, method=6)
     grit_tile().save(os.path.join(OUT, 'grit.webp'), 'WEBP', quality=80, method=6)
     grunge_sheet().save(os.path.join(OUT, 'grunge.webp'), 'WEBP', quality=72, method=6)
+    sheet_paper().save(os.path.join(OUT, 'sheet.webp'), 'WEBP', quality=76, method=6)
     for f in sorted(os.listdir(OUT)):
         print(f, os.path.getsize(os.path.join(OUT, f)))

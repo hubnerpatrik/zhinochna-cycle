@@ -6,18 +6,18 @@
    <dialog>s .map-dialog (map settings, profile photo), .cycle-summary-dialog, .profile-details-dialog. */
 
 /* ── veil and sheet surface ── */
-html.d-active .modal { background: var(--gs-sheet-veil); }
+html.d-active .modal { background: var(--gs-veil-tex), var(--gs-sheet-veil); }
 html.d-active .modal-card,
 html.d-active .map-dialog,
 html.d-active .cycle-summary-dialog,
 html.d-active .profile-details-dialog {
-  border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-bg); color: var(--gs-sheet-ink);
+  border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-paper-tex), var(--gs-sheet-bg); color: var(--gs-sheet-ink);
   box-shadow: var(--gs-sheet-shadow); font-family: var(--gs-sheet-text);
 }
 html.d-active .map-dialog::backdrop,
 html.d-active .cycle-summary-dialog::backdrop,
 html.d-active .profile-details-dialog::backdrop,
-html.d-active .mobile-tools-list::backdrop { background: var(--gs-sheet-veil); }
+html.d-active .mobile-tools-list::backdrop { background: var(--gs-veil-tex), var(--gs-sheet-veil); }
 
 /* A dialog nested in the stage (profile photo dialog inside the profile sheet) must stay centred
    whatever resets the stage applies to margins (one class of specificity, so the phone bottom sheet rules for dialog.sheet-dialog still win);
@@ -90,9 +90,9 @@ html.d-active .map-dialog button[type="submit"],
 html.d-active .map-dialog .btn.primary,
 html.d-active .cycle-summary-dialog .btn.primary,
 html.d-active .profile-details-dialog .btn.primary {
-  background: var(--gs-sheet-ink); color: var(--gs-sheet-bg); box-shadow: 3px 3px 0 var(--gs-sheet-accent);
+  background: var(--gs-ink-tex), var(--gs-sheet-ink); color: var(--gs-sheet-bg); box-shadow: 3px 3px 0 var(--gs-sheet-accent);
 }
-html.d-active .modal-card .btn.danger { background: var(--gs-sheet-accent); color: var(--gs-sheet-bg); }
+html.d-active .modal-card .btn.danger { background: var(--gs-ink-tex), var(--gs-sheet-accent); color: var(--gs-sheet-bg); }
 html.d-active .modal-card .btn:disabled,
 html.d-active .map-dialog .modal-actions button:disabled { opacity: 0.45; }
 @media (hover: hover) {
@@ -124,7 +124,7 @@ html.d-active .time-picker > .time-picker-toggle {
 html.d-active :is(.map-dialog, .modal-card, .cycle-summary-dialog):has(.time-picker-panel:not([hidden])) { overflow: visible; }
 html.d-active .time-picker-panel {
   width: 15rem; max-width: calc(100vw - 32px); padding: 0.75rem 0.75rem 0.625rem; border: 1px solid var(--gs-sheet-ink); border-radius: 0;
-  background: var(--gs-sheet-bg); color: var(--gs-sheet-ink); box-shadow: var(--gs-sheet-shadow); font-family: var(--gs-sheet-text);
+  background: var(--gs-paper-tex), var(--gs-sheet-bg); color: var(--gs-sheet-ink); box-shadow: var(--gs-sheet-shadow); font-family: var(--gs-sheet-text);
 }
 /* The field's own label names the time; the card keeps only the two columns (shorter, fits low windows). */
 html.d-active .time-picker-heading { display: none; }
@@ -162,7 +162,7 @@ html.d-active .time-picker-footer button {
   font-family: var(--gs-sheet-text); font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
 }
 html.d-active .time-picker-clear { background: transparent; color: var(--gs-sheet-ink); }
-html.d-active .time-picker-done { background: var(--gs-sheet-ink); color: var(--gs-sheet-bg); }
+html.d-active .time-picker-done { background: var(--gs-ink-tex), var(--gs-sheet-ink); color: var(--gs-sheet-bg); }
 @media (hover: hover) { html.d-active .time-picker-done:hover { background: var(--gs-sheet-accent); } }
 html.d-active .time-picker button:focus-visible { outline: 2px solid var(--gs-sheet-accent); outline-offset: 2px; }
 

@@ -23,7 +23,7 @@
   inset: auto; margin: 0;
   position: fixed; z-index: 80; left: var(--gs-select-x, 0); top: var(--gs-select-y, 0);
   width: var(--gs-select-w, 12rem); max-height: min(18rem, var(--gs-select-max, 18rem)); overflow-y: auto; overscroll-behavior: contain;
-  padding: 0.375rem; border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-bg);
+  padding: 0.375rem; border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-paper-tex), var(--gs-sheet-bg);
   box-shadow: var(--gs-sheet-shadow); color: var(--gs-sheet-ink); font-family: var(--gs-sheet-text);
   font-size: 16px; font-weight: 400; letter-spacing: 0; text-transform: none;
   scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--gs-sheet-ink) 35%, transparent) transparent;

@@ -365,7 +365,7 @@ label.gs-day-label { user-select: none; }
 }
 .gs-day-toast {
   box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 14px 16px; pointer-events: auto;
-  border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-bg); color: var(--gs-sheet-ink);
+  border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-paper-tex), var(--gs-sheet-bg); color: var(--gs-sheet-ink);
   box-shadow: var(--gs-sheet-shadow); font-size: 15px; line-height: 1.4;
 }
 .gs-day-toast-icon { width: 1rem; height: 1rem; flex-shrink: 0; color: var(--gs-sheet-accent); }
@@ -391,7 +391,7 @@ label.gs-day-label { user-select: none; }
 .gs-time-icon { width: 1.125rem; height: 1.125rem; flex: none; }
 .gs-time-panel {
   position: fixed; z-index: 60; left: var(--gs-time-x, 0); top: var(--gs-time-y, 0); width: 13.5rem; padding: 0.75rem 0.75rem 0.625rem;
-  background: var(--gs-sheet-bg); color: var(--gs-sheet-ink); border: 1px solid var(--gs-sheet-ink); border-radius: 0;
+  background: var(--gs-paper-tex), var(--gs-sheet-bg); color: var(--gs-sheet-ink); border: 1px solid var(--gs-sheet-ink); border-radius: 0;
   box-shadow: var(--gs-sheet-shadow); font-family: var(--gs-sheet-text);
 }
 .gs-time-panel[hidden] { display: none; }
