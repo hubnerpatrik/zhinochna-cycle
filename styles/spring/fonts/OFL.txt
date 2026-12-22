@@ -1,8 +1,16 @@
-Zahrada Didona, Zahrada Text
-Derived from STIX Fonts (c) 2001-2010 STI Pub Companies; modifications 2026. Licensed under the SIL Open Font License 1.1.
+Zahrada Display, Zahrada Text
 
-Copyright (c) 2001-2010 by the STI Pub Companies, consisting of the American Chemical Society, the American Institute of Physics, the American Mathematical Society, the American Physical Society, Elsevier, Inc., and The Institute of Electrical and Electronic Engineers, Inc. Portions copyright (c) 1998-2003 by MicroPress, Inc. Portions copyright (c) 1990 by Elsevier, Inc. All rights reserved. With Reserved Font Name "STIX".
-Modifications (c) 2026: horizontal fat-face stem offset ("Zahrada Didona"), horizontal condensation and subsetting ("Zahrada Text"). The modified fonts do not use the Reserved Font Name.
+Zahrada Display is a subset of Playfair (https://github.com/googlefonts/Playfair),
+Copyright 2005 The Playfair Project Authors, a static instance at width 112.5,
+weight 900 and optical size 24, with lining figures as the default. Its small-caps feature (smcp) maps every lowercase
+letter, Latin and Cyrillic, to its own capital scaled to 76 %.
+
+Zahrada Text is a subset of Noto Serif (https://github.com/notofonts/latin-greek-cyrillic),
+Copyright 2022 The Noto Project Authors, pinned to width 75 with weights 400-700.
+
+Both subsets keep Latin, Latin Extended and Cyrillic (Czech, Slovak, Ukrainian).
+Modifications 2026: instancing, subsetting and the scaled capitals above.
+Rebuild with scripts/build-garden-fonts.py.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -69,7 +77,7 @@ Name(s) unless explicit written permission is granted by the corresponding
 Copyright Holder. This restriction only applies to the primary font name as
 presented to the users.
 
-4) The name(s) of the Copyright Holder(s) and the Author(s) of the Font
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
 Software shall not be used to promote, endorse or advertise any
 Modified Version, except to acknowledge the contribution(s) of the
 Copyright Holder(s) and the Author(s) or with their explicit written
