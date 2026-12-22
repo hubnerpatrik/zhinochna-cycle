@@ -112,7 +112,11 @@
    Plain alpha, not mix-blend-mode: multiply. The grain is near-black, so the result differs by
    under 2 % per channel, but a blend mode makes the compositor re-blend the whole screen on every
    frame of any animation underneath (measured: about 30 → 50 fps idle in software compositing). */
-.g-grain { background-image: var(--g-grain-img); background-size: 220px 220px; }
+.g-grain {
+  /* baked grit (speckle, fibres, scuffs; scripts/make-textures.py) over the fine noise */
+  background-image: url("./textures/grit.webp"), var(--g-grain-img);
+  background-size: 512px 512px, 220px 220px;
+}
 
 /* Text over busy art keeps a soft paper halo so it stays readable. */
 .g-halo { text-shadow: 0 0 2px rgba(246, 242, 233, 0.95), 0 0 16px rgba(246, 242, 233, 0.9); }

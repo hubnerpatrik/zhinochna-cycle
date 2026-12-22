@@ -54,10 +54,12 @@ test("prototype rng is deterministic and in [0, 1)", () => {
   }
 });
 
-test("blot paths are stable per seed with nine drops", () => {
+test("blot paths are stable per seed with nine drops and a flung spray", () => {
   const one = blotPath(3);
   assert.deepEqual(one, blotPath(3));
-  assert.equal(one.drops.length, 9);
+  assert.equal(one.drops.length, 9 + 16);
+  // the spray has its own generator: the body and the first nine drops keep their shapes
+  assert.notDeepEqual(one.drops.slice(9), blotPath(4).drops.slice(9));
   assert.ok(one.body.startsWith("M ") && one.body.endsWith(" Z"));
 });
 

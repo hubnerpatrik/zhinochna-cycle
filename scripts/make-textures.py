@@ -1,0 +1,156 @@
+"""Bakes the garden's paint and paper textures (styles/spring/textures/*.webp).
+
+Everything is procedural (seeded noise, dots and strokes), so the textures are our own art.
+They are baked once because live SVG filters and blend modes made animations stutter.
+Run: python3 scripts/make-textures.py   (needs numpy and Pillow)
+"""
+import math
+import os
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+OUT = os.path.join(os.path.dirname(__file__), '..', 'styles', 'spring', 'textures')
+INK = (23, 19, 28)
+SNOW = (255, 253, 248)
+rng = np.random.default_rng(20261222)
+
+
+def tile_noise(size, sx, sy):
+    """Seamless noise: white noise low-passed in the frequency domain (sx, sy = blur in px)."""
+    n = rng.standard_normal((size, size))
+    fy = np.fft.fftfreq(size)[:, None]
+    fx = np.fft.fftfreq(size)[None, :]
+    k = np.exp(-2 * (math.pi ** 2) * ((fx * sx) ** 2 + (fy * sy) ** 2))
+    out = np.real(np.fft.ifft2(np.fft.fft2(n) * k))
+    return (out - out.mean()) / (out.std() + 1e-9)
+
+
+def layer(size):
+    return Image.new('L', (size, size), 0)
+
+
+def wrap_draw(size, draw_fn):
+    """Draws on a 3x canvas and folds it back, so strokes cross the tile edge seamlessly."""
+    big = Image.new('L', (size * 3, size * 3), 0)
+    draw_fn(ImageDraw.Draw(big), size)
+    a = np.asarray(big, dtype=np.float32)
+    out = np.zeros((size, size), np.float32)
+    for i in range(3):
+        for j in range(3):
+            out = np.maximum(out, a[i * size:(i + 1) * size, j * size:(j + 1) * size])
+    return out / 255
+
+
+def rgba(ink_alpha, snow_alpha):
+    """One RGBA image from an ink alpha map and a snow alpha map (snow wins where both)."""
+    h, w = ink_alpha.shape
+    snow_alpha = np.clip(snow_alpha, 0, 1)
+    ink_alpha = np.clip(ink_alpha, 0, 1) * (1 - snow_alpha)
+    a = np.clip(ink_alpha + snow_alpha, 0, 1)
+    wsn = np.divide(snow_alpha, a, out=np.zeros_like(a), where=a > 0)
+    img = np.zeros((h, w, 4), np.uint8)
+    for c in range(3):
+        img[..., c] = (INK[c] * (1 - wsn) + SNOW[c] * wsn).astype(np.uint8)
+    img[..., 3] = (a * 255).astype(np.uint8)
+    return Image.fromarray(img, 'RGBA')
+
+
+def scratches(d, size, count, length, width, angle, spread, value):
+    for _ in range(count):
+        x, y = rng.uniform(size, 2 * size, 2)
+        ang = math.radians(angle + rng.normal(0, spread))
+        ln = rng.uniform(*length)
+        pts = []
+        for k in range(8):
+            t = k / 7
+            pts.append((x + math.cos(ang) * ln * t + rng.normal(0, 0.6), y + math.sin(ang) * ln * t + rng.normal(0, 0.6)))
+        d.line(pts, fill=int(value * rng.uniform(0.5, 1)), width=width)
+
+
+def spatter(d, size, cx, cy, count, radius, rmax, value):
+    for _ in range(count):
+        dist = abs(rng.normal(0, radius))
+        a = rng.uniform(0, 2 * math.pi)
+        r = max(0.6, rmax * rng.power(0.25) * (1 - min(dist / (radius * 3), 0.9)))
+        x, y = cx + math.cos(a) * dist, cy + math.sin(a) * dist
+        d.ellipse((x - r, y - r, x + r, y + r), fill=value)
+        if r > 2.5 and rng.random() < 0.35:  # a flung drop leaves a tail
+            tl = r * rng.uniform(2, 5)
+            d.line((x, y, x + math.cos(a) * tl, y + math.sin(a) * tl), fill=value, width=max(1, int(r * 0.6)))
+
+
+def smooth_step(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def paint_tile(size=512):
+    """Dry-brush body for paint blots: crisp-edged streaks of thin and thick paint, bristle gaps."""
+    streak = tile_noise(size, size / 9, 1.6)  # long horizontal streaks
+    broad = tile_noise(size, size / 4, 10)
+    mott = tile_noise(size, 30, 22)
+    field = 0.45 * streak + 0.35 * broad + 0.45 * mott
+    # crisp edges: paint is either thinned (lighter) or doubled up (darker), with a hard border
+    light = smooth_step(0.75, 0.82, field) * 0.20 + smooth_step(1.25, 1.3, field) * 0.16
+    dark = smooth_step(-0.9, -0.97, field) * 0.16 + smooth_step(-1.4, -1.45, field) * 0.12
+    gaps = tile_noise(size, size / 8, 0.7)
+    gaps = smooth_step(1.9, 2.05, gaps) * smooth_step(0.1, 0.3, field)
+    snow = np.clip(light + 0.6 * gaps, 0, 0.75)
+    pores = (rng.random((size, size)) > 0.997).astype(np.float32)
+    pores = np.asarray(Image.fromarray((pores * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)), np.float32) / 255
+    ink = np.clip(dark + 0.16 * pores, 0, 0.5)
+    return rgba(ink, snow)
+
+
+def grit_tile(size=512):
+    """Paper grit for panels and the meadow: speckle, fibres, scuffs; plain alpha, no blend mode."""
+    mott = tile_noise(size, 40, 40)
+    fine = tile_noise(size, 0.7, 0.7)
+    ink = np.clip(fine - 2.2, 0, None) * 0.28 + np.clip(-mott - 0.8, 0, None) * 0.05
+    speck = (rng.random((size, size)) > 0.9975).astype(np.float32) * rng.uniform(0.25, 0.7, (size, size))
+    ink += speck
+    fib = wrap_draw(size, lambda d, s: scratches(d, s, 60, (6, 34), 1, rng.uniform(0, 180), 90, 255))
+    ink += fib * 0.10
+    scuff = wrap_draw(size, lambda d, s: scratches(d, s, 22, (30, 140), 1, -18, 8, 255))
+    snow = scuff * 0.55 + np.clip(mott - 1.2, 0, None) * 0.18
+    return rgba(np.clip(ink, 0, 0.75), snow)
+
+
+def grunge_sheet(w=1600, h=1000):
+    """One stretched overlay for the meadow: distressed plaster stains, dry drags and ink spatter."""
+    side = max(w, h)
+    def grab(n):
+        return np.asarray(Image.fromarray(((np.clip(n, -3, 3) + 3) / 6 * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), np.float32) / 255 * 6 - 3
+    fbm = grab(0.6 * tile_noise(1024, 70, 70) + 0.3 * tile_noise(1024, 14, 14) + 0.15 * tile_noise(1024, 3, 3))
+    yy, xx = np.mgrid[0:h, 0:w]
+    edge = np.clip(np.hypot((xx - w / 2) / (w / 2), (yy - h / 2) / (h / 2)) - 0.45, 0, None)
+    # crisp-edged stains, heavier towards the edges like a worn printed wall
+    ink = smooth_step(0.6 - edge * 0.7, 0.65 - edge * 0.7, fbm) * 0.045 + smooth_step(1.05 - edge, 1.1 - edge, fbm) * 0.055
+    snow = smooth_step(-0.85, -0.9, fbm) * 0.30
+    # dry-brush drags: anisotropic noise, thresholded, laid on a -24 degree diagonal
+    drag_tile = tile_noise(1024, 160, 3)
+    drag = Image.fromarray((smooth_step(1.55, 1.65, drag_tile) * 255).astype(np.uint8)).resize((side * 2, side * 2), Image.BICUBIC)
+    drag = drag.rotate(24, resample=Image.BICUBIC).crop((side - w // 2, side - h // 2, side - w // 2 + w, side - h // 2 + h))
+    dr = np.asarray(drag, np.float32) / 255
+    img = Image.new('L', (w, h), 0)
+    d = ImageDraw.Draw(img)
+    for _ in range(16):  # hairline scratches
+        x0, y0 = rng.uniform(0, w), rng.uniform(0, h)
+        ang = math.radians(rng.uniform(0, 180))
+        ln = rng.uniform(40, 260)
+        d.line((x0, y0, x0 + math.cos(ang) * ln, y0 + math.sin(ang) * ln), fill=int(rng.uniform(40, 110)), width=1)
+    for cx, cy, n in ((0.06, 0.12, 260), (0.95, 0.9, 300), (0.82, 0.06, 140), (0.12, 0.92, 160), (0.5, 0.5, 40)):
+        spatter(d, side, cx * w, cy * h, n, side * 0.07, 5.5, 255)
+    marks = np.asarray(img, np.float32) / 255
+    ink = np.clip(ink + dr * 0.09 + marks * 0.55, 0, 0.8)
+    return rgba(ink, snow * (1 - marks))
+
+
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True)
+    paint_tile().save(os.path.join(OUT, 'paint.webp'), 'WEBP', quality=80, method=6)
+    grit_tile().save(os.path.join(OUT, 'grit.webp'), 'WEBP', quality=80, method=6)
+    grunge_sheet().save(os.path.join(OUT, 'grunge.webp'), 'WEBP', quality=72, method=6)
+    for f in sorted(os.listdir(OUT)):
+        print(f, os.path.getsize(os.path.join(OUT, f)))

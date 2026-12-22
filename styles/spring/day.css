@@ -61,7 +61,12 @@
   background: color-mix(in oklab, var(--g-ink) 15%, transparent);
 }
 .gs-day-paper-face { position: absolute; inset: 0; overflow: hidden; background: var(--g-snow); }
-.gs-day-grain { position: absolute; inset: 0; opacity: 0.25; }
+.gs-day-grain {
+  position: absolute; inset: 0; opacity: 0.45;
+  /* worn paper: the meadow's baked stains and spatter, stretched to the sheet, over grit */
+  background-image: url("./textures/grunge.webp"), url("./textures/grit.webp");
+  background-size: cover, 512px 512px;
+}
 .gs-day-compass { right: -10rem; bottom: -12rem; width: 520px; height: 520px; color: var(--g-ink); opacity: 0.09; }
 .gs-day-content { position: relative; display: flex; flex-direction: column; height: 100%; color: var(--g-ink); }
 

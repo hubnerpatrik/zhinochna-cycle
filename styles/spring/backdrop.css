@@ -111,6 +111,14 @@
 .gs-bd.is-compact .gs-bd-tuft { width: 72px; }
 .gs-bd-tuft-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 
+/* A worn, painted wall over the blots: stains, dry-brush drags, ink spatter in the corners.
+   Baked (scripts/make-textures.py) and plain alpha: no filter or blend mode to redo per frame. */
+.gs-bd-grunge {
+  position: absolute;
+  inset: 0;
+  background: url("./textures/grunge.webp") center / cover no-repeat;
+}
+
 /* paper grain over everything */
 .gs-bd-grain { position: absolute; inset: 0; opacity: 0.35; }
 
