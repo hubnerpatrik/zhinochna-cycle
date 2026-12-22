@@ -246,7 +246,10 @@ export function createTitleScreen(ctx, initialProps) {
     function setFontSize(px) {
       fontSize = px;
       button.style.fontSize = `${px}px`;
-      if (lit && !reduce) animateTo(word, { x: fontSize * 0.04 }, SPRING_SNAP);
+      if (lit && !reduce) {
+        animateTo(word, { x: fontSize * 0.04 }, SPRING_SNAP);
+        animateTo(strokeBox, { x: fontSize * 0.04 }, SPRING_SNAP);
+      }
     }
 
     function showCaption() {
@@ -290,7 +293,10 @@ export function createTitleScreen(ctx, initialProps) {
       word.classList.toggle('g-hollow', !lit && item.hollow);
       brush.update({ state: lit ? 'on' : 'off' });
       if (!reduce) {
-        animateTo(word, lit ? { scale: 1.06, rotate: -2.5, x: fontSize * 0.04 } : { scale: 1, rotate: 0, x: 0 }, SPRING_SNAP);
+        // The swathe leans and grows with its word, so no letter steps off the paint.
+        const pose = lit ? { scale: 1.06, rotate: -2.5, x: fontSize * 0.04 } : { scale: 1, rotate: 0, x: 0 };
+        animateTo(word, pose, SPRING_SNAP);
+        animateTo(strokeBox, pose, SPRING_SNAP);
       }
       if (lit) showCaption(); else exitCaption();
     }
