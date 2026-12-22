@@ -285,9 +285,11 @@ export function createSpringStage({
     });
     chart.sync(s.scene === 'chart' && Boolean(s.openMonth), props => createChartPage(ctx, props), {
       monthKey: s.openMonth,
+      cycleKey: s.chartCycle,
       focusDay: s.focusDay,
       mapId,
       onOpenDay: dateKey => openDayPage(dateKey, 'chart'),
+      onCycle: (key, options) => nav.showChartCycle(key, options),
       onBack: () => void back(),
     });
   }

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { MemoryStorage } from './setup.js';
 import { cycleModel } from '../cycle-model.js';
 import {
-  monthWindow, monthColumns, monthEnd, shownCycles, cycleNumber, temperatureRange, rangeValues, SCALE,
+  cycleRuns, cycleForMonth, cycleMonth, cycleColumns, monthColumns, monthEnd, cycleNumber, temperatureRange, rangeValues, SCALE,
 } from '../garden/chart/chart-model.js';
 import {
   createGeometry, coverlineShape, coverlineTarget, dragValues, placeValues, pointAt, anchorAt, grabOffset, COVERLINE_TOP_TEMP,
@@ -15,32 +15,59 @@ globalThis.localStorage ??= new MemoryStorage();
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const columnsOf = list => list.map(([key, cycleId], index) => ({ key, cycleId, index }));
 
-test('a month chart shows whole cycles: from the cycle the month begins in to the one it ends in', () => {
-  const columns = columnsOf([
-    ['2026-10-28', 'cycle-1'], ['2026-10-29', 'cycle-2'], ['2026-10-30', 'cycle-2'], ['2026-11-01', 'cycle-2'],
-    ['2026-11-20', 'cycle-3'], ['2026-12-02', 'cycle-3'], ['2026-12-03', 'cycle-4'], ['2026-12-20', 'cycle-4'],
-  ]);
-  assert.deepEqual(monthWindow(columns, '2026-11'), { start: 1, end: 5 }, 'November: from 29 October to the end of the cycle from 20 November');
-  assert.deepEqual(monthWindow(columns, '2026-12'), { start: 4, end: 7 });
-  assert.deepEqual(monthWindow(columns, '2027-03'), { start: 6, end: 7 }, 'after the records: the last cycle');
-  assert.deepEqual(monthWindow(columns, '2026-01'), { start: 0, end: 0 }, 'before the records: the first cycle');
-  assert.equal(monthWindow([], '2026-12'), null);
+const keysFrom = (from, to) => {
+  const keys = [];
+  for (let key = from; key <= to; key = new Date(Date.parse(`${key}T12:00:00Z`) + 864e5).toISOString().slice(0, 10)) keys.push(key);
+  return keys;
+};
+
+test('the chart shows one cycle at a time: from its start to the day before the next start', () => {
+  const columns = keysFrom('2026-10-25', '2026-12-20').map((key, index) => ({ key, index }));
+  const starts = ['2026-10-29', '2026-11-20', '2026-12-03'];
+  const runs = cycleRuns(columns, starts);
+  assert.deepEqual(runs.map(run => run.key), ['2026-10-25', '2026-10-29', '2026-11-20', '2026-12-03'], 'days before the first start form their own run');
+  assert.deepEqual(runs[1], { key: '2026-10-29', start: 4, end: 25 });
+  assert.equal(columns[runs[1].end].key, '2026-11-19');
+  assert.equal(runs.at(-1).end, columns.length - 1);
+  assert.deepEqual(cycleRuns([], starts), []);
+});
+
+test('a month opens the cycle that fills most of it; a cycle belongs to the month it fills most', () => {
+  const columns = keysFrom('2026-10-02', '2026-12-22').map((key, index) => ({ key, index }));
+  const runs = cycleRuns(columns, ['2026-10-02', '2026-10-29', '2026-11-27']);
+  assert.equal(cycleForMonth(runs, '2026-11').key, '2026-10-29', 'November: 26 days of the cycle from 29 October, 4 of the next');
+  assert.equal(cycleForMonth(runs, '2026-12').key, '2026-11-27');
+  assert.equal(cycleForMonth(runs, '2026-10').key, '2026-10-02');
+  const even = cycleRuns(keysFrom('2026-11-01', '2026-11-30').map((key, index) => ({ key, index })), ['2026-11-01', '2026-11-16']);
+  assert.equal(cycleForMonth(even, '2026-11').key, '2026-11-16', 'a tie goes to the later cycle');
+  assert.equal(cycleForMonth(runs, '2027-03').key, '2026-11-27', 'after the records: the last cycle');
+  assert.equal(cycleForMonth(runs, '2026-01').key, '2026-10-02', 'before the records: the first run');
+  assert.equal(cycleForMonth([], '2026-12'), null);
+  assert.equal(cycleMonth(runs[1]), '2026-11');
+  assert.equal(cycleMonth(runs[2]), '2026-12');
+  assert.equal(cycleMonth(runs[0]), '2026-10');
+});
+
+test('a cycle chart is renumbered from 0; the last cycle runs on to the end of its month', () => {
+  const entries = { '2026-11-20': { bleeding: 'menstruation' }, '2026-12-03': { bleeding: 'menstruation' }, '2026-12-10': { temp: 36.5 } };
+  const model = cycleModel({ entries });
+  const columns = keysFrom('2026-11-20', '2026-12-10').map((key, index) => ({ key, index, cycleDay: model.cycleDay(key) }));
+  const runs = cycleRuns(columns, model.starts);
+  const first = cycleColumns(columns, runs, runs[0], model);
+  assert.deepEqual([first[0].key, first.at(-1).key], ['2026-11-20', '2026-12-02'], 'a closed cycle ends the day before the next start');
+  assert.equal(first.some(column => column.blank), false);
+  const last = cycleColumns(columns, runs, runs[1], model);
+  assert.equal(last[0].key, '2026-12-03');
+  assert.equal(last.at(-1).key, '2026-12-31');
+  assert.equal(last.at(-1).blank, true);
+  assert.equal(last.at(-1).cycleDay, 29);
+  assert.deepEqual(last.map(column => column.index), [...last.keys()]);
   assert.equal(monthEnd('2026-02'), '2026-02-28');
   assert.equal(monthEnd('2028-02'), '2028-02-29');
 });
 
-test('the month is always shown to its last day; an empty map shows the month itself', () => {
-  const entries = { '2026-12-01': { bleeding: 'menstruation' }, '2026-12-10': { temp: 36.5, isFertile: true } };
-  const model = cycleModel({ entries });
-  const columns = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']
-    .map((key, index) => ({ key, cycleId: model.cycleId(key), index, temp: entries[key]?.temp ?? null }));
-  const shown = monthColumns(columns, '2026-12', model);
-  assert.equal(shown.length, 31);
-  assert.equal(shown.at(-1).key, '2026-12-31');
-  assert.equal(shown.at(-1).blank, true);
-  assert.equal(shown.at(-1).cycleDay, 31);
-  assert.deepEqual(shown.map(column => column.index), [...shown.keys()]);
-  const empty = monthColumns([], '2027-02', cycleModel({ entries: {} }));
+test('an empty map shows the month itself', () => {
+  const empty = monthColumns('2027-02', cycleModel({ entries: {} }));
   assert.equal(empty.length, 28);
   assert.equal(empty[0].cycleDay, null);
 });
@@ -50,7 +77,6 @@ test('cycle numbers count from the first recorded start; days before it have non
   assert.equal(cycleNumber('2026-10-01', starts), null);
   assert.equal(cycleNumber('2026-10-04', starts), 1);
   assert.equal(cycleNumber('2026-11-30', starts), 2);
-  assert.deepEqual(shownCycles([{ key: '2026-10-01' }, { key: '2026-10-20' }, { key: '2026-11-05' }], starts), [1, 2]);
 });
 
 test('the plot fits the shown temperatures within the classic scale, at least one degree wide', () => {

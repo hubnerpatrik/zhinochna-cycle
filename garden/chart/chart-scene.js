@@ -1,7 +1,8 @@
-// garden/chart/chart-scene.js — the Variant D chart scene: one open month's temperature chart.
+// garden/chart/chart-scene.js — the Variant D chart scene: the temperature chart of one cycle.
 // ─────────────────────────────────────────────
-// Its own full-window page over warm paper with the diagonal rose band: the month as a big
-// italic title, the selected day read out beside it, the plot and the ledger of observations on
+// Its own full-window page over warm paper with the diagonal rose band: the cycle as a big
+// italic title with its dates and steps to the cycles before and after, the selected day read
+// out beside it, the plot and the ledger of observations on
 // one SVG sheet (garden/chart/chart-draw.js), and an ink dock with the chart's tools. It keeps
 // every classic chart tool and saves through the same store paths: coverlines are edited as a
 // draft and saved or cancelled, markers and fertile marks open the classic editors, crossed
@@ -25,7 +26,7 @@ import { showMessage } from '../../ui/toast.js';
 import { interfaceIcon } from '../../ui/interface-icons.js';
 import { saveActiveMap } from '../../active-map/bindings.js';
 import { dayFacts } from './chart-facts.js';
-import { monthColumns, shownCycles, cycleNumber, temperatureRange, rangeValues } from './chart-model.js';
+import { cycleRuns, cycleForMonth, cycleMonth, cycleColumns, monthColumns, cycleNumber, temperatureRange, rangeValues } from './chart-model.js';
 import { createGeometry, coverlineTarget, grabOffset, dragValues, placeValues, pointAt } from './chart-geometry.js';
 import { sheetMarkup, gutterMarkup, coverMarkup, formatTemp } from './chart-draw.js';
 
@@ -82,6 +83,10 @@ const SCENE_MARKUP = `
         <p class="dc-kicker d-cap dc-stg"></p>
         <h1 class="dc-title dc-stg"></h1>
         <p class="dc-sub dc-stg"></p>
+        <p class="dc-cycles dc-stg">
+          <button type="button" class="dc-cycle-step" data-cycle="-1"></button>
+          <button type="button" class="dc-cycle-step" data-cycle="1"></button>
+        </p>
       </div>
       <section class="dc-readout dc-stg" aria-live="polite"></section>
     </header>
@@ -100,9 +105,11 @@ const SCENE_MARKUP = `
 
 /**
  * Builds the chart scene into `parent` (hidden until shown). `getHost()` gives the app host
- * (navigate, render, editDay); `onUp()` climbs to the month's flower.
+ * (navigate, render, editDay); `onUp()` climbs to the month's flower; `onCycle(key, options)`
+ * reports the cycle shown: `{ follow: true, month }` when the visitor stepped to it (`month` is
+ * the one the cycle fills most), `{ follow: false }` when the chart picked it from the month.
  */
-export function createChartScene({ document = globalThis.document, parent, getHost = () => null, onUp = () => {} }) {
+export function createChartScene({ document = globalThis.document, parent, getHost = () => null, onUp = () => {}, onCycle = () => {} }) {
   const view = document.defaultView;
   const root = document.createElement('div');
   root.className = 'dc-scene';
@@ -119,6 +126,11 @@ export function createChartScene({ document = globalThis.document, parent, getHo
 
   let mapId = null;
   let month = null;
+  /** First day of the cycle asked for; null lets the month pick it. */
+  let cycle = null;
+  /** The map's cycles as column runs, and the one shown (null on an empty map). */
+  let runs = [];
+  let run = null;
   let shown = false;
   let level = 0;
   let geometry = null;
@@ -135,11 +147,19 @@ export function createChartScene({ document = globalThis.document, parent, getHo
 
   // ─── drawing ───
 
+  /** Picks the cycle shown and its columns. A cycle whose start was removed falls back to the one holding that day. */
+  function pickColumns() {
+    const model = activeCycleModel();
+    const all = buildColumns();
+    starts = model.starts;
+    runs = cycleRuns(all, starts);
+    run = cycle ? runs.findLast(item => item.key <= cycle) ?? runs[0] ?? null : cycleForMonth(runs, month);
+    columns = run ? cycleColumns(all, runs, run, model) : monthColumns(month, model);
+  }
+
   function draw() {
     if (!shown || !month) return;
-    const model = activeCycleModel();
-    starts = model.starts;
-    columns = monthColumns(buildColumns(), month, model);
+    pickColumns();
     const coverline = getCycleCoverlineValues();
     const crossDraft = tool === 'cross' ? store.crossCellDraft : null;
     const range = temperatureRange(rangeValues(columns, store.entries, coverline, crossDraft));
@@ -151,7 +171,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     geometry = createGeometry({ columns, colWidth, top: PLOT_TOP, step: cellHeight(slots), range });
     const { markup, height, layout } = sheetMarkup(geometry, {
       entries: store.entries, coverline, editingCoverline: coverEditing, crossDraft,
-      selectedKey: store.selectedKey, todayKey: formatDateKey(new Date()), month, starts,
+      selectedKey: store.selectedKey, todayKey: formatDateKey(new Date()), starts,
     });
     body.innerHTML = markup;
     sheet.setAttribute('width', String(Math.ceil(geometry.width)));
@@ -184,18 +204,44 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     if (layer && geometry) layer.innerHTML = coverMarkup(geometry, getCycleCoverlineValues(), coverEditing);
   }
 
+  /** "Cycle 5", or the days before the first recorded start. */
+  const cycleTitle = item => {
+    const number = cycleNumber(item.key, starts);
+    return number ? `${t('Cycle')} ${number}` : t('Before the first cycle');
+  };
+
   function drawHeading() {
     const year = month.slice(0, 4);
-    const cycles = shownCycles(columns, starts);
+    const all = runs.length ? runs.at(-1).end + 1 : 0;
+    const title = run ? cycleTitle(run) : `${capitalise(monthName(month))} ${year}`;
     $('.dc-back-month').textContent = monthName(month);
     $('.dc-back').setAttribute('aria-label', t('Back to the flower'));
     $('.dc-kicker').textContent = t('Temperature chart');
-    $('.dc-title').textContent = `${capitalise(monthName(month))} ${year}`;
-    $('.dc-sub').textContent = !cycles.length ? '' : cycles.length > 1
-      ? `${t('cycles')} ${cycles[0]} – ${cycles.at(-1)}` : `${t('cycle')} ${cycles[0]}`;
-    sheet.setAttribute('aria-label', `${t('Temperature chart')} · ${monthName(month)} ${year}`);
+    $('.dc-title').textContent = title;
+    if (run) {
+      const first = columns[0].key;
+      const last = columns[run.end - run.start].key;
+      const dates = new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'long', year: 'numeric' }).formatRange(dateOf(first), dateOf(last));
+      $('.dc-sub').textContent = `${dates} · ${t(`${run.end - run.start + 1} days`)}`;
+    } else $('.dc-sub').textContent = '';
+    const index = runs.indexOf(run);
+    for (const button of root.querySelectorAll('.dc-cycle-step')) {
+      const delta = Number(button.dataset.cycle);
+      const neighbour = run && all ? runs[index + delta] : null;
+      button.hidden = !neighbour;
+      if (!neighbour) continue;
+      const name = cycleTitle(neighbour);
+      button.innerHTML = delta < 0 ? `<span aria-hidden="true">‹</span> ${escapeHtml(name)}` : `${escapeHtml(name)} <span aria-hidden="true">›</span>`;
+      button.setAttribute('aria-label', `${t(delta < 0 ? 'Previous cycle' : 'Next cycle')}: ${name}`);
+    }
+    sheet.setAttribute('aria-label', `${t('Temperature chart')} · ${title}`);
     scroll.setAttribute('aria-label', t('Cycle chart'));
-    const map = store.getActiveMap();
+  }
+
+  /** Steps to the cycle `delta` runs away, if there is one. */
+  function stepCycle(delta) {
+    const neighbour = run ? runs[runs.indexOf(run) + delta] : null;
+    if (neighbour) onCycle(neighbour.key, { follow: true, month: cycleMonth(neighbour) });
   }
 
   function readDay(key) {
@@ -238,8 +284,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     const summary = $('.dc-summary');
     const info = $('.dc-info');
     if (!map) { summary.innerHTML = ''; info.innerHTML = ''; return; }
-    const selected = store.selectedKey;
-    const start = starts.filter(key => !selected || key <= selected).at(-1) ?? starts.at(-1);
+    const start = run && starts.includes(run.key) ? run.key : null;
     if (start) {
       const manual = map.cycleSummaries?.[start] ?? {};
       const { maps, activeMapId } = store.getPersistentState();
@@ -544,6 +589,11 @@ export function createChartScene({ document = globalThis.document, parent, getHo
   }, { passive: false });
 
   scroll.addEventListener('keydown', event => {
+    if ((event.key === 'PageUp' || event.key === 'PageDown') && !tool) {
+      event.preventDefault();
+      stepCycle(event.key === 'PageUp' ? -1 : 1);
+      return;
+    }
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'].includes(event.key) || !columns.length) return;
     event.preventDefault();
     if (event.key === 'Enter') { if (!tool) getHost()?.editDay?.(); return; }
@@ -563,8 +613,9 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     const control = event.target.closest?.('button, a');
     if (!control || !root.contains(control)) return;
     if (control.classList.contains('dc-back')) { event.preventDefault(); onUp(); return; }
-    const { tool: toolId, act, zoom, day, foot } = control.dataset;
-    if (toolId) startTool(toolId);
+    const { tool: toolId, act, zoom, day, foot, cycle: step } = control.dataset;
+    if (step) stepCycle(Number(step));
+    else if (toolId) startTool(toolId);
     else if (act) dockAction(act);
     else if (zoom) zoomTo(level + Number(zoom));
     else if (day === 'edit') getHost()?.editDay?.();
@@ -587,19 +638,24 @@ export function createChartScene({ document = globalThis.document, parent, getHo
 
   return {
     /**
-     * Shows the chart of `month` ("YYYY-MM") of map `mapId`. `routeOf(key)` gives the route of a
-     * day's petal. A new month or map starts fitted, at the cycle the month begins in.
+     * Shows the chart of map `mapId`: the cycle starting on `cycle`, or without it the cycle
+     * `month` ("YYYY-MM") opens. `routeOf(key)` gives the route of a day's petal. Another cycle
+     * or map starts fitted; the selected day stays when the cycle holds it, else today or day 1.
      */
-    show({ mapId: id, month: next, routeOf = null }) {
+    show({ mapId: id, month: next, cycle: wanted = null, routeOf = null }) {
       if (routeOf) petalRoute = routeOf;
-      const changed = id !== mapId || next !== month;
+      const before = run?.key ?? null;
       const entering = !shown;
+      const mapChanged = id !== mapId;
       mapId = id;
       month = next;
+      cycle = wanted;
+      pickColumns();
+      const changed = mapChanged || entering || (run?.key ?? null) !== before;
       if (changed) { level = 0; if (tool) cancelTool(); }
-      if (!store.selectedKey?.startsWith(month)) {
+      if (!columns.some(column => column.key === store.selectedKey)) {
         const today = formatDateKey(new Date());
-        store.selectedKey = today.startsWith(month) ? today : `${month}-01`;
+        store.selectedKey = columns.some(column => column.key === today) ? today : columns[0]?.key ?? null;
       }
       shown = true;
       root.hidden = false;
@@ -613,6 +669,8 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       }
       draw();
       if (changed) scroll.scrollLeft = 0;
+      // The month picked a cycle: note it, so a day opened from here comes back to the same one.
+      if (run && run.key !== wanted) queueMicrotask(() => onCycle(run.key, { follow: false }));
     },
     /** Leaves the scene: an open tool is cancelled. */
     hide() {

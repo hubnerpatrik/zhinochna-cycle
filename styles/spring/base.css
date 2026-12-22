@@ -2,9 +2,8 @@
    A bright spring day in a painted garden: warm paper, ink line work, pale sky, and loud
    paint blots (crimson, orange, mustard, lime, teal, sakura) that mark selection.
    The world is fixed: it does not follow the OS light/dark theme. Everything is scoped
-   to the stage, so the classic app never sees these rules. */
-
-/* The fonts live in fonts.css (shared with the sign-in look, auth.css). */
+   to the stage, so the classic app never sees these rules.
+   The faces (Zahrada Display and Zahrada Text) are declared in fonts.css, shared with the sign-in look. */
 
 .gs-stage {
   --g-paper: #f6f2e9;
@@ -22,7 +21,7 @@
   --g-teal-deep: #0c6569;
   --g-sakura: #f2a7b8;
   --g-leaf: #5e9a4e;
-  --g-font-display: "Zahrada Didona", "Zahrada Didona Cyrillic", "Bodoni MT Black", "Bodoni 72", "Bodoni MT", Didot, ui-serif, Georgia, serif;
+  --g-font-display: "Zahrada Display", "Bodoni 72", Didot, ui-serif, Georgia, serif;
   --g-font-text: "Zahrada Text", "Palatino Linotype", Palatino, "Book Antiqua", ui-serif, Georgia, serif;
   /* paper grain as an app-local data image */
   --g-grain-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.07 0 0 0 0 0.11 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");

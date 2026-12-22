@@ -11,7 +11,7 @@
 // a quiet share tag in the garden scene and a row in Settings).
 
 import { getLanguage, languages, t } from '../../i18n.js';
-import { longDateLabel, monthLabel } from './dates.js';
+import { dayOfMonthLabel, monthLabel } from './dates.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -78,13 +78,14 @@ function hudButton(parent) {
 
 // ── crumbs ──────────────────────────────────────────────────────────────────
 
-function crumbItems({ scene, mapName, openMonth, openDay }) {
+/** The "you are here" trail; the open day follows its month, so it names only weekday and day. */
+export function crumbItems({ scene, mapName, openMonth, openDay }) {
   const items = [t('Garden')];
   if ((scene === 'month' || scene === 'day' || scene === 'chart') && openMonth) {
     if (mapName) items.push(mapName);
     items.push(monthLabel(openMonth));
   }
-  if (scene === 'day' && openDay) items.push(longDateLabel(openDay));
+  if (scene === 'day' && openDay) items.push(dayOfMonthLabel(openDay));
   if (scene === 'chart') items.push(t('Graph'));
   return items;
 }

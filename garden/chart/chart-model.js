@@ -1,8 +1,10 @@
-// garden/chart/chart-model.js — what the Variant D chart of one month shows. Pure.
+// garden/chart/chart-model.js — what the Variant D chart of one cycle shows. Pure.
 // ─────────────────────────────────────────────
-// The chart of an open month shows whole cycles: from the start of the cycle the month begins
-// in to the end of the cycle it ends in. Days after the last record up to the month's end are
-// blank columns, so the month is always shown to its last day. The temperature range fits the
+// The chart shows one cycle at a time: from a recorded cycle start to the day before the next
+// one, so a temperature shift and its coverline never split across two pages. Days before the
+// first start form their own run. A month opens the cycle that fills most of it, and a cycle
+// belongs to the month it fills most. The last cycle runs on with blank columns to the
+// end of the month of its last record. The temperature range fits the
 // shown readings (never wider than the classic scale) and every geometry answer below works in
 // the chart's own coordinates: x from the first shown day, y from the top of the plot.
 // Nothing here evaluates the cycle: coverlines, markers and marks are only drawn where the user
@@ -33,30 +35,53 @@ export const dayOffset = (from, to) => Math.round(dayNumber(to) - dayNumber(from
 /** The day `delta` days after `key`. */
 export const shiftKey = (key, delta) => keyOf(Math.floor(dayNumber(key)) + delta);
 
-function cycleRun(columns, index) {
-  const id = columns[index].cycleId;
-  let start = index;
-  let end = index;
-  while (start > 0 && columns[start - 1].cycleId === id) start -= 1;
-  while (end < columns.length - 1 && columns[end + 1].cycleId === id) end += 1;
-  return { start, end };
+/**
+ * The map's cycles as runs of columns `{ key, start, end }` (column indices, inclusive): a run
+ * opens on each recorded cycle start; days before the first start form their own run. `key` is
+ * the run's first day.
+ */
+export function cycleRuns(columns, starts) {
+  const opens = new Set(starts);
+  const runs = [];
+  columns.forEach((column, index) => {
+    if (index === 0 || opens.has(column.key)) runs.push({ key: column.key, start: index, end: index });
+    else runs.at(-1).end = index;
+  });
+  return runs;
+}
+
+const runLast = run => shiftKey(run.key, run.end - run.start);
+
+/** How many days of `run` fall in `month`. */
+function daysIn(run, month) {
+  const from = run.key > `${month}-01` ? run.key : `${month}-01`;
+  const last = runLast(run);
+  const to = last < monthEnd(month) ? last : monthEnd(month);
+  return to < from ? 0 : dayOffset(from, to) + 1;
 }
 
 /**
- * The column indices `{ start, end }` the chart of `month` shows: whole cycles from the one
- * the month begins in to the one it ends in. A month after the records shows the last cycle, a
- * month before them the first. Null without columns.
+ * The run a month opens: the one with most days in `month`, the later one on a tie. A month
+ * after the records opens the last run, a month before them the first. Null without runs.
  */
-export function monthWindow(columns, month) {
-  if (!columns.length) return null;
-  const first = `${month}-01`;
-  const last = monthEnd(month);
-  const inside = columns.flatMap((column, index) => (column.key >= first && column.key <= last ? [index] : []));
-  if (!inside.length) {
-    const index = columns[0].key > last ? 0 : columns.length - 1;
-    return cycleRun(columns, index);
+export function cycleForMonth(runs, month) {
+  if (!runs.length) return null;
+  let best = null;
+  let most = 0;
+  for (const run of runs) {
+    const days = daysIn(run, month);
+    if (days && days >= most) { best = run; most = days; }
   }
-  return { start: cycleRun(columns, inside[0]).start, end: cycleRun(columns, inside.at(-1)).end };
+  return best ?? (runs[0].key > monthEnd(month) ? runs[0] : runs.at(-1));
+}
+
+/** The month ("YYYY-MM") `run` fills most, the earlier one on a tie: the flower behind its chart. */
+export function cycleMonth(run) {
+  const counts = new Map();
+  for (let key = run.key, left = run.end - run.start; left >= 0; key = shiftKey(key, 1), left -= 1) {
+    counts.set(key.slice(0, 7), (counts.get(key.slice(0, 7)) ?? 0) + 1);
+  }
+  return [...counts].reduce((best, entry) => (entry[1] > best[1] ? entry : best))[0];
 }
 
 /** An empty column for a day without a record (after the last record, or on an empty map). */
@@ -92,18 +117,23 @@ export function blankColumn(key, model) {
   };
 }
 
-/**
- * The columns of the month's chart, renumbered from 0. Days after the last record up to the
- * month's last day are blank columns; an empty map shows the month itself.
- */
-export function monthColumns(columns, month, model) {
-  const end = monthEnd(month);
-  const range = monthWindow(columns, month);
-  const shown = range ? columns.slice(range.start, range.end + 1) : [];
-  const last = shown.at(-1)?.key;
+/** The columns of `month` with no records (an empty map), renumbered from 0. */
+export function monthColumns(month, model) {
   const blanks = [];
-  if (!last) for (let key = `${month}-01`; key <= end; key = shiftKey(key, 1)) blanks.push(blankColumn(key, model));
-  else if (last < end && last === columns.at(-1).key) {
+  for (let key = `${month}-01`; key <= monthEnd(month); key = shiftKey(key, 1)) blanks.push(blankColumn(key, model));
+  return blanks.map((column, index) => ({ ...column, index }));
+}
+
+/**
+ * The columns of the chart of `run`, renumbered from 0. The last run goes on with blank columns
+ * to the end of the month of its last record.
+ */
+export function cycleColumns(columns, runs, run, model) {
+  const shown = columns.slice(run.start, run.end + 1);
+  const blanks = [];
+  if (run === runs.at(-1)) {
+    const last = shown.at(-1).key;
+    const end = monthEnd(last.slice(0, 7));
     for (let key = shiftKey(last, 1); key <= end; key = shiftKey(key, 1)) blanks.push(blankColumn(key, model));
   }
   return [...shown, ...blanks].map((column, index) => ({ ...column, index }));
@@ -111,11 +141,6 @@ export function monthColumns(columns, month, model) {
 
 /** The cycle number of the day `key` (1 from the first recorded start), or null before it. */
 export const cycleNumber = (key, starts) => starts.findLastIndex(start => start <= key) + 1 || null;
-
-/** The cycle numbers shown, in order, without repeats. */
-export function shownCycles(columns, starts) {
-  return [...new Set(columns.map(column => cycleNumber(column.key, starts)).filter(number => number != null))];
-}
 
 /**
  * The temperature range of the plot `{ min, max }` (cell temperatures, both shown): the shown
