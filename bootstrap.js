@@ -8,6 +8,7 @@ import { setupCloudStatus } from "./views/cloud-status.js";
 import { renderAuthView } from "./views/auth.js";
 import { renderWelcomeView } from "./views/welcome.js";
 import { setupFeedback, concealFeedback } from './ui/feedback.js';
+import { FEEDBACK_ENABLED } from './feature-flags.js';
 import { initializeFieldErrors } from './ui/field-errors.js';
 import { currentUiVariant, setUiVariant, startUiVariant } from "./ui-variant.js";
 import { switchLook } from "./ui/look-switch.js";
@@ -175,7 +176,7 @@ async function enter(session, epoch = sessionEpoch) {
     // The garden shows the email and its own Sign out tag (the classic header sits under it).
     provideAccount({ email: user.email || "", signOut });
     startApplication(auth);
-    setupFeedback({ auth, app });
+    if (FEEDBACK_ENABLED) setupFeedback({ auth, app });
     mapModeBeforeLock = document.body.classList.contains("mobile-map-active");
     document.getElementById("accountEmail").textContent = user.email || "";
     document.getElementById("signOutBtn").onclick = signOut;
