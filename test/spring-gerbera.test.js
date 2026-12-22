@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { budPetalPath, baseHatch, dropPath, starPath, petalNudge, shadowOffset, petalPaint, petalContentKey } from "../garden/spring/gerbera.js";
+import { budPetalPath, baseHatch, dropPath, starPath, petalNudge, shadowOffset, petalPaint, petalContentKey, petalPose } from "../garden/spring/gerbera.js";
 import { rng, blotPath, roughBlot } from "../garden/spring/atl.js";
 
 test("bud petal path starts and ends at the hub radius and closes", () => {
@@ -101,4 +101,12 @@ test("rough blot bakes the torn edge into the path, close to the plain outline",
   for (let i = 0; i < 4; i++) assert.ok(Math.abs(a[i] - b[i]) <= 6, `edge ${i} moved ${a[i]} → ${b[i]}`);
   assert.ok(nums(rough.body).length > nums(plain.body).length * 2, "dense enough for a fibrous edge");
   rough.drops.forEach(d => assert.ok(d.startsWith("M ") && d.endsWith(" Z")));
+});
+
+test("petal pose: the peeled petal lifts most, a hovered one only a little", () => {
+  assert.deepEqual(petalPose(false, false), { lift: 0, scale: 1 });
+  assert.deepEqual(petalPose(true, false), { lift: 9, scale: 1.07 });
+  const hover = petalPose(false, true);
+  assert.ok(hover.lift > 0 && hover.lift < 9 && hover.scale > 1 && hover.scale < 1.07);
+  assert.deepEqual(petalPose(true, true), petalPose(true, false));
 });

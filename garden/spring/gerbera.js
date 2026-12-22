@@ -86,6 +86,13 @@ export function petalNudge(i, activeIndex) {
   return 0;
 }
 
+/** Lift (flower units) and scale of a petal: the peeled one stands out, a hovered one just rises. */
+export function petalPose(isActive, isHover) {
+  if (isActive) return { lift: 9, scale: 1.07 };
+  if (isHover) return { lift: 4, scale: 1.035 };
+  return { lift: 0, scale: 1 };
+}
+
 /** Hard shadow offset of a petal drawn at `angle` degrees. */
 export function shadowOffset(angle) {
   const rad = (angle * Math.PI) / 180;
@@ -195,12 +202,13 @@ function viewBoxStyle(el, transform, extra = {}) {
 // ── the flower ─────────────────────────────────────────────────────────────
 
 /**
- * createGerbera({ petals, tone, mode, activeDay, detachedDay, marks, unfurlStagger, className, style })
+ * createGerbera({ petals, tone, mode, activeDay, hoverDay, detachedDay, marks, unfurlStagger, className, style })
+ * hoverDay only raises a petal (no redraw), so pointer hover stays cheap.
  *   → { el: <svg>, update(partialProps) }
  */
 export function createGerbera(props = {}) {
   const state = {
-    petals: [], tone: 'crimson', mode: 'full', activeDay: null, detachedDay: null,
+    petals: [], tone: 'crimson', mode: 'full', activeDay: null, hoverDay: null, detachedDay: null,
     marks: true, unfurlStagger: true, className: undefined, style: undefined, ...props,
   };
   const uid = `g${++nextId}`;
@@ -240,8 +248,7 @@ export function createGerbera(props = {}) {
     const { count, activeIndex, bud, marks, colors, w, L, r0, d, hatch, detail } = ctx;
     const angle = petalAngle(i, count, state.mode) + petalNudge(i, activeIndex);
     const isActive = i === activeIndex;
-    const lift = isActive ? 9 : 0;
-    const scale = isActive ? 1.07 : 1;
+    const { lift, scale } = petalPose(isActive, p.dateKey === state.hoverDay);
     const hidden = p.dateKey === state.detachedDay;
     const paint = petalPaint(p, { i, count, isActive, bud, marks, uid });
     const { blood, spot, recorded, future } = paint;
