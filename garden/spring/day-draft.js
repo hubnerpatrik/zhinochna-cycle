@@ -2,9 +2,21 @@
 // ─────────────────────────────────────────────
 // A draft holds the form's raw field values (strings, booleans); buildEntry() turns it into
 // the clean entry that records.js saves, draftKey() is its comparable fingerprint (dirty check),
-// parseTemp() validates the temperature text. Ported 1:1 from the prototype's day-parchment.
+// parseTemp() validates the temperature text. The fields match the classic day editor:
+// bleeding is chosen by its intensity, and the chart markers (BBT, mucus, cervix) are editable.
+
+import { normalizeDayMarkers } from '../../data-validation.js';
 
 export const NOTE_MAX = 500;
+
+/** Marker types in the order the classic Markers editor lists them, with their draft fields. */
+export const MARKER_FIELDS = Object.freeze([['bbt', 'markerBbt'], ['mucus', 'markerMucus'], ['cervix', 'markerCervix']]);
+
+/** The bleeding kind an intensity stands for, as the classic Period editor stores it. */
+export function bleedingForIntensity(intensity) {
+  if (!intensity) return 'none';
+  return intensity === 'spotting' ? 'spotting' : 'menstruation';
+}
 
 /** True for a missing entry or one without any field. */
 export function isEmptyEntry(entry) {
@@ -13,13 +25,14 @@ export function isEmptyEntry(entry) {
 
 /** The form draft for a saved entry (or an empty one). */
 export function toDraft(e) {
+  const markers = normalizeDayMarkers(e?.markers, e ?? {});
   return {
     temp: e?.temp != null ? Number(e.temp).toFixed(2) : '',
     measurementTime: e?.measurementTime ?? '',
     tempFactors: e?.tempFactors ?? '',
     tempFactorsOther: e?.tempFactorsOther ?? '',
     bleeding: e?.bleeding ?? 'none',
-    bleedingIntensity: e?.bleedingIntensity ?? '',
+    bleedingIntensity: e?.bleedingIntensity || (e?.bleeding === 'spotting' ? 'spotting' : ''),
     sensation: e?.sensation ?? '',
     stretch: e?.stretch === true,
     visible: e?.visible === true,
@@ -34,6 +47,8 @@ export function toDraft(e) {
     isFertile: e?.isFertile === true,
     isPeak: e?.isPeak === true,
     other: e?.other ?? '',
+    ...Object.fromEntries(MARKER_FIELDS.map(([type, field]) => [field, markers[type].value])),
+    markerPoints: Object.fromEntries(MARKER_FIELDS.map(([type]) => [type, markers[type].pointType])),
   };
 }
 
@@ -58,9 +73,11 @@ export function buildEntry(d) {
     const other = d.tempFactorsOther.trim();
     if (d.tempFactors === 'other' && other) out.tempFactorsOther = other.slice(0, NOTE_MAX);
   }
-  if (d.bleeding !== 'none') {
-    out.bleeding = d.bleeding;
-    if (d.bleeding === 'menstruation' && d.bleedingIntensity) out.bleedingIntensity = d.bleedingIntensity;
+  if (d.bleedingIntensity) {
+    out.bleeding = bleedingForIntensity(d.bleedingIntensity);
+    out.bleedingIntensity = d.bleedingIntensity;
+  } else if (d.bleeding === 'menstruation') {
+    out.bleeding = 'menstruation'; // saved without an intensity: kept as it is
   }
   if (d.sensation) out.sensation = d.sensation;
   if (d.stretch) out.stretch = true;
@@ -78,6 +95,12 @@ export function buildEntry(d) {
   if (d.sex) out.sex = true;
   if (d.isFertile) out.isFertile = true;
   if (d.isPeak) out.isPeak = true;
+  if (MARKER_FIELDS.some(([, field]) => d[field])) {
+    out.markers = Object.fromEntries(MARKER_FIELDS.map(([type, field]) => [type, {
+      value: d[field] || '',
+      pointType: d.markerPoints?.[type] === 'adjusted' ? 'adjusted' : 'temp',
+    }]));
+  }
   const note = d.other.slice(0, NOTE_MAX);
   if (note.trim()) out.other = note.trim();
   return out;
