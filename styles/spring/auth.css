@@ -56,7 +56,8 @@ html.theme-d body.auth-locked > .ga-look {
   left: calc(25vw - var(--ga-size) / 2); top: calc(70vh - var(--ga-size) / 2);
   width: var(--ga-size); height: var(--ga-size); color: var(--a-ink);
 }
-.ga-ring-outer, .ga-ring-inner, .ga-head, .ga-head-turn, .ga-unfurl { transform-box: view-box; transform-origin: 50% 50%; }
+/* The view box is centred on the hub, and a view-box reference box starts at the user origin (0 0). */
+.ga-ring-outer, .ga-ring-inner, .ga-head, .ga-head-turn, .ga-unfurl { transform-box: view-box; transform-origin: 0 0; }
 .ga-ring-line { fill: none; stroke: currentColor; stroke-opacity: 0.42; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ga-ring-line.is-dashed { stroke-dasharray: 2 5; stroke-opacity: 0.55; }
 .ga-ring-line.is-faint { stroke-opacity: 0.16; }
@@ -384,42 +385,25 @@ html.theme-d body.ga-arriving .ga-breeze { animation: ga-fade-up 300ms ease-out 
   to { transform: translate(50px, 26px) rotate(40deg); }
 }
 
-/* ── the way in (garden/auth-look.js playExit): the sign-in as it stood, then ink, a teal stroke,
-   the flower and the ring wipe; above the garden, never in the way of a click ───────────────── */
+/* ── the way in (garden/auth-look.js playExit): the sign-in as it stood clears round the flower, the
+   astrolabe turns, and the garden opens in a circle from the flower; above the garden, never in the
+   way of a click ─────────────────────────────────────────────────────────────────────────────── */
 html.theme-d .ga-exit {
   position: fixed; inset: 0; z-index: 2000; overflow: hidden; pointer-events: none; user-select: none; contain: strict;
 }
-.ga-exit > *, .ga-exit-scene > *, .ga-exit-cover > *, .ga-exit-lift > * { position: absolute; }
-.ga-exit-scene, .ga-exit-cover, .ga-exit-lift { inset: 0; }
+.ga-exit > *, .ga-exit-scene > *, .ga-exit-lift > * { position: absolute; }
+.ga-exit-scene, .ga-exit-lift { inset: 0; }
 .ga-exit-scene { isolation: isolate; }
-.ga-exit-scene[hidden] { display: none; }
 html.theme-d .ga-exit .ga-look { display: block; inset: 0; overflow: hidden; contain: strict; }
 html.theme-d .ga-exit .auth-shell { position: absolute; overflow: hidden; }
 html.theme-d .ga-exit .auth-shell .auth-card,
 html.theme-d .ga-exit .auth-shell .auth-card h1 { animation: none; }
-.ga-exit-slash {
-  top: -30vh; left: 0; width: max(5vw, 34px); height: 160vh; background: var(--a-snow);
-  box-shadow: -3px 0 0 var(--a-ink), 3px 0 0 var(--a-ink); will-change: transform;
-}
-.ga-exit-flood { left: 50%; top: 50%; will-change: transform; }
 .ga-exit svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.ga-exit-flood svg { fill: var(--a-crimson); }
-.ga-exit-band { width: 0; height: 0; }
-.ga-exit-stroke {
-  position: absolute; left: -64vw; width: 128vw; top: calc(min(19vh, 34vw) / -2); height: min(19vh, 34vw);
-  transform: scaleX(0); transform-origin: 0 50%; will-change: transform;
-}
-.ga-exit-stroke svg { fill: var(--a-teal); }
-.ga-exit-hairline {
-  position: absolute; left: -70vw; width: 140vw; top: calc(min(19vh, 34vw) / 2 + 12px); height: 2px;
-  background: var(--a-snow); transform: scaleX(0); transform-origin: 0 50%;
-}
-.ga-exit-lift .ga-bloom { will-change: transform; }
+.ga-exit-lift .ga-bloom { will-change: opacity; }
 .ga-exit-rings { inset: 0; }
-.ga-exit-rings circle { fill: none; vector-effect: non-scaling-stroke; }
-.ga-exit-rings .is-edge { stroke: var(--a-ink); stroke-width: 3px; }
-.ga-exit-rings .is-snow { stroke: var(--a-snow); stroke-width: 2px; }
-.ga-exit-rings .is-thin { stroke-width: 1px; }
+.ga-exit-rings circle { fill: none; vector-effect: non-scaling-stroke; will-change: transform; }
+.ga-exit-rings .is-ink { stroke: var(--a-ink); stroke-width: 2px; }
+.ga-exit-rings .is-snow { stroke: var(--a-snow); stroke-width: 1.5px; }
 
 @media (prefers-reduced-motion: reduce) {
   html.theme-d .ga-look *,

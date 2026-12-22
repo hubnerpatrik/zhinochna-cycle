@@ -295,36 +295,31 @@ function build() {
   return look;
 }
 
-// ── the way in: a Metaphor scene change from the sign-in to the garden ──────────────────────────
-// Plays once, right after a submitted form opens the app (body.auth-locked goes away). Built from
-// the reference's devices: a snow slash bar crosses the sheet (map list wipe), the title's letters
-// scatter (menu → screen), crimson ink floods in from the top-right corner with splats ahead of it
-// and a teal brush stroke painted over it (results ink spread), the gerbera rides the flood to where
-// the garden's own flower stands, and the scene opens under it in a ring wipe with hairline rings at
-// its edge (black → menu ring wipe). A fixed overlay above the garden (aria-hidden, no pointer
-// events): a click or key press runs it 3.5× faster, and it removes itself at the end.
+// ── the way in: the garden opens round the flower ───────────────────────────────────────────────
+// Plays once, right after a submitted form opens the app (body.auth-locked goes away). One idea in
+// three calm beats, the gerbera never leaving its place: the sign-in around the flower clears away
+// while the flower holds; the flower breathes and the astrolabe answers, its rings turning one
+// numeral against each other; then the garden opens in a circle from the flower outward (the
+// reference's ring wipe), a hairline riding the edge, and the sign-in flower fades into the garden.
+// A fixed overlay above the garden (aria-hidden, inert, no pointer events): a click or key press
+// runs it 3.5× faster, and it removes itself at the end.
 
 const EXIT_SPEEDUP = 3.5;
 const GARDEN_WAIT_MS = 2500;
-const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
-const EASE_IN = 'cubic-bezier(0.5, 0, 0.75, 0)';
-const EASE_FLOOD = 'cubic-bezier(0.45, 0.05, 0.25, 1)';
-const EASE_RING = 'cubic-bezier(0.42, 0.12, 0.2, 1)';
-const EASE_PAINT = 'cubic-bezier(0.2, 0.9, 0.25, 1.15)';
+const EASE_LEAVE = 'cubic-bezier(0.4, 0, 0.6, 1)';
+const EASE_TURN = 'cubic-bezier(0.62, 0, 0.3, 1)';
+const EASE_OPEN = 'cubic-bezier(0.55, 0, 0.18, 1)';
+// Beats (ms): the sign-in clears, the astrolabe turns, the garden opens.
+const CLEAR_MS = 560;
+const TURN_AT = 400;
+const TURN_MS = 900;
+const OPEN_AT = 1180;
+const OPEN_MS = 1100;
 
-// The flood's ragged leading edge (bottom of a 100 × 100 sheet) and the splats running ahead of it.
-const FLOOD_EDGE = 'M0 0H100V90C97 93 95 89 92 92C90 94 91 99 88 99.5C85 100 86 94 83 93C80 92 78 96 74 95'
-  + 'C70 94 70 90 66 91C62 92 63 98 59 98C56 98 57 93 53 92C49 91 47 95 43 94.5C40 94 38 99.5 35 99'
-  + 'C32 98.5 33 93 29 92.5C25 92 24 96 20 95.5C16 95 16 91 12 91.5C8 92 9 97 5 96.5C2 96 2 92 0 92Z';
-const FLOOD_SPLATS = [[12, 101.5, 1.1], [33, 102.4, 0.7], [57, 101.8, 1.3], [61, 104.2, 0.5], [83, 102, 0.9], [22, 104, 0.45]];
-
-/** The point where the garden's title flower will stand, with its petal radius, or null until it is laid out. */
-function gardenFlower() {
-  const sway = document.querySelector('#garden-stage .gs-title .g-sway');
-  const box = sway?.closest('.gs-title-abs')?.getBoundingClientRect();
-  if (!box || box.width < 1) return null;
-  // The garden draws its gerbera in a 220-unit view box with 100-unit petals.
-  return { x: box.left + box.width / 2, y: box.top + box.height / 2, radius: box.width * (100 / 220) };
+/** The garden's title screen is laid out under the overlay (its title flower has a size). */
+function gardenReady() {
+  const box = document.querySelector('#garden-stage .gs-title .gs-title-abs')?.getBoundingClientRect();
+  return Boolean(box && box.width >= 1);
 }
 
 const ringPath = (w, h, x, y, r) => `path(evenodd, "M0 0H${w}V${h}H0Z M${f(x - r)} ${f(y)} `
@@ -334,6 +329,7 @@ function playExit(look) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const w = innerWidth;
   const h = innerHeight;
+  const narrow = w < 960;
   const overlay = el('div', 'ga-exit');
   overlay.setAttribute('aria-hidden', 'true');
   overlay.inert = true;
@@ -389,116 +385,75 @@ function playExit(look) {
     return;
   }
 
-  // The flood's sheet: a square a little larger than the screen's diagonal, its ragged edge facing
-  // the bottom-left corner, sliding along that diagonal from off-screen until it covers everything.
-  const diagonal = Math.hypot(w, h);
-  const ux = -w / diagonal;
-  const uy = h / diagonal;
-  const side = diagonal * 1.18;
-  const angle = Math.atan2(-ux, uy) * (180 / Math.PI);
-  const cover = el('div', 'ga-exit-cover', overlay);
-  const flood = el('div', 'ga-exit-flood', cover);
-  flood.style.cssText = `width:${f(side)}px;height:${f(side)}px;margin:${f(-side / 2)}px 0 0 ${f(-side / 2)}px`;
-  const floodArt = svg('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' }, flood);
-  svg('path', { d: FLOOD_EDGE }, floodArt);
-  for (const [cx, cy, r] of FLOOD_SPLATS) svg('circle', { cx, cy, r }, floodArt);
-  const at = edge => {
-    const shift = edge - side / 2;
-    return `translate(${f(ux * shift)}px, ${f(uy * shift)}px) rotate(${f(angle)}deg)`;
-  };
-
-  // The slash bar crosses left → right; the title scatters; the form is swallowed by the ink.
-  const slash = el('div', 'ga-exit-slash', overlay);
-  run(slash, [{ transform: 'translateX(-30vw) skewX(-16deg)' }, { transform: 'translateX(130vw) skewX(-16deg)' }],
-    { duration: 380, easing: 'cubic-bezier(0.35, 0.1, 0.65, 0.9)' });
-  look.querySelectorAll('.ga-letter').forEach((letter, i) => {
-    const turn = ((i * 47) % 7) - 3;
-    run(letter, [{ transform: 'none', opacity: 1 },
-      { transform: `translate(${f(turn * 0.22)}em, ${f(((i * 31) % 5) * 0.18 - 0.5)}em) rotate(${turn * 22}deg) scale(1.25)`, opacity: 0 }],
-    { duration: 300, delay: 40 + (i % 5) * 22, easing: EASE_IN });
-  });
-  for (const [node, delay] of [[look.querySelector('.ga-swath'), 60], [look.querySelector('.ga-slash'), 0]]) {
-    run(node, [{ transform: 'none', opacity: 1 }, { transform: 'scaleX(0.2)', opacity: 0 }], { duration: 260, delay, easing: EASE_IN });
+  // Beat 1: everything round the flower clears away, calmly and in one direction each; the flower holds.
+  const away = { duration: CLEAR_MS, easing: EASE_LEAVE };
+  // Opacity holds through the first half of the move, so nothing hangs half-transparent over the sheet.
+  const leave = to => [{ opacity: 1, transform: 'none' }, { opacity: 0.9, offset: 0.45 }, { opacity: 0, transform: to }];
+  run(card, leave(narrow ? 'translateY(10vh)' : 'translateX(9vw)'), away);
+  run(look.querySelector('.ga-title'), leave('translateX(-9vw)'), { ...away, delay: 90 });
+  for (const node of look.querySelectorAll('.ga-blot, .ga-caption, .ga-breeze')) {
+    run(node, [{ opacity: 1 }, { opacity: 0 }], { ...away, delay: 140 });
   }
-  for (const node of look.querySelectorAll('.ga-chip, .ga-blot, .ga-caption')) {
-    run(node, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.7)' }], { duration: 220, delay: 80, easing: EASE_IN });
-  }
-  run(card?.querySelector('.auth-card'), [{ transform: 'none' }, { transform: 'translate(-18px, 26px) rotate(-2deg) scale(0.96)' }],
-    { duration: 520, delay: 60, easing: EASE_IN });
-  const floodIn = run(flood, [{ transform: at(-diagonal * 0.5 - side * 0.04) }, { transform: at(diagonal * 0.5 + side * 0.1) }],
-    { duration: 640, delay: 90, easing: EASE_FLOOD });
 
-  // A teal brush stroke is painted over the ink through the garden's flower, a snow hairline under it.
-  const band = el('div', 'ga-exit-band', cover);
-  const stroke = swath('ga-exit-stroke');
-  band.append(stroke);
-  const snowLine = el('i', 'ga-exit-hairline', band);
+  // Beat 2: the flower breathes in and turns a little; the astrolabe answers, its two rings turning
+  // one numeral (30°) against each other. The flower keeps turning gently to the end.
+  const total = OPEN_AT + OPEN_MS;
+  const head = bloom?.querySelector('.ga-head');
+  run(head, [
+    { transform: 'none', offset: 0 },
+    { transform: 'none', offset: TURN_AT / total },
+    { transform: 'rotate(14deg) scale(1.05)', offset: (TURN_AT + TURN_MS) / total },
+    { transform: 'rotate(20deg) scale(1.05)' },
+  ], { duration: total, easing: 'linear', composite: 'replace' });
+  const turn = { duration: TURN_MS, delay: TURN_AT, easing: EASE_TURN };
+  run(bloom?.querySelector('.ga-ring-outer'), [{ rotate: '0deg' }, { rotate: '-30deg' }], turn);
+  run(bloom?.querySelector('.ga-ring-inner'), [{ rotate: '0deg' }, { rotate: '30deg' }], turn);
 
-  // The flower goes above everything; a gust blows it away while the flood comes in.
-  const lift = el('div', 'ga-exit-lift', overlay);
-  if (bloom) lift.append(bloom);
-  const start = bloom?.getBoundingClientRect();
-  const from = start ? { x: start.left + start.width / 2, y: start.top + start.height / 2, radius: start.width * (PETAL_LENGTH * 1.22 / 400) } : null;
-  if (from) {
-    // A gust takes the whole flower: a small pull back, then it is blown off the screen, turning.
-    const away = Math.max(w, h) * 0.75 + from.radius * 2.6;
-    const dx = w + away * 0.35 - from.x;
-    const dy = -from.y - away * 0.55;
-    run(bloom, [{ transform: 'none', opacity: 1 },
-      { transform: `translate(${f(-dx * 0.03)}px, ${f(-dy * 0.03)}px) rotate(-8deg)`, opacity: 1, offset: 0.15 },
-      { transform: `translate(${f(dx * 0.45)}px, ${f(dy * 0.45)}px) rotate(120deg) scale(1.08)`, opacity: 1, offset: 0.65 },
-      { transform: `translate(${f(dx)}px, ${f(dy)}px) rotate(260deg) scale(1.2)`, opacity: 0.9 }],
-    { duration: 900, easing: 'cubic-bezier(0.45, 0, 0.6, 0.4)' });
+  // The opening's edge: an ink hairline with a snow line just inside it, drawn round the flower.
+  const box = bloom?.getBoundingClientRect();
+  const cx = box ? box.left + box.width / 2 : w / 2;
+  const cy = box ? box.top + box.height / 2 : h / 2;
+  // The flower's petal tips (the head is drawn at 1.22 × 100 units in a 400-unit view box).
+  const tips = box ? box.width * ((PETAL_LENGTH * 1.22) / 400) : Math.min(w, h) / 3;
+  const reach = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => Math.hypot(x - cx, y - cy))) + 8;
+  const rings = svg('svg', { class: 'ga-exit-rings', viewBox: `0 0 ${w} ${h}` }, overlay);
+  const edge = svg('circle', { cx: f(cx), cy: f(cy), r: f(reach), class: 'is-ink' }, rings);
+  const inner = svg('circle', { cx: f(cx), cy: f(cy), r: f(reach * 0.985), class: 'is-snow' }, rings);
+  for (const ring of [edge, inner]) ring.style.transformOrigin = `${f(cx)}px ${f(cy)}px`;
+  const start = tips * 1.04;
+  const ringIn = { duration: 420, delay: OPEN_AT - 420, easing: 'ease-out' };
+  for (const ring of [edge, inner]) {
+    run(ring, [{ opacity: 0, transform: `scale(${f(start / reach)})` }, { opacity: 1, transform: `scale(${f(start / reach)})` }], ringIn);
   }
-  const clock = run(overlay, [], { duration: 60000 });
-  const elapsed = () => Number(clock.currentTime) || 0;
 
   (async () => {
-    // The garden lays out its title screen while the flood comes in; wait for it, never forever.
-    let target = gardenFlower();
+    // The garden lays out its title screen under the overlay; the opening waits for it, never forever.
+    await wait(OPEN_AT - 120);
     const giveUp = performance.now() + GARDEN_WAIT_MS;
-    while (!target && performance.now() < giveUp) {
-      await new Promise(resolve => requestAnimationFrame(resolve));
-      target = gardenFlower();
-    }
-    target ??= { x: w / 2, y: h / 2, radius: from?.radius ?? Math.min(w, h) / 3 };
-    // Painted along the garden menu's slant, starting under the flood's trailing edge.
-    band.style.cssText = `left:${f(target.x)}px;top:${f(target.y)}px;rotate:${w < 960 ? -18 : -12}deg`;
-    run(stroke, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1.06)', offset: 0.7 }, { transform: 'scaleX(1)' }],
-      { duration: 380, delay: Math.max(0, 400 - elapsed()), easing: EASE_PAINT });
-    // Three hairline rings come up where the garden's flower will open, one after another (title ring reveal).
-    const halo = svg('svg', { class: 'ga-exit-rings', viewBox: `0 0 ${w} ${h}` }, lift);
-    [1.14, 1.27, 1.42].forEach((size, i) => {
-      const ring = svg('circle', { cx: f(target.x), cy: f(target.y), r: f(target.radius * size), class: i === 1 ? 'is-snow' : 'is-snow is-thin' }, halo);
-      run(ring, [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0.6 }],
-        { duration: 300, delay: Math.max(0, 440 - elapsed()) + i * 60, easing: 'ease-out' });
-    });
-    run(snowLine, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
-      { duration: 280, delay: Math.max(0, 540 - elapsed()), easing: EASE_OUT });
-
-    await Promise.all([floodIn?.finished.catch(() => {}), wait(Math.max(0, 640 - elapsed()))]);
+    while (!done && !gardenReady() && performance.now() < giveUp) await new Promise(resolve => requestAnimationFrame(resolve));
     if (done) return;
-    // Covered: the sign-in is gone behind the ink.
-    scene.hidden = true;
 
-    // The ring wipe: a hole opens from the garden flower's rim and hairline rings ride its edge.
-    const reach = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([cx, cy]) => Math.hypot(cx - target.x, cy - target.y))) + 24;
-    const ringDuration = 700;
-    const rim = target.radius * 0.92;
-    const open = run(cover, [{ clipPath: ringPath(w, h, target.x, target.y, rim) }, { clipPath: ringPath(w, h, target.x, target.y, reach) }],
-      { duration: ringDuration, easing: EASE_RING });
-    const rings = svg('svg', { class: 'ga-exit-rings', viewBox: `0 0 ${w} ${h}` }, overlay);
-    [[1, 0, 'is-edge'], [1.05, 30, 'is-snow'], [1.12, 90, 'is-snow is-thin']].forEach(([lead, delay, kind]) => {
-      const ring = svg('circle', { cx: f(target.x), cy: f(target.y), r: f(reach), class: kind }, rings);
-      ring.style.transformOrigin = `${f(target.x)}px ${f(target.y)}px`;
-      run(ring, [{ transform: `scale(${f(rim / reach)})`, opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0.9, offset: 0.7 },
-        { transform: `scale(${f(lead)})`, opacity: 0 }], { duration: ringDuration, delay, easing: EASE_RING });
-    });
-    // The rings over the ink fade as the hole opens onto the garden's own flower.
-    lift.style.transformOrigin = `${f(target.x)}px ${f(target.y)}px`;
-    run(lift, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.04)' }],
-      { duration: 240, delay: 90, easing: 'ease-in-out' });
-    await open?.finished.catch(() => {});
+    // The rest of the sign-in is gone: the flower rises above the sheet so the opening passes under it.
+    const lift = el('div', 'ga-exit-lift', overlay);
+    overlay.insertBefore(lift, rings.nextSibling);
+    if (bloom) lift.append(bloom);
+    await wait(120);
+    if (done) return;
+
+    // Beat 3: the garden opens from the flower outward, the hairlines riding the edge.
+    const open = { duration: OPEN_MS, easing: EASE_OPEN };
+    const opening = run(scene, [{ clipPath: ringPath(w, h, cx, cy, start) }, { clipPath: ringPath(w, h, cx, cy, reach) }], open);
+    run(edge, [{ transform: `scale(${f(start / reach)})`, opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 0 }], open);
+    run(inner, [{ transform: `scale(${f(start / reach)})`, opacity: 1 }, { opacity: 0.8, offset: 0.5 }, { transform: 'scale(1)', opacity: 0 }], open);
+    // The astrolabe's rings go first; the flower holds a moment longer, then hands over to the garden.
+    for (const node of bloom?.querySelectorAll('.ga-ring-outer, .ga-ring-inner') ?? []) {
+      run(node, [{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: 'ease-out' });
+    }
+    // As the circle leaves its petal tips, the flower breathes out into it and is gone before the garden settles.
+    lift.style.transformOrigin = `${f(cx)}px ${f(cy)}px`;
+    run(lift, [{ opacity: 1, transform: 'none' }, { opacity: 1, offset: 0.2 }, { opacity: 0, transform: 'scale(1.1)' }],
+      { duration: OPEN_MS * 0.4, easing: 'cubic-bezier(0.4, 0, 0.6, 1)' });
+    await opening?.finished.catch(() => {});
     finish();
   })().catch(finish);
 }
