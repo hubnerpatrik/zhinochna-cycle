@@ -1,12 +1,13 @@
 // garden/spring/day-form.js — the day page's form: six sections of settings rows.
 // ─────────────────────────────────────────────
 // Row = label on the left, controls on the right, a hairline under it; the row holding focus
-// gets a teal brush behind its label and a ▶ marker. Native controls in the prototype's look:
+// gets a teal underline (garden/spring/underline.js) behind its label and a ▶ marker. Native controls in the prototype's look:
 // <select>, checkbox, aria-pressed toggle buttons, the Yes/No switch, the painted time picker. The form never owns the
 // data: it reads the draft on sync() and reports edits through env.set(field, value).
 
 import { t } from '../../i18n.js';
-import { createBrushStroke, createSkewTag } from './atl.js';
+import { createSkewTag } from './atl.js';
+import { createUnderline, underlineState } from './underline.js';
 import { getTimeAdjustment } from '../../core.js';
 import { NOTE_MAX, bleedingForIntensity, parseTemp } from './day-draft.js';
 import { h, nextId } from './day-dom.js';
@@ -55,19 +56,26 @@ function labelClass(compact, tall) {
 function createRow(env, seed = 0) {
   const { compact } = env;
   const el = h('div', `gs-day-row${compact ? ' gs-day-row--compact' : ''}`);
-  const brush = createBrushStroke({ color: 'var(--g-teal)', active: false, variant: seed % 3, className: 'gs-day-row-brush' });
+  const brush = createUnderline({ color: 'var(--g-teal)', seed, className: 'gs-day-row-brush' });
   const marker = h('span', 'gs-day-row-marker', { 'aria-hidden': 'true' }, '▶');
   const rule = h('span', 'gs-day-row-rule', { 'aria-hidden': 'true' });
   el.append(brush.el, marker, rule);
+  // Pointer over the row: the thin stroke; focus inside it: the full swathe with the ▶ marker.
+  const flags = { focused: false, hovered: false };
+  const paint = () => brush.update({ state: underlineState(flags) });
   el.addEventListener('focusin', () => {
+    flags.focused = true;
     marker.classList.add('is-active');
-    brush.update({ active: true });
+    paint();
   });
   el.addEventListener('focusout', event => {
     if (event.relatedTarget && el.contains(event.relatedTarget)) return;
+    flags.focused = false;
     marker.classList.remove('is-active');
-    brush.update({ active: false });
+    paint();
   });
+  el.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') { flags.hovered = true; paint(); } });
+  el.addEventListener('pointerleave', () => { flags.hovered = false; paint(); });
   return { el, add: (...nodes) => nodes.forEach(node => el.insertBefore(node, rule)) };
 }
 

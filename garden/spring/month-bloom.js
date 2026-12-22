@@ -19,8 +19,9 @@ import {
 } from './motion.js';
 import { DATA_COLORS, INK, TONE_COLORS } from './palette.js';
 import {
-  createBrushStroke, createCompassLines, createPaintBlot, createSkewTag,
+  createCompassLines, createPaintBlot, createSkewTag,
 } from './atl.js';
+import { createUnderline, paintIn } from './underline.js';
 import { createGerbera } from './gerbera.js';
 import {
   COUNTER_BLOT, bezier, compassReach, factsOf, noteOf, panelBox, raggedEdge,
@@ -305,14 +306,10 @@ function createDateBlock(compact) {
     brush?.remove();
     brush = h('div', 'gs-month-caption-brush', { 'aria-hidden': 'true' });
     // No bristle lines: thin white streaks through small caps read as smudges, not paint.
-    brush.append(createBrushStroke({ color: colors.accent, variant: current.day % 3, bristles: false, className: 'gs-month-fill' }).el);
+    const underline = createUnderline({ color: colors.accent, seed: current.day, hover: false, state: instant ? 'on' : 'off', className: 'gs-month-fill' });
+    brush.append(underline.el);
     caption.prepend(brush);
-    enter(
-      brush,
-      reduce ? { opacity: 0 } : { clipPath: 'inset(-40% 100% -40% 0)' },
-      reduce ? { opacity: 1 } : { clipPath: 'inset(-40% -8% -40% 0)' },
-      tween(300, EASE_OUT), ms(delay * 0.6), instant,
-    );
+    if (!instant) paintIn(underline, ms(delay * 0.6));
   }
 
   return { el, update };
@@ -515,7 +512,7 @@ function createDayPanel(initial) {
       if (current.isFuture) {
         parts.openBrush = h('span', 'gs-month-open-dashed', { 'aria-hidden': 'true' });
       } else {
-        parts.openBrush = createBrushStroke({ color: colors.accent, variant: 1, bristles: false, className: 'gs-month-open-brush' }).el;
+        parts.openBrush = createUnderline({ color: colors.accent, seed: 1, hover: false, state: 'on', className: 'gs-month-open-brush' }).el;
       }
       parts.open.prepend(parts.openBrush);
       parts.brushKey = brushKey;

@@ -1,0 +1,91 @@
+/* styles/spring/underline.css — the garden's one underline (garden/spring/underline.js).
+   States: no class = off; .is-hover = thin stroke + hairline; .is-on (with .is-hover) = full swathe.
+   Variations of "on" are picked by data-underline on <html>: none or "a" (default), "b", "c".
+   Motion: the paint is revealed from the left by two opposite translations (an overflow window
+   and its content), the hairline grows with scaleX; leaving fades. Transform and opacity only. */
+
+.gs-ul {
+  --ul-in: 230ms;
+  --ul-out: 140ms;
+  --ul-ease: cubic-bezier(.2, .8, .2, 1);
+  /* The hairline: height in the box (%), its start and how far it runs past the box's right edge. */
+  --ul-rule-y: 74%;
+  --ul-rule-left: 3%;
+  --ul-rule-over: 16%;
+  /* Where the paint ends inside the rule (snow up to here, ink after it), in % of the rule. */
+  --ul-rule-split: 78%;
+  /* Variant B's strip: its top and bottom in the box. */
+  --ul-strip-top: 33%;
+  --ul-strip-bottom: 30%;
+  /* The thin (hover) stroke sits a little below the paint's lower edge band, under the baseline. */
+  --ul-thin-y: 7%;
+  /* Fallbacks: drop-down lists and classic dialogs can sit outside the stage that defines --g-*. */
+  --ul-snow: var(--g-snow, #fffdf8);
+  --ul-ink: var(--g-ink, #17131c);
+  position: absolute; pointer-events: none; overflow: visible;
+}
+.gs-ul-layer { position: absolute; inset: 0; overflow: hidden; opacity: 0; transform: translateX(-101%); }
+.gs-ul-in { position: absolute; inset: 0; transform: translateX(101%); }
+.gs-ul-art, .gs-ul-spatter { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gs-ul-streaks { fill: var(--ul-snow); opacity: 0; }
+.gs-ul--lg .gs-ul-streaks { opacity: 0.2; }
+.gs-ul-extra { display: none; }
+
+/* The thin stroke is the same paint pressed lighter: the lower part of the swathe. */
+.gs-ul-thin .gs-ul-art { transform: translateY(var(--ul-thin-y)) scaleY(0.36); transform-origin: 50% 80%; }
+
+/* Leaving: fade, then park the windows off to the left again once invisible. */
+.gs-ul-layer, .gs-ul-in {
+  transition: opacity var(--ul-out) ease-out, transform 0s linear var(--ul-out);
+}
+.gs-ul.is-hover .gs-ul-thin,
+.gs-ul.is-on .gs-ul-full { opacity: 1; transform: none; transition: opacity 60ms ease-out, transform var(--ul-in) var(--ul-ease); }
+.gs-ul.is-hover .gs-ul-thin .gs-ul-in,
+.gs-ul.is-on .gs-ul-full .gs-ul-in { transform: none; transition: transform var(--ul-in) var(--ul-ease); }
+
+/* The hairline (A, and hover in A/B): snow over the paint, ink where it runs past the tail. */
+.gs-ul-rule {
+  position: absolute; left: var(--ul-rule-left); right: calc(-1 * var(--ul-rule-over)); top: var(--ul-rule-y);
+  height: 1.5px; margin-top: -0.75px;
+  background: linear-gradient(90deg, var(--ul-snow) 0 var(--ul-rule-split), var(--ul-ink) var(--ul-rule-split) 100%);
+  transform: scaleX(0); transform-origin: 0 50%; opacity: 0;
+  transition: opacity var(--ul-out) ease-out, transform 0s linear var(--ul-out);
+}
+.gs-ul.is-hover .gs-ul-rule {
+  transform: none; opacity: 1;
+  transition: opacity 60ms ease-out, transform calc(var(--ul-in) + 80ms) var(--ul-ease) 40ms;
+}
+
+/* Variant B's strip: snow, torn ends, the word sits on it. */
+.gs-ul-strip {
+  position: absolute; left: 0; width: 100%; top: var(--ul-strip-top); height: calc(100% - var(--ul-strip-top) - var(--ul-strip-bottom));
+  overflow: visible; opacity: 0; display: none;
+  transform: scaleX(0.2); transform-origin: 0 50%;
+  transition: opacity var(--ul-out) ease-out, transform 0s linear var(--ul-out);
+}
+.gs-ul-strip-paper { fill: var(--ul-snow); }
+
+/* ── B: swathe + snow strip, no hairline when on ── */
+:root[data-underline="b"] .gs-ul-strip { display: block; }
+:root[data-underline="b"] .gs-ul.is-on .gs-ul-strip {
+  opacity: 1; transform: none; transition: opacity 80ms ease-out 60ms, transform var(--ul-in) var(--ul-ease) 60ms;
+}
+:root[data-underline="b"] .gs-ul.is-on .gs-ul-rule { opacity: 0; }
+
+/* ── C: a lighter, lower stroke with more spatter and no hairline ── */
+:root[data-underline="c"] .gs-ul-full .gs-ul-art { transform: scaleY(0.55); transform-origin: 50% 92%; }
+:root[data-underline="c"] .gs-ul-thin .gs-ul-art { transform: translateY(var(--ul-thin-y)) scaleY(0.3); transform-origin: 50% 84%; }
+:root[data-underline="c"] .gs-ul-extra { display: inline; }
+:root[data-underline="c"] .gs-ul-rule { display: none; }
+
+/* Reduced motion and the garden's motion pause: no travel, a short fade only. */
+@media (prefers-reduced-motion: reduce) {
+  .gs-ul :is(.gs-ul-layer, .gs-ul-in, .gs-ul-rule, .gs-ul-strip) { transform: none; transition: opacity 120ms ease-out; }
+}
+.gs-stage[data-ambient="paused"] .gs-ul :is(.gs-ul-layer, .gs-ul-in, .gs-ul-rule, .gs-ul-strip) {
+  transform: none; transition: opacity 120ms ease-out;
+}
+
+@media (forced-colors: active) {
+  .gs-ul { display: none; }
+}

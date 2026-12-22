@@ -106,6 +106,8 @@
 }
 /* The slab hugs the word: flush with the column's left edge, a few px of paint above and below. */
 .gs-month-caption-brush { position: absolute; inset: -3px -4px -3px -2px; pointer-events: none; }
+/* A label, not a heading: its hairline stays inside the paint (the tags follow right after it). */
+.gs-month-caption-brush .gs-ul { --ul-rule-y: 80%; --ul-rule-over: 0%; --ul-rule-split: 100%; --ul-strip-top: 24%; --ul-strip-bottom: 22%; }
 .gs-month-weekday {
   position: relative; font-family: var(--g-font-text); font-size: 13px; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.24em;
@@ -175,6 +177,11 @@
 .gs-month-panel.is-compact .gs-month-open-label { font-size: 14px; }
 .gs-month-open-dashed { position: absolute; inset: 4px; border: 1px dashed color-mix(in srgb, var(--g-ink) 50%, transparent); }
 .gs-month-open-brush { left: -4px; top: -4%; height: 108%; width: calc(100% + 8px); }
+.gs-month-open-brush.gs-ul { --ul-rule-y: 76%; --ul-rule-over: 2%; --ul-rule-split: 96%; --ul-strip-top: 32%; --ul-strip-bottom: 30%; }
+/* Variants B and C: the words read in ink (on the snow strip, or half on paper above the lower
+   stroke); the tone colour is set inline per month, hence the !important. */
+:root:is([data-underline="b"], [data-underline="c"]) .gs-month-caption .gs-month-weekday,
+:root:is([data-underline="b"], [data-underline="c"]) .gs-month-open:enabled .gs-month-open-label { color: var(--g-ink) !important; }
 .gs-month-actions-divider {
   margin: 0 4px; width: 1px; height: 24px; rotate: 12deg; background: color-mix(in srgb, var(--g-ink) 40%, transparent);
 }

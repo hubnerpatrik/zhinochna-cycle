@@ -157,6 +157,8 @@
 .gs-day-row { position: relative; min-width: 0; min-height: 4rem; padding: 0.625rem 0 0.625rem 232px; }
 .gs-day-row--compact { min-height: 0; padding: 0.75rem 0 0.875rem; }
 .gs-day-row-brush { top: 10px; left: -2.5rem; width: 252px; height: 44px; }
+/* The hairline runs under the label and stops short of the field beside it. */
+.gs-day-row-brush.gs-ul { --ul-rule-y: 78%; --ul-rule-over: 5%; --ul-rule-split: 88%; --ul-strip-top: 30%; --ul-strip-bottom: 28%; }
 .gs-day-row--compact .gs-day-row-brush { top: 5px; left: -1.5rem; width: min(70%, 300px); height: 36px; }
 /* The temperature label is taller (4rem): its slab and marker follow the label's centre. */
 .gs-day-row:not(.gs-day-row--compact):has(> .gs-day-label--tall) .gs-day-row-brush { top: 20px; }

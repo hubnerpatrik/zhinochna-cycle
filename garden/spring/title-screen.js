@@ -14,7 +14,7 @@
 
 import { t } from '../../i18n.js';
 import {
-  createBrushStroke, createCompassLines, createCounterPlate,
+  createCompassLines, createCounterPlate,
   createPaintBlot, createScatterText, createSkewTag,
 } from './atl.js';
 import { MONTHS_NOMINATIVE, monthKeyOf, todayKey } from './dates.js';
@@ -25,6 +25,7 @@ import {
   animateTo, play, prefersReducedMotion, setTo, tween,
 } from './motion.js';
 import { MENU_ACCENTS, SNOW, TONE_COLORS } from './palette.js';
+import { createUnderline } from './underline.js';
 
 const MENU = [
   { key: 'enter', word: 'GARDEN', name: 'Enter the garden', caption: 'enter', accent: MENU_ACCENTS[0], size: 1, indent: 0, hollow: false },
@@ -230,7 +231,7 @@ export function createTitleScreen(ctx, initialProps) {
       'data-accent': item.accent.text === SNOW ? 'snow' : 'ink',
     });
     const strokeBox = h('span', 'gs-title-stroke', { 'aria-hidden': 'true' });
-    const brush = createBrushStroke({ color: item.accent.fill, active: false, variant: index, className: 'gs-title-fill-abs' });
+    const brush = createUnderline({ color: item.accent.fill, seed: index, size: 'lg', hover: false, className: 'gs-title-fill-abs' });
     strokeBox.appendChild(brush.el);
     const word = h('span', item.hollow ? 'g-hollow gs-title-wordtext' : 'gs-title-wordtext');
     const scatter = createScatterText({ text: t(item.word), seed: index * 7 + 3, delay: (0.18 + index * WORD_STEP) * speed, spread: 1.6 });
@@ -287,7 +288,7 @@ export function createTitleScreen(ctx, initialProps) {
       lit = next;
       button.classList.toggle('is-lit', lit);
       word.classList.toggle('g-hollow', !lit && item.hollow);
-      brush.update({ active: lit });
+      brush.update({ state: lit ? 'on' : 'off' });
       if (!reduce) {
         animateTo(word, lit ? { scale: 1.06, rotate: -2.5, x: fontSize * 0.04 } : { scale: 1, rotate: 0, x: 0 }, SPRING_SNAP);
       }

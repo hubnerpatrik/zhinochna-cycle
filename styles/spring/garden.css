@@ -70,6 +70,10 @@
    and a few px of paint over the cap line so the letters do not break out of its top edge. */
 .gs-garden-capbrush { position: absolute; left: -6%; top: -36%; width: 115%; height: 172%; }
 .gs-garden .gs-garden-capstroke { inset: 0; width: 100%; height: 100%; }
+.gs-garden-capstroke.gs-ul { --ul-rule-y: 71%; --ul-rule-over: 10%; --ul-rule-split: 84%; --ul-strip-top: 37%; --ul-strip-bottom: 31%; }
+/* Variants B and C: the name reads in ink (on the snow strip, or half on paper above the lower
+   stroke); its tone colour is set inline per map, hence the !important. */
+:root:is([data-underline="b"], [data-underline="c"]) .gs-garden-capword { color: var(--g-ink) !important; text-shadow: none !important; }
 .gs-garden-capword {
   position: relative; display: block; white-space: nowrap; text-transform: uppercase;
   font-family: var(--g-font-display); line-height: 0.86; letter-spacing: -0.01em;
