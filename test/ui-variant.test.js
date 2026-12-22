@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { MemoryStorage } from './setup.js';
 
 const {
-  UI_VARIANT_STORAGE_KEY, resolveUiVariant, startUiVariant, setUiVariant, currentUiVariant,
+  UI_VARIANT_STORAGE_KEY, resolveUiVariant, startUiVariant, setUiVariant, currentUiVariant, preloadUiVariant,
 } = await import('../ui-variant.js');
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -97,6 +97,27 @@ test('with an unload hook the switch to classic and back runs live, without a re
   assert.deepEqual([...win.root.classList.names].sort(), ['d-active', 'theme-d']);
 });
 
+test('a switch hands on the promise of the look being drawn, so the switch animation can wait for it', async () => {
+  const win = fakeWindow();
+  const order = [];
+  let preloads = 0;
+  startUiVariant({
+    ...win,
+    load: () => Promise.resolve().then(() => order.push('garden drawn')),
+    unload: () => Promise.resolve().then(() => order.push('garden down')),
+    preload: () => { preloads += 1; },
+  });
+  preloadUiVariant();
+  assert.equal(preloads, 1, 'classic fetches the new look ahead of a switch');
+  await setUiVariant('d');
+  assert.deepEqual(order, ['garden drawn']);
+  preloadUiVariant();
+  assert.equal(preloads, 1, 'nothing to fetch while the new look is on');
+  await setUiVariant('classic');
+  assert.deepEqual(order, ['garden drawn', 'garden down']);
+  assert.equal(await setUiVariant('fancy'), undefined, 'unknown values still return a settled promise');
+});
+
 test('switching to classic does not reload when D never mounted', () => {
   const win = fakeWindow();
   startUiVariant({ ...win });
@@ -163,7 +184,14 @@ test('classic users download nothing of D: the D entry and its CSS load only thr
 
 test('the sign-in stage of D loads only under D and touches no account data', () => {
   const bootstrap = read('bootstrap.js');
-  assert.match(bootstrap, /if \(currentUiVariant\(\) === "d"\) \{\n(?:.*\n){0,3}?\s*import\("\.\/garden\/auth-look\.js"\)/);
+  assert.match(bootstrap, /function wearAuthLook\(options\) \{\n(?:.*\n){0,3}?\s*import\("\.\/garden\/auth-look\.js"\)/);
+  const wears = [...bootstrap.matchAll(/^.*wearAuthLook\(.*$/gm)].map(match => match[0].trim());
+  assert.deepEqual(wears, [
+    'function wearAuthLook(options) {',
+    'void wearAuthLook();',
+    'if (target === "d") await wearAuthLook({ arrive: false });',
+  ], 'worn at start-up under D, or when the sign-in switch turns D on');
+  assert.match(bootstrap, /if \(currentUiVariant\(\) === "d"\) \{\n\s*void wearAuthLook\(\);/);
   const imports = [...read('garden/auth-look.js').matchAll(/^import .* from ['"](.+)['"];?$/gm)].map(match => match[1]);
   assert.deepEqual(imports, ['../i18n.js'], 'only the translations, never the store or the garden chunk');
 });

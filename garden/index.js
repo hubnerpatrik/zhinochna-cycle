@@ -7,6 +7,7 @@
 
 import '../styles/spring/index.css';
 import { setUiVariant } from '../ui-variant.js';
+import { switchLook } from '../ui/look-switch.js';
 import { onLanguageChange, setLanguage } from '../i18n.js';
 import { attachShell, currentAccount, detachShell } from '../ui/variant-bridge.js';
 import { store } from '../store.js';
@@ -50,7 +51,7 @@ export function startGarden({ document = globalThis.document } = {}) {
     mapFiles: host?.mapFiles ?? null,
     getMap: () => store.getMap(store.getActiveMapId()),
     onOpenMap: openMap,
-    onClassic: () => setUiVariant('classic'),
+    onClassic: button => switchLook(() => setUiVariant('classic'), { from: button }),
     onLanguage: code => setLanguage(code),
     account: currentAccount,
   });

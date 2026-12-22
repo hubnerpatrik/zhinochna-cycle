@@ -13,6 +13,7 @@
 import { getLanguage, languages, t } from '../../i18n.js';
 import { dayOfMonthLabel, monthLabel } from './dates.js';
 import { attachUnderline } from './underline.js';
+import { lookSwitchMarkup } from '../../ui/look-switch.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -342,15 +343,15 @@ export function createHud(ctx, props) {
 
   const group = el('div', 'gs-hud-group', header);
   // Classic view: on the title screen (the garden's Home) the look is switched right there (Patrik).
+  // The button wears the classic look it leads to, and the classic app opens in a circle from it.
   let classicButton = null;
   if (ctx.onClassic) {
-    const classic = hudButton(group);
-    classic.label.append(svg('arrow-left-right', 'gs-hud-icon gs-hud-icon--small'));
-    span('gs-hud-wide-only', t('Classic view'), classic.label);
-    span('gs-sr-only gs-hud-sr-narrow', t('Classic view'), classic.label);
-    classic.button.classList.add('gs-hud-classic');
-    classic.button.addEventListener('click', () => ctx.onClassic());
-    classicButton = classic.button;
+    const holder = document.createElement('span');
+    holder.innerHTML = lookSwitchMarkup('classic', { label: t('Classic view') });
+    classicButton = holder.firstElementChild;
+    classicButton.classList.add('gs-hud-classic');
+    group.append(classicButton);
+    classicButton.addEventListener('click', () => ctx.onClassic(classicButton));
   }
   // Import & export: an icon-only tag, only in the garden scene, so it never competes with a day.
   let dataButton = null;

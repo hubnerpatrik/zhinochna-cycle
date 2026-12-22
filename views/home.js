@@ -1,4 +1,5 @@
 import { escapeHtml } from "./view-utils.js";
+import { lookSwitchMarkup } from "../ui/look-switch.js";
 
 // Home page: a gerbera meadow that introduces the app. Signed-in users see it as the menu screen;
 // signed-out visitors see it before the sign-in form. The flowers are decoration and carry no data.
@@ -102,14 +103,11 @@ const BRAND_FLOWER = `<svg class="home-brand-mark" viewBox="0 0 32 32" aria-hidd
   [0, 72, 144, 216, 288].map(angle => `<ellipse cx="16" cy="9.2" rx="4.4" ry="6" transform="rotate(${angle} 16 16)"/>`).join("")
 }</g><circle class="bloom-heart" cx="16" cy="16" r="3.4"/></svg>`;
 
-export function homeMarkup({ variant = "member", version = "", changelogUrl = "", preferences = null } = {}) {
+export function homeMarkup({ variant = "member", version = "", changelogUrl = "", lookSwitch = false } = {}) {
   const isPublic = variant === "public";
-  // The look switch sits right on Home for signed-in users (the same switch as in My Profile).
-  const lookSwitch = !isPublic && preferences ? `
-          <label class="variant-switch home-variant-switch">
-            <input type="checkbox" role="switch" id="homeVariantSwitch"${preferences.variant === "d" ? " checked" : ""}>
-            <span data-i18n>New look</span>
-          </label>` : "";
+  // The way to the new look sits right on Home, before and after sign-in, drawn in the new look (Patrik).
+  const lookButton = lookSwitch ? `
+          <div class="home-look-switch">${lookSwitchMarkup("d")}</div>` : "";
   const topBar = isPublic ? `
     <div class="home-topbar">
       <span class="home-brand">${BRAND_FLOWER}<span>Cycle Tracker</span></span>
@@ -132,7 +130,7 @@ export function homeMarkup({ variant = "member", version = "", changelogUrl = ""
             <h1 id="homeTitle-${variant}" data-i18n>${isPublic ? "Record your cycle, day by day." : "Welcome back."}</h1>
             <p class="home-lede" data-i18n>${isPublic
     ? "Temperature, observations and a clear cycle map. Calm, simple and yours to interpret."
-    : "Record today in Active Map. Here you will find what the app can do and what is coming next."}</p>${actions}${lookSwitch}
+    : "Record today in Active Map. Here you will find what the app can do and what is coming next."}</p>${actions}${lookButton}
           </div>
           ${meadowSvg(`home-${variant}`)}
         </div>

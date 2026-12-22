@@ -1,0 +1,108 @@
+/* styles/look-switch.css — the look switch (ui/look-switch.js), loaded by both looks.
+   Each button wears the look it leads to: "New look" is a small slanted ink plate on a crimson
+   plate in the garden's lettering; "Classic view" is a classic white pill with the brand flower.
+   Both stay the same on either look: the new look's colours are tokens of their own (tokens.css). */
+
+/* The garden's display face, for the "New look" button only (the browser fetches it once that
+   button is drawn; same file as styles/spring/fonts.css). */
+@font-face { font-family: "Zahrada Display"; src: url("./spring/fonts/zahrada-display.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+
+.look-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin: 0;
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.look-switch[hidden] { display: none; }
+.look-switch-mark { flex: 0 0 auto; display: block; overflow: visible; }
+.look-switch-label { display: block; }
+
+/* ── To the new look: the garden's lit menu entry ─────────────────────────── */
+.look-switch.look-switch--new {
+  position: relative;
+  isolation: isolate;
+  min-height: 46px;
+  padding: 0 28px 2px 22px;
+  background: none;
+  color: var(--look-new-snow);
+  font-family: "Zahrada Display", "Bodoni MT Black", "Bodoni 72", Didot, ui-serif, Georgia, serif;
+  font-size: 1.3125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  font-variant-caps: small-caps;
+  text-transform: capitalize;
+}
+.look-switch.look-switch--new::before,
+.look-switch.look-switch--new::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  transition: translate 160ms cubic-bezier(0.16, 1.2, 0.3, 1);
+}
+.look-switch.look-switch--new::after { background: var(--look-new-ink); }
+.look-switch.look-switch--new::before { z-index: -2; background: var(--look-new-crimson); translate: 5px 5px; }
+.look-switch.look-switch--new .look-switch-mark { width: 24px; height: 24px; margin-top: 2px; }
+.look-switch.look-switch--new .look-switch-mark path,
+.look-switch.look-switch--new .look-switch-ring { fill: none; stroke: var(--look-new-snow); stroke-width: 1.3; stroke-linejoin: round; }
+.look-switch.look-switch--new .look-switch-ring { stroke-opacity: 0.45; stroke-width: 1; stroke-dasharray: 2.4 2.2; }
+.look-switch.look-switch--new .look-switch-heart { fill: var(--look-new-crimson); }
+@media (hover: hover) {
+  .look-switch.look-switch--new:hover::after { translate: -3px -2px; }
+  .look-switch.look-switch--new:hover::before { translate: 8px 6px; }
+}
+.look-switch.look-switch--new:active::after { translate: 2px 2px; }
+.look-switch.look-switch--new:active::before { translate: 3px 3px; }
+.look-switch.look-switch--new:focus-visible { outline: 3px solid var(--look-new-teal); outline-offset: 4px; }
+
+/* ── To the classic look: the classic app's white pill ────────────────────── */
+.look-switch.look-switch--classic {
+  min-height: 40px;
+  padding: 0 18px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--meadow-ink);
+  box-shadow: var(--shadow-float);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  font-variant-caps: normal;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: none;
+  transition: transform 0.1s var(--ease);
+}
+.look-switch.look-switch--classic .look-switch-mark { width: 22px; height: 22px; }
+.look-switch.look-switch--classic .look-switch-petals { fill: var(--action-tint); stroke: var(--action-soft); stroke-width: 1; }
+.look-switch.look-switch--classic .look-switch-heart { fill: var(--action); }
+@media (hover: hover) {
+  .look-switch.look-switch--classic:hover { border-color: var(--action-soft); }
+}
+.look-switch.look-switch--classic:active { transform: scale(var(--press-scale)); }
+.look-switch.look-switch--classic:focus-visible { outline: 2px solid var(--action-soft); outline-offset: 3px; }
+
+/* ── Where it sits ────────────────────────────────────────────────────────── */
+/* Classic Home (signed in and before sign-in): under the hero's words. */
+.home-look-switch { margin-top: 22px; }
+/* Sign-in screens: in the top row, opposite the language picker (in the new look that row is
+   pinned to the top right, so the two sit side by side there). */
+.auth-language { align-items: center; gap: 12px; }
+.auth-language > .look-switch { margin-right: auto; }
+
+/* ── The switch: the other look opens in a circle from the button ─────────── */
+/* ui/look-switch.js animates the circle on the new picture; the old one stays still beneath it. */
+html.look-switching::view-transition-old(root),
+html.look-switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+/* The tab bar is part of the picture during the switch, not a layer of its own over the circle. */
+html.look-switching .header-nav { view-transition-name: none; }

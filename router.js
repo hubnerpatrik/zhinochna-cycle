@@ -17,7 +17,7 @@ import { changeScreen } from "./ui/screen-transition.js";
 import { downloadFile } from './browser-download.js';
 import { exportMap, readMapImport } from './map-transfer.js';
 import { createMapFileActions } from './map-file-actions.js';
-import { currentUiVariant, setUiVariant } from './ui-variant.js';
+import { currentUiVariant, preloadUiVariant, setUiVariant } from './ui-variant.js';
 
 
 export const MODAL_ROUTES = Object.freeze({
@@ -170,7 +170,7 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
 
       case "menu":
         renderMenuView(root, {
-          preferences: { variant: currentUiVariant(), onVariantChange: setUiVariant },
+          preferences: { variant: currentUiVariant(), onVariantChange: setUiVariant, onPreload: preloadUiVariant },
         });
         break;
 
