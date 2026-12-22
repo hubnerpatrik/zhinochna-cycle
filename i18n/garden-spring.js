@@ -11,6 +11,17 @@ export const gardenSpringMessages = {
   'PROFILE': ['PROFIL', 'PROFIL', 'ПРОФІЛЬ'],
   'Profile and settings': ['Profil a nastavení', 'Profil a nastavenia', 'Профіль і налаштування'],
   'profile': ['profil', 'profil', 'профіль'],
+  // Import & export sheet (HUD ⇅ tag and Settings).
+  'Import & export': ['Import a export', 'Import a export', 'Імпорт і експорт'],
+  'Export this map': ['Exportovat tuto mapu', 'Exportovať túto mapu', 'Експортувати цю карту'],
+  'Every file can be imported back.': ['Každý soubor jde zase importovat.', 'Každý súbor sa dá znova importovať.', 'Кожен файл можна знову імпортувати.'],
+  'Import a map': ['Importovat mapu', 'Importovať mapu', 'Імпортувати карту'],
+  'Adds a map from a PDF, Excel or JSON file exported by this app. Your current maps stay as they are.': [
+    'Přidá mapu ze souboru PDF, Excel nebo JSON exportovaného z této aplikace. Stávající mapy zůstanou beze změny.',
+    'Pridá mapu zo súboru PDF, Excel alebo JSON exportovaného z tejto aplikácie. Existujúce mapy zostanú bez zmeny.',
+    'Додає карту з файлу PDF, Excel або JSON, експортованого з цього застосунку. Наявні карти залишаться без змін.',
+  ],
+  'Choose file…': ['Vybrat soubor…', 'Vybrať súbor…', 'Вибрати файл…'],
   // Spoken labels of petals and month flowers (screen readers).
   'cycle day': ['den cyklu', 'deň cyklu', 'день циклу'],
   'mucus noted': ['zaznamenaný hlen', 'zaznamenaný hlien', 'слиз записано'],

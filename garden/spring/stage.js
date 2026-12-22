@@ -24,6 +24,7 @@ import { createChartPage } from './chart-page.js';
 import { createSceneWipe } from './scene-wipe.js';
 import { createHud } from './hud.js';
 import { createProfileDialog } from './profile-dialog.js';
+import { createDataSheet } from './data-sheet.js';
 import { RECORDS_CHANGED } from './records.js';
 import { installSelectMenus } from './select-menu.js';
 
@@ -59,7 +60,10 @@ function slot(parent) {
 }
 
 /** Mounts the garden stage into `root`. Returns { el, refresh(), destroy() }. */
-export function createSpringStage({ root = document.body, readEntries, onClassic, onLanguage, mapId = null, initialNav = null } = {}) {
+export function createSpringStage({
+  root = document.body, readEntries, onClassic, onLanguage, mapId = null, initialNav = null,
+  mapFiles = null, getMap = () => null, onOpenMap = () => {},
+} = {}) {
   const nav = createNavStore({ initial: initialNav });
   const layout = createSharedLayout();
   // A language change may leave the day page: it asks the page's guard (unsaved edits) first.
@@ -68,7 +72,10 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
     if (scene === 'day' && dayGuard && !(await dayGuard())) return;
     onLanguage?.(code);
   };
-  const ctx = { nav, layout, onClassic, onLanguage: changeLanguage };
+  // Import & export needs the app's map files; without them (no host yet) the HUD leaves it out.
+  let dataSheet = null;
+  const onData = mapFiles ? () => dataSheet?.open() : null;
+  const ctx = { nav, layout, onClassic, onLanguage: changeLanguage, onData };
 
   const stage = document.createElement('main');
   stage.id = 'garden-stage';
@@ -94,6 +101,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   const hud = createHud(ctx, nav.get());
   stage.append(hud.el);
   const profile = createProfileDialog(stage);
+  if (mapFiles) dataSheet = createDataSheet(stage, { mapFiles, getMap, onOpenMap });
   // Every <select> in the garden and its dialogs opens a painted list, not the system drop-down.
   const uninstallSelects = installSelectMenus(document);
   root.append(stage);
