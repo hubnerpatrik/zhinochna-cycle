@@ -105,13 +105,6 @@ export function monthInfo(monthKey, entries, today = todayKey()) {
   };
 }
 
-/** Accessible label for a month flower (English source). */
-export function monthFlowerLabel(info) {
-  const name = monthLabel(info.monthKey);
-  if (info.isFuture) return `${name}, ${t('bud, month has not started yet')}`;
-  return `${name}${info.isCurrent ? `, ${t('this month')}` : ''}, ${recordedDaysLabel(info.recordedDays)}`;
-}
-
 /** "1 recorded day", "3 recorded days", "5 recorded days" with the language's plural forms. */
 export function recordedDaysLabel(count) {
   const forms = RECORDED_DAYS[getLanguage()] ?? RECORDED_DAYS.en;
@@ -125,3 +118,68 @@ const RECORDED_DAYS = Object.freeze({
   sk: { one: 'zaznamenaný deň', few: 'zaznamenané dni', many: 'zaznamenaného dňa', other: 'zaznamenaných dní' },
   uk: { one: 'записаний день', few: 'записані дні', many: 'записаних днів', other: 'записаного дня' },
 });
+
+// ── maps ──────────────────────────────────────────────────────────────────
+// The garden line holds the person's maps (independent of the calendar), oldest first,
+// and ends with a plus that creates a new map.
+
+/** Garden line key of the plus at the end of the line (map ids never contain "+"). */
+export const ADD_MAP_KEY = '+';
+
+/** Shared-element id of a map's flower (title logo, garden head, plucked bloom). */
+export const mapLayoutId = mapId => `flower-map-${mapId}`;
+
+/** Stable small number per map id: stem bow, sway timing and brush variant. */
+export function mapSeed(mapId) {
+  let seed = 7;
+  for (const char of String(mapId)) seed = (seed * 31 + char.charCodeAt(0)) % 9973;
+  return seed;
+}
+
+/**
+ * The month a map's flower shows: the current month for the active map (as the title logo
+ * does), otherwise the month of its last record, or the current month when it has none.
+ */
+export function mapDisplayMonth(entries, { isActive, today = todayKey() } = {}) {
+  const current = monthKeyOf(today);
+  if (isActive) return current;
+  const last = Object.keys(entries).filter(key => key <= today && hasRecord(entries[key])).sort().at(-1);
+  return last ? monthKeyOf(last) : current;
+}
+
+/** Facts about one map for its flower and caption; nothing is predicted or scored. */
+export function mapInfo(map, { activeMapId = null, today = todayKey() } = {}) {
+  const entries = map.entries || {};
+  const isActive = map.id === activeMapId;
+  const recorded = Object.keys(entries).filter(key => hasRecord(entries[key])).sort();
+  const monthKey = mapDisplayMonth(entries, { isActive, today });
+  return {
+    id: map.id,
+    name: map.name || '',
+    isActive,
+    isClosed: map.status === 'closed',
+    monthKey,
+    recordedDays: recorded.length,
+    first: recorded[0] ?? null,
+    last: recorded.at(-1) ?? null,
+    tone: monthInfo(monthKey, entries, today).tone,
+  };
+}
+
+/** One garden flower per map ({ id, name, status, createdAt, entries }), oldest first. */
+export function mapFlowers(maps, { activeMapId = null, today = todayKey() } = {}) {
+  return [...maps]
+    .sort((a, b) => String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')))
+    .map(map => {
+      const info = mapInfo(map, { activeMapId, today });
+      return { key: map.id, monthKey: info.monthKey, info, petals: monthPetals(info.monthKey, map.entries || {}, today), seed: mapSeed(map.id) };
+    });
+}
+
+/** A map's shown name: its own, or the translated placeholder. */
+export const mapName = info => info.name || t('Untitled map');
+
+/** Accessible label of a map flower. */
+export function mapFlowerLabel(info) {
+  return [mapName(info), ...(info.isActive ? [t('Active map')] : []), recordedDaysLabel(info.recordedDays)].join(', ');
+}

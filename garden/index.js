@@ -18,37 +18,31 @@ export function startGarden({ document = globalThis.document } = {}) {
   const root = document.documentElement;
   let host = null;
   let stage = null;
-  let stageMapId = null;
 
   const shows = () => root.classList.contains('d-active')
     && host?.currentRoute()?.screen === 'active-map'
     && Boolean(host?.hasActiveMap?.() ?? true);
 
   // A narrowed window or another screen only suspends the garden, so the visitor comes back
-  // to the same scene; another map starts a fresh garden.
+  // to the same scene. The garden lists every map, so another active map keeps the stage:
+  // it re-reads the records and moves to that map's flower (stage refresh).
   function sync() {
     if (!shows()) {
       stage?.suspend();
       return;
     }
-    const mapId = store.getActiveMapId?.() ?? null;
-    if (stage && mapId !== stageMapId) {
-      stage.destroy();
-      stage = null;
-    }
-    stageMapId = mapId;
     if (!stage) stage = build();
     else stage.resume();
   }
 
-  // Another map (opened after an import) goes through the router, like My Maps' "Open":
-  // the route update rebuilds the garden for it.
+  // Opening a map (another flower, a new map, an import's "Open map") goes through the router,
+  // like My Maps' "Open", so history and the URL follow it; the stage then refreshes itself.
   const openMap = mapId => host?.navigate({ screen: 'active-map', params: new URLSearchParams({ map: mapId }) }, { replace: true });
 
   const build = (initialNav = null) => createSpringStage({
-    root: document.body, readEntries, mapId: stageMapId, initialNav,
+    root: document.body, readEntries, initialNav,
     mapFiles: host?.mapFiles ?? null,
-    getMap: () => store.getMap(stageMapId),
+    getMap: () => store.getMap(store.getActiveMapId()),
     onOpenMap: openMap,
     onClassic: () => setUiVariant('classic'),
     onLanguage: code => setLanguage(code),

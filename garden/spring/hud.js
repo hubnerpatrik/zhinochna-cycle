@@ -5,7 +5,7 @@
 // the settings sheet (garden motion, "Classic view") that Settings opens.
 // Port of the HUD in the prototype app-shell.tsx (routing / Toaster plumbing is not part of it).
 //
-// createHud(ctx, props) → { el, update({ scene, focusMonth, openMonth, openDay, ambientPaused }) }
+// createHud(ctx, props) → { el, update({ scene, mapName, openMonth, openDay, ambientPaused }) }
 // ctx = { nav, onClassic, onLanguage, onData } — Back dispatches window "garden:back"; the sheet's
 // motion button calls ctx.nav.toggleAmbient(); onData opens "Import & export" (Patrik, 2026-12-22:
 // a quiet share tag in the garden scene and a row in Settings).
@@ -76,9 +76,12 @@ function hudButton(parent) {
 
 // ── crumbs ──────────────────────────────────────────────────────────────────
 
-function crumbItems({ scene, focusMonth, openMonth, openDay }) {
+function crumbItems({ scene, mapName, openMonth, openDay }) {
   const items = [t('Garden')];
-  if (scene === 'month' || scene === 'day' || scene === 'chart') items.push(monthLabel(openMonth ?? focusMonth));
+  if ((scene === 'month' || scene === 'day' || scene === 'chart') && openMonth) {
+    if (mapName) items.push(mapName);
+    items.push(monthLabel(openMonth));
+  }
   if (scene === 'day' && openDay) items.push(longDateLabel(openDay));
   if (scene === 'chart') items.push(t('Graph'));
   return items;

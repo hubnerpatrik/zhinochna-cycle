@@ -3,7 +3,7 @@
 // Built like a painterly game main menu: the menu IS the title art — giant tilted Didone words
 // cascading down-right, the selected one sitting on a freshly painted brush stroke. On the right
 // the current month's gerbera (the app logo) rests on a construction ring beside a cropped
-// numeral of today's day. The logo is the shared element `flower-YYYY-MM`, so entering the
+// numeral of today's day. The logo is the active map's shared element (mapLayoutId), so entering the
 // garden morphs it into its place on the garden line instead of fading it.
 //
 //   createTitleScreen(ctx, { onEnter, onToday, onProfile, viewport, entries }) → { el, update(props), leave() }
@@ -18,7 +18,7 @@ import {
   createPaintBlot, createScatterText, createSkewTag,
 } from './atl.js';
 import { MONTHS_NOMINATIVE, monthKeyOf, todayKey } from './dates.js';
-import { cycleDayOf, cycleStarts, monthInfo, monthPetals } from './garden-model.js';
+import { cycleDayOf, cycleStarts, mapLayoutId, monthInfo, monthPetals } from './garden-model.js';
 import { createGerbera } from './gerbera.js';
 import {
   EASE_OUT, EASE_OVERSHOOT, EASE_WIPE, REDUCED, SPRING_PLUCK, SPRING_SNAP,
@@ -427,7 +427,7 @@ export function createTitleScreen(ctx, initialProps) {
     } else {
       gerbera.update({ petals: state.petals, tone: state.tone });
     }
-    const id = `flower-${state.month}`;
+    const id = mapLayoutId(props.mapId);
     if (id !== flowerId) {
       if (flowerId) layout.release(flowerId, logoLayer);
       flowerId = id;

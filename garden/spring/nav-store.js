@@ -1,24 +1,35 @@
 // garden/spring/nav-store.js — where the visitor is on the one continuous canvas.
 // ─────────────────────────────────────────────
-//   title → garden (line of month flowers) → month (plucked flower, petals = days) → day (page).
+//   title → garden (line of map flowers + a plus) → month (plucked map, petals = days of one
+//   month; months are browsed inside the map) → day (page).
 //   The month's temperature chart is a side page of the month: chart → back → month.
 //   A day opened from the chart returns to the chart: chart → day → back → chart.
 // Back always walks one level up; the scenes play their entrance in reverse.
 // A tiny observable store (the prototype used zustand): get(), set(patch), subscribe(fn).
 
-import { gardenMonthKeys, monthKeyOf, todayKey } from './dates.js';
-
-const months = () => gardenMonthKeys();
+import { addMonths, daysInMonth, monthKeyOf, todayKey } from './dates.js';
 
 /** The parts of a nav state worth keeping when the stage is rebuilt (e.g. a language change). */
-const KEPT = ['scene', 'focusMonth', 'openMonth', 'focusDay', 'openDay', 'dayReturn', 'ambientPaused'];
+const KEPT = ['scene', 'focusMap', 'openMap', 'openMonth', 'focusDay', 'openDay', 'dayReturn', 'ambientPaused'];
 
-export function createNavStore({ today = todayKey, initial = null } = {}) {
+/** The same day number in `monthKey`, clamped to its length and to today. */
+function sameDayIn(monthKey, dateKey, today) {
+  const day = Math.min(Number(dateKey?.slice(8)) || 1, daysInMonth(monthKey));
+  const key = `${monthKey}-${String(day).padStart(2, '0')}`;
+  return key > today ? today : key;
+}
+
+/**
+ * gardenKeys() lists the garden line (map ids, then the plus), so focus steps stay on it.
+ */
+export function createNavStore({ today = todayKey, gardenKeys = () => [], initial = null } = {}) {
   let state = {
     scene: 'title',
-    /** Month centred on the garden line. */
-    focusMonth: monthKeyOf(today()),
-    /** Month whose flower has been plucked (scenes month and day). */
+    /** Key (map id or the plus) centred on the garden line. */
+    focusMap: null,
+    /** Map whose flower has been plucked (scenes month, day and chart). */
+    openMap: null,
+    /** Month of the plucked map shown as the flower. */
     openMonth: null,
     /** Day highlighted inside the open flower (hover or keyboard). */
     focusDay: null,
@@ -42,65 +53,79 @@ export function createNavStore({ today = todayKey, initial = null } = {}) {
     listeners.forEach(fn => fn(state, prev));
   }
   const subscribe = fn => { listeners.add(fn); return () => listeners.delete(fn); };
+  const currentMonth = () => monthKeyOf(today());
 
   const actions = {
     setDayGuard: guard => set({ dayGuard: guard }),
-    enterGarden: () => set({ scene: 'garden', direction: 1, openMonth: null, openDay: null }),
-
-    focusMonthBy(delta) {
-      const list = months();
-      const idx = list.indexOf(state.focusMonth);
-      const next = Math.max(0, Math.min(list.length - 1, (idx < 0 ? list.length - 3 : idx) + delta));
-      set({ focusMonth: list[next] });
+    /** Into the garden; `focus` (a map id) is centred when given, else the last focus stays. */
+    enterGarden(focus = null) {
+      const keys = gardenKeys();
+      const focusMap = keys.includes(focus) ? focus : keys.includes(state.focusMap) ? state.focusMap : keys[0] ?? null;
+      set({ scene: 'garden', direction: 1, focusMap, openMap: null, openMonth: null, openDay: null });
     },
 
-    setFocusMonth(monthKey) {
-      if (months().includes(monthKey)) set({ focusMonth: monthKey });
+    focusMapBy(delta) {
+      const list = gardenKeys();
+      if (!list.length) return;
+      const idx = list.indexOf(state.focusMap);
+      const next = Math.max(0, Math.min(list.length - 1, (idx < 0 ? 0 : idx) + delta));
+      set({ focusMap: list[next] });
     },
 
-    pluckMonth(monthKey) {
+    setFocusMap(key) {
+      if (gardenKeys().includes(key)) set({ focusMap: key });
+    },
+
+    /** Opens a map's flower on `monthKey` (a month that has started). */
+    pluckMap(mapId, monthKey) {
       const now = today();
-      // A bud of a month that has not started yet cannot be opened.
-      if (monthKey > monthKeyOf(now)) return;
-      const focusDay = monthKeyOf(now) === monthKey ? now : `${monthKey}-01`;
-      set({ scene: 'month', direction: 1, focusMonth: monthKey, openMonth: monthKey, focusDay, openDay: null });
+      const month = monthKey > monthKeyOf(now) ? monthKeyOf(now) : monthKey;
+      const focusDay = monthKeyOf(now) === month ? now : `${month}-01`;
+      set({ scene: 'month', direction: 1, focusMap: mapId, openMap: mapId, openMonth: month, focusDay, openDay: null });
+    },
+
+    /** Steps the open flower to a neighbouring month; months that have not started stay shut. */
+    shiftMonth(delta) {
+      if (!state.openMonth) return;
+      const month = addMonths(state.openMonth, delta);
+      if (month > currentMonth() || month === state.openMonth) return;
+      set({ openMonth: month, focusDay: sameDayIn(month, state.focusDay, today()) });
     },
 
     setFocusDay: dateKey => set({ focusDay: dateKey }),
 
     openDayPage(dateKey, returnTo = null) {
       if (dateKey > today()) return;
-      set({ scene: 'day', direction: 1, openDay: dateKey, focusDay: dateKey, dayReturn: returnTo, openMonth: monthKeyOf(dateKey), focusMonth: monthKeyOf(dateKey) });
+      set({ scene: 'day', direction: 1, openDay: dateKey, focusDay: dateKey, dayReturn: returnTo, openMonth: monthKeyOf(dateKey) });
     },
 
     /** Move the open day page to a neighbouring day without leaving the page. */
     shiftOpenDay(dateKey) {
       if (dateKey > today()) return;
-      const month = monthKeyOf(dateKey);
-      if (!months().includes(month)) return;
-      set({ openDay: dateKey, focusDay: dateKey, openMonth: month, focusMonth: month });
+      set({ openDay: dateKey, focusDay: dateKey, openMonth: monthKeyOf(dateKey) });
     },
 
-    /** The temperature chart of a month that has started (from its flower or the title). */
+    /** The temperature chart of a month that has started (from its flower). */
     openChart(monthKey) {
-      if (monthKey > monthKeyOf(today())) return;
+      if (monthKey > currentMonth()) return;
       const now = today();
       const focusDay = state.openMonth === monthKey && state.focusDay ? state.focusDay
         : monthKeyOf(now) === monthKey ? now : `${monthKey}-01`;
-      set({ scene: 'chart', direction: 1, focusMonth: monthKey, openMonth: monthKey, focusDay, openDay: null });
+      set({ scene: 'chart', direction: 1, openMonth: monthKey, focusDay, openDay: null });
     },
 
     back() {
       const { scene } = state;
       if (scene === 'chart') set({ scene: 'month', direction: -1, openDay: null });
       else if (scene === 'day') set({ scene: state.dayReturn === 'chart' ? 'chart' : 'month', direction: -1, openDay: null, dayReturn: null });
-      else if (scene === 'month') set({ scene: 'garden', direction: -1, openMonth: null });
+      else if (scene === 'month') set({ scene: 'garden', direction: -1, focusMap: state.openMap ?? state.focusMap, openMap: null, openMonth: null });
       else if (scene === 'garden') set({ scene: 'title', direction: -1 });
     },
 
-    goToToday() {
+    /** Today's petal of `mapId` (the active map). */
+    goToToday(mapId) {
       const now = today();
-      set({ scene: 'month', direction: 1, focusMonth: monthKeyOf(now), openMonth: monthKeyOf(now), focusDay: now, openDay: null });
+      set({ scene: 'month', direction: 1, focusMap: mapId, openMap: mapId, openMonth: monthKeyOf(now), focusDay: now, openDay: null });
     },
 
     toggleAmbient: () => set(s => ({ ambientPaused: !s.ambientPaused })),

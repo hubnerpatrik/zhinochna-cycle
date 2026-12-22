@@ -15,7 +15,7 @@ import { store } from '../../store.js';
 import {
   createBrushStroke, createCompassLines, createPaintBlot, createSkewTag,
 } from './atl.js';
-import { addDays, dateLabel, gardenMonthKeys, longDateLabel, monthKeyOf, MONTHS_NOMINATIVE, parseDateKey, todayKey, weekdayIndex, WEEKDAYS } from './dates.js';
+import { addDays, dateLabel, longDateLabel, monthKeyOf, MONTHS_NOMINATIVE, parseDateKey, todayKey, weekdayIndex, WEEKDAYS } from './dates.js';
 import { buildEntry, draftKey, isEmptyEntry, parseTemp, toDraft } from './day-draft.js';
 import { confirmDialog, showToast } from './day-dialogs.js';
 import { h, icon, nextId, svg } from './day-dom.js';
@@ -523,7 +523,6 @@ export function createDayParchment(ctx, initialProps) {
       v.cycleSlot.replaceChildren(...(cycleDay != null ? [createSkewTag({ text: `${t('Cycle day')} ${cycleDay}`, tone: 'ink' }).el] : []));
     }
     v.next.disabled = addDays(dateKey, 1) > today;
-    v.prev.disabled = monthKeyOf(addDays(dateKey, -1)) < gardenMonthKeys(today)[0];
     v.blotA.update?.({ color: tone.accent });
     v.emblemBlot?.update?.({ color: tone.tint });
     if (v.tagNum) { v.tagNum.textContent = String(date.getDate()); v.tagWeek.textContent = t(weekday); }

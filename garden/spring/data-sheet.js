@@ -12,6 +12,7 @@
 
 import { t } from '../../i18n.js';
 import { showToast } from './day-dialogs.js';
+import { RECORDS_CHANGED } from './records.js';
 
 /** The formats offered, in the order people reach for them; all of them import back. */
 export const EXPORT_CHOICES = Object.freeze([
@@ -114,7 +115,8 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
       return;
     }
     hide();
-    // The shown map stays; the new one is one tap away (and listed in the classic My Maps).
+    // The shown map stays; the new one grows on the garden line and is one tap away.
+    globalThis.dispatchEvent?.(new Event(RECORDS_CHANGED));
     showToast(host, result.message, { duration: 8000, action: { label: 'Open map', onClick: () => onOpenMap(result.map.id) } });
   }
 
