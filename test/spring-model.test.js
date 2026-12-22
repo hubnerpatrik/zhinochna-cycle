@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { longDateLabel, daysInMonth } from '../garden/spring/dates.js';
+import { longDateLabel, dayOfMonthLabel, daysInMonth } from '../garden/spring/dates.js';
+import { crumbItems } from '../garden/spring/hud.js';
 import { cycleStarts, cycleDayOf, monthPetals, monthInfo, hasRecord } from '../garden/spring/garden-model.js';
 import { createNavStore } from '../garden/spring/nav-store.js';
 import { petalAngle, petalHalfWidth, bloomLayout, bloomPoint } from '../garden/spring/geometry.js';
@@ -8,6 +9,12 @@ import { petalAngle, petalHalfWidth, bloomLayout, bloomPoint } from '../garden/s
 test('dates handle month lengths and leap years', () => {
   assert.deepEqual(['2028-02', '2026-02', '2026-04', '2026-12'].map(daysInMonth), [29, 28, 30, 31]);
   assert.equal(longDateLabel('2026-12-18'), 'Friday 18 December 2026');
+  assert.equal(dayOfMonthLabel('2026-12-18'), 'Friday 18');
+});
+
+test('day page crumbs name the month once and the day without repeating it', () => {
+  const items = crumbItems({ scene: 'day', mapName: 'Demo map', openMonth: '2026-12', openDay: '2026-12-22' });
+  assert.deepEqual(items, ['Garden', 'Demo map', 'December 2026', 'Tuesday 22']);
 });
 
 test('a cycle starts on menstruation after a non-menstruation day, also across a month boundary', () => {
