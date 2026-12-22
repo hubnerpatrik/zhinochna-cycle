@@ -14,6 +14,8 @@ OUT = os.path.join(os.path.dirname(__file__), '..', 'styles', 'spring', 'texture
 INK = (23, 19, 28)
 SNOW = (255, 253, 248)
 rng = np.random.default_rng(20261222)
+# Overall strength of every texture (Patrik 2026-12-22: 10 % less rough than the first round).
+STRENGTH = 0.9
 
 
 def tile_noise(size, sx, sy):
@@ -52,7 +54,7 @@ def rgba(ink_alpha, snow_alpha):
     img = np.zeros((h, w, 4), np.uint8)
     for c in range(3):
         img[..., c] = (INK[c] * (1 - wsn) + SNOW[c] * wsn).astype(np.uint8)
-    img[..., 3] = (a * 255).astype(np.uint8)
+    img[..., 3] = (a * STRENGTH * 255).astype(np.uint8)
     return Image.fromarray(img, 'RGBA')
 
 
