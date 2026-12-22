@@ -226,18 +226,24 @@ function swath(className) {
   return host;
 }
 
-// Torn paint shapes (viewBox 0 0 200 140), drawn once by hand.
+// Torn paint (viewBox 0 0 200 200, stretched): the garden's own blots, so the sign-in and the garden
+// share one paint. Baked from roughBlot(29) and roughBlot(42) in garden/spring/atl.js (every second
+// edge point, whole units, five drops), because this module may not import the garden chunk.
 const BLOTS = {
-  teal: 'M30 30C46 8 78 18 96 8s50 2 62 22 36 28 26 52-30 18-34 38-38 18-58 6-36 4-52-10-34-8-36-32 14-24 4-40 4-28 22-36Z',
-  mustard: 'M20 70c-4-22 18-40 40-38s30-22 56-18 46 18 42 40-26 24-34 40-40 14-58 4-42-6-46-28Z',
+  teal: {
+    body: 'M180 96 177 97 176 98 175 98 174 99 174 100 174 101 175 102 178 103 179 105 180 107 182 109 185 111 188 112 191 114 194 116 196 117 197 118 197 119 196 120 194 121 191 123 188 123 185 123 182 123 180 123 177 124 175 125 174 125 172 126 172 127 171 127 170 128 169 129 169 131 169 133 169 134 169 135 168 137 168 138 168 139 167 140 167 142 166 143 166 144 166 147 167 150 168 153 171 156 173 160 174 162 174 165 174 166 173 167 171 167 168 167 163 166 159 165 155 163 152 162 149 161 146 160 143 159 140 158 137 157 134 157 132 157 130 157 129 158 127 159 125 161 125 163 123 164 121 164 120 163 117 162 115 161 114 159 111 157 108 155 107 153 104 153 102 152 101 152 99 152 98 152 97 152 95 151 94 150 92 149 91 148 90 147 89 146 87 145 85 145 84 144 83 144 82 144 80 145 78 146 77 146 75 146 74 147 72 147 70 147 70 146 68 146 67 146 65 146 64 146 62 146 60 146 59 146 57 147 55 147 53 147 52 147 51 146 50 145 49 144 49 143 49 142 48 140 47 139 46 138 45 137 44 136 43 135 42 134 41 133 40 132 38 132 37 131 36 131 34 130 32 130 30 129 27 129 23 129 19 128 15 128 9 128 5 129 2 128 0 127 -1 126 0 124 1 123 3 121 4 118 6 117 6 115 7 114 7 113 6 111 6 110 6 109 6 107 6 106 6 105 7 104 8 103 9 101 9 100 8 98 7 97 5 96 2 95 -2 93 -7 92 -9 91 -10 91 -10 90 -8 88 -6 87 -2 86 3 85 6 84 9 84 12 83 13 83 14 81 14 80 14 78 14 77 13 75 12 74 11 72 11 71 10 69 9 68 8 66 7 64 7 62 7 60 8 59 8 58 10 56 12 55 15 55 18 55 21 56 26 57 31 59 37 61 41 62 45 63 49 63 52 64 55 64 57 64 58 63 60 63 60 62 61 61 61 60 61 58 61 56 61 53 61 51 61 50 62 50 63 49 65 49 67 49 69 50 71 51 72 51 74 52 76 52 77 52 79 52 80 52 81 51 82 50 83 50 85 50 86 49 88 48 89 48 90 47 92 47 94 47 96 47 98 47 99 48 101 49 102 49 104 49 105 48 107 48 109 47 111 47 113 46 115 46 117 46 118 46 119 46 121 46 122 47 124 48 125 49 127 50 129 51 131 51 133 51 135 51 137 50 140 50 142 50 144 51 146 51 147 50 150 49 152 49 156 48 159 48 162 47 165 46 168 45 172 45 175 44 177 44 179 45 180 46 180 48 179 50 177 53 175 57 172 60 170 63 169 65 168 67 167 69 166 70 164 72 164 74 163 76 163 77 163 78 164 78 165 79 166 79 167 80 168 81 168 81 169 82 169 83 169 85 169 85 169 86 170 87 172 88 174 88 177 89 180 89 183 90 184 91 185 92 185 93 184 94 182 95Z',
+    drops: ['M44 13Q44 14 44 15Q44 16 43 17Q42 17 41 18Q40 18 39 17Q39 17 38 16Q37 15 37 14Q36 13 37 12Q37 11 38 11Q38 11 39 10Q40 10 41 10Q42 10 43 11Q44 12 44 13Z', 'M-24 58Q-24 59 -24 60Q-25 61 -25 62Q-26 63 -28 63Q-29 63 -29 63Q-30 63 -30 62Q-31 62 -32 61Q-32 59 -32 58Q-31 58 -31 57Q-30 56 -29 55Q-28 55 -27 55Q-26 55 -25 56Q-25 57 -24 58Z', 'M114 18Q115 19 114 21Q114 22 113 23Q113 24 111 24Q110 25 108 24Q107 24 106 23Q105 22 105 21Q104 19 105 18Q105 17 106 16Q107 15 108 14Q109 14 110 14Q111 14 112 15Q113 16 114 18Z', 'M45 21Q44 23 44 24Q44 24 43 25Q42 26 41 26Q40 26 39 26Q39 25 38 24Q37 23 37 22Q36 21 36 20Q37 18 38 18Q39 17 40 18Q41 18 42 18Q43 18 44 19Q45 20 45 21Z', 'M87 22Q87 23 87 24Q87 26 86 26Q85 27 84 27Q82 28 81 27Q80 27 79 26Q78 26 78 25Q78 24 78 23Q78 22 79 21Q80 20 81 19Q83 19 84 19Q85 19 86 20Q86 20 87 22Z'],
+  },
+  mustard: {
+    body: 'M176 96 176 97 175 98 174 98 173 99 172 100 172 100 171 101 170 101 169 102 168 103 167 104 166 105 165 106 164 107 163 108 162 109 161 110 161 111 160 112 160 113 160 114 161 115 161 115 162 116 163 118 163 120 165 121 166 122 167 124 168 126 169 127 169 128 169 129 168 130 167 131 166 132 165 132 164 133 163 134 162 135 162 136 161 137 159 138 158 139 157 139 156 139 154 139 152 140 151 140 149 140 147 141 147 143 147 146 148 148 149 152 151 156 152 160 152 162 152 164 151 164 149 164 147 163 143 160 138 157 134 154 131 152 128 151 125 150 123 149 121 149 119 150 118 152 117 154 117 157 115 161 114 166 114 171 112 176 111 179 110 181 108 181 106 181 104 179 102 176 100 173 98 169 96 167 95 164 93 161 91 159 89 158 88 155 87 153 85 151 84 150 82 149 81 148 80 147 79 146 77 145 76 144 75 143 74 143 72 143 72 142 70 142 69 142 68 141 67 141 66 141 65 140 64 139 63 138 62 137 61 137 60 136 59 136 58 136 57 135 56 134 55 134 54 134 52 134 50 135 47 135 45 135 42 135 40 135 37 135 34 136 30 136 26 136 23 137 18 137 15 137 15 136 15 134 17 132 19 130 23 128 27 125 31 122 33 120 35 119 36 117 36 116 35 115 33 115 30 113 26 113 21 113 15 112 8 111 1 111 -5 111 -11 110 -15 110 -16 110 -16 109 -13 107 -9 105 -4 102 0 100 2 99 4 98 6 96 7 94 7 94 7 93 6 91 6 90 6 89 5 88 5 87 4 85 4 84 4 83 4 82 4 81 4 80 5 79 6 78 7 77 10 76 11 75 13 75 15 74 18 74 21 74 24 73 27 72 30 71 33 71 34 71 35 70 36 70 38 69 39 68 40 68 41 67 42 66 42 65 43 64 44 63 45 63 46 62 47 62 49 61 50 60 52 60 54 60 55 60 57 60 58 59 60 58 61 58 62 57 62 56 63 56 64 55 65 55 66 54 68 53 69 53 70 52 71 52 73 51 74 51 75 50 76 48 76 47 77 46 78 45 79 45 81 46 83 47 85 48 87 50 89 52 92 54 93 55 95 57 96 57 97 57 99 57 100 56 102 55 103 55 105 54 106 53 108 52 110 52 112 51 113 50 115 49 117 49 120 48 121 47 123 47 125 46 127 45 129 45 132 44 134 44 136 45 138 45 140 46 143 45 145 45 147 45 150 45 153 43 157 42 160 41 163 41 166 39 169 39 173 38 177 38 180 37 183 38 184 39 185 41 185 42 184 44 181 49 176 53 171 59 168 62 166 65 165 67 165 69 166 70 168 71 170 71 173 72 176 72 181 72 184 71 189 69 195 68 202 68 208 67 213 67 216 66 220 68 223 69 224 70 224 71 222 73 219 75 216 78 212 81 207 82 201 84 195 87 191 89 187 91 183 93 180 94 178 95Z',
+    drops: ['M-39 95Q-39 96 -39 97Q-38 98 -39 98Q-39 99 -40 99Q-41 99 -42 99Q-43 98 -44 98Q-45 97 -45 96Q-45 96 -45 95Q-45 94 -45 93Q-45 93 -43 93Q-42 93 -41 93Q-40 93 -40 94Q-39 95 -39 95Z', 'M159 188Q159 188 159 188Q159 189 159 189Q158 189 158 189Q158 189 157 189Q156 189 156 189Q155 189 155 188Q155 188 156 187Q156 187 156 187Q156 187 157 186Q158 186 158 186Q159 186 159 187Q159 187 159 188Z', 'M65 173Q65 174 65 175Q64 176 64 176Q63 177 63 177Q62 177 61 177Q61 177 60 176Q59 176 59 175Q59 174 59 174Q59 173 60 173Q60 172 61 172Q62 171 63 171Q64 172 65 172Q65 173 65 173Z', 'M84 176Q84 177 84 178Q84 179 83 180Q82 180 81 181Q80 181 78 180Q77 180 76 179Q75 178 74 177Q74 176 75 175Q75 174 76 173Q77 173 78 172Q79 172 80 173Q81 173 82 174Q83 175 84 176Z', 'M-10 84Q-10 85 -10 86Q-10 87 -11 88Q-12 89 -13 90Q-14 90 -15 90Q-17 90 -17 89Q-18 89 -18 88Q-19 87 -18 86Q-18 85 -17 83Q-16 82 -15 82Q-14 81 -13 81Q-12 82 -11 82Q-10 83 -10 84Z'],
+  },
 };
-const SPLATS = [[188, 18, 5], [176, 128, 3.4], [8, 120, 4], [104, 136, 2.6], [194, 70, 2.2]];
 
 function blot(kind, parent) {
   const host = el('div', `ga-blot ga-blot-${kind}`, parent);
-  const art = svg('svg', { viewBox: '0 0 200 140', preserveAspectRatio: 'none' }, host);
-  svg('path', { d: BLOTS[kind] }, art);
-  for (const [cx, cy, r] of SPLATS) svg('circle', { cx, cy, r }, art);
+  const art = svg('svg', { viewBox: '0 0 200 200', preserveAspectRatio: 'none' }, host);
+  for (const d of [BLOTS[kind].body, ...BLOTS[kind].drops]) svg('path', { d }, art);
   return host;
 }
 
@@ -351,12 +357,15 @@ function playExit(look) {
   const w = innerWidth;
   const h = innerHeight;
   const narrow = w < 960;
+  // Phones share the garden's compact layout (garden/spring/viewport.js), where the two flowers coincide.
+  const phone = w <= 640;
   const overlay = el('div', 'ga-exit');
   overlay.setAttribute('aria-hidden', 'true');
   overlay.inert = true;
   const scene = el('div', 'ga-exit-scene', overlay);
 
-  // The sign-in as it stood: the stage moves in, the form is copied without ids, names or typed values.
+  // The sign-in as it stood: the stage moves in, the form is copied without ids or names. It must look
+  // exactly as it did, so the e-mail stays and a password shows the same dots from a filler, never the secret.
   // The astrolabe and the flower turn slowly all the time. Moving them into the overlay would
   // restart those turns from zero (a visible jump), so they are held at the angle they show now.
   const turning = [...look.querySelectorAll('.ga-ring-outer, .ga-ring-inner, .ga-head-turn')];
@@ -374,11 +383,20 @@ function playExit(look) {
     card.classList.remove('hidden');
     card.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
     card.querySelectorAll('[name]').forEach(node => node.removeAttribute('name'));
-    card.querySelectorAll('input').forEach(input => { input.value = ''; });
+    card.querySelectorAll('input').forEach(input => {
+      if (input.type === 'password') input.value = '*'.repeat(input.value.length);
+      else if (input.type !== 'email') input.value = '';
+    });
     scene.append(card);
   }
   document.body.append(overlay);
-  if (card) card.scrollTop = shellScroll;
+  if (card) {
+    card.scrollTop = shellScroll;
+    // The waiting button breathes from the moment the form was sent; its copy carries on from there
+    // instead of starting over.
+    const copy = card.getAnimations({ subtree: true }).find(animation => animation.animationName === 'ga-wait');
+    if (copy) copy.currentTime = Math.max(0, performance.now() - sentAt);
+  }
 
   const bloom = look.querySelector('.ga-bloom');
   const animations = [];
@@ -464,12 +482,15 @@ function playExit(look) {
   const rings = svg('svg', { class: 'ga-exit-rings', viewBox: `0 0 ${w} ${h}` }, overlay);
   const edge = svg('circle', { cx: f(cx), cy: f(cy), r: f(reach), class: 'is-ink' }, rings);
   const inner = svg('circle', { cx: f(cx), cy: f(cy), r: f(reach * 0.985), class: 'is-snow' }, rings);
-  for (const ring of [edge, inner]) ring.style.transformOrigin = `${f(cx)}px ${f(cy)}px`;
+  // A fine echo ring trails the edge, so the opening reads as concentric hairlines spreading out.
+  const echo = svg('circle', { cx: f(cx), cy: f(cy), r: f(reach), class: 'is-echo' }, rings);
+  for (const ring of [edge, inner, echo]) ring.style.transformOrigin = `${f(cx)}px ${f(cy)}px`;
   const start = tips * 1.04;
   const ringIn = { duration: 420, delay: OPEN_AT - 420, easing: 'ease-out' };
   for (const ring of [edge, inner]) {
     run(ring, [{ opacity: 0, transform: `scale(${f(start / reach)})` }, { opacity: 1, transform: `scale(${f(start / reach)})` }], ringIn);
   }
+  run(echo, [{ opacity: 0, transform: `scale(${f(start / reach)})` }, { opacity: 0, transform: `scale(${f(start / reach)})` }], ringIn);
 
   (async () => {
     // The garden lays out its title screen under the overlay; the opening waits for it, never forever.
@@ -489,16 +510,26 @@ function playExit(look) {
     const opening = run(scene, [{ clipPath: ringPath(w, h, cx, cy, start) }, { clipPath: ringPath(w, h, cx, cy, reach) }], open);
     run(edge, [{ transform: `scale(${f(start / reach)})`, opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 0 }], open);
     run(inner, [{ transform: `scale(${f(start / reach)})`, opacity: 1 }, { opacity: 0.8, offset: 0.5 }, { transform: 'scale(1)', opacity: 0 }], open);
-    // The astrolabe keeps ticking as it fades; the flower holds a moment longer, then hands over to the garden.
+    run(echo, [{ transform: `scale(${f(start / reach)})`, opacity: 0 }, { opacity: 0.7, offset: 0.18 }, { opacity: 0.5, offset: 0.6 },
+      { transform: 'scale(0.9)', opacity: 0 }], { ...open, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' });
+    // The astrolabe keeps turning as it fades, a step ahead of the flower.
     for (const node of bloom?.querySelectorAll('.ga-ring-outer, .ga-ring-inner') ?? []) {
-      run(node, [{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], { duration: OPEN_MS * 0.55, easing: 'ease-in-out' });
+      run(node, [{ opacity: 1 }, { opacity: 0 }], { duration: OPEN_MS * 0.36, easing: 'ease-in' });
     }
-    // As the circle leaves its petal tips, the flower breathes out into it and is gone before the garden settles.
-    lift.style.transformOrigin = `${f(cx)}px ${f(cy)}px`;
+    // As the circle leaves its petal tips, the flower fades into the garden. On a phone the garden's
+    // own flower lies exactly under it (auth.css), so one simply becomes the other; elsewhere the garden's
+    // flower is across the screen, and this one closes softly round its hub as it goes, the way it opened
+    // on arrival, so it never lies over the garden's art.
+    if (!phone) {
+      bloom?.querySelectorAll('.ga-unfurl').forEach((petal, i) => {
+        run(petal, [{ transform: 'none' }, { transform: 'scale(0.62)' }],
+          { duration: OPEN_MS * 0.5, delay: (i % 4) * 26, easing: 'cubic-bezier(0.5, 0, 0.75, 0.6)' });
+      });
+    }
     // The garden's lettering waits until the flower has gone, so the two never lie over each other.
-    wait(OPEN_MS * 0.42).then(releaseLettering);
-    run(lift, [{ opacity: 1, transform: 'none' }, { opacity: 1, offset: 0.25 }, { opacity: 0, transform: 'scale(1.08)' }],
-      { duration: OPEN_MS * 0.6, easing: 'cubic-bezier(0.4, 0, 0.4, 1)' });
+    wait(OPEN_MS * 0.36).then(releaseLettering);
+    run(lift, [{ opacity: 1 }, { opacity: 1, offset: 0.18 }, { opacity: 0 }],
+      { duration: OPEN_MS * (phone ? 0.62 : 0.5), easing: 'cubic-bezier(0.4, 0, 0.6, 1)' });
     await opening?.finished.catch(() => {});
     finish();
   })().catch(finish);
@@ -506,12 +537,14 @@ function playExit(look) {
 
 let mounted = false;
 let armedAt = -Infinity;
+let sentAt = 0;
 let shellScroll = 0;
 
 /** A form was sent from the sign-in screens: the next opening of the app is a sign-in. */
 function arm(event) {
   if (!event.target?.closest?.('#authRoot')) return;
   armedAt = performance.now();
+  sentAt = armedAt;
   document.body.classList.add('ga-armed');
   shellScroll = document.getElementById('authRoot')?.scrollTop ?? 0;
 }
