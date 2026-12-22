@@ -69,3 +69,19 @@
 @keyframes gs-sheet-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
 @keyframes gs-sheet-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px) scale(0.97); } }
 @media (prefers-reduced-motion: reduce) { .gs-sheet[open], .gs-sheet[data-state="closed"] { animation-duration: 1ms; } }
+
+/* New map / Rename map (garden/spring/map-dialogs.js): name and map settings on ink underlines. */
+.gs-map-field, .gs-map-sheet .modal-section { display: grid; gap: 6px; margin: 0 0 16px; }
+.gs-map-field .gs-sheet-label { margin: 0; }
+.gs-map-sheet .input-label {
+  font-family: var(--gs-sheet-text); font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--gs-sheet-soft);
+}
+.gs-map-sheet .map-settings-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 16px; align-items: end; }
+.gs-map-sheet input:not([type="checkbox"], [type="radio"]), .gs-map-sheet select {
+  width: 100%; min-height: 44px; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--gs-sheet-ink); border-radius: 0;
+  background: transparent; box-shadow: none; color: var(--gs-sheet-ink); font-family: var(--gs-sheet-text); font-size: 16px;
+}
+.gs-map-sheet .gs-map-name { font-size: 20px; }
+.gs-map-sheet input:focus, .gs-map-sheet select:focus { outline: none; border-bottom-width: 2px; border-bottom-color: var(--gs-sheet-accent); }
+.gs-map-sheet:has(.time-picker-panel:not([hidden])) { overflow: visible; }

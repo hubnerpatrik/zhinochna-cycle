@@ -40,7 +40,37 @@
 }
 .gs-month-panel.is-compact .gs-month-content { padding-bottom: 16px; }
 
-.gs-month-header { display: flex; align-items: center; gap: 8px; }
+/* The map the flower belongs to: its name in the display face, Rename as a small underlined word. */
+.gs-month-map { display: flex; align-items: baseline; gap: 12px; min-width: 0; margin-bottom: 10px; }
+.gs-month-map-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--g-font-display); font-size: 22px; line-height: 1.1; color: var(--g-ink);
+}
+.gs-month-rename {
+  flex: none; min-height: 32px; padding: 0 2px; color: var(--g-ink-soft);
+  font-family: var(--g-font-text); font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+}
+.gs-month-rename > span { border-bottom: 1px solid color-mix(in srgb, var(--g-ink) 40%, transparent); transition: border-color 160ms ease-out, color 160ms ease-out; }
+@media (hover: hover) { .gs-month-rename:hover > span { color: var(--g-ink); border-bottom-color: var(--g-crimson); } }
+.gs-month-panel.is-compact .gs-month-map { margin-bottom: 2px; }
+.gs-month-panel.is-compact .gs-month-map-name { font-size: 17px; }
+.gs-month-panel.is-compact .gs-month-rename { min-height: 28px; }
+
+/* Above the date block, whose big numerals overhang it, so the month arrows stay clickable. */
+.gs-month-header { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; }
+/* ‹ month ›: the map's months, one step at a time (a month that has not started stays shut). */
+.gs-month-monthstep {
+  display: inline-grid; flex: none; place-items: center; width: 32px; height: 32px; margin: 0 -6px;
+  color: var(--g-ink); font-family: var(--g-font-display); font-size: 24px; line-height: 1;
+  transition: color 160ms ease-out, translate 160ms ease-out;
+}
+.gs-month-monthstep > span { translate: 0 -2px; }
+.gs-month-monthstep:disabled { color: var(--g-ink-soft); opacity: 0.35; cursor: default; }
+@media (hover: hover) {
+  .gs-month-monthstep:enabled:hover { color: var(--g-crimson); }
+  .gs-month-monthstep.is-prev:enabled:hover { translate: -2px 0; }
+  .gs-month-monthstep.is-next:enabled:hover { translate: 2px 0; }
+}
 .gs-month-header-name {
   font-family: var(--g-font-text); font-size: 12px; font-weight: 700; text-transform: uppercase;
   letter-spacing: 0.24em; color: var(--g-ink-soft);

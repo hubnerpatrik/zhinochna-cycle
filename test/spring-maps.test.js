@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { MemoryStorage } from './setup.js';
+globalThis.localStorage = new MemoryStorage();
+const { store } = await import('../store.js');
+const { readMaps, createGardenMap, renameGardenMap } = await import('../garden/spring/records.js');
+const { ADD_MAP_KEY, mapFlowerLabel, mapFlowers, mapLayoutId } = await import('../garden/spring/garden-model.js');
+const { createNavStore } = await import('../garden/spring/nav-store.js');
+
+const TODAY = '2026-12-18';
+
+test('every map is one flower of the garden line, oldest first', () => {
+  const maps = [
+    { id: 'b', name: 'Autumn', createdAt: '2026-09-01T10:00:00Z', status: 'closed', entries: { '2026-10-03': { temp: 36.5 }, '2026-09-20': { bleeding: 'menstruation' } } },
+    { id: 'a', name: 'Spring', createdAt: '2026-03-01T10:00:00Z', status: 'closed', entries: {} },
+    { id: 'c', name: 'Winter', createdAt: '2026-12-01T10:00:00Z', status: 'open', entries: { '2026-11-30': { temp: 36.4 } } },
+  ];
+  const flowers = mapFlowers(maps, { activeMapId: 'c', today: TODAY });
+  assert.deepEqual(flowers.map(f => f.key), ['a', 'b', 'c']);
+  const [spring, autumn, winter] = flowers;
+  assert.equal(spring.monthKey, '2026-12', 'a map without records shows the current month');
+  assert.equal(autumn.monthKey, '2026-10', 'another map shows the month of its last record');
+  assert.equal(winter.monthKey, '2026-12', 'the active map shows the current month, like the title logo');
+  assert.equal(autumn.info.recordedDays, 2, 'recorded days count the whole map, not one month');
+  assert.equal(autumn.info.first, '2026-09-20');
+  assert.equal(autumn.info.last, '2026-10-03');
+  assert.equal(winter.info.isActive, true);
+  assert.equal(autumn.info.isClosed, true);
+  assert.equal(autumn.petals.length, 31, 'petals are the days of the shown month');
+  assert.notEqual(spring.seed, autumn.seed);
+  assert.equal(mapFlowerLabel(autumn.info), 'Autumn, 2 recorded days');
+  assert.equal(mapFlowerLabel(winter.info), 'Winter, Active map, 1 recorded day');
+  assert.equal(mapLayoutId('c'), 'flower-map-c');
+});
+
+test('the garden lists the stored maps with their own records and legacy fertile range', () => {
+  store.reset();
+  const first = store.createMap('First');
+  store.entries['2026-11-02'] = { temp: 36.3 };
+  const second = store.createMap('Second');
+  store.maps[first.id].fertileRange = { start: '2026-11-04', end: '2026-11-04' };
+  store.entries['2026-12-01'] = { temp: 36.6 };
+  const maps = readMaps();
+  assert.deepEqual(maps.map(m => m.id), [first.id, second.id]);
+  assert.equal(maps[0].entries['2026-11-02'].temp, 36.3);
+  assert.equal(maps[0].entries['2026-11-04'].isFertile, true, 'another map folds its own legacy range');
+  assert.equal(maps[1].entries['2026-12-01'].temp, 36.6, 'the active map reads the live entries');
+});
+
+test('a new map is created and renamed through the classic store', () => {
+  store.reset();
+  store.createMap('Old');
+  const created = createGardenMap('  New cycle ', { age: '31' });
+  assert.ok(created);
+  assert.equal(store.getActiveMapId(), created.id, 'the new map becomes the active map');
+  assert.equal(store.getMap(created.id).name, 'New cycle');
+  assert.equal(createGardenMap('   '), null, 'an empty name creates nothing');
+  assert.equal(renameGardenMap(created.id, '  Renamed '), true);
+  assert.equal(store.getMap(created.id).name, 'Renamed');
+  assert.equal(renameGardenMap(created.id, ' '), false);
+  assert.equal(store.getMap(created.id).name, 'Renamed');
+});
+
+test('the garden line steps over maps and the plus at its end', () => {
+  const keys = ['a', 'b', ADD_MAP_KEY];
+  const nav = createNavStore({ today: () => TODAY, gardenKeys: () => keys, initial: { focusMap: 'a' } });
+  nav.enterGarden();
+  nav.focusMapBy(5);
+  assert.equal(nav.get().focusMap, ADD_MAP_KEY, 'focus is clamped to the plus');
+  nav.focusMapBy(-1);
+  assert.equal(nav.get().focusMap, 'b');
+  nav.setFocusMap('missing');
+  assert.equal(nav.get().focusMap, 'b');
+  nav.pluckMap('b', '2026-10');
+  assert.equal(nav.get().scene, 'month');
+  assert.equal(nav.get().openMonth, '2026-10');
+  assert.equal(nav.get().focusDay, '2026-10-01');
+  nav.back();
+  assert.equal(nav.get().scene, 'garden');
+  assert.equal(nav.get().focusMap, 'b', 'back returns to the map that was opened');
+});
+
+test('inside a map, months are browsed freely up to the current one', () => {
+  const nav = createNavStore({ today: () => TODAY, gardenKeys: () => ['a'] });
+  nav.pluckMap('a', '2026-12');
+  assert.equal(nav.get().focusDay, TODAY, 'the current month lifts today');
+  nav.shiftMonth(1);
+  assert.equal(nav.get().openMonth, '2026-12', 'a month that has not started cannot be opened');
+  nav.setFocusDay('2026-12-15');
+  nav.shiftMonth(-1);
+  assert.equal(nav.get().openMonth, '2026-11');
+  assert.equal(nav.get().focusDay, '2026-11-15', 'the lifted day keeps its number');
+  nav.setFocusDay('2026-11-30');
+  for (let i = 0; i < 9; i += 1) nav.shiftMonth(-1);
+  assert.equal(nav.get().openMonth, '2026-02');
+  assert.equal(nav.get().focusDay, '2026-02-28', 'the day number is clamped to the month');
+  nav.shiftMonth(-14);
+  assert.equal(nav.get().openMonth, '2024-12', 'there is no lower bound');
+  nav.openDayPage('2024-12-01');
+  nav.shiftOpenDay('2024-11-30');
+  assert.equal(nav.get().openMonth, '2024-11', 'the day page walks into an earlier month');
+  nav.shiftOpenDay('2026-12-19');
+  assert.equal(nav.get().openDay, '2024-11-30', 'but not into the future');
+});

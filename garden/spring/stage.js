@@ -6,8 +6,8 @@
 // A scene is created when the prototype would mount it and leaves (its exit motion) when
 // it would unmount, like AnimatePresence.
 
-import { addDays, daysInMonth, gardenMonthKeys, monthKeyOf, todayKey } from './dates.js';
-import { monthInfo } from './garden-model.js';
+import { addDays, daysInMonth, monthKeyOf, todayKey } from './dates.js';
+import { ADD_MAP_KEY, mapInfo, mapName, monthInfo } from './garden-model.js';
 import { bloomLayout } from './geometry.js';
 import { MENU_ACCENTS, TONE_COLORS } from './palette.js';
 import { prefersReducedMotion } from './motion.js';
@@ -24,7 +24,9 @@ import { createChartPage } from './chart-page.js';
 import { createSceneWipe } from './scene-wipe.js';
 import { createHud } from './hud.js';
 import { createProfileDialog } from './profile-dialog.js';
-import { RECORDS_CHANGED } from './records.js';
+import { RECORDS_CHANGED, activeMapId, createGardenMap, readMaps, renameGardenMap } from './records.js';
+import { openMapSheet } from './map-dialogs.js';
+import { showToast } from './day-dialogs.js';
 import { installSelectMenus } from './select-menu.js';
 
 const WHEEL_STEP = 100;
@@ -58,9 +60,15 @@ function slot(parent) {
   };
 }
 
-/** Mounts the garden stage into `root`. Returns { el, refresh(), destroy() }. */
-export function createSpringStage({ root = document.body, readEntries, onClassic, onLanguage, mapId = null, initialNav = null } = {}) {
-  const nav = createNavStore({ initial: initialNav });
+/**
+ * Mounts the garden stage into `root`. Returns { el, nav, refresh(), suspend(), resume(), destroy() }.
+ * onOpenMap(mapId) makes a map the active one the way the app does (route + store), synchronously.
+ */
+export function createSpringStage({ root = document.body, readEntries, onClassic, onLanguage, onOpenMap, initialNav = null } = {}) {
+  let maps = readMaps();
+  let mapId = activeMapId();
+  const nav = createNavStore({ initial: initialNav, gardenKeys: () => [...maps.map(m => m.id), ADD_MAP_KEY] });
+  if (!nav.get().focusMap) nav.set({ focusMap: mapId });
   const layout = createSharedLayout();
   // A language change may leave the day page: it asks the page's guard (unsaved edits) first.
   const changeLanguage = async code => {
@@ -109,6 +117,42 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
 
   const accentOf = month => TONE_COLORS[monthInfo(month, entries).tone].accent;
 
+  // ── maps ──
+  /** Plucks a map's flower on the month its garden head shows; another map becomes the active one. */
+  function openMap(id) {
+    const map = maps.find(m => m.id === id);
+    if (!map) return;
+    const { monthKey } = mapInfo(map, { activeMapId: mapId });
+    if (id !== mapId) {
+      onOpenMap?.(id);
+      refresh();
+      if (mapId !== id) return;
+    }
+    nav.pluckMap(id, monthKey);
+  }
+
+  async function addMap() {
+    const result = await openMapSheet({ mode: 'create' });
+    if (!result) return;
+    const created = createGardenMap(result.name, result.settings);
+    if (!created) { showToast(stage, 'Changes could not be saved. Please try again.', { error: true }); return; }
+    onOpenMap?.(created.id);
+    refresh();
+    nav.setFocusMap(created.id);
+    focusAfterStep();
+    showToast(stage, 'Map created ✓');
+  }
+
+  async function renameMap() {
+    const map = maps.find(m => m.id === mapId);
+    if (!map) return;
+    const result = await openMapSheet({ mode: 'rename', name: map.name });
+    if (!result) return;
+    if (!renameGardenMap(map.id, result.name)) { showToast(stage, 'Changes could not be saved. Please try again.', { error: true }); return; }
+    refresh();
+    showToast(stage, 'Map renamed ✓');
+  }
+
   // ── petal → page ──
   // The petal stays on the flower (Patrik, 2026-12-21): the page pins its own copy to the card.
   function openDayPage(dateKey, returnTo = null) {
@@ -127,8 +171,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   // ── scene-change paint ──
   function wipe(before, scene) {
     if (before === scene || prefersReducedMotion()) return;
-    const { openMonth, focusMonth } = nav.get();
-    const accent = accentOf(openMonth ?? focusMonth);
+    const accent = accentOf(nav.get().openMonth ?? monthKeyOf(todayKey()));
     let host = null;
     let shot = null;
     if (before === 'title' || scene === 'title') {
@@ -151,9 +194,9 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   function focusScene(scene) {
     clearTimeout(focusTimer);
     focusTimer = setTimeout(() => {
-      const { focusMonth, focusDay } = nav.get();
+      const { focusMap, focusDay } = nav.get();
       const selector = scene === 'title' ? '[data-title-item]'
-        : scene === 'garden' ? `[data-month-button="${focusMonth}"]`
+        : scene === 'garden' ? `[data-garden-key="${CSS.escape(focusMap ?? '')}"]`
           : scene === 'month' ? `[data-day-button="${focusDay}"]`
             : scene === 'chart' ? '.dc-scroll'
               : '[data-parchment-start]';
@@ -169,26 +212,35 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
     stage.dataset.ambient = s.ambientPaused ? 'paused' : 'running';
     stage.dataset.scene = s.scene;
     backdrop.update({ scene: s.scene === 'chart' ? 'month' : s.scene, viewport });
-    hud.update(s);
+    const map = maps.find(m => m.id === mapId);
+    hud.update({ ...s, mapName: map ? mapName(map) : '' });
 
+    const pluckedKey = s.scene === 'title' || s.scene === 'garden' ? null : s.openMap;
     garden.sync(s.scene !== 'title', props => createGardenScene(ctx, props), {
-      ...common,
-      months: gardenMonthKeys(),
-      focusMonth: s.focusMonth,
-      pluckedMonth: bloomMonth,
+      viewport,
+      maps,
+      activeMapId: mapId,
+      focusKey: s.focusMap,
+      pluckedKey,
       dimmed: s.scene === 'month' || s.scene === 'day' || s.scene === 'chart',
-      onFocusMonth: m => nav.setFocusMonth(m),
-      onOpenMonth: m => nav.pluckMonth(m),
+      onFocus: key => nav.setFocusMap(key),
+      onOpen: openMap,
+      onAdd: () => void addMap(),
     });
     title.sync(s.scene === 'title', props => createTitleScreen(ctx, props), {
       ...common,
-      onEnter: () => nav.enterGarden(),
-      onToday: () => nav.goToToday(),
+      mapId,
+      onEnter: () => nav.enterGarden(mapId),
+      onToday: () => nav.goToToday(mapId),
       onProfile: () => profile.open(),
     });
     bloom.sync(Boolean(bloomMonth), props => createMonthBloom(ctx, props), {
       ...common,
+      mapId,
+      mapName: map ? mapName(map) : '',
       monthKey: bloomMonth,
+      onShiftMonth: delta => nav.shiftMonth(delta),
+      onRename: () => void renameMap(),
       focusDay: s.focusDay,
       dimmed: s.scene === 'day',
       onFocusDay: d => nav.setFocusDay(d),
@@ -223,7 +275,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   function focusAfterStep() {
     requestAnimationFrame(() => {
       const s = nav.get();
-      const sel = s.scene === 'garden' ? `[data-month-button="${s.focusMonth}"]` : s.scene === 'month' ? `[data-day-button="${s.focusDay}"]` : null;
+      const sel = s.scene === 'garden' ? `[data-garden-key="${CSS.escape(s.focusMap ?? '')}"]` : s.scene === 'month' ? `[data-day-button="${s.focusDay}"]` : null;
       if (sel) stage.querySelector(sel)?.focus({ preventScroll: true });
     });
   }
@@ -239,7 +291,7 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
 
   function step(delta) {
     const scene = nav.get().scene;
-    if (scene === 'garden') nav.focusMonthBy(delta);
+    if (scene === 'garden') nav.focusMapBy(delta);
     else if (scene === 'month') stepDay(delta);
   }
 
@@ -286,19 +338,19 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
       event.preventDefault();
       focusAfterStep();
       const { openMonth } = nav.get();
-      if (scene === 'garden') nav.setFocusMonth(gardenMonthKeys()[0]);
+      if (scene === 'garden') nav.focusMapBy(-Infinity);
       else if (scene === 'month' && openMonth) nav.setFocusDay(`${openMonth}-01`);
     } else if (event.key === 'End' && !event.repeat) {
       event.preventDefault();
       focusAfterStep();
       const { openMonth } = nav.get();
-      if (scene === 'garden') nav.setFocusMonth(monthKeyOf(todayKey()));
+      if (scene === 'garden') nav.focusMapBy(Infinity);
       else if (scene === 'month' && openMonth) {
         const last = `${openMonth}-${String(daysInMonth(openMonth)).padStart(2, '0')}`;
         nav.setFocusDay(last > todayKey() ? todayKey() : last);
       }
     } else if ((event.key === 't' || event.key === 'T') && !event.repeat) {
-      nav.goToToday();
+      nav.goToToday(mapId);
     }
   }
 
@@ -347,8 +399,17 @@ export function createSpringStage({ root = document.body, readEntries, onClassic
   }
   listen(true);
 
+  /** Re-reads the maps and the active map's records; another active map sends the visitor to its flower in the garden. */
   function refresh() {
     entries = readEntries();
+    maps = readMaps();
+    const active = activeMapId();
+    if (active !== mapId) {
+      mapId = active;
+      const { scene } = nav.get();
+      if (scene !== 'title' && scene !== 'garden') nav.set({ scene: 'garden', direction: -1, openMap: null, openMonth: null, openDay: null, dayReturn: null });
+      nav.set({ focusMap: mapId });
+    }
     render();
   }
 

@@ -3,13 +3,15 @@
 // A big half gerbera on the right (hub right, one petal per calendar day fanning left), focusable
 // petal twins laid over the drawn petals, and a white paper panel on the left with the lifted
 // day in huge Didone numerals.
+// The panel's head names the map (with Rename) and steps through its months (‹ month ›).
 //   createMonthBloom(ctx, props) → { el, update(props), leave() }
-//   props = { monthKey, focusDay, dimmed, onFocusDay, onOpenDay, onOpenChart, viewport, entries }
-// The shared flower element is claimed through ctx.layout.morph('flower-YYYY-MM', layer).
+//   props = { mapId, mapName, monthKey, focusDay, dimmed, onFocusDay, onOpenDay, onOpenChart,
+//             onShiftMonth(delta), onRename, viewport, entries }
+// The shared flower element is claimed through ctx.layout.morph(mapLayoutId(mapId), layer).
 
 import { t } from '../../i18n.js';
-import { WEEKDAYS } from './dates.js';
-import { monthInfo, monthPetals } from './garden-model.js';
+import { WEEKDAYS, addMonths, monthKeyOf, todayKey } from './dates.js';
+import { mapLayoutId, monthInfo, monthPetals } from './garden-model.js';
 import { bloomLayout, bloomPoint, petalAngle } from './geometry.js';
 import {
   EASE_OUT, EASE_WIPE, REDUCED, SPRING_PLUCK, SPRING_SNAP,
@@ -363,11 +365,33 @@ function createDayPanel(initial) {
     paper.append(sheet, content);
     root.append(paint, paper);
 
-    // Header: year tag, month name, hairline.
+    // The map this flower belongs to, with Rename (Patrik: renaming lives in the flower's detail).
+    const mapRow = h('div', 'gs-month-map');
+    const mapNameEl = h('span', 'gs-month-map-name');
+    const rename = h('button', 'g-focus gs-month-rename', { type: 'button' });
+    const renameLabel = h('span');
+    renameLabel.textContent = t('Rename');
+    rename.append(renameLabel);
+    rename.setAttribute('aria-label', t('Rename map'));
+    rename.addEventListener('click', () => s.onRename?.());
+    mapRow.append(mapNameEl, rename);
+
+    // Header: year tag, ‹ month name ›, hairline.
     const header = h('div', 'gs-month-header');
     const year = createSkewTag({ text: String(s.year), tone: 'ink' });
     const monthEl = h('span', 'gs-month-header-name');
     monthEl.textContent = t(s.monthName);
+    const monthStep = dir => {
+      const button = h('button', `g-focus gs-month-monthstep ${dir < 0 ? 'is-prev' : 'is-next'}`, { type: 'button' });
+      button.setAttribute('aria-label', t(dir < 0 ? 'Previous month' : 'Next month'));
+      const glyph = h('span', null, { 'aria-hidden': 'true' });
+      glyph.textContent = dir < 0 ? '‹' : '›';
+      button.append(glyph);
+      button.addEventListener('click', () => s.onShiftMonth?.(dir));
+      return button;
+    };
+    const prevMonth = monthStep(-1);
+    const nextMonth = monthStep(1);
     // The month's temperature chart: a small ink tag at the end of the header line.
     const chart = h('button', 'g-focus gs-month-chart', { type: 'button' });
     const chartLabel = h('span', 'gs-month-chart-label');
@@ -379,7 +403,7 @@ function createDayPanel(initial) {
       chart.title = t('Coming soon');
     }
     chart.addEventListener('click', () => s.onOpenChart?.());
-    header.append(year.el, monthEl, h('span', 'gs-month-header-rule', { 'aria-hidden': 'true' }), chart);
+    header.append(year.el, prevMonth, monthEl, nextMonth, h('span', 'gs-month-header-rule', { 'aria-hidden': 'true' }), chart);
 
     const date = createDateBlock(compact);
     const scroller = h('div', 'gs-month-scroller');
@@ -403,10 +427,11 @@ function createDayPanel(initial) {
       li.append(createGlyph(l.kind, 'gs-month-glyph is-s'), label);
       legend.append(li);
     }
-    content.append(header, date.el, scroller, actions, legend);
+    content.append(mapRow, header, date.el, scroller, actions, legend);
 
-    parts = { paint, paper, content, header, headerName: monthEl, yearTag: year, date, scroller, block: null, blockKey: null, open, openBrush: null, brushKey: null, prev, next, legend };
+    parts = { paint, paper, content, header, mapName: mapNameEl, nextMonth, headerName: monthEl, yearTag: year, date, scroller, block: null, blockKey: null, open, openBrush: null, brushKey: null, prev, next, legend };
 
+    enter(mapRow, reduce ? { opacity: 0 } : { opacity: 0, x: -30 }, { opacity: 1, x: 0 }, SPRING_SNAP, ms(rowDelay(0)), instant);
     enter(header, reduce ? { opacity: 0 } : { opacity: 0, x: -30 }, { opacity: 1, x: 0 }, SPRING_SNAP, ms(rowDelay(0)), instant);
     enter(actions, reduce ? { opacity: 0 } : { opacity: 0, x: -30 }, { opacity: 1, x: 0 }, SPRING_SNAP, ms(rowDelay(9)), instant);
     enter(legend, { opacity: 0 }, { opacity: 1 }, tween(300, EASE_DEFAULT), ms(rowDelay(10)), instant);
@@ -459,6 +484,8 @@ function createDayPanel(initial) {
       paddingLeft: px(padX), paddingRight: px(compact ? padX : padX + 12), paddingTop: px(box.contentTop),
     });
     parts.headerName.textContent = t(s.monthName);
+    parts.mapName.textContent = s.mapName;
+    parts.nextMonth.disabled = !s.canShiftForward;
     const dayFont = compact ? 84 : Math.round(Math.min(168, Math.max(104, s.height * 0.17)));
     const instant = parts.instant;
     parts.date.update({ current, tone: s.tone, dayFont, reduce, delay: rowDelay(1), instant });
@@ -514,7 +541,8 @@ function createDayPanel(initial) {
   }
 
   function update(next) {
-    const rebuilt = next.compact !== compact || !parts;
+    // Another month brings its own colour and year: the panel is rebuilt in place, without entrance.
+    const rebuilt = next.compact !== compact || !parts || next.monthKey !== s.monthKey;
     s = next;
     if (rebuilt) { const was = Boolean(parts); compact = next.compact; build(was); }
     apply();
@@ -553,6 +581,7 @@ export function createMonthBloom(ctx, initialProps) {
   let lastFocusDay;
   let lastDimmed = null;
   let lastTurn = null;
+  let lastMonth = null;
 
   const el = h('section', 'gs-month');
   const srTitle = h('h2', 'gs-sr-only');
@@ -586,7 +615,7 @@ export function createMonthBloom(ctx, initialProps) {
 
   function claimFlower() {
     if (!alive) return;
-    const id = `flower-${props.monthKey}`;
+    const id = mapLayoutId(props.mapId);
     if (layerId && layerId !== id) ctx.layout.release(layerId, layer);
     layerId = id;
     ctx.layout.morph(id, layer);
@@ -677,7 +706,9 @@ export function createMonthBloom(ctx, initialProps) {
 
     // Day panel.
     const panelProps = {
-      box, tone: info.tone, monthName: info.nameNominative, year: info.year, petals, current, currentIndex,
+      box, tone: info.tone, monthKey: props.monthKey, monthName: info.nameNominative, year: info.year, petals, current, currentIndex,
+      mapName: props.mapName, canShiftForward: addMonths(props.monthKey, 1) <= monthKeyOf(todayKey()),
+      onShiftMonth: props.onShiftMonth, onRename: props.onRename,
       entry: entries[current.dateKey], compact, height, dimmed, onFocusDay: props.onFocusDay, onOpenDay: props.onOpenDay,
       onOpenChart: props.onOpenChart,
     };
@@ -715,6 +746,12 @@ export function createMonthBloom(ctx, initialProps) {
     followFocus();
 
 
+    // Another month of the map: the counter blot and the compass label follow it.
+    if (!first && lastMonth !== props.monthKey) {
+      blot.update({ color: COUNTER_BLOT[info.tone] });
+      compass.update({ label: `${t(info.nameNominative).toUpperCase()} · ${info.year}` });
+    }
+    lastMonth = props.monthKey;
     lastDimmed = dimmed;
     if (first) mounted = true;
   }
@@ -743,7 +780,7 @@ export function createMonthBloom(ctx, initialProps) {
     update(next) {
       props = { ...props, ...next };
       render();
-      if (layerId !== `flower-${props.monthKey}`) claimFlower();
+      if (layerId !== mapLayoutId(props.mapId)) claimFlower();
     },
     async leave() {
       alive = false;

@@ -1,20 +1,21 @@
-// garden/spring/garden-scene.js — the garden: one long diagonal strand of months (ported 1:1 from garden-scene.tsx).
+// garden/spring/garden-scene.js — the garden: one long diagonal strand of maps (ported from garden-scene.tsx).
 // ─────────────────────────────────────────────
 // A timeline hairline with diamond nodes, ticks and a weaving second strand runs from the
-// bottom-left to the top-right. Every month stands on its node on a swaying stem; the focused
-// month is the biggest, sits in the left third and owns a freshly painted brush stroke behind
-// its giant name. Heads share `flower-${monthKey}` with the title logo and the month bloom
-// (ctx.layout). Heads are fixed-size boxes positioned by translate + scale (60 fps with 14 of
-// them); only the hit target is sized from JS.
+// bottom-left to the top-right. Every map stands on its node on a swaying stem, oldest first;
+// a painted plus at the end of the line creates a new map. The focused map is the biggest,
+// sits in the left third and owns a freshly painted brush stroke behind its giant name. A map's
+// head draws one month of it (garden-model mapFlowers) and shares mapLayoutId(id) with the title
+// logo and the month bloom (ctx.layout). Heads are fixed-size boxes positioned by translate +
+// scale; only the hit target is sized from JS.
 //
 //   createGardenScene(ctx, props) → { el, update(props), leave() → Promise }
-//   props: { months, focusMonth, pluckedMonth, dimmed, onFocusMonth, onOpenMonth, viewport, entries }
+//   props: { maps, activeMapId, focusKey, pluckedKey, dimmed, onFocus, onOpen, onAdd, viewport }
 
-import { t } from '../../i18n.js';
+import { getLocale, t } from '../../i18n.js';
 import { escapeHtml } from '../../views/view-utils.js';
-import { MONTHS_NOMINATIVE, parseMonthKey } from './dates.js';
-import { monthFlowerLabel, monthInfo, monthPetals, recordedDaysLabel } from './garden-model.js';
-import { DIM_SCALE, DIM_SHIFT, BUD_BOOST, f1, lineLayout, geomAt, headBox, helixPath, monthSeed, stalkShape, tornEnd } from './garden-line.js';
+import { formatMonthPeriod } from '../../month-period.js';
+import { ADD_MAP_KEY, mapFlowerLabel, mapFlowers, mapLayoutId, mapName, recordedDaysLabel } from './garden-model.js';
+import { DIM_SCALE, DIM_SHIFT, f1, lineLayout, geomAt, headBox, helixPath, stalkShape, tornEnd } from './garden-line.js';
 import {
   BACK_SPEED, EASE_OUT, EASE_WIPE, REDUCED, SPRING_DRIFT, SPRING_SNAP,
   animateTo, prefersReducedMotion, setTo, tween,
@@ -52,6 +53,14 @@ function setAttrs(el, attrs) {
     if (v === undefined || v === null) el.removeAttribute(k);
     else el.setAttribute(k, v);
   });
+}
+
+/** The painted plus that ends the line: a paper seed disc with a hand-drawn ink cross. */
+function createPlus() {
+  const svg = svgEl('svg', { class: 'gs-garden-plus', viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' });
+  svg.innerHTML = `<path class="gs-garden-plusdisc" d="M 50 34.5 C 58.8 34.2 65.7 40.8 65.4 50.3 C 65 59 58.6 65.7 49.7 65.5 C 41 65.2 34.4 58.7 34.6 49.7 C 34.8 41.2 41.3 34.8 50 34.5 Z"/>`
+    + '<path class="gs-garden-plusmark" d="M 50.3 41.2 C 50.1 46 49.9 54 49.7 58.8 M 41.3 49.8 C 46 50.1 54 50 58.7 49.6"/>';
+  return svg;
 }
 
 const slots = new WeakMap();
@@ -108,16 +117,16 @@ const swayStyle = (el, seed) => {
   el.style.animationDelay = `-${((seed * 7) % 10) * 0.55}s`;
 };
 
-const monthName = info => t(info.nameNominative);
-function labelOf(monthKey) {
-  const { year, month } = parseMonthKey(monthKey);
-  return `${t(MONTHS_NOMINATIVE[month - 1])} ${year}`;
-}
+const flowerName = flower => (flower.isAdd ? t('New map') : mapName(flower.info));
+/** "2026 March – April": the months a map has records in (empty for a map without records). */
+const periodOf = info => formatMonthPeriod(info.first, info.last, getLocale());
+/** The plus at the end of the line: a small seed in a dashed ring, pale like a bud, never plucked. */
+const ADD_FLOWER = Object.freeze({ key: ADD_MAP_KEY, isAdd: true, seed: 5, petals: null, info: Object.freeze({ tone: 'teal', isActive: false }) });
 const depthOpacity = tIdx => (tIdx === 0 ? 1 : Math.max(0.42, 1 - Math.abs(tIdx) * 0.13));
 /**
- * Head opacity while the bloom / day page is in front. A closed bud is drawn pale, so it keeps 0.4;
+ * Head opacity while the bloom / day page is in front. The plus is drawn pale, so it keeps 0.4;
  * an open flower at 0.4 still reads as a full coloured flower behind the month flower, so it goes
- * down to the bud's visual weight (and drops its marks, see `updateHead`).
+ * down to the plus's visual weight (and drops its marks, see `updateHead`).
  */
 const DIM_OPEN = 0.2;
 const DIM_BUD = 0.4;
@@ -138,7 +147,7 @@ export function createGardenScene(ctx, initialProps) {
   let flowers = [];
   let items = [];
   const timers = new Set();
-  const st = { entering: true, lastPlucked: props.pluckedMonth, returning: null, hoverMonth: null, firstRender: true };
+  const st = { entering: true, lastPlucked: props.pluckedKey, returning: null, hoverKey: null, firstRender: true };
 
   const later = (fn, ms) => {
     const id = setTimeout(() => { timers.delete(id); if (!gone) fn(); }, ms);
@@ -147,7 +156,7 @@ export function createGardenScene(ctx, initialProps) {
 
   // ── static skeleton ──
   const root = h('section', 'gs-garden');
-  root.setAttribute('aria-label', t('Garden of months'));
+  root.setAttribute('aria-label', t('Garden of maps'));
 
   const header = h('div', 'gs-garden-header');
   header.setAttribute('aria-hidden', 'true');
@@ -184,8 +193,8 @@ export function createGardenScene(ctx, initialProps) {
   live.setAttribute('aria-live', 'polite');
   root.append(header, decor, headsHost, hoverHost, captionHost, live);
 
-  // ── per-month parts ──
-  const marks = new Map(); // monthKey → { el }
+  // ── per-flower parts ──
+  const marks = new Map(); // key → { el }
   const stalks = new Map();
   const heads = new Map();
   let hoverCap = null; // { key, el }
@@ -193,21 +202,23 @@ export function createGardenScene(ctx, initialProps) {
   let rail = null;
   let plate = null;
 
-  function preview(monthKey, on) {
-    const next = on ? monthKey : st.hoverMonth === monthKey ? null : st.hoverMonth;
-    if (next === st.hoverMonth) return;
-    st.hoverMonth = next;
+  function preview(key, on) {
+    const next = on ? key : st.hoverKey === key ? null : st.hoverKey;
+    if (next === st.hoverKey) return;
+    st.hoverKey = next;
     render();
   }
+  // The plus acts at once; a map is centred by the first click and opened by the next.
   function handleClick(flower) {
-    if (flower.monthKey !== props.focusMonth) props.onFocusMonth?.(flower.monthKey);
-    else if (!flower.info.isFuture) props.onOpenMonth?.(flower.monthKey);
+    if (flower.isAdd) props.onAdd?.();
+    else if (flower.key !== props.focusKey) props.onFocus?.(flower.key);
+    else props.onOpen?.(flower.key);
   }
 
   // ── strand marks ──
-  /** Rough drawn length of a strand label (display caps ≈ 0.95 em each, plus the "· SOON" suffix). */
-  function labelWidth(name, fontSize, suffix) {
-    return name.length * fontSize * 0.95 + (suffix ? 6 + (t('Soon').length + 2) * 9 * 0.9 : 0);
+  /** Rough drawn length of a strand label (display caps ≈ 0.95 em each). */
+  function labelWidth(name, fontSize) {
+    return name.length * fontSize * 0.95;
   }
   /** False when a label running along the strand from `node` would be cut by the viewport edge. */
   function labelFits(node, before, width, r) {
@@ -219,57 +230,34 @@ export function createGardenScene(ctx, initialProps) {
     return endX >= pad && endX <= r.vp.width - pad && endY <= r.vp.height - pad && endY >= pad;
   }
 
-  /** How a month's name is drawn along the strand (or `show: false`). */
+  /** How a flower's name is drawn along the strand (or `show: false`). */
   function labelSpec(item, r) {
-    const { flower: { info }, t: tIdx, g } = item;
+    const { flower, t: tIdx, g } = item;
     const near = Math.abs(tIdx) === 1;
     const fontSize = r.compact ? (near ? 15 : 12) : near ? 22 : Math.abs(tIdx) === 2 ? 16 : 12;
     const before = tIdx < 0;
-    const suffix = info.isFuture && !r.compact && Math.abs(tIdx) <= 2;
-    const width = labelWidth(monthName(info), fontSize, suffix);
+    const width = labelWidth(flowerName(flower), fontSize);
     const show = tIdx !== 0 && Math.abs(tIdx) <= (r.compact ? 1 : 5) && labelFits(g.node, before, width, r);
-    return { show, fontSize, before, suffix, width };
-  }
-
-  /**
-   * True when the year marker (under the strand, left of January's node) would run into
-   * December's name, which is drawn under the strand to the right of its own node.
-   */
-  function yearMeetsPrevName(item, r) {
-    const prev = items[items.indexOf(item) - 1];
-    if (!prev || prev.t <= 0) return false;
-    const spec = labelSpec(prev, r);
-    if (!spec.show) return false;
-    const gap = Math.hypot(item.g.node.x - prev.g.node.x, item.g.node.y - prev.g.node.y);
-    return 10 + spec.width + 8 + 34 > gap;
+    return { show, fontSize, before, width };
   }
 
   function updateMark(mark, item, r) {
     const { flower, t: tIdx, g } = item;
-    const { info } = flower;
+    const { info, isAdd } = flower;
     const rad = tIdx === 0 ? 7 : 3 + 2.5 * g.k;
     const tone = TONE_COLORS[info.tone];
     const near = Math.abs(tIdx) === 1;
-    const { show: showName, fontSize, before, suffix } = labelSpec(item, r);
-    const hovered = st.hoverMonth === flower.monthKey;
+    const { show: showName, fontSize, before } = labelSpec(item, r);
+    const hovered = st.hoverKey === flower.key;
     const rot = `rotate(${-r.L.angleDeg})`;
     let html = '';
     if (tIdx === 0) {
       html += `<circle r="18" fill="none" stroke="${INK}" stroke-width="0.8"/>`;
       html += `<circle r="26" fill="none" stroke="${INK}" stroke-width="0.6" stroke-dasharray="1.5 4"/>`;
     }
-    html += `<path d="M 0 ${-rad} L ${rad} 0 L 0 ${rad} L ${-rad} 0 Z" fill="${info.isFuture ? SNOW : tIdx === 0 ? tone.accent : INK}" stroke="${INK}" stroke-width="${info.isFuture || tIdx === 0 ? 1.2 : 0}"${info.isFuture ? ' stroke-dasharray="2 2"' : ''}/>`;
-    // Year marker under the strand, left of the node: clear of the stem, the name and the focus rings.
-    // When December's name already runs up to the node there, it moves above the strand instead
-    // (January's own name is then below, to the right).
-    if (info.month === 1 && tIdx !== 0 && labelFits(g.node, true, 34, r)) {
-      const y = tIdx > 0 && yearMeetsPrevName(item, r) ? -8 : 16;
-      html += `<text transform="${rot}" x="-8" y="${y}" text-anchor="end" fill="${INK_SOFT}" font-size="10" letter-spacing="2.5" font-weight="700" class="gs-garden-svgtext">${info.year}</text>`;
-    }
+    html += `<path d="M 0 ${-rad} L ${rad} 0 L 0 ${rad} L ${-rad} 0 Z" fill="${isAdd ? SNOW : tIdx === 0 ? tone.accent : INK}" stroke="${INK}" stroke-width="${isAdd || tIdx === 0 ? 1.2 : 0}"${isAdd ? ' stroke-dasharray="2 2"' : ''}/>`;
     if (showName) {
-      html += `<text transform="${rot}" x="${before ? -12 : 10}" y="${before ? -9 : fontSize + 8}" text-anchor="${before ? 'end' : 'start'}" fill="${near || hovered ? INK : INK_SOFT}" font-size="${fontSize}" class="gs-garden-svgdisplay">${escapeHtml(monthName(info))}`;
-      if (suffix) html += `<tspan dx="6" font-size="9" letter-spacing="2" font-weight="700" class="gs-garden-svgtext">· ${escapeHtml(t('Soon').toUpperCase())}</tspan>`;
-      html += '</text>';
+      html += `<text transform="${rot}" x="${before ? -12 : 10}" y="${before ? -9 : fontSize + 8}" text-anchor="${before ? 'end' : 'start'}" fill="${near || hovered ? INK : INK_SOFT}" font-size="${fontSize}" class="gs-garden-svgdisplay">${escapeHtml(flowerName(flower))}</text>`;
     }
     if (changed(mark.el, 'html', html)) mark.el.innerHTML = html;
 
@@ -305,7 +293,7 @@ export function createGardenScene(ctx, initialProps) {
     sk.first = false;
     const shape = stalkShape(g, flower.seed);
     const opacity = depthOpacity(tIdx);
-    const plucked = flower.monthKey === props.pluckedMonth;
+    const plucked = flower.key === props.pluckedKey;
     const delay = 80 + 60 * Math.abs(tIdx);
     const morph = r.reduce ? { duration: 0 } : SPRING_DRIFT;
 
@@ -402,7 +390,7 @@ export function createGardenScene(ctx, initialProps) {
   // ── heads ──
   function createHead(item, r, isReturning) {
     const { flower } = item;
-    const m = flower.monthKey;
+    const m = flower.key;
     const wrapper = h('div', 'gs-garden-head');
     const box = h('div', 'gs-garden-headbox');
     const layer = h('div', 'gs-garden-headlayer');
@@ -410,23 +398,23 @@ export function createGardenScene(ctx, initialProps) {
     const sway = h('div', 'gs-garden-headsway');
     const ring = svgEl('svg', { class: 'gs-garden-ring', viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' });
     ring.append(svgEl('circle', { class: 'gs-garden-ringcircle', cx: 50, cy: 50, r: 25.25 }));
-    const gerbera = createGerbera({
-      petals: flower.petals, tone: flower.info.tone, mode: flower.info.isFuture ? 'bud' : isReturning ? 'half' : 'full',
+    const gerbera = flower.isAdd ? null : createGerbera({
+      petals: flower.petals, tone: flower.info.tone, mode: isReturning ? 'half' : 'full',
       marks: Math.abs(item.t) <= 1, className: 'gs-garden-gerbera',
     });
-    sway.append(gerbera.el);
+    sway.append(gerbera ? gerbera.el : createPlus());
     depth.append(sway);
     layer.append(depth);
     box.append(layer);
     const button = h('button', 'g-focus gs-garden-hit');
     button.type = 'button';
-    button.dataset.monthButton = m;
+    button.dataset.gardenKey = m;
     button.addEventListener('click', () => handleClick(head.flower));
     button.addEventListener('pointerenter', () => preview(m, true));
     button.addEventListener('pointerleave', () => preview(m, false));
     button.addEventListener('focus', () => {
       preview(m, true);
-      if (m !== props.focusMonth && button.matches(':focus-visible')) props.onFocusMonth?.(m);
+      if (m !== props.focusKey && button.matches(':focus-visible')) props.onFocus?.(m);
     });
     button.addEventListener('blur', () => preview(m, false));
     wrapper.append(box, button);
@@ -442,31 +430,30 @@ export function createGardenScene(ctx, initialProps) {
   function initialHeadState(head, item, r, target, isReturning) {
     const { g } = item;
     const m = head.m;
-    const currentMonth = flowers.find(f => f.info.isCurrent)?.monthKey ?? null;
     const scale = target.width / HEAD_BOX;
     const place = (x, y, s, opacity) => {
       setTo(head.box, { x, y, scale: s });
       head.wrapper.style.opacity = String(opacity);
     };
-    if (isReturning || (st.entering && m === currentMonth)) place(target.left, target.top, scale, 1);
+    if (isReturning || (st.entering && m === props.activeMapId)) place(target.left, target.top, scale, 1);
     else if (r.reduce) place(target.left, target.top, scale, 0);
     else if (st.entering) place(g.node.x, g.node.y, 0, 0);
     else place(target.left, target.top, scale, 0);
-    head.fromTitle = isReturning || (st.entering && m === currentMonth);
+    head.fromTitle = isReturning || (st.entering && m === props.activeMapId);
     head.skipFade = head.fromTitle;
   }
 
   function updateHead(head, item, r) {
     const { flower, t: tIdx, g } = item;
-    const { info } = flower;
-    const m = flower.monthKey;
+    const { info, isAdd } = flower;
+    const m = flower.key;
     head.flower = flower;
     head.item = item;
     const isReturning = m === st.returning;
     const isFocused = tIdx === 0;
-    const isHover = st.hoverMonth === m && !props.dimmed;
+    const isHover = st.hoverKey === m && !props.dimmed;
     const lift = isHover && !isFocused ? g.size * 0.05 : 0;
-    const target = headBox(g, r.vp, props.dimmed, 1, lift, info.isFuture);
+    const target = headBox(g, r.vp, props.dimmed, 1, lift);
     const scale = target.width / HEAD_BOX;
     const first = head.first;
     if (first) initialHeadState(head, item, r, target, isReturning);
@@ -483,7 +470,7 @@ export function createGardenScene(ctx, initialProps) {
       animateTo(head.wrapper, { opacity: 1 }, r.reduce ? REDUCED : tween(350, EASE_OUT), { delay: moveDelay });
     }
     // depth (initial = false: no fade on first render)
-    const depthTarget = props.dimmed ? (info.isFuture ? DIM_BUD : DIM_OPEN) : depthOpacity(tIdx);
+    const depthTarget = props.dimmed ? (isAdd ? DIM_BUD : DIM_OPEN) : depthOpacity(tIdx);
     if (first) {
       head.depth.style.opacity = String(depthTarget);
       changed(head.depth, 'o', depthTarget);
@@ -492,18 +479,16 @@ export function createGardenScene(ctx, initialProps) {
     }
 
     // sway about the stem's node
-    const boxSize = g.size * (info.isFuture ? BUD_BOOST : 1);
     head.sway.classList.toggle('g-sway', !r.reduce);
     swayStyle(head.sway, flower.seed);
-    head.sway.style.transformOrigin = `${f1(50 - (g.lean / boxSize) * 100)}% ${f1(50 + (g.stemH / boxSize) * 100)}%`;
-    if (info.isFuture && !head.ring.isConnected) head.sway.prepend(head.ring);
-    if (!info.isFuture && head.ring.isConnected) head.ring.remove();
+    head.sway.style.transformOrigin = `${f1(50 - (g.lean / g.size) * 100)}% ${f1(50 + (g.stemH / g.size) * 100)}%`;
+    if (isAdd && !head.ring.isConnected) head.sway.prepend(head.ring);
 
     // flower drawing
-    const mode = info.isFuture ? 'bud' : head.folded ? 'half' : 'full';
+    const mode = head.folded ? 'half' : 'full';
     const marksOn = Math.abs(tIdx) <= 1 && !props.dimmed;
     const sig = `${mode}|${marksOn}|${info.tone}`;
-    if (head.petalsRef !== flower.petals || head.gerberaSig !== sig) {
+    if (head.gerbera && (head.petalsRef !== flower.petals || head.gerberaSig !== sig)) {
       if (!first) head.gerbera.update({ petals: flower.petals, tone: info.tone, mode, marks: marksOn });
       head.petalsRef = flower.petals;
       head.gerberaSig = sig;
@@ -516,18 +501,17 @@ export function createGardenScene(ctx, initialProps) {
     head.button.style.height = `${hit}px`;
     if (first) setTo(head.button, { x: c.x - hit / 2, y: c.y - hit / 2 });
     else if (changed(head.button, 'pose', `${c.x},${c.y},${hit}`)) animateTo(head.button, { x: c.x - hit / 2, y: c.y - hit / 2 }, SPRING_DRIFT, { delay: moveDelay });
-    head.button.setAttribute('aria-label', monthFlowerLabel(info));
+    head.button.setAttribute('aria-label', isAdd ? t('New map') : mapFlowerLabel(info));
     setAttrs(head.button, {
-      'aria-current': flower.info.isCurrent ? 'date' : null,
-      'aria-disabled': info.isFuture ? 'true' : null,
+      'aria-current': info.isActive ? 'true' : null,
       tabindex: isFocused ? '0' : '-1',
     });
-    head.button.classList.toggle('gs-garden-hit--blocked', info.isFuture && isFocused);
 
     if (first) {
       head.first = false;
       head.petalsRef = flower.petals;
-      const id = `flower-${m}`;
+      if (isAdd) return;
+      const id = mapLayoutId(m);
       const arrives = head.fromTitle;
       afterMount(head.layer, () => {
         if (head.leaving || heads.get(m) !== head) return;
@@ -539,7 +523,7 @@ export function createGardenScene(ctx, initialProps) {
 
   function disposeHead(head) {
     head.leaving = true;
-    ctx.layout.release(`flower-${head.m}`, head.layer);
+    if (!head.flower.isAdd) ctx.layout.release(mapLayoutId(head.m), head.layer);
     head.wrapper.remove();
   }
 
@@ -548,12 +532,11 @@ export function createGardenScene(ctx, initialProps) {
     const m = head.m;
     head.leaving = true;
     const w = head.wrapper;
-    const currentMonth = flowers.find(f => f.info.isCurrent)?.monthKey ?? null;
     const jobs = [];
     if (r.reduce) jobs.push(done(animateTo(w, { opacity: 0 }, REDUCED)));
-    else if (props.pluckedMonth === m) { disposeHead(head); return Promise.resolve(); }
+    else if (props.pluckedKey === m) { disposeHead(head); return Promise.resolve(); }
     else if (toTitle) {
-      if (m === currentMonth) jobs.push(done(animateTo(w, { opacity: 0 }, tween(120, DEFAULT_EASE))));
+      if (m === props.activeMapId) jobs.push(done(animateTo(w, { opacity: 0 }, tween(120, DEFAULT_EASE))));
       else {
         const tr = tween(300 * BACK_SPEED, EASE_WIPE);
         const delay = (4 - Math.min(Math.abs(head.item.t), 4)) * 25 * BACK_SPEED;
@@ -567,7 +550,7 @@ export function createGardenScene(ctx, initialProps) {
 
   // ── hover caption ──
   function updateHoverCaption(r, hoveredItem) {
-    const key = hoveredItem ? hoveredItem.flower.monthKey : null;
+    const key = hoveredItem ? hoveredItem.flower.key : null;
     if (hoverCap && hoverCap.key !== key) {
       const old = hoverCap;
       hoverCap = null;
@@ -575,12 +558,11 @@ export function createGardenScene(ctx, initialProps) {
     }
     if (!hoveredItem) return;
     const { flower, g } = hoveredItem;
-    const future = flower.info.isFuture;
     if (!hoverCap) {
       const tag = createSkewTag({
-        text: `${labelOf(flower.monthKey)}${future ? ` · ${t('soon')}` : ''}`,
-        tone: future ? 'paper' : 'ink',
-        className: future ? 'gs-garden-dashed' : undefined,
+        text: flowerName(flower),
+        tone: flower.isAdd ? 'paper' : 'ink',
+        className: flower.isAdd ? 'gs-garden-dashed' : undefined,
       });
       const el = h('div', 'gs-garden-hovercap', [tag.el]);
       el.setAttribute('aria-hidden', 'true');
@@ -599,12 +581,9 @@ export function createGardenScene(ctx, initialProps) {
     const { info } = flower;
     const el = h('div', 'gs-garden-cap');
     const tags = h('div', 'gs-garden-captags');
-    tags.append(createSkewTag({ text: String(info.year), tone: 'ink' }).el);
-    if (info.isCurrent) tags.append(createSkewTag({ text: t('This month'), tone: 'crimson' }).el);
-    if (info.isFuture) tags.append(createSkewTag({ text: t('Soon'), tone: 'paper', className: 'gs-garden-dashed' }).el);
     const nameBox = h('div', 'gs-garden-capname');
     const brush = h('div', 'gs-garden-capbrush');
-    const stroke = createBrushStroke({ color: TONE_COLORS[info.tone].accent, variant: info.month % 3, bristles: false, className: 'gs-garden-capstroke' });
+    const stroke = createBrushStroke({ color: TONE_COLORS[info.tone].accent, variant: flower.seed % 3, bristles: false, className: 'gs-garden-capstroke' });
     brush.append(stroke.el);
     const span = h('span', 'gs-garden-capword');
     nameBox.append(brush, span);
@@ -629,7 +608,21 @@ export function createGardenScene(ctx, initialProps) {
         animateTo(span, { scale: 1, rotate: 0 }, SPRING_SNAP, { delay: delay + 60 });
       }
     }
-    return { key: flower.monthKey, el, brush, span, days, stroke, diamond, nameBox };
+    return { key: flower.key, el, tags, tagsSig: null, brush, span, days, stroke, diamond, nameBox };
+  }
+
+  /** The caption's tags: the months the map has records in, Active map, Closed (none for the plus). */
+  function fillTags(cap, flower) {
+    const { info } = flower;
+    const period = flower.isAdd ? '' : periodOf(info);
+    const sig = `${period}|${info.isActive}|${info.isClosed}`;
+    if (cap.tagsSig === sig) return;
+    cap.tagsSig = sig;
+    const tags = [];
+    if (period) tags.push(createSkewTag({ text: period, tone: 'ink' }).el);
+    if (info.isActive) tags.push(createSkewTag({ text: t('Active map'), tone: 'crimson' }).el);
+    if (info.isClosed) tags.push(createSkewTag({ text: t('Closed'), tone: 'paper' }).el);
+    cap.tags.replaceChildren(...tags);
   }
 
   function exitCaption(cap, r) {
@@ -645,7 +638,7 @@ export function createGardenScene(ctx, initialProps) {
   }
 
   function updateCaption(r, focused, nameSize) {
-    if (caption && (!focused || caption.key !== focused.monthKey)) {
+    if (caption && (!focused || caption.key !== focused.key)) {
       exitCaption(caption, r);
       caption = null;
     }
@@ -659,14 +652,15 @@ export function createGardenScene(ctx, initialProps) {
     caption.span.style.fontSize = `${nameSize}px`;
     caption.span.style.color = tone.ink;
     caption.span.style.textShadow = `0.04em 0.045em 0 ${tone.ink === SNOW ? INK : SNOW}`;
-    caption.span.textContent = monthName(info);
-    caption.days.textContent = info.isFuture ? t('Bud') : recordedDaysLabel(info.recordedDays);
+    fillTags(caption, focused);
+    caption.span.textContent = flowerName(focused);
+    caption.days.textContent = focused.isAdd ? t('Create map') : recordedDaysLabel(info.recordedDays);
   }
 
-  // ── month timeline (desktop) ──
+  // ── map timeline (desktop) ──
   function buildRail() {
     const nav = h('nav', 'gs-garden-rail');
-    nav.setAttribute('aria-label', t('Month timeline'));
+    nav.setAttribute('aria-label', t('Map timeline'));
     const hair = h('span', 'gs-garden-railhair');
     hair.setAttribute('aria-hidden', 'true');
     nav.append(hair);
@@ -683,17 +677,17 @@ export function createGardenScene(ctx, initialProps) {
       root.insertBefore(rail.el, live);
       rail.el.style.opacity = '0';
     }
-    const keys = flowers.map(f => f.monthKey);
+    const keys = flowers.map(f => f.key);
     rail.buttons.forEach((b, k) => { if (!keys.includes(k)) { b.el.remove(); rail.buttons.delete(k); } });
     flowers.forEach(flower => {
-      const m = flower.monthKey;
-      const { info } = flower;
+      const m = flower.key;
+      const { info, isAdd } = flower;
       let b = rail.buttons.get(m);
       if (!b) {
         const el = h('button', 'g-focus gs-garden-railbtn');
         el.type = 'button';
-        el.dataset.railMonth = m;
-        el.addEventListener('click', () => props.onFocusMonth?.(m));
+        el.dataset.railKey = m;
+        el.addEventListener('click', () => props.onFocus?.(m));
         el.addEventListener('pointerenter', () => preview(m, true));
         el.addEventListener('pointerleave', () => preview(m, false));
         const dWrap = h('span', 'gs-garden-raildiamondwrap');
@@ -703,28 +697,22 @@ export function createGardenScene(ctx, initialProps) {
         const letter = h('span');
         letter.setAttribute('aria-hidden', 'true');
         el.append(dWrap, letter);
-        b = { el, diamond, letter, year: null, first: true };
+        b = { el, diamond, letter, first: true };
         rail.buttons.set(m, b);
       }
-      const on = m === props.focusMonth;
+      const on = m === props.focusKey;
       const accent = TONE_COLORS[info.tone];
-      b.el.setAttribute('aria-label', labelOf(m));
+      b.el.setAttribute('aria-label', flowerName(flower));
       setAttrs(b.el, { 'aria-current': on ? 'true' : null, tabindex: on ? '0' : '-1' });
-      if (info.month === 1 && !b.year) {
-        b.year = h('span', 'gs-garden-railyear');
-        b.year.setAttribute('aria-hidden', 'true');
-        b.el.prepend(b.year);
-      }
-      if (b.year) b.year.textContent = String(info.year);
-      b.diamond.className = `gs-garden-raildiamond ${info.isFuture ? 'is-future' : on ? 'is-on' : 'is-off'}`;
-      b.diamond.style.background = on && !info.isFuture ? accent.accent : '';
+      b.diamond.className = `gs-garden-raildiamond ${isAdd ? 'is-future' : on ? 'is-on' : 'is-off'}`;
+      b.diamond.style.background = on && !isAdd ? accent.accent : '';
       const size = on ? 11 : 6;
       if (b.first) { b.diamond.style.width = `${size}px`; b.diamond.style.height = `${size}px`; }
       else if (changed(b.diamond, 'size', size)) animateTo(b.diamond, { width: size, height: size }, r.reduce ? { duration: 0 } : SPRING_SNAP);
       changed(b.diamond, 'size', size);
       b.first = false;
-      b.letter.className = `gs-garden-railletter ${on ? 'is-on' : info.isCurrent ? 'is-current' : 'is-off'}`;
-      b.letter.textContent = t(MONTHS_NOMINATIVE[info.month - 1])[0];
+      b.letter.className = `gs-garden-railletter ${on ? 'is-on' : info.isActive ? 'is-current' : 'is-off'}`;
+      b.letter.textContent = isAdd ? '+' : Array.from(flowerName(flower).trim())[0]?.toUpperCase() ?? '';
       rail.el.append(b.el);
     });
     const target = props.dimmed ? 0 : 1;
@@ -739,9 +727,10 @@ export function createGardenScene(ctx, initialProps) {
       if (plate) { plate.el.remove(); plate = null; }
       return;
     }
-    const value = `${String(focusIndex + 1).padStart(2, '0')}/${props.months.length}`;
+    const count = flowers.length - 1;
+    const value = focused.isAdd ? '+' : `${String(focusIndex + 1).padStart(2, '0')}/${count}`;
     if (!plate) {
-      const counter = createCounterPlate({ label: t('Month'), value });
+      const counter = createCounterPlate({ label: t('Map'), value });
       const el = h('div', 'gs-garden-plate', [counter.el]);
       el.setAttribute('aria-hidden', 'true');
       root.insertBefore(el, live);
@@ -767,7 +756,7 @@ export function createGardenScene(ctx, initialProps) {
     const period = L.base * 0.6;
     const reach = Math.hypot(W, H) * 1.4;
     const second = r.compact ? 22 : 30;
-    const end = reach + props.months.length * period;
+    const end = reach + flowers.length * period;
     setAttrs(lineSecond, { x1: -reach, x2: reach, y1: second, y2: second });
     setAttrs(lineMain, { x1: -reach, x2: reach, y1: 0, y2: 0 });
     setAttrs(tickMain, { x1: -reach, x2: end, y1: 0, y2: 0, 'stroke-dasharray': `1 ${f1(period / 8 - 1)}` });
@@ -797,7 +786,7 @@ export function createGardenScene(ctx, initialProps) {
     const compact = r.compact;
     header.classList.toggle('gs-garden-header--compact', compact);
     annotation.classList.toggle('gs-garden-annotation--compact', compact);
-    annoText.textContent = `${labelOf(props.months[0])} — ${labelOf(props.months[props.months.length - 1])}`;
+    annoText.textContent = `${t('My maps')} · ${flowers.length - 1}`;
     const target = { opacity: props.dimmed ? 0 : 1, y: props.dimmed && !r.reduce ? -24 : 0 };
     if (!header.dataset.placed) { header.dataset.placed = '1'; setTo(header, target); changed(header, 't', JSON.stringify(target)); }
     else if (changed(header, 't', JSON.stringify(target))) animateTo(header, target, r.reduce ? REDUCED : tween(400, EASE_OUT));
@@ -810,14 +799,14 @@ export function createGardenScene(ctx, initialProps) {
 
   // ── render ──
   function computeFlowers() {
-    const prev = new Map(flowers.map(f => [f.monthKey, f]));
-    flowers = props.months.map(m => {
-      const petals = monthPetals(m, props.entries);
-      const old = prev.get(m);
+    const prev = new Map(flowers.map(f => [f.key, f]));
+    flowers = mapFlowers(props.maps, { activeMapId: props.activeMapId }).map(flower => {
+      const old = prev.get(flower.key);
       // keep the old array when nothing changed, so the drawing is not updated for nothing
-      const same = old && JSON.stringify(old.petals) === JSON.stringify(petals);
-      return { monthKey: m, info: monthInfo(m, props.entries), petals: same ? old.petals : petals, seed: monthSeed(m) };
+      const same = old && JSON.stringify(old.petals) === JSON.stringify(flower.petals);
+      return same ? { ...flower, petals: old.petals } : flower;
     });
+    flowers.push(ADD_FLOWER);
   }
 
   function render() {
@@ -830,18 +819,19 @@ export function createGardenScene(ctx, initialProps) {
     const r = { reduce, vp, L, compact, growIn };
 
     // a head put back from the bloom re-folds from a half fan
-    if (props.pluckedMonth !== st.lastPlucked) {
+    if (props.pluckedKey !== st.lastPlucked) {
       const was = st.lastPlucked;
-      st.lastPlucked = props.pluckedMonth;
-      st.returning = was && props.pluckedMonth === null && ctx.nav.get().direction === -1 ? was : null;
+      st.lastPlucked = props.pluckedKey;
+      st.returning = was && props.pluckedKey === null && ctx.nav.get().direction === -1 ? was : null;
       if (st.returning) {
         const key = st.returning;
         later(() => { if (st.returning === key) { st.returning = null; render(); } }, 900);
       }
     }
 
-    const rawFocus = props.months.indexOf(props.focusMonth);
-    const focusIndex = rawFocus >= 0 ? rawFocus : Math.max(0, props.months.length - 3);
+    const keyIndex = key => flowers.findIndex(f => f.key === key);
+    const rawFocus = keyIndex(props.focusKey);
+    const focusIndex = rawFocus >= 0 ? rawFocus : Math.max(0, keyIndex(props.activeMapId));
     const focused = flowers[focusIndex];
     items = flowers.map((flower, index) => {
       const tIdx = index - focusIndex;
@@ -852,35 +842,35 @@ export function createGardenScene(ctx, initialProps) {
     updateHeader(r);
     updateStrand(r, focusIndex);
 
-    // marks and stalks (created in month order)
-    const keys = new Set(items.map(i => i.flower.monthKey));
+    // marks and stalks (created in line order)
+    const keys = new Set(items.map(i => i.flower.key));
     marks.forEach((v, k) => { if (!keys.has(k)) { v.el.remove(); marks.delete(k); } });
     stalks.forEach((v, k) => { if (!keys.has(k)) { v.el.remove(); stalks.delete(k); } });
     items.forEach(item => {
-      const m = item.flower.monthKey;
+      const m = item.flower.key;
       let mark = marks.get(m);
       if (!mark) { mark = { el: svgEl('g'), placed: false }; marks.set(m, mark); strandSvg.append(mark.el); }
       updateMark(mark, item, { ...r, growIn });
     });
     items.forEach(item => {
-      const m = item.flower.monthKey;
+      const m = item.flower.key;
       let sk = stalks.get(m);
       if (!sk) { sk = createStalk(); stalks.set(m, sk); decor.append(sk.el); }
       updateStalk(sk, item, r);
     });
 
-    // heads (the plucked month shows its stub instead)
+    // heads (the plucked map shows its stub instead)
     heads.forEach((head, m) => {
-      if (!keys.has(m) || m === props.pluckedMonth) {
+      if (!keys.has(m) || m === props.pluckedKey) {
         heads.delete(m);
-        if (m === props.pluckedMonth) { disposeHead(head); return; }
+        if (m === props.pluckedKey) { disposeHead(head); return; }
         head.leaving = true;
         done(animateTo(head.wrapper, { opacity: 0 }, r.reduce ? REDUCED : tween(250, DEFAULT_EASE))).then(() => disposeHead(head));
       }
     });
     items.forEach(item => {
-      const m = item.flower.monthKey;
-      if (m === props.pluckedMonth) return;
+      const m = item.flower.key;
+      if (m === props.pluckedKey) return;
       let head = heads.get(m);
       if (!head) {
         head = createHead(item, r, m === st.returning);
@@ -890,11 +880,10 @@ export function createGardenScene(ctx, initialProps) {
     });
 
     // captions
-    const hovered = st.hoverMonth && st.hoverMonth !== props.focusMonth ? flowers.find(f => f.monthKey === st.hoverMonth) : undefined;
-    const hoveredItem = hovered ? items.find(i => i.flower.monthKey === hovered.monthKey) : undefined;
+    const hoveredItem = st.hoverKey && st.hoverKey !== props.focusKey ? items.find(i => i.flower.key === st.hoverKey) : undefined;
     updateHoverCaption(r, hoveredItem && !props.dimmed ? hoveredItem : null);
 
-    const nameLen = focused ? monthName(focused.info).length * 0.9 : 8;
+    const nameLen = focused ? Math.max(4, flowerName(focused).length) * 0.9 : 8;
     const nameSize = compact ? Math.min(50, (W * 0.76) / nameLen) : Math.min(106, (W * 0.56) / nameLen);
     if (compact) { captionHost.style.left = '18px'; captionHost.style.right = '18px'; captionHost.style.top = `${H * 0.77}px`; }
     else { captionHost.style.left = `${W * 0.316}px`; captionHost.style.right = ''; captionHost.style.top = `${H * 0.74}px`; }
@@ -908,7 +897,7 @@ export function createGardenScene(ctx, initialProps) {
 
     updateRail(r);
     updatePlate(r, focused, focusIndex);
-    live.textContent = focused && !props.dimmed ? monthFlowerLabel(focused.info) : '';
+    live.textContent = focused && !props.dimmed ? (focused.isAdd ? t('New map') : mapFlowerLabel(focused.info)) : '';
     st.firstRender = false;
   }
 

@@ -94,12 +94,3 @@ export function monthLabel(monthKey) {
 }
 
 const capitalise = text => text.charAt(0).toLocaleUpperCase(getLocale()) + text.slice(1);
-
-/**
- * The months on the garden line: the twelve months ending with the current one,
- * followed by two closed buds for the coming months.
- */
-export function gardenMonthKeys(today = todayKey()) {
-  const current = monthKeyOf(today);
-  return Array.from({ length: 14 }, (_, i) => addMonths(current, i - 11));
-}

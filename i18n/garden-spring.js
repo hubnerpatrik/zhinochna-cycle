@@ -18,8 +18,6 @@ export const gardenSpringMessages = {
   'marked as fertile day': ['označeno jako plodný den', 'označené ako plodný deň', 'позначено як фертильний день'],
   'intercourse': ['styk', 'styk', 'статевий акт'],
   'note': ['poznámka', 'poznámka', 'нотатка'],
-  'bud, month has not started yet': ['poupě, měsíc ještě nezačal', 'púčik, mesiac sa ešte nezačal', 'бутон, місяць ще не почався'],
-  'this month': ['tento měsíc', 'tento mesiac', 'цей місяць'],
   'Pause garden motion': ['Pozastavit pohyb zahrady', 'Pozastaviť pohyb záhrady', 'Призупинити рух саду'],
   'Resume garden motion': ['Obnovit pohyb zahrady', 'Obnoviť pohyb záhrady', 'Відновити рух саду'],
   'Back (Esc)': ['Zpět (Esc)', 'Späť (Esc)', 'Назад (Esc)'],
@@ -51,10 +49,11 @@ export const gardenSpringMessages = {
   'SPRING': ['JARO', 'JAR', 'ВЕСНА'],
 
   // Garden scene.
-  'Garden of months': ['Zahrada měsíců', 'Záhrada mesiacov', 'Сад місяців'],
-  'Month timeline': ['Časová osa měsíců', 'Časová os mesiacov', 'Часова лінія місяців'],
-  'soon': ['brzy', 'čoskoro', 'скоро'],
-  'Bud': ['Poupě', 'Púčik', 'Брунька'],
+  'Garden of maps': ['Zahrada map', 'Záhrada máp', 'Сад карт'],
+  'Map timeline': ['Časová osa map', 'Časová os máp', 'Часова лінія карт'],
+  'Map': ['Mapa', 'Mapa', 'Карта'],
+  'Rename': ['Přejmenovat', 'Premenovať', 'Перейменувати'],
+  'Rename map': ['Přejmenovat mapu', 'Premenovať mapu', 'Перейменувати карту'],
   '1 recorded day': ['1 zaznamenaný den', '1 zaznamenaný deň', '1 записаний день'],
   'recorded days': ['zaznamenaných dnů', 'zaznamenaných dní', 'записаних днів'],
 

@@ -1,17 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gardenMonthKeys, longDateLabel, daysInMonth } from '../garden/spring/dates.js';
-import { cycleStarts, cycleDayOf, monthPetals, monthInfo, monthFlowerLabel, hasRecord } from '../garden/spring/garden-model.js';
+import { longDateLabel, daysInMonth } from '../garden/spring/dates.js';
+import { cycleStarts, cycleDayOf, monthPetals, monthInfo, hasRecord } from '../garden/spring/garden-model.js';
 import { createNavStore } from '../garden/spring/nav-store.js';
 import { petalAngle, petalHalfWidth, bloomLayout, bloomPoint } from '../garden/spring/geometry.js';
-
-test('the garden line holds the 11 months before the current one, the current one and 2 buds', () => {
-  const months = gardenMonthKeys('2026-12-18');
-  assert.equal(months.length, 14);
-  assert.equal(months[0], '2026-01');
-  assert.equal(months[11], '2026-12');
-  assert.deepEqual(months.slice(12), ['2027-01', '2027-02']);
-});
 
 test('dates handle month lengths and leap years', () => {
   assert.deepEqual(['2028-02', '2026-02', '2026-04', '2026-12'].map(daysInMonth), [29, 28, 30, 31]);
@@ -43,22 +35,22 @@ test('petals carry facts only, never predictions; empty and future days stay emp
   assert.equal(hasRecord({ markers: {} }), false);
 });
 
-test('month info: tone cycle and accessible labels', () => {
+test('month info: tone cycle and recorded days', () => {
   const info = monthInfo('2026-12', { '2026-12-01': { temp: 36.5 } }, '2026-12-18');
   assert.equal(info.tone, 'crimson');
-  assert.equal(monthFlowerLabel(info), 'December 2026, this month, 1 recorded day');
-  assert.equal(monthFlowerLabel(monthInfo('2027-03', {}, '2026-12-18')), 'March 2027, bud, month has not started yet');
+  assert.equal(info.recordedDays, 1);
+  assert.equal(info.isCurrent, true);
 });
 
 test('navigation refuses future months and days and walks back one level at a time', () => {
-  const nav = createNavStore({ today: () => '2026-12-18' });
+  const nav = createNavStore({ today: () => '2026-12-18', gardenKeys: () => ['m1', 'm2'] });
   assert.equal(nav.get().scene, 'title');
   nav.enterGarden();
-  nav.pluckMonth('2027-01');
-  assert.equal(nav.get().scene, 'garden', 'a bud cannot be plucked');
-  nav.focusMonthBy(5);
-  assert.equal(nav.get().focusMonth, '2027-02', 'focus is clamped to the line');
-  nav.pluckMonth('2026-11');
+  assert.equal(nav.get().focusMap, 'm1');
+  nav.pluckMap('m2', '2027-01');
+  assert.equal(nav.get().openMonth, '2026-12', 'a month that has not started opens the current one');
+  nav.back();
+  nav.pluckMap('m2', '2026-11');
   assert.equal(nav.get().focusDay, '2026-11-01');
   nav.openDayPage('2026-12-19', null);
   assert.equal(nav.get().scene, 'month', 'a future day cannot be opened');
@@ -69,14 +61,15 @@ test('navigation refuses future months and days and walks back one level at a ti
   nav.back();
   nav.back();
   assert.equal(nav.get().scene, 'title');
-  nav.goToToday();
+  nav.goToToday('m1');
   assert.equal(nav.get().focusDay, '2026-12-18');
+  assert.equal(nav.get().openMap, 'm1');
 });
 
 test('a day opened from the chart returns to the chart on back', () => {
-  const nav = createNavStore({ today: () => '2026-12-18' });
+  const nav = createNavStore({ today: () => '2026-12-18', gardenKeys: () => ['m1'] });
   nav.enterGarden();
-  nav.pluckMonth('2026-11');
+  nav.pluckMap('m1', '2026-11');
   nav.openChart('2026-11');
   nav.openDayPage('2026-11-07', 'chart');
   assert.equal(nav.get().scene, 'day');
@@ -93,6 +86,7 @@ test('a day opened from the chart returns to the chart on back', () => {
   const rebuilt = createNavStore({ today: () => '2026-12-18', initial: { ...nav.get(), scene: 'day', openDay: '2026-11-05', dayReturn: 'chart' } });
   rebuilt.back();
   assert.equal(rebuilt.get().scene, 'chart', 'a rebuilt stage remembers where the day page came from');
+  assert.equal(rebuilt.get().openMap, 'm1', 'and which map is open');
 });
 
 test('petal geometry: the full flower folds into the left half-fan without crossings', () => {

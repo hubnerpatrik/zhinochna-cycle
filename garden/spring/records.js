@@ -9,6 +9,7 @@
 import { store } from '../../store.js';
 import { persistStore } from '../../ui/modal-shared.js';
 import { applyFertileDays, collectFertileDays } from '../../ui/fertile-range-modal.js';
+import { addDays } from './dates.js';
 
 /** Fired on `window` after a successful write, so the stage redraws with fresh records. */
 export const RECORDS_CHANGED = 'garden:records';
@@ -70,4 +71,56 @@ export function saveEntry(key, built) {
 /** Removes the day's observations (chart-only fields stay). Returns true on success. */
 export function clearEntry(key) {
   return saveEntry(key, {});
+}
+
+// ── maps ──────────────────────────────────────────────────────────────────
+// The garden line shows every map; creating and renaming go through the classic store
+// (store.createMap / store.renameMap: same validation, persistence and conflict model).
+
+/** Id of the map the app has open (the garden's records belong to it). */
+export const activeMapId = () => store.getActiveMapId() ?? null;
+
+/** Day records of a stored map with its legacy fertile range folded into `isFertile`. */
+function foldedEntries(map) {
+  const entries = {};
+  for (const [key, entry] of Object.entries(map.entries || {})) entries[key] = { ...entry };
+  const { start, end } = map.fertileRange || {};
+  if (start && end) {
+    for (let key = start; key <= end; key = addDays(key, 1)) entries[key] = { ...(entries[key] || {}), isFertile: true };
+  }
+  return entries;
+}
+
+/** Every map as { id, name, status, createdAt, entries }, oldest first; the active one is live. */
+export function readMaps() {
+  const activeId = store.getActiveMapId();
+  const order = Object.keys(store.maps);
+  const byAge = (a, b) => a.createdAt.localeCompare(b.createdAt) || order.indexOf(a.id) - order.indexOf(b.id);
+  return store.listMaps().sort(byAge).map(map => ({
+    id: map.id,
+    name: map.name,
+    status: map.status,
+    createdAt: map.createdAt,
+    entries: map.id === activeId ? readEntries() : foldedEntries(map),
+  }));
+}
+
+/** Creates a map (it becomes the active one, as in the classic app). Returns it, or null. */
+export function createGardenMap(name, settings) {
+  const trimmed = String(name ?? '').trim();
+  if (!trimmed) return null;
+  try {
+    return settings ? store.createMap(trimmed, settings) : store.createMap(trimmed);
+  } catch {
+    return null;
+  }
+}
+
+/** Renames a map. Returns true on success (an empty name is refused). */
+export function renameGardenMap(mapId, name) {
+  try {
+    return store.renameMap(mapId, name);
+  } catch {
+    return false;
+  }
 }

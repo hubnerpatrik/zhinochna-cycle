@@ -2,7 +2,7 @@
    Colours come from the .gs-stage tokens;
    only computed geometry (positions and sizes from the line maths) is set from JS. */
 
-.gs-garden { position: absolute; inset: 0; overflow: hidden; pointer-events: none; line-height: 1.5; }
+.gs-garden { position: absolute; inset: 0; overflow: clip; pointer-events: none; line-height: 1.5; }
 .gs-garden svg { display: block; vertical-align: middle; }
 :where(.gs-garden) :where(button) { margin: 0; padding: 0; border: 0; background: transparent; cursor: default; }
 .gs-garden-hosts, .gs-garden-heads { display: contents; }
@@ -124,3 +124,9 @@
   position: absolute; z-index: 40; bottom: 20px; right: 3vw; pointer-events: none;
   display: flex; flex-direction: column; align-items: flex-end; gap: 12px;
 }
+
+/* The plus at the end of the line (a new map): paper disc, ink cross, lifted on hover. */
+.gs-garden-plus { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: scale 0.25s cubic-bezier(.2,.9,.3,1.2); }
+.gs-garden-plusdisc { fill: var(--g-snow); stroke: var(--g-ink); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.gs-garden-plusmark { fill: none; stroke: var(--g-ink); stroke-width: 2.6; stroke-linecap: round; }
+.gs-garden-head:has(.gs-garden-hit:is(:hover, :focus-visible)) .gs-garden-plus { scale: 1.08; }
