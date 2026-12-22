@@ -187,6 +187,13 @@
   /* Elevation: white cards sit on the ground with a soft ambient lift; floating layers cast a deeper shadow. */
   --shadow-card: 0 1px 2px rgba(31, 26, 23, 0.04), 0 6px 20px rgba(31, 26, 23, 0.05);
   --shadow-float: 0 16px 40px rgba(31, 26, 23, 0.14), 0 2px 8px rgba(31, 26, 23, 0.06);
+
+  /* The "New look" button (styles/look-switch.css) previews the new look on classic screens,
+     so it carries that look's own ink, crimson, snow and teal. */
+  --look-new-ink: #17131c;
+  --look-new-crimson: #da2149;
+  --look-new-snow: #fffdf8;
+  --look-new-teal: #1e9fa4;
 }
 
 /* Higher contrast on request: firmer lines and darker quiet text. */

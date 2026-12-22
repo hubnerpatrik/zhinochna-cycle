@@ -559,14 +559,17 @@ function arm(event) {
   shellScroll = document.getElementById('authRoot')?.scrollTop ?? 0;
 }
 
-export function mountAuthLook() {
+/** `arrive: false` skips the first slam: the look switch opens the screen in its own circle. */
+export function mountAuthLook({ arrive = true } = {}) {
   if (mounted || !document.body) return;
   mounted = true;
   const look = build();
   document.body.prepend(look);
   // The first arrival is the full slam; later screen changes (sign-in ↔ create account) only snap the sheet.
-  document.body.classList.add('ga-arriving');
-  setTimeout(() => document.body.classList.remove('ga-arriving'), 900);
+  if (arrive) {
+    document.body.classList.add('ga-arriving');
+    setTimeout(() => document.body.classList.remove('ga-arriving'), 900);
+  }
 
   // The way in plays when a sent form unlocks the app, never on a restored session.
   document.addEventListener('submit', arm, true);

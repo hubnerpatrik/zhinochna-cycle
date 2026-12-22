@@ -3,6 +3,7 @@ import { escapeHtml } from "./view-utils.js";
 import { mountLanguagePicker, setText, t, translateDOM } from "../i18n.js";
 import { showFieldError, initializeFieldErrors } from '../ui/field-errors.js';
 import { passwordInput, mountPasswordToggles, hidePasswords } from '../ui/password-toggle.js';
+import { lookSwitchMarkup } from '../ui/look-switch.js';
 
 const AUTH_SCREENS = {
   "sign-in": ["Welcome back", "Sign in to your account.", "Sign in"],
@@ -16,14 +17,14 @@ const AUTH_SCREENS = {
   "loading": ["Checking your session…", "", ""],
 };
 
-export function renderAuthView(root, { mode, email = "", message = "", error = false, fieldErrors = [], onSubmit, onMode, onRetry }) {
+export function renderAuthView(root, { mode, email = "", message = "", error = false, fieldErrors = [], look = null, onSubmit, onMode, onRetry }) {
   initializeFieldErrors();
   const [title, description, action] = AUTH_SCREENS[mode] || AUTH_SCREENS["sign-in"];
   const hasForm = ["sign-in", "sign-up", "forgot-password", "reset-password", "verify-email", "resend-code"].includes(mode);
   const emailField = hasForm && mode !== "reset-password";
   const passwordField = ["sign-in", "sign-up", "reset-password"].includes(mode);
   const screen = `
-    <div class="auth-language"><details class="language-picker"></details></div>
+    <div class="auth-language">${look ? lookSwitchMarkup(look.target) : ""}<details class="language-picker"></details></div>
     <section class="auth-card" aria-labelledby="authTitle">
       <p class="auth-brand">MARTA ZHINOCHNA STM</p>
       <h1 id="authTitle" tabindex="-1" data-i18n>${escapeHtml(title)}</h1>
@@ -56,6 +57,8 @@ export function renderAuthView(root, { mode, email = "", message = "", error = f
     button.onclick = () => onMode(button.dataset.authMode, root.querySelector('[name="email"]')?.value);
   });
   root.querySelector("[data-retry]")?.addEventListener("click", onRetry);
+  const lookButton = root.querySelector("[data-look-switch]");
+  lookButton?.addEventListener("click", () => look.onSwitch(lookButton.dataset.lookSwitch, lookButton));
   const form = root.querySelector("form");
   const invalidFields = fieldErrors.map(name => ['email', 'password', 'otp'].includes(name) ? form?.querySelector(`[name="${name}"]`) : null).filter(Boolean);
   if (error && invalidFields.length) {
