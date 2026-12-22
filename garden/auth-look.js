@@ -245,7 +245,7 @@ function blot(kind, parent) {
  * Sets the giant title: the words stacked, letters of mixed scale (initials large, a few bumped up), the swath behind the last word, a hairline slash at its baseline and the motto chip
  * hanging under its right end. Kept in one box so they stay aligned at every size and language.
  */
-function setTitle(target, swathEl, name, motto) {
+function setTitle(target, swathEl, name) {
   let count = 0;
   const words = name.split(/\s+/).filter(Boolean).map((word, w, all) => {
     const line = el('span', w < all.length - 1 ? 'ga-title-word is-lead' : 'ga-title-word');
@@ -258,9 +258,7 @@ function setTitle(target, swathEl, name, motto) {
     return line;
   });
   words.at(-1)?.append(el('span', 'ga-slash'));
-  const chip = el('span', 'ga-chip');
-  chip.textContent = motto;
-  target.replaceChildren(swathEl, ...words, chip);
+  target.replaceChildren(swathEl, ...words);
 }
 
 function build() {
@@ -286,7 +284,7 @@ function build() {
   const label = () => {
     const name = t('CYCLE GARDEN');
     const motto = MOTTO;
-    setTitle(title, swathEl, name, motto);
+    setTitle(title, swathEl, name);
     rimPath.textContent = `${motto} · ${name} · ${year} · `.repeat(2);
     caption.textContent = `${name} · ${year}`;
   };
@@ -307,13 +305,12 @@ function build() {
 const EXIT_SPEEDUP = 3.5;
 const GARDEN_WAIT_MS = 2500;
 const EASE_LEAVE = 'cubic-bezier(0.4, 0, 0.6, 1)';
-const EASE_TURN = 'cubic-bezier(0.62, 0, 0.3, 1)';
 const EASE_OPEN = 'cubic-bezier(0.55, 0, 0.18, 1)';
 // Beats (ms): the sign-in clears, the astrolabe turns, the garden opens.
 const CLEAR_MS = 560;
 const TURN_AT = 400;
-const TURN_MS = 900;
-const OPEN_AT = 1180;
+const TURN_MS = 1500;
+const OPEN_AT = 1880;
 const OPEN_MS = 1100;
 
 /** The garden's title screen is laid out under the overlay (its title flower has a size). */
@@ -324,6 +321,32 @@ function gardenReady() {
 
 const ringPath = (w, h, x, y, r) => `path(evenodd, "M0 0H${w}V${h}H0Z M${f(x - r)} ${f(y)} `
   + `A${f(r)} ${f(r)} 0 1 0 ${f(x + r)} ${f(y)} A${f(r)} ${f(r)} 0 1 0 ${f(x - r)} ${f(y)}Z")`;
+
+// Rotary dial: wind to the finger stop, a small knock on the stop, a beat of rest, then the
+// return in even ratchet clicks (a quick snap, then a still moment) to one numeral past the start.
+const DIAL_WIND = 60;
+const DIAL_REST = -30;
+const DIAL_TICK = 10;
+function dialFrames() {
+  const frames = [
+    [0, 0, 'cubic-bezier(0.45, 0, 0.25, 1)'],
+    [0.3, DIAL_WIND + 2.5, 'ease-out'],
+    [0.34, DIAL_WIND, 'linear'],
+    [0.4, DIAL_WIND, 'linear'],
+  ];
+  const ticks = (DIAL_WIND - DIAL_REST) / DIAL_TICK;
+  const span = 0.94 - 0.4;
+  for (let i = 1; i <= ticks; i += 1) {
+    const start = 0.4 + (span * (i - 1)) / ticks;
+    const step = span / ticks;
+    frames.at(-1)[2] = 'cubic-bezier(0.5, 0, 0.2, 1)';
+    frames.push([start + step * 0.38, DIAL_WIND - i * DIAL_TICK - 0.8, 'ease-out']);
+    frames.push([start + step * 0.55, DIAL_WIND - i * DIAL_TICK, 'linear']);
+    frames.push([start + step, DIAL_WIND - i * DIAL_TICK, 'linear']);
+  }
+  frames.at(-1)[0] = 1;
+  return scale => frames.map(([offset, angle, easing]) => ({ offset, rotate: `${f(angle * scale)}deg`, easing }));
+}
 
 function playExit(look) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -405,19 +428,21 @@ function playExit(look) {
     run(node, [{ opacity: 1 }, { opacity: 0 }], { ...away, delay: 140 });
   }
 
-  // Beat 2: the flower breathes in and turns a little; the astrolabe answers, its two rings turning
-  // one numeral (30°) against each other. The flower keeps turning gently to the end.
+  // Beat 2: the astrolabe works like an old rotary phone dial. The outer ring is pulled round
+  // smoothly to the finger stop, then runs back on its governor in even clicks, one tick at a
+  // time, and comes to rest one numeral further on; the inner ring ticks against it. The flower
+  // holds its place and only turns a little.
   const total = OPEN_AT + OPEN_MS;
   const head = bloom?.querySelector('.ga-head');
   run(head, [
     { transform: 'none', offset: 0 },
     { transform: 'none', offset: TURN_AT / total },
-    { transform: 'rotate(14deg) scale(1.05)', offset: (TURN_AT + TURN_MS) / total },
-    { transform: 'rotate(20deg) scale(1.05)' },
+    { transform: 'rotate(10deg) scale(1.04)', offset: (TURN_AT + TURN_MS) / total },
+    { transform: 'rotate(14deg) scale(1.05)' },
   ], { duration: total, easing: 'linear', composite: 'replace' });
-  const turn = { duration: TURN_MS, delay: TURN_AT, easing: EASE_TURN };
-  run(bloom?.querySelector('.ga-ring-outer'), [{ rotate: '0deg' }, { rotate: '-30deg' }], turn);
-  run(bloom?.querySelector('.ga-ring-inner'), [{ rotate: '0deg' }, { rotate: '30deg' }], turn);
+  const dial = dialFrames();
+  run(bloom?.querySelector('.ga-ring-outer'), dial(1), { duration: TURN_MS, delay: TURN_AT, easing: 'linear' });
+  run(bloom?.querySelector('.ga-ring-inner'), dial(-0.5), { duration: TURN_MS, delay: TURN_AT, easing: 'linear' });
 
   // The opening's edge: an ink hairline with a snow line just inside it, drawn round the flower.
   const box = bloom?.getBoundingClientRect();

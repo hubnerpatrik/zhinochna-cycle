@@ -140,14 +140,6 @@ html.theme-d body.auth-locked > .ga-look {
   transform-origin: 0 50%;
 }
 .ga-slash::after { content: ""; position: absolute; left: 0; width: calc(12vw + 0.9em); top: 6px; height: 4px; background: var(--a-crimson); }
-/* The motto on an ink chip hanging under the word's right end. */
-.ga-chip {
-  position: absolute; right: -0.4em; top: calc(100% + 4px); padding: 7px 14px 6px; rotate: -2.5deg;
-  background: var(--a-ink); color: var(--a-snow); box-shadow: 4px 4px 0 var(--a-crimson);
-  -webkit-text-stroke: 0; text-shadow: none;
-  font-family: var(--a-text); font-size: clamp(11px, 0.95vw, 14px); font-weight: 700; line-height: 1.2; letter-spacing: 0.34em;
-}
-
 /* A vertical caption and sakura flecks. */
 .ga-caption {
   left: 14px; bottom: 18px; writing-mode: vertical-rl; rotate: 180deg;
@@ -314,7 +306,7 @@ html.theme-d .auth-shell > p {
   .ga-bloom { --ga-size: max(124vw, 420px); left: calc(84vw - var(--ga-size) / 2); top: calc(min(15vh, 120px) - var(--ga-size) / 2); }
   .ga-title { --ga-title: clamp(38px, 12.5vw, 104px); left: 4vw; top: 8px; }
   .ga-title-word.is-lead { font-size: 0.5em; }
-  .ga-chip, .ga-caption { display: none; }
+  .ga-caption { display: none; }
   .ga-slash::after { width: 60vw; }
   .ga-blot-teal { right: auto; left: -20vw; top: auto; bottom: 8vh; width: 70vw; height: 28vh; }
   .ga-blot-mustard { right: -10vw; bottom: -6vh; width: 60vw; height: 16vh; }
@@ -346,7 +338,6 @@ html.theme-d body.ga-arriving .ga-letter { animation: ga-scatter 340ms var(--a-p
 .ga-scatter-3 { --sx: 0.5em; --sy: -0.3em; --sr: -18deg; --ga-delay: 200ms; }
 .ga-scatter-4 { --sx: -0.4em; --sy: 0.5em; --sr: 30deg; --ga-delay: 135ms; }
 .ga-scatter-5 { --sx: 0.7em; --sy: 0.4em; --sr: -36deg; --ga-delay: 185ms; }
-html.theme-d body.ga-arriving .ga-chip { animation: ga-stamp 260ms var(--a-punch) 400ms both; }
 html.theme-d body.ga-arriving .ga-bloom svg { animation: ga-ring-in 620ms var(--a-punch) both; }
 html.theme-d body.ga-arriving .ga-head { animation: ga-spin-in 560ms var(--a-punch) 40ms both; }
 html.theme-d body.ga-arriving .ga-unfurl { animation: ga-unfurl 380ms var(--a-punch) 120ms both; }
@@ -367,7 +358,6 @@ html.theme-d body.ga-arriving .ga-breeze { animation: ga-fade-up 300ms ease-out 
   from { opacity: 0; transform: translate(var(--sx), var(--sy)) rotate(var(--sr)) scale(1.5); }
   to { opacity: 1; transform: none; }
 }
-@keyframes ga-stamp { from { opacity: 0; transform: scale(1.6) rotate(-6deg); } to { opacity: 1; transform: none; } }
 @keyframes ga-spin-in { from { transform: rotate(-150deg) scale(0.2); } to { transform: none; } }
 @keyframes ga-unfurl { from { opacity: 0; transform: scale(0.15); } to { opacity: 1; transform: none; } }
 @keyframes ga-burst {
