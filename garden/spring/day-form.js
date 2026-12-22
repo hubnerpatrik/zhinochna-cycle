@@ -7,24 +7,24 @@
 
 import { t } from '../../i18n.js';
 import { createBrushStroke, createSkewTag } from './atl.js';
-import { NOTE_MAX, parseTemp } from './day-draft.js';
+import { getTimeAdjustment } from '../../core.js';
+import { NOTE_MAX, bleedingForIntensity, parseTemp } from './day-draft.js';
 import { h, nextId } from './day-dom.js';
 import { REDUCED, SPRING_SNAP, animateTo, prefersReducedMotion, setTo } from './motion.js';
 import { createTimePicker } from './time-picker.js';
 
 const FACTOR_NONE = '__none';
 const FACTORS = [
-  [FACTOR_NONE, '—'], ['alcohol', 'Alcohol'], ['travel', 'Travel'], ['stress', 'Stress'], ['medication', 'Medication'],
+  [FACTOR_NONE, 'None'], ['alcohol', 'Alcohol'], ['travel', 'Travel'], ['stress', 'Stress'], ['medication', 'Medication'],
   ['illness', 'Illness'], ['restlessSleep', 'Restless sleep'], ['newThermometer', 'New thermometer'],
   ['physicalActivity', 'Physical activity'], ['other', 'Other'],
 ];
-const BLEEDING = [['none', 'None'], ['spotting', 'Spotting'], ['menstruation', 'Period']];
-const INTENSITY = [['heavy', 'Heavy'], ['medium', 'Medium'], ['light', 'Light'], ['spotting', 'Spotting']];
+const INTENSITY = [['heavy', 'Heavy'], ['medium', 'Moderate'], ['light', 'Light'], ['spotting', 'Spotting']];
 const SENSATION = [['dry', 'Dry'], ['moist', 'Moist'], ['wet', 'Wet']];
 const CONSISTENCY = [['creamy', 'Creamy'], ['slightlyStretchy', 'Slightly stretchy'], ['stretchy', 'Stretchy']];
 const COLOR = [['white', 'White'], ['whiteTranslucent', 'White-translucent'], ['translucent', 'Translucent'], ['other', 'Other']];
 const FIRMNESS = [['hard', 'Hard'], ['soft', 'Soft']];
-const HEIGHT = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
+const HEIGHT = [['low', 'Low'], ['medium', 'Middle'], ['high', 'High']];
 const OPENNESS = [['closed', 'Closed'], ['medium', 'Medium'], ['open', 'Open']];
 
 /* ── Entrance motion shared with the page ─────────────────────────────── */
@@ -72,7 +72,7 @@ function createRow(env, seed = 0) {
 }
 
 /** A segmented toggle group (aria-pressed buttons). */
-function createChoice(env, { legend, field, options, clearable, seed, context }) {
+function createChoice(env, { legend, field, options, clearable, seed, context, pick = value => env.set(field, value) }) {
   const row = createRow(env, seed);
   const id = nextId('gs-day-legend');
   const group = h('div', 'gs-day-toggles', { role: 'group', 'aria-labelledby': id });
@@ -81,10 +81,10 @@ function createChoice(env, { legend, field, options, clearable, seed, context })
     const button = h('button', 'gs-day-cell g-focus', { type: 'button', 'aria-pressed': 'false', 'data-state': 'off' }, [marker, t(label, context)]);
     button.addEventListener('click', () => {
       if (env.getDraft()[field] === value) {
-        if (clearable) env.set(field, '');
+        if (clearable) pick('');
         return;
       }
-      env.set(field, value);
+      pick(value);
     });
     return { value, button, marker };
   });
@@ -99,22 +99,6 @@ function createChoice(env, { legend, field, options, clearable, seed, context })
         button.dataset.state = on ? 'on' : 'off';
         marker.hidden = !on;
       });
-    },
-  };
-}
-
-/** A checkbox cell inside the "Properties" row. */
-function createCheckCell(env, { label, field }) {
-  const id = nextId('gs-day-check');
-  const input = h('input', 'gs-day-checkbox g-focus', { type: 'checkbox', id });
-  const text = h('label', 'gs-day-check-label', { for: id }, t(label));
-  const el = h('div', 'gs-day-check', null, [input, text]);
-  input.addEventListener('change', () => env.set(field, input.checked));
-  return {
-    el,
-    sync(draft) {
-      input.checked = draft[field] === true;
-      el.classList.toggle('is-on', input.checked);
     },
   };
 }
@@ -158,6 +142,17 @@ function createTextField(env, { label, field, seed }) {
   return { row, sync(draft) { if (input.value !== draft[field]) input.value = draft[field]; } };
 }
 
+/** A labelled drop-down row (painted by the stage's select menus). */
+function createSelectRow(env, { label, field, options, seed, none = '' }) {
+  const row = createRow(env, seed);
+  const id = nextId('gs-day-select');
+  const select = h('select', 'gs-day-line-input gs-day-select g-focus', { id },
+    options.map(([value, text]) => h('option', null, { value: value || none }, t(text))));
+  select.addEventListener('change', () => env.set(field, select.value === none ? '' : select.value));
+  row.add(h('label', labelClass(env.compact), { for: id }, t(label)), select);
+  return { row, sync(draft) { select.value = draft[field] || none; } };
+}
+
 /* ── Sections ─────────────────────────────────────────────────────────── */
 
 function createSection(env, { numeral, title }) {
@@ -173,7 +168,7 @@ function createSection(env, { numeral, title }) {
 }
 
 /**
- * Builds the form body. env = { compact, getDraft(), set(field, value) }.
+ * Builds the form body. env = { compact, getDraft(), set(field, value), usualTime() }.
  * Returns { sections: [{ el, bar, rows: [element] }], sync(draft) }.
  */
 export function createDayForm(env) {
@@ -216,77 +211,69 @@ export function createDayForm(env) {
 
   const timeRow = createRow(env, 1);
   const timeId = nextId('gs-day-time');
-  const time = createTimePicker({ id: timeId, label: t('Measured at'), onChange: value => env.set('measurementTime', value) });
-  timeRow.add(h('label', labelClass(env.compact), { for: timeId }, t('Measured at')), time.el);
+  const timeHintId = nextId('gs-day-time-hint');
+  const time = createTimePicker({ id: timeId, label: t('Measurement time'), onChange: value => env.set('measurementTime', value) });
+  // Like the classic editor: how far the reading shifts against the map's usual measurement time.
+  const timeHint = h('p', 'gs-day-hint', { id: timeHintId, 'aria-live': 'polite' });
+  timeRow.add(h('label', labelClass(env.compact), { for: timeId }, t('Measurement time')), time.el, timeHint);
   s1.el.append(timeRow.el);
   s1.rows.push(timeRow.el);
-  synced.push({ sync(draft) { time.set(draft.measurementTime); } });
+  synced.push({
+    sync(draft) {
+      time.set(draft.measurementTime);
+      const adjustment = draft.measurementTime ? getTimeAdjustment(draft.measurementTime, env.usualTime?.()) : 0;
+      const text = adjustment ? t(`≈ ${adjustment > 0 ? '+' : ''}${adjustment.toFixed(2)} °C vs usual time`) : '';
+      if (timeHint.textContent !== text) timeHint.textContent = text;
+      timeHint.hidden = !text;
+    },
+  });
 
-  const factorRow = createRow(env, 2);
-  const factorId = nextId('gs-day-factor');
-  const select = h('select', 'gs-day-line-input gs-day-select g-focus', { id: factorId },
-    FACTORS.map(([value, label]) => h('option', null, { value }, t(label))));
-  select.addEventListener('change', () => env.set('tempFactors', select.value === FACTOR_NONE ? '' : select.value));
-  factorRow.add(h('label', labelClass(env.compact), { for: factorId }, t('Disturbing factors')), select);
-  s1.el.append(factorRow.el);
-  s1.rows.push(factorRow.el);
-  synced.push({ sync(draft) { select.value = draft.tempFactors || FACTOR_NONE; } });
-
-  const factorOther = createTextField(env, { label: 'Other factor', field: 'tempFactorsOther', seed: 3 });
+  addStatic(s1, createSelectRow(env, { label: 'Influence factors', field: 'tempFactors', options: FACTORS, seed: 2, none: FACTOR_NONE }));
+  const factorOther = createTextField(env, { label: 'Other influence factor', field: 'tempFactorsOther', seed: 3 });
   sections.push(s1);
 
-  /* II Bleeding */
-  const s2 = createSection(env, { numeral: 'II', title: 'Bleeding' });
+  /* II Period: the intensity decides the kind of bleeding, as in the classic Period editor */
+  const s2 = createSection(env, { numeral: 'II', title: 'Period' });
   addStatic(s2, createChoice(env, {
-    legend: 'Bleeding', field: 'bleeding', options: BLEEDING, clearable: false, seed: 1,
+    legend: 'Period intensity', field: 'bleedingIntensity', options: INTENSITY, clearable: true, seed: 1,
+    pick: value => { env.set('bleeding', bleedingForIntensity(value)); env.set('bleedingIntensity', value); },
   }));
-  const intensity = createChoice(env, { legend: 'Intensity', field: 'bleedingIntensity', options: INTENSITY, clearable: true, seed: 2 });
+  addStatic(s2, createSwitchRow(env, { label: 'Clots', field: 'sediment', seed: 2 }));
   sections.push(s2);
 
   /* III Mucus */
   const s3 = createSection(env, { numeral: 'III', title: 'Mucus' });
   addStatic(s3, createChoice(env, { legend: 'Sensation', field: 'sensation', options: SENSATION, clearable: true, seed: 0 }));
-  const propsRow = createRow(env, 1);
-  const checks = [
-    createCheckCell(env, { label: 'Stretchy', field: 'stretch' }),
-    createCheckCell(env, { label: 'Visible', field: 'visible' }),
-    createCheckCell(env, { label: 'Sediment', field: 'sediment' }),
-  ];
-  propsRow.add(h('fieldset', 'gs-day-fieldset', null, [
-    h('legend', labelClass(env.compact), null, t('Properties')),
-    h('div', 'gs-day-checks', null, checks.map(c => c.el)),
-  ]));
-  s3.el.append(propsRow.el);
-  s3.rows.push(propsRow.el);
-  synced.push(...checks);
+  addStatic(s3, createSwitchRow(env, { label: 'Slippery when wiping?', field: 'stretch', seed: 1 }));
+  addStatic(s3, createSwitchRow(env, { label: 'Presence of discharge?', field: 'visible', seed: 2 }));
   addStatic(s3, createChoice(env, { legend: 'Consistency', field: 'consistency', options: CONSISTENCY, clearable: true, seed: 2 }));
-  addStatic(s3, createChoice(env, { legend: 'Colour', field: 'color', options: COLOR, clearable: true, seed: 0 }));
-  const colorOther = createTextField(env, { label: 'Other colour', field: 'colorOther', seed: 1 });
+  addStatic(s3, createChoice(env, { legend: 'Color', field: 'color', options: COLOR, clearable: true, seed: 0 }));
+  const colorOther = createTextField(env, { label: 'Describe color', field: 'colorOther', seed: 1 });
   sections.push(s3);
 
   /* IV Cervix */
   const s4 = createSection(env, { numeral: 'IV', title: 'Cervix' });
-  addStatic(s4, createChoice(env, { legend: 'Firmness', field: 'cervixFirmness', options: FIRMNESS, clearable: true, seed: 1, context: 'cervix' }));
-  addStatic(s4, createChoice(env, { legend: 'Height', field: 'cervixHeight', options: HEIGHT, clearable: true, seed: 2, context: 'cervix' }));
+  addStatic(s4, createChoice(env, { legend: 'Firmness', field: 'cervixFirmness', options: FIRMNESS, clearable: true, seed: 1 }));
   addStatic(s4, createChoice(env, { legend: 'Openness', field: 'cervixOpenness', options: OPENNESS, clearable: true, seed: 0, context: 'cervix' }));
+  addStatic(s4, createChoice(env, { legend: 'Height', field: 'cervixHeight', options: HEIGHT, clearable: true, seed: 2 }));
   sections.push(s4);
 
-  /* V Marked by hand */
+  /* V Marked by hand (the BBT, mucus and cervix markers are set on the chart) */
   const s5 = createSection(env, { numeral: 'V', title: 'Marked by hand' });
+  addStatic(s5, createSwitchRow(env, { label: 'Jump control of STM', field: 'isPeak', seed: 0 }));
   addStatic(s5, createSwitchRow(env, { label: 'Fertile day (marked by me)', field: 'isFertile', seed: 2 }));
-  addStatic(s5, createSwitchRow(env, { label: 'Peak day', field: 'isPeak', seed: 0 }));
-  addStatic(s5, createSwitchRow(env, { label: 'Intercourse', field: 'sex', seed: 1 }));
   sections.push(s5);
 
-  /* VI Note */
-  const s6 = createSection(env, { numeral: 'VI', title: 'Note' });
+  /* VI Other */
+  const s6 = createSection(env, { numeral: 'VI', title: 'Other' });
+  addStatic(s6, createSwitchRow(env, { label: 'Sex', field: 'sex', seed: 1 }));
   const noteRow = createRow(env, 2);
   const noteId = nextId('gs-day-note');
   const noteCountId = nextId('gs-day-note-count');
   const note = h('textarea', 'gs-day-note g-focus', { id: noteId, lang: 'en', maxlength: NOTE_MAX, rows: 4, 'aria-describedby': noteCountId });
   const noteCount = h('p', 'gs-day-note-count', { id: noteCountId });
   note.addEventListener('input', () => env.set('other', note.value.slice(0, NOTE_MAX)));
-  noteRow.add(h('label', labelClass(env.compact), { for: noteId }, t('Note')), note, noteCount);
+  noteRow.add(h('label', labelClass(env.compact), { for: noteId }, t('Additional symptoms')), note, noteCount);
   s6.el.append(noteRow.el);
   s6.rows.push(noteRow.el);
   synced.push({
@@ -300,7 +287,6 @@ export function createDayForm(env) {
   /* Conditional follow-up rows: mounted at the end of their section, sliding in when they appear. */
   const conditional = [
     { control: factorOther, section: s1, when: d => d.tempFactors === 'other' },
-    { control: intensity, section: s2, when: d => d.bleeding === 'menstruation' },
     { control: colorOther, section: s3, when: d => d.color === 'other' },
   ];
 

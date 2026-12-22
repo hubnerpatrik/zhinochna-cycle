@@ -9,6 +9,7 @@ import '../styles/spring/index.css';
 import { setUiVariant } from '../ui-variant.js';
 import { onLanguageChange, setLanguage } from '../i18n.js';
 import { attachShell } from '../ui/variant-bridge.js';
+import { store } from '../store.js';
 import { readEntries } from './spring/records.js';
 import { createSpringStage } from './spring/stage.js';
 
@@ -34,12 +35,17 @@ export function startGarden({ document = globalThis.document } = {}) {
     else stage.resume();
   }
 
+  // Opening a map (another flower, a new map, an import's "Open map") goes through the router,
+  // like My Maps' "Open", so history and the URL follow it; the stage then refreshes itself.
+  const openMap = mapId => host?.navigate({ screen: 'active-map', params: new URLSearchParams({ map: mapId }) }, { replace: true });
+
   const build = (initialNav = null) => createSpringStage({
     root: document.body, readEntries, initialNav,
+    mapFiles: host?.mapFiles ?? null,
+    getMap: () => store.getMap(store.getActiveMapId()),
+    onOpenMap: openMap,
     onClassic: () => setUiVariant('classic'),
     onLanguage: code => setLanguage(code),
-    // The app's own way to open a map (route + store), so history and the URL follow it.
-    onOpenMap: mapId => host?.navigate({ screen: 'active-map', params: new URLSearchParams({ map: mapId }) }, { replace: true }),
   });
 
   // Every scene writes its words when it is built: a new language rebuilds the stage where the

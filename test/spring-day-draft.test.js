@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildEntry, draftKey, isEmptyEntry, parseTemp, toDraft } from '../garden/spring/day-draft.js';
+import { bleedingForIntensity, buildEntry, draftKey, isEmptyEntry, parseTemp, toDraft } from '../garden/spring/day-draft.js';
 
 test('parseTemp accepts comma and dot decimals', () => {
   assert.deepEqual(parseTemp('36,55'), { value: 36.55, valid: true });
@@ -22,15 +22,22 @@ test('buildEntry drops empty fields', () => {
   assert.deepEqual(buildEntry({ ...toDraft(undefined), temp: '36,55', sex: true }), { temp: 36.55, sex: true });
 });
 
-test('buildEntry does not store bleeding "none"', () => {
-  const d = { ...toDraft(undefined), bleeding: 'none', bleedingIntensity: 'heavy' };
-  assert.deepEqual(buildEntry(d), {});
+test('bleeding follows the classic intensity choice', () => {
+  const base = toDraft(undefined);
+  assert.deepEqual(buildEntry({ ...base, bleedingIntensity: 'heavy' }), { bleeding: 'menstruation', bleedingIntensity: 'heavy' });
+  assert.deepEqual(buildEntry({ ...base, bleedingIntensity: 'spotting' }), { bleeding: 'spotting', bleedingIntensity: 'spotting' });
+  assert.deepEqual(buildEntry({ ...base, bleeding: 'none', bleedingIntensity: '' }), {});
 });
 
-test('intensity is stored only with menstruation', () => {
-  const base = { ...toDraft(undefined), bleedingIntensity: 'light' };
-  assert.deepEqual(buildEntry({ ...base, bleeding: 'spotting' }), { bleeding: 'spotting' });
-  assert.deepEqual(buildEntry({ ...base, bleeding: 'menstruation' }), { bleeding: 'menstruation', bleedingIntensity: 'light' });
+test('a saved spotting day opens with the spotting intensity selected', () => {
+  assert.equal(toDraft({ bleeding: 'spotting' }).bleedingIntensity, 'spotting');
+});
+
+test('a period saved without intensity is kept until the intensity changes', () => {
+  assert.deepEqual(buildEntry(toDraft({ bleeding: 'menstruation' })), { bleeding: 'menstruation' });
+  assert.equal(bleedingForIntensity(''), 'none');
+  assert.equal(bleedingForIntensity('light'), 'menstruation');
+  assert.equal(bleedingForIntensity('spotting'), 'spotting');
 });
 
 test('"other" texts are kept only for the "other" choice and trimmed', () => {

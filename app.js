@@ -215,7 +215,7 @@ export function startApplication(auth) {
     render: () => render(),
     editDay: () => openActionModal(),
     back: () => router.back(),
-    exportActiveMap: format => router.exportMap(store.getActiveMapId(), format),
+    mapFiles: router.mapFiles,
   });
   bindNavigation();
   configureModalNavigation(router);

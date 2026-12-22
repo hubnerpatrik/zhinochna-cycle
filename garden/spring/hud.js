@@ -6,8 +6,9 @@
 // Port of the HUD in the prototype app-shell.tsx (routing / Toaster plumbing is not part of it).
 //
 // createHud(ctx, props) → { el, update({ scene, mapName, openMonth, openDay, ambientPaused }) }
-// ctx = { nav, onClassic, onLanguage } — Back dispatches window "garden:back"; the sheet's
-// motion button calls ctx.nav.toggleAmbient().
+// ctx = { nav, onClassic, onLanguage, onData } — Back dispatches window "garden:back"; the sheet's
+// motion button calls ctx.nav.toggleAmbient(); onData opens "Import & export" (Patrik, 2026-12-22:
+// a quiet share tag in the garden scene and a row in Settings).
 
 import { getLanguage, languages, t } from '../../i18n.js';
 import { longDateLabel, monthLabel } from './dates.js';
@@ -22,6 +23,11 @@ const ICONS = {
     ['rect', { x: 5, y: 3, width: 5, height: 18, rx: 1 }],
   ],
   'chevron-down': [['path', { d: 'm6 9 6 6 6-6' }]],
+  // lucide "share": the tray with an arrow out (Patrik's pick for import & export)
+  share: [
+    ['path', { d: 'M12 2v13' }], ['path', { d: 'm16 6-4-4-4 4' }],
+    ['path', { d: 'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8' }],
+  ],
   settings: [
     ['path', { d: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z' }],
     ['circle', { cx: 12, cy: 12, r: 3 }],
@@ -222,6 +228,11 @@ function createSettingsSheet(ctx, parent, getPaused) {
   };
   const motion = sheetButton();
   motion.button.addEventListener('click', () => { ctx.nav.toggleAmbient(); syncMotion(); });
+  if (ctx.onData) {
+    const data = sheetButton();
+    data.label.replaceChildren(svg('share', 'gs-hud-icon'), t('Import & export'));
+    data.button.addEventListener('click', () => { close(); ctx.onData(); });
+  }
   const classic = sheetButton();
   classic.label.textContent = t('Classic view');
   classic.button.addEventListener('click', () => { close(); ctx.onClassic(); });
@@ -280,6 +291,18 @@ export function createHud(ctx, props) {
   const crumbHost = span('gs-hud-crumbs-wrap', undefined, plate);
 
   const group = el('div', 'gs-hud-group', header);
+  // Import & export: an icon-only tag, only in the garden scene, so it never competes with a day.
+  let dataButton = null;
+  if (ctx.onData) {
+    const data = hudButton(group);
+    data.label.append(svg('share', 'gs-hud-icon gs-hud-icon--small'));
+    data.button.classList.add('gs-hud-data');
+    data.button.title = t('Import & export');
+    data.button.setAttribute('aria-label', t('Import & export'));
+    data.button.setAttribute('aria-haspopup', 'dialog');
+    data.button.addEventListener('click', () => ctx.onData());
+    dataButton = data.button;
+  }
   createLanguageMenu(ctx, header, group);
   const settings = hudButton(group);
   settings.label.append(svg('settings', 'gs-hud-icon gs-hud-icon--small'));
@@ -310,6 +333,7 @@ export function createHud(ctx, props) {
       backButton = null;
     }
 
+    if (dataButton) dataButton.hidden = scene !== 'garden';
     renderCrumbs(crumbHost, state);
     last = state;
     settingsSheet.syncMotion();
