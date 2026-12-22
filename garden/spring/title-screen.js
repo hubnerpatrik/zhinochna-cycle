@@ -35,6 +35,9 @@ const MENU = [
 /** Blot colour behind the logo: always a hue that is not the flower's own. */
 const PARTNER = { crimson: 'teal', orange: 'teal', mustard: 'crimson', lime: 'crimson', teal: 'crimson', sakura: 'teal' };
 
+/** The big splash behind the menu words: teal sets off every word's own stroke (crimson, orange, lime). */
+const MENU_SPLASH = 'teal';
+
 const WORD_STEP = 0.11;
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -116,13 +119,21 @@ export function createTitleScreen(ctx, initialProps) {
 
   const splash = h('div', 'gs-title-abs gs-title-splash', { 'aria-hidden': 'true' });
 
+  // Like a painted game menu, the words sit on one big torn splash; the outer box carries the
+  // menu's tilt. It keeps one colour: following the lit word cost 10-15 fps on every hover
+  // (a repaint, or stacked layers to cross-fade, of a third of the screen).
+  const menuSplash = h('div', 'gs-title-abs gs-title-menusplash', { 'aria-hidden': 'true' });
+  const menuSplashInner = h('div', 'gs-title-fill');
+  menuSplashInner.appendChild(createPaintBlot({ color: TONE_COLORS[MENU_SPLASH].accent, variant: 0, className: 'gs-title-fill-abs' }).el);
+  menuSplash.appendChild(menuSplashInner);
+
   const menuList = h('ul', 'gs-title-menu');
   const words = MENU.map((item, i) => createMenuWord(item, i));
   words.forEach(w => menuList.appendChild(w.li));
 
   const counters = h('div', 'gs-title-abs gs-title-counters');
 
-  el.append(partner, lines, numeralBox, ringBox, logoBox, headingWrap, splash, menuList, counters);
+  el.append(partner, menuSplash, lines, numeralBox, ringBox, logoBox, headingWrap, splash, menuList, counters);
 
   let gerbera = null;
   let counterKey = '';
@@ -217,6 +228,13 @@ export function createTitleScreen(ctx, initialProps) {
     });
     const fit = Math.min(1, ...room);
     if (fit < 1) setWords(base * fit);
+    // The splash covers the cascade in the menu's own tilted frame, with ragged room around it.
+    const b = base * fit;
+    const span = Math.max(...words.map(word => parseFloat(word.li.style.marginLeft) + word.button.offsetWidth));
+    const last = words[words.length - 1].li;
+    place(menuSplash, menuLeft - b * 0.9, menuTop - b * 0.75, span + b * 1.1, last.offsetTop + last.offsetHeight + b * 1.3);
+    menuSplash.style.transformOrigin = `${b * 0.9}px ${b * 0.75}px`;
+    menuSplash.style.transform = `rotate(${tilt}deg)`;
     pushBelow();
   }
 
@@ -380,6 +398,7 @@ export function createTitleScreen(ctx, initialProps) {
 
   function enterAll() {
     enterBlot(partner, 0.05);
+    enterBlot(menuSplashInner, 0.1);
     enterFade(lines, 0.2);
     enterFade(numeralBox, 0.12, { y: -60 });
     enterFade(ringBox, 0.08);
@@ -488,6 +507,9 @@ export function createTitleScreen(ctx, initialProps) {
         { opacity: 0.92, scale: 1.25, offset: 0.35 },
         { opacity: 0, scale: 1.5, offset: 1 },
       ], { duration: 500, easing: EASE_OUT, skipWhenReduced: true }));
+      jobs.push(finishedOf(reduce
+        ? animateTo(menuSplashInner, { opacity: 0 }, REDUCED)
+        : animateTo(menuSplashInner, { opacity: 0, scale: 1.12 }, tween(260, EASE_WIPE))));
       jobs.push(exitFade(lines));
       jobs.push(exitFade(numeralBox, { y: -60 }));
       jobs.push(exitFade(ringBox));
