@@ -51,8 +51,12 @@ startUiVariant({
   // The switch to classic takes the garden down in place: no restart, the screen stays.
   unload: () => { void gardenLoaded.then(stop => stop?.()); },
 });
-// The sign-in screens wear the garden's look while D is on (a small stylesheet of its own).
-if (currentUiVariant() === "d") import("./styles/spring/auth.css").catch(() => { /* The classic look stays. */ });
+// The sign-in screens wear the garden's look while D is on: a small stylesheet of its own and a
+// decorative stage behind the form (garden/auth-look.js touches no account data).
+if (currentUiVariant() === "d") {
+  import("./styles/spring/auth.css").catch(() => { /* The classic look stays. */ });
+  import("./garden/auth-look.js").then(({ mountAuthLook }) => mountAuthLook()).catch(() => { /* The plain paper stays. */ });
+}
 initializeLanguage();
 initializeHelp();
 initializeFieldErrors();

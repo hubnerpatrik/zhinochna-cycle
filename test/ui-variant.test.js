@@ -161,6 +161,13 @@ test('classic users download nothing of D: the D entry and its CSS load only thr
   assert.doesNotMatch(read('styles/index.css'), /spring\//, 'the classic stylesheet imports no garden CSS');
 });
 
+test('the sign-in stage of D loads only under D and touches no account data', () => {
+  const bootstrap = read('bootstrap.js');
+  assert.match(bootstrap, /if \(currentUiVariant\(\) === "d"\) \{\n(?:.*\n){0,3}?\s*import\("\.\/garden\/auth-look\.js"\)/);
+  const imports = [...read('garden/auth-look.js').matchAll(/^import .* from ['"](.+)['"];?$/gm)].map(match => match[1]);
+  assert.deepEqual(imports, ['../i18n.js'], 'only the translations, never the store or the garden chunk');
+});
+
 test('the variant is a device preference, never part of account state', () => {
   for (const path of ['store.js', 'data-validation.js', 'backup.js']) {
     assert.doesNotMatch(read(path), /cycle-app-ui|ui-variant/, `${path} knows nothing about the UI variant`);

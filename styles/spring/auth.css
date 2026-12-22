@@ -1,22 +1,13 @@
 /* styles/spring/auth.css — the sign-in screens in the garden's look (Variant D, ?ui=d).
    Loaded by bootstrap.js only while D is on, before any account is open (the garden chunk
-   waits for the account). Everything is scoped to html.theme-d .auth-shell, so the classic
-   sign-in never sees it. The world: warm paper with grain, two loud paint blots, a compass ring;
-   the form is a paper sheet with an ink edge and a hard shadow, like every garden dialog. */
+   waits for the account). Everything is scoped to html.theme-d, so the classic sign-in never
+   sees it. The composition is a title screen: garden/auth-look.js lays an ink slab, giant slanted
+   words, torn paint, an astrolabe and paper tags on warm paper (.ga-*); the form is a snow plate
+   on a crimson backing with an ink header slab. Motion: one punchy arrival (transform/opacity
+   only, under 0.7 s), then a calm ring and drifting petals; reduced motion keeps everything still. */
 @import url("./fonts.css");
 
-/* The paper and its grain sit on <body>, so the teal blot (body::before) can lie under the sheet. */
 html.theme-d body.auth-locked {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.07 0 0 0 0 0.11 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"),
-    linear-gradient(to bottom, #d8eaee, #f6f2e9 46%) fixed;
-}
-html.theme-d body.auth-locked::before {
-  content: ""; position: fixed; z-index: 0; pointer-events: none;
-  right: 3vw; top: 5vh; width: min(30vmax, 380px); aspect-ratio: 1.2; rotate: 12deg;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 100'%3E%3Cpath fill='%231e9fa4' d='M22 18C34 4 52 10 62 6S88-2 98 14s20 20 14 36-2 26-14 36-30 16-44 10-24 4-36-8S-2 66 6 52 10 32 22 18Z'/%3E%3Ccircle cx='8' cy='90' r='3' fill='%231e9fa4'/%3E%3Ccircle cx='112' cy='8' r='2.4' fill='%231e9fa4'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-html.theme-d .auth-shell {
   --a-paper: #f6f2e9;
   --a-snow: #fffdf8;
   --a-ink: #17131c;
@@ -24,107 +15,333 @@ html.theme-d .auth-shell {
   --a-crimson: #da2149;
   --a-teal: #1e9fa4;
   --a-mustard: #d6b23a;
+  --a-lime: #b5c92b;
+  --a-sakura: #f2a7b8;
   --a-display: "Zahrada Didona", "Zahrada Didona Cyrillic", "Bodoni MT Black", "Bodoni 72", Didot, ui-serif, Georgia, serif;
   --a-text: "Zahrada Text", "Palatino Linotype", Palatino, "Book Antiqua", ui-serif, Georgia, serif;
-  position: fixed; inset: 0; z-index: 1; max-width: none; margin: 0; overflow-y: auto;
-  display: grid; place-items: center; padding: 88px 16px 32px;
+  --a-punch: cubic-bezier(0.16, 1.2, 0.3, 1);
+  --a-slam: cubic-bezier(0.7, 0, 0.2, 1);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.07 0 0 0 0 0.11 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(to bottom, #d8eaee, #f6f2e9 52%) fixed;
+}
+
+/* ── the stage (garden/auth-look.js) ─────────────────────────────────────── */
+
+html.theme-d .ga-look { display: none; }
+html.theme-d body.auth-locked > .ga-look {
+  display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  user-select: none; contain: strict;
+}
+.ga-look > * { position: absolute; }
+.ga-hair { inset: 0; width: 100%; height: 100%; }
+.ga-hair line { stroke: var(--a-ink); stroke-opacity: 0.18; stroke-width: 1; vector-effect: non-scaling-stroke; }
+
+/* Paint. */
+.ga-blot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ga-blot-crimson { left: -4vw; top: 6vh; width: 60vw; height: 58vh; rotate: -9deg; }
+.ga-blot-crimson svg { fill: var(--a-crimson); }
+.ga-blot-teal { right: -6vw; top: -8vh; width: 40vw; height: 44vh; rotate: 14deg; }
+.ga-blot-teal svg { fill: var(--a-teal); }
+.ga-blot-mustard { right: 22vw; bottom: -9vh; width: 24vw; height: 22vh; rotate: -6deg; }
+.ga-blot-mustard svg { fill: var(--a-mustard); }
+
+/* The astrolabe: big, hairline, behind the words. */
+.ga-ring { left: 2vw; top: 50%; width: min(96vh, 62vw); aspect-ratio: 1; translate: 0 -50%; color: var(--a-ink); }
+.ga-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ga-ring-outer, .ga-ring-inner { transform-box: view-box; transform-origin: 50% 50%; }
+.ga-ring-line { fill: none; stroke: currentColor; stroke-opacity: 0.42; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ga-ring-line.is-dashed { stroke-dasharray: 2 5; stroke-opacity: 0.55; }
+.ga-ring-line.is-faint { stroke-opacity: 0.16; }
+.ga-ring-tick { stroke: currentColor; stroke-opacity: 0.5; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ga-ring-tick.is-long { stroke-opacity: 0.85; stroke-width: 1.6; }
+.ga-ring-label { fill: currentColor; fill-opacity: 0.7; font-family: var(--a-text); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; }
+.ga-ring-hub { fill: var(--a-snow); stroke: var(--a-ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.ga-ring-needle { fill: var(--a-ink); }
+
+/* The ink slab slammed across the paper, with a torn crimson edge. */
+.ga-slab, .ga-slab-edge { left: -20vw; width: 140vw; rotate: -13deg; transform-origin: 0 50%; }
+.ga-slab {
+  top: 58vh; height: 23vh; background: var(--a-ink);
+  clip-path: polygon(0 6%, 22% 0, 48% 8%, 71% 2%, 100% 10%, 100% 92%, 76% 100%, 52% 90%, 30% 98%, 0 90%);
+}
+.ga-slab-edge {
+  top: calc(58vh + 23vh - 1.2vh); height: 2.6vh; background: var(--a-crimson);
+  clip-path: polygon(0 0, 30% 40%, 52% 0, 76% 50%, 100% 10%, 100% 70%, 74% 100%, 50% 60%, 28% 100%, 0 70%);
+}
+
+/* The giant words, set on the slab's diagonal. */
+.ga-words {
+  left: 4vw; top: 25vh; display: grid; justify-items: start; rotate: -13deg; transform-origin: 0 100%;
+  font-family: var(--a-display); line-height: 0.8; letter-spacing: -0.03em; white-space: nowrap;
+}
+.ga-word {
+  display: block; font-size: clamp(84px, 10vw, 172px); color: var(--a-snow);
+  text-shadow: 0.035em 0.035em 0 var(--a-ink);
+}
+.ga-word.is-lead {
+  margin-left: 0.6em; font-size: clamp(48px, 6vw, 104px); color: transparent;
+  -webkit-text-stroke: 2px var(--a-ink); text-shadow: none;
+}
+.ga-word:nth-child(3) { margin-left: 0.4em; }
+
+/* A tracked caption riding the slab. */
+.ga-motto {
+  left: 6vw; top: 63vh; rotate: -13deg; transform-origin: 0 50%;
+  font-family: var(--a-text); font-size: clamp(12px, 1.1vw, 16px); font-weight: 700; letter-spacing: 0.5em;
+  color: var(--a-snow); white-space: nowrap;
+}
+.ga-motto::before { content: ""; display: inline-block; width: 64px; height: 2px; margin: 0 18px 4px 0; background: var(--a-crimson); }
+
+/* Today's day, hollow and huge; a vertical caption; two paper tags. */
+.ga-numeral {
+  left: 2vw; bottom: -9vh; font-family: var(--a-display); font-size: clamp(160px, 24vw, 380px);
+  line-height: 0.8; letter-spacing: -0.05em; color: var(--a-snow); -webkit-text-stroke: 2px var(--a-ink);
+  text-shadow: 0.025em 0.025em 0 var(--a-teal);
+}
+.ga-caption {
+  left: 14px; bottom: 18px; writing-mode: vertical-rl; rotate: 180deg;
+  font-family: var(--a-text); font-size: 11px; font-weight: 700; letter-spacing: 0.42em; color: var(--a-ink);
+}
+.ga-tag { background: var(--a-snow); border: 1px solid var(--a-ink); box-shadow: 4px 4px 0 var(--a-ink); }
+.ga-tag-a {
+  left: 33vw; top: 60vh; padding: 6px 14px 5px; rotate: -13deg;
+  font-family: var(--a-text); font-size: 12px; font-weight: 700; letter-spacing: 0.4em; color: var(--a-ink);
+}
+.ga-tag-b {
+  left: 36vw; bottom: 8vh; width: 22vw; height: 14px; rotate: -13deg; background: var(--a-mustard);
+  clip-path: polygon(0 0, 100% 10%, 97% 100%, 2% 90%);
+  box-shadow: none; border: 0;
+}
+
+/* Sakura flecks. */
+.ga-petal {
+  width: 12px; height: 8px; border-radius: 80% 10% 80% 10%; background: var(--a-sakura); opacity: 0.9;
+}
+.ga-petal-0 { left: 44vw; top: 12vh; }
+.ga-petal-1 { left: 52vw; top: 70vh; width: 9px; height: 6px; }
+.ga-petal-2 { left: 18vw; top: 8vh; background: var(--a-snow); }
+.ga-petal-3 { left: 86vw; top: 62vh; }
+.ga-petal-4 { left: 38vw; top: 88vh; width: 8px; height: 5px; background: var(--a-crimson); }
+.ga-petal-5 { left: 70vw; top: 6vh; width: 10px; height: 7px; }
+.ga-petal-6 { left: 6vw; top: 52vh; background: var(--a-snow); }
+
+/* ── the form: a snow plate on a crimson backing ────────────────────────── */
+
+html.theme-d .auth-shell {
+  position: fixed; inset: 0; z-index: 1; max-width: none; margin: 0; overflow: hidden auto;
+  display: grid; place-items: center; padding: 88px 16px 40px;
   color: var(--a-ink); font-family: var(--a-text); color-scheme: light;
   background: transparent;
 }
-/* A compass ring high right and a crimson paint slash low left. */
-html.theme-d .auth-shell::before,
-html.theme-d .auth-shell::after {
-  content: ""; position: fixed; pointer-events: none; z-index: -1;
+@media (min-width: 960px) {
+  html.theme-d .auth-shell { justify-items: end; padding: 72px max(7vw, 40px) 48px 40px; }
 }
-html.theme-d .auth-shell::before {
-  left: -12vmax; bottom: -10vmax; width: 70vmax; height: 26vmax; rotate: -18deg;
+html.theme-d .auth-shell .auth-language { position: fixed; top: 14px; right: 14px; margin: 0; z-index: 3; }
+html.theme-d .auth-shell .language-picker-trigger,
+html.theme-d .auth-shell .language-picker-menu {
+  border: 1.5px solid var(--a-ink); border-radius: 0; background: var(--a-snow); box-shadow: 3px 3px 0 var(--a-ink);
+}
+html.theme-d .auth-shell .language-picker-menu button { border-radius: 0; }
+html.theme-d .auth-shell .language-picker-trigger:focus-visible,
+html.theme-d .auth-shell .language-picker-menu button:focus-visible { outline: 2px solid var(--a-crimson); outline-offset: 2px; }
+
+html.theme-d .auth-shell .auth-card {
+  position: relative; isolation: isolate; width: min(460px, 100%); padding: 40px 34px 28px;
+  border: 0; border-radius: 0; background: none; box-shadow: none;
+  --ga-card-dx: 24px; --ga-card-skew: -4deg;
+  animation: ga-card-in 240ms var(--a-punch) both;
+}
+/* The first arrival flies the sheet in from further away. Only the variables and timing change,
+   never the animation's name, so the end of the arrival does not replay it. */
+html.theme-d body.ga-arriving .auth-shell .auth-card {
+  --ga-card-dx: 90px; --ga-card-skew: -8deg; animation-duration: 420ms; animation-delay: 220ms;
+}
+/* The plate itself and its slanted crimson backing. */
+html.theme-d .auth-shell .auth-card::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--a-snow); border: 2px solid var(--a-ink); box-shadow: 9px 9px 0 var(--a-ink);
+}
+html.theme-d .auth-shell .auth-card::before {
+  content: ""; position: absolute; z-index: -2; inset: -18px -22px 26px 30px; rotate: 4deg;
   background: var(--a-crimson);
-  clip-path: polygon(0 38%, 8% 22%, 31% 14%, 58% 4%, 86% 0, 100% 12%, 94% 30%, 72% 46%, 54% 70%, 30% 88%, 9% 100%, 2% 74%);
-}
-html.theme-d .auth-shell::after {
-  right: -8vmax; top: -6vmax; width: 52vmax; height: 52vmax;
-  background:
-    radial-gradient(closest-side, transparent 96%, rgb(23 19 28 / 0.28) 96.4%, transparent 97%),
-    radial-gradient(closest-side, transparent 70%, rgb(23 19 28 / 0.18) 70.4%, transparent 71%),
-    repeating-conic-gradient(from 0deg, rgb(23 19 28 / 0.22) 0deg 0.5deg, transparent 0.5deg 10deg);
-  -webkit-mask: radial-gradient(closest-side, #000 99%, transparent 100%);
-  mask: radial-gradient(closest-side, #000 99%, transparent 100%);
+  clip-path: polygon(2% 0, 34% 3%, 61% 0, 100% 2%, 98% 38%, 100% 71%, 97% 100%, 58% 97%, 26% 100%, 0 98%, 3% 62%, 0 30%);
 }
 
-/* The language picker top right, as an ink-edged tag like the HUD's. */
-html.theme-d .auth-shell .auth-language {
-  position: fixed; top: 12px; right: 12px; margin: 0; z-index: 2;
-}
-html.theme-d .auth-shell .auth-card {
-  position: relative; width: min(440px, 100%); padding: 28px 28px 24px;
-  border: 1px solid var(--a-ink); border-radius: 0; background: var(--a-snow);
-  box-shadow: 6px 6px 0 var(--a-ink);
-  animation: auth-sheet-in 220ms ease-out both;
-}
-html.theme-d .auth-shell .language-picker-trigger {
-  border: 1px solid var(--a-ink); border-radius: 0; background: var(--a-snow); box-shadow: 3px 3px 0 var(--a-ink);
-}
-/* The brand: a small inked tag over the title (the garden's "today" tag). */
+/* The brand: a mustard paper tag pinned over the plate's corner. */
 html.theme-d .auth-shell .auth-brand {
-  display: inline-block; margin: 0 0 14px; padding: 4px 10px;
-  background: var(--a-crimson); color: var(--a-snow);
-  clip-path: polygon(0 0, 100% 0, 96% 100%, 0 100%);
-  font-family: var(--a-text); font-size: 11px; font-weight: 700; letter-spacing: 0.2em;
+  position: absolute; top: -15px; left: 22px; margin: 0; padding: 6px 12px 5px;
+  background: var(--a-mustard); color: var(--a-ink); border: 1.5px solid var(--a-ink);
+  box-shadow: 3px 3px 0 var(--a-ink); rotate: -3deg;
+  font-family: var(--a-text); font-size: 10.5px; font-weight: 700; letter-spacing: 0.24em; line-height: 1.2;
 }
+
+/* The title: snow on an ink slab that runs out past the plate's left edge. */
 html.theme-d .auth-shell .auth-card h1 {
-  margin: 0 0 10px; padding-bottom: 12px; border-bottom: 1px solid var(--a-ink);
-  font-family: var(--a-display); font-size: clamp(30px, 7vw, 40px); font-weight: 400; line-height: 1.02;
-  letter-spacing: -0.02em; color: var(--a-ink); text-wrap: balance;
+  position: relative; display: block; width: fit-content; max-width: calc(100% + 58px);
+  margin: 8px 0 14px -58px; padding: 12px 26px 14px 58px;
+  font-family: var(--a-display); font-size: clamp(32px, 3.6vw, 46px); font-weight: 400; line-height: 0.98;
+  letter-spacing: -0.02em; color: var(--a-snow); text-wrap: balance; overflow-wrap: anywhere;
+  background: var(--a-ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+  animation: ga-title-in 300ms var(--a-punch) 120ms both;
 }
+html.theme-d body.ga-arriving .auth-shell .auth-card h1 { animation-delay: 380ms; }
 html.theme-d .auth-shell .auth-card h1:focus { outline: none; }
 html.theme-d .auth-shell .auth-description,
 html.theme-d .auth-shell .auth-note { color: var(--a-soft); font-size: 15px; line-height: 1.45; }
+html.theme-d .auth-shell .auth-description { margin: 0; }
 html.theme-d .auth-shell .auth-note { margin: 18px 0 0; padding-top: 12px; border-top: 1px dashed rgb(23 19 28 / 0.35); font-size: 13px; }
-html.theme-d .auth-shell .auth-form { gap: 16px; margin-top: 18px; }
+
+html.theme-d .auth-shell .auth-form { gap: 16px; margin-top: 20px; }
 html.theme-d .auth-shell .auth-field,
 html.theme-d .auth-shell .auth-field > label {
-  font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--a-soft);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--a-ink);
+}
+html.theme-d .auth-shell .auth-field > span:not(.password-input)::before,
+html.theme-d .auth-shell .auth-field > label::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 9px 1px 1px;
+  background: var(--a-crimson); rotate: 45deg;
 }
 html.theme-d .auth-shell .auth-field input {
-  min-height: 44px; padding: 6px 2px; border: 0; border-bottom: 2px solid var(--a-ink); border-radius: 0;
-  background: transparent; box-shadow: none; color: var(--a-ink);
+  min-height: 46px; padding: 8px 10px; border: 0; border-bottom: 2px solid var(--a-ink); border-radius: 0;
+  background: rgb(23 19 28 / 0.045); box-shadow: none; color: var(--a-ink);
   font-family: var(--a-text); font-size: 18px; letter-spacing: 0; text-transform: none;
+  transition: background-color 150ms, box-shadow 150ms;
 }
 html.theme-d .auth-shell .auth-field input:focus-visible {
-  outline: none; border-bottom-color: var(--a-crimson); background: rgb(30 159 164 / 0.10);
+  outline: none; border-bottom-color: var(--a-crimson);
+  background: rgb(30 159 164 / 0.13); box-shadow: inset 4px 0 0 var(--a-crimson), 0 2px 0 var(--a-crimson);
 }
+html.theme-d .auth-shell .password-input > input { padding-right: 52px; }
 html.theme-d .auth-shell .password-toggle { color: var(--a-soft); border-radius: 0; }
-/* The submit: a skewed ink tag with a crimson shadow (the garden's primary button). */
+html.theme-d .auth-shell .password-toggle:focus-visible { outline: 2px solid var(--a-crimson); outline-offset: 0; }
+
+/* The submit: a slanted ink plate on a crimson plate, like a lit Metaphor menu entry. */
 html.theme-d .auth-shell .btn.primary {
-  width: 100%; min-height: 48px; margin-top: 6px;
-  border: 1px solid var(--a-ink); border-radius: 0; background: var(--a-ink); color: var(--a-snow);
-  box-shadow: 4px 4px 0 var(--a-crimson);
-  font-family: var(--a-text); font-size: 14px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
-  transition: translate 150ms, box-shadow 150ms;
+  position: relative; isolation: isolate; width: 100%; min-height: 52px; margin-top: 8px;
+  border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--a-snow);
+  font-family: var(--a-text); font-size: 15px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
+}
+html.theme-d .auth-shell .btn.primary::before,
+html.theme-d .auth-shell .btn.primary::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  transition: translate 160ms var(--a-punch);
+}
+html.theme-d .auth-shell .btn.primary::after { background: var(--a-ink); }
+html.theme-d .auth-shell .btn.primary::before { z-index: -2; background: var(--a-crimson); translate: 6px 6px; }
+@media (hover: hover) {
+  html.theme-d .auth-shell .btn.primary:hover:not(:disabled) { background: none; }
+  html.theme-d .auth-shell .btn.primary:hover:not(:disabled)::after { translate: -3px -2px; }
+  html.theme-d .auth-shell .btn.primary:hover:not(:disabled)::before { translate: 9px 7px; }
+}
+html.theme-d .auth-shell .btn.primary:active:not(:disabled)::after { translate: 2px 2px; }
+html.theme-d .auth-shell .btn.primary:focus-visible { outline: 3px solid var(--a-teal); outline-offset: 4px; }
+html.theme-d .auth-shell .btn.primary:disabled { opacity: 0.6; }
+
+html.theme-d .auth-shell .auth-feedback { font-size: 14px; }
+html.theme-d .auth-shell .auth-feedback:empty { margin: 0; }
+html.theme-d .auth-shell .auth-feedback[data-error="true"]:not(:empty) {
+  padding: 8px 12px; color: var(--a-snow); background: var(--a-crimson); box-shadow: 3px 3px 0 var(--a-ink); font-weight: 700;
+}
+html.theme-d .auth-shell .field-error { color: var(--a-crimson); font-weight: 700; letter-spacing: 0; text-transform: none; }
+
+html.theme-d .auth-shell .auth-links { gap: 4px 20px; margin-top: 20px; }
+html.theme-d .auth-shell .auth-link {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 0;
+  color: var(--a-ink); font-family: var(--a-text); font-size: 12px; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none;
+}
+html.theme-d .auth-shell .auth-link::before {
+  content: ""; width: 0; height: 0; border-block: 5px solid transparent; border-left: 7px solid var(--a-crimson);
+  transition: translate 150ms var(--a-punch);
 }
 @media (hover: hover) {
-  html.theme-d .auth-shell .btn.primary:hover:not(:disabled) { translate: 0 -1px; box-shadow: 5px 5px 0 var(--a-crimson); background: var(--a-ink); }
+  html.theme-d .auth-shell .auth-link:hover { color: var(--a-crimson); }
+  html.theme-d .auth-shell .auth-link:hover::before { translate: 3px 0; }
 }
-html.theme-d .auth-shell .btn.primary:active:not(:disabled) { translate: 0 1px; box-shadow: 1px 1px 0 var(--a-crimson); }
-html.theme-d .auth-shell .btn.primary:disabled { opacity: 0.6; }
-html.theme-d .auth-shell .auth-feedback { font-size: 14px; }
-html.theme-d .auth-shell .auth-feedback[data-error="true"] { color: var(--a-crimson); }
-html.theme-d .auth-shell .auth-links { gap: 6px 18px; margin-top: 18px; }
-html.theme-d .auth-shell .auth-link {
-  padding: 6px 0; color: var(--a-ink); font-family: var(--a-text); font-size: 12px; font-weight: 700;
-  letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none;
-  border-bottom: 1px solid var(--a-ink);
-}
-@media (hover: hover) { html.theme-d .auth-shell .auth-link:hover { color: var(--a-crimson); border-color: var(--a-crimson); } }
+html.theme-d .auth-shell .auth-link:focus-visible { outline: 2px solid var(--a-crimson); outline-offset: 3px; }
 /* The new look has no public home page: the garden's title screen is home once signed in. */
 html.theme-d .auth-shell .auth-link[data-auth-mode="welcome"] { display: none; }
-/* "Checking your session…" before the card. */
+/* "Checking your session…" before the card: a snow line on an ink slab. */
 html.theme-d .auth-shell > p {
+  padding: 10px 22px; background: var(--a-ink); color: var(--a-snow); rotate: -3deg;
   font-family: var(--a-display); font-size: 28px; letter-spacing: -0.01em;
 }
-@media (max-width: 420px) {
-  html.theme-d .auth-shell { padding-top: 76px; }
-  html.theme-d .auth-shell .auth-card { padding: 22px 18px 20px; box-shadow: 4px 4px 0 var(--a-ink); }
+
+/* ── narrow screens: the words ride the top of the screen, the plate sits below ── */
+@media (max-width: 959px) {
+  .ga-ring { left: auto; right: -30vw; top: 4vh; width: 92vw; translate: none; }
+  .ga-blot-crimson { left: -14vw; top: -4vh; width: 92vw; height: 34vh; }
+  .ga-blot-teal { right: -24vw; top: auto; bottom: 18vh; width: 70vw; height: 30vh; }
+  .ga-blot-mustard { right: auto; left: -8vw; bottom: -6vh; width: 60vw; height: 16vh; }
+  .ga-slab { top: 15vh; height: 64px; }
+  .ga-slab-edge { top: calc(15vh + 64px - 6px); height: 12px; }
+  .ga-slab, .ga-slab-edge, .ga-words { rotate: -8deg; }
+  .ga-words { left: 5vw; top: 54px; }
+  .ga-word { font-size: clamp(44px, 14vw, 120px); }
+  .ga-word.is-lead { font-size: clamp(28px, 8vw, 64px); -webkit-text-stroke-width: 1.5px; }
+  .ga-numeral { left: auto; right: -2vw; bottom: -3vh; font-size: clamp(140px, 48vw, 300px); -webkit-text-stroke-width: 2px; }
+  .ga-motto, .ga-tag, .ga-caption { display: none; }
+  html.theme-d .auth-shell { place-items: start center; padding-top: max(170px, 26vh); }
 }
-@keyframes auth-sheet-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { html.theme-d .auth-shell .auth-card { animation: none; } }
+@media (max-width: 420px) {
+  html.theme-d .auth-shell { padding: clamp(140px, 22vh, 196px) 14px 32px; }
+  html.theme-d .auth-shell .auth-card { padding: 34px 18px 22px; }
+  html.theme-d .auth-shell .auth-card::after { box-shadow: 6px 6px 0 var(--a-ink); }
+  html.theme-d .auth-shell .auth-card::before { inset: -10px -8px 22px 14px; rotate: 3deg; }
+  html.theme-d .auth-shell .auth-card h1 {
+    margin-left: -18px; max-width: calc(100% + 18px); padding: 10px 22px 12px 18px; font-size: clamp(28px, 9vw, 36px);
+  }
+  html.theme-d .auth-shell .auth-field input { min-height: 48px; }
+  html.theme-d .auth-shell .auth-links { gap: 0 16px; }
+  html.theme-d .auth-shell .auth-link { min-height: 40px; }
+}
+
+/* ── motion ─────────────────────────────────────────────────────────────── */
+
+/* Arrival: the slab slams across, paint bursts, the words punch in, the ring swings into place. */
+html.theme-d body.ga-arriving .ga-slab { animation: ga-slam 300ms var(--a-slam) both; }
+html.theme-d body.ga-arriving .ga-slab-edge { animation: ga-slam 300ms var(--a-slam) 50ms both; }
+html.theme-d body.ga-arriving .ga-blot { animation: ga-burst 360ms var(--a-punch) 120ms both; }
+html.theme-d body.ga-arriving .ga-blot-teal { animation-delay: 60ms; }
+html.theme-d body.ga-arriving .ga-blot-mustard { animation-delay: 260ms; }
+html.theme-d body.ga-arriving .ga-word { animation: ga-word-in 300ms var(--a-punch) 200ms both; }
+html.theme-d body.ga-arriving .ga-word.is-lead { animation-delay: 140ms; }
+html.theme-d body.ga-arriving .ga-word:nth-child(3) { animation-delay: 260ms; }
+html.theme-d body.ga-arriving .ga-ring svg { animation: ga-ring-in 620ms var(--a-punch) both; }
+html.theme-d body.ga-arriving .ga-tag,
+html.theme-d body.ga-arriving .ga-motto,
+html.theme-d body.ga-arriving .ga-numeral,
+html.theme-d body.ga-arriving .ga-caption { animation: ga-fade-up 300ms ease-out 360ms both; }
+
+/* Ambient: the astrolabe turns, its inner ring counter-turns, petals drift. */
+.ga-ring-outer { animation: ga-turn 240s linear infinite; }
+.ga-ring-inner { animation: ga-turn 150s linear infinite reverse; }
+.ga-petal { animation: ga-drift 14s ease-in-out infinite alternate; }
+.ga-petal-1 { animation-duration: 17s; animation-delay: -4s; }
+.ga-petal-2 { animation-duration: 12s; animation-delay: -7s; }
+.ga-petal-3 { animation-duration: 19s; animation-delay: -2s; }
+.ga-petal-4 { animation-duration: 15s; animation-delay: -9s; }
+.ga-petal-5 { animation-duration: 13s; animation-delay: -5s; }
+.ga-petal-6 { animation-duration: 18s; animation-delay: -11s; }
+
+@keyframes ga-slam { from { transform: translateX(-110%); } to { transform: none; } }
+@keyframes ga-burst { from { opacity: 0; transform: scale(0.55); } to { opacity: 1; transform: none; } }
+@keyframes ga-word-in { from { opacity: 0; transform: translateX(-60px) scale(1.12); } to { opacity: 1; transform: none; } }
+@keyframes ga-ring-in { from { opacity: 0; transform: rotate(-40deg) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes ga-fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes ga-card-in { from { opacity: 0; transform: translateX(var(--ga-card-dx)) skewX(var(--ga-card-skew)); } to { opacity: 1; transform: none; } }
+@keyframes ga-title-in { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+@keyframes ga-turn { to { transform: rotate(360deg); } }
+@keyframes ga-drift {
+  from { transform: translate(0, 0) rotate(0deg); }
+  to { transform: translate(70px, 34px) rotate(160deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-d .ga-look *,
+  html.theme-d .auth-shell .auth-card,
+  html.theme-d .auth-shell .auth-card h1 { animation: none !important; }
+}
