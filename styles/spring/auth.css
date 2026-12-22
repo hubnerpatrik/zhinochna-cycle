@@ -80,6 +80,12 @@ html.theme-d body.ga-armed > .ga-look {
 /* The flower is a plain ink line drawing: outlined petals and hub, nothing filled, nothing inside. */
 .ga-petal, .ga-disc { fill: none; stroke: var(--a-ink); stroke-width: 1.4px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .ga-eye { fill: var(--a-crimson); }
+.ga-petal-wash, .ga-disc-wash { opacity: 0; stroke: none; }
+.ga-petal-wash.is-crimson { fill: var(--a-crimson); }
+.ga-petal-wash.is-sakura { fill: #f9d3dc; }
+.ga-petal-wash.is-teal { fill: #a9dcdc; }
+.ga-petal-wash.is-snow { fill: var(--a-snow); }
+.ga-disc-wash { fill: var(--a-ink); }
 @media (max-width: 640px) { .ga-petal, .ga-disc { stroke-width: 1.1px; } }
 
 /* The garden's breeze: small petals and wind streaks drifting left → right (as in backdrop.css). */

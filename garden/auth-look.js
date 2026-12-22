@@ -61,6 +61,10 @@ function petalPath(L = PETAL_LENGTH, r0 = PETAL_BASE) {
     + `C 7.2 ${y(0.5)}, 2.4 ${y(0.3)}, 1.1 ${y(0)} Z`;
 }
 
+// The colours the petals fill with on the way in, clockwise from the top: the garden's palette.
+const WASH = [...Array(5).fill('crimson'), ...Array(4).fill('sakura'), ...Array(5).fill('teal'),
+  ...Array(6).fill('sakura'), ...Array(8).fill('snow')];
+
 /** The hero: a full gerbera inside the astrolabe, the motto running round the rim. */
 function flower(parent) {
   const host = el('div', 'ga-bloom', parent);
@@ -101,13 +105,16 @@ function flower(parent) {
   // head turns very slowly. Nothing is filled, so the paper shows through and nothing is drawn inside.
   const head = svg('g', { class: 'ga-head' }, art);
   const turn = svg('g', { transform: 'scale(1.22)' }, svg('g', { class: 'ga-head-turn' }, head));
+  // Each petal also carries a hidden wash of colour that the way in fills (playExit).
   const d = petalPath();
   for (let i = 0; i < PETALS; i += 1) {
     const spoke = svg('g', { transform: `rotate(${f((i * 360) / PETALS)})` }, turn);
     const unfurl = svg('g', { class: `ga-unfurl ga-unfurl-${i % 4}` }, spoke);
+    svg('path', { d, class: `ga-petal-wash is-${WASH[i]}` }, unfurl);
     svg('path', { d, class: 'ga-petal' }, unfurl);
   }
   // The hub: one outlined disc with a small crimson heart.
+  svg('circle', { r: HUB - 4, class: 'ga-disc-wash' }, turn);
   svg('circle', { r: HUB - 4, class: 'ga-disc' }, turn);
   svg('circle', { r: 3, class: 'ga-eye' }, turn);
   return rimPath;
@@ -273,6 +280,10 @@ const TURN_AT = 240;
 const TURN_MS = 1400;
 const OPEN_AT = 1080;
 const OPEN_MS = 1150;
+// The flower fills with colour as the dial winds, and is full before the garden opens.
+const WASH_AT = 300;
+const WASH_STEP = 17;
+const WASH_MS = 300;
 
 /** The garden's title screen is laid out under the overlay (its title flower has a size). */
 function gardenReady() {
@@ -431,6 +442,13 @@ function playExit(look) {
     { transform: 'rotate(10deg) scale(1.04)', offset: (TURN_AT + TURN_MS) / total },
     { transform: 'rotate(14deg) scale(1.05)' },
   ], { duration: total, easing: 'linear', composite: 'replace' });
+  // While the dial winds, the line drawing fills with colour petal by petal, following the dial
+  // round, so the flower the garden opens on is already in bloom.
+  const fills = bloom ? [...bloom.querySelectorAll('.ga-petal-wash')] : [];
+  fills.forEach((node, i) => {
+    run(node, [{ opacity: 0 }, { opacity: 1 }], { duration: WASH_MS, delay: WASH_AT + i * WASH_STEP, easing: 'ease-out' });
+  });
+  run(bloom?.querySelector('.ga-disc-wash'), [{ opacity: 0 }, { opacity: 1 }], { duration: WASH_MS * 2, delay: WASH_AT, easing: 'ease-out' });
   const dial = dialFrames();
   run(bloom?.querySelector('.ga-ring-outer'), dial(1), { duration: TURN_MS, delay: TURN_AT, easing: 'linear' });
   run(bloom?.querySelector('.ga-ring-inner'), dial(-0.5), { duration: TURN_MS, delay: TURN_AT, easing: 'linear' });
