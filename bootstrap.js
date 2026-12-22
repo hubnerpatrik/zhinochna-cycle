@@ -9,7 +9,8 @@ import { renderAuthView } from "./views/auth.js";
 import { renderWelcomeView } from "./views/welcome.js";
 import { setupFeedback, concealFeedback } from './ui/feedback.js';
 import { initializeFieldErrors } from './ui/field-errors.js';
-import { currentUiVariant, startUiVariant } from "./ui-variant.js";
+import { currentUiVariant, setUiVariant, startUiVariant } from "./ui-variant.js";
+import { switchLook } from "./ui/look-switch.js";
 import { provideAccount } from "./ui/variant-bridge.js";
 import { createStoreGate, gatedLoad } from "./auth/store-gate.js";
 
@@ -43,19 +44,35 @@ let cloudUserId;
 // The chunk imports the singleton store, so it loads only once the account's storage is chosen.
 const storeGate = createStoreGate();
 let gardenLoaded = Promise.resolve(null);
+// Each switch to D before sign-in queues a garden that starts once the account is chosen; a switch
+// back to classic meanwhile drops it, so only the look chosen last starts.
+let gardenWanted = 0;
+const importGarden = gatedLoad(storeGate.ready, () => import("./garden/index.js"));
 startUiVariant({
   load: () => {
-    gardenLoaded = gatedLoad(storeGate.ready, () => import("./garden/index.js").then(({ startGarden }) => startGarden()))()
+    const wanted = ++gardenWanted;
+    gardenLoaded = importGarden()
+      .then(({ startGarden }) => wanted === gardenWanted ? startGarden() : null)
       .catch(error => { console.error("Variant D failed to load", error); return null; });
+    return gardenLoaded;
   },
   // The switch to classic takes the garden down in place: no restart, the screen stays.
-  unload: () => { void gardenLoaded.then(stop => stop?.()); },
+  unload: () => {
+    gardenWanted++;
+    return gardenLoaded.then(stop => stop?.());
+  },
+  preload: () => { importGarden().catch(() => { /* The switch loads it again. */ }); },
 });
 // The sign-in screens wear the garden's look while D is on: a small stylesheet of its own and a
 // decorative stage behind the form (garden/auth-look.js touches no account data).
+function wearAuthLook(options) {
+  return Promise.all([
+    import("./styles/spring/auth.css").catch(() => { /* The classic look stays. */ }),
+    import("./garden/auth-look.js").then(({ mountAuthLook }) => mountAuthLook(options)).catch(() => { /* The plain paper stays. */ }),
+  ]);
+}
 if (currentUiVariant() === "d") {
-  import("./styles/spring/auth.css").catch(() => { /* The classic look stays. */ });
-  import("./garden/auth-look.js").then(({ mountAuthLook }) => mountAuthLook()).catch(() => { /* The plain paper stays. */ });
+  void wearAuthLook();
 }
 initializeLanguage();
 initializeHelp();
@@ -88,9 +105,21 @@ function show(requestedMode, message = "", error = false, fieldErrors = []) {
     history.replaceState(null, "", `/#/${next}`);
     show(next);
   };
-  if (modeName === "welcome") { renderWelcomeView(root, { onMode }); return; }
+  // Before sign-in the look is switched right here too; the choice is kept on this device, so it
+  // lasts through signing in. The other look opens in a circle from the button.
+  const look = {
+    target: currentUiVariant() === "d" ? "classic" : "d",
+    onSwitch: (target, button) => switchLook(async () => {
+      const typed = root.querySelector('[name="email"]')?.value;
+      if (typed !== undefined) rememberedEmail = typed.trim();
+      void setUiVariant(target); // D's garden itself waits for the account: only its sign-in look is awaited.
+      if (target === "d") await wearAuthLook({ arrive: false });
+      show(mode, message, error, fieldErrors);
+    }, { from: button }),
+  };
+  if (modeName === "welcome") { renderWelcomeView(root, { onMode, look }); return; }
   renderAuthView(root, {
-    mode, email: rememberedEmail, message, error, fieldErrors,
+    mode, email: rememberedEmail, message, error, fieldErrors, look,
     onMode,
     onRetry: () => signingOut ? signOut() : checkSession(),
     onSubmit: submit,

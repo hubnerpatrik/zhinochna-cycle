@@ -35,6 +35,8 @@ html.theme-d .ga-exit-scene {
 /* ── the stage (garden/auth-look.js) ─────────────────────────────────────── */
 
 html.theme-d .ga-look { display: none; }
+/* The look switch can take D off on the sign-in screen: its stage then stays in the page, hidden. */
+html:not(.theme-d) .ga-look { display: none; }
 /* body.ga-armed keeps the stage (and its turning) alive while a sent form signs in. */
 html.theme-d body.auth-locked > .ga-look,
 html.theme-d body.ga-armed > .ga-look {
@@ -149,6 +151,8 @@ html.theme-d .auth-shell {
   color: var(--a-ink); font-family: var(--a-text); color-scheme: light;
   background: transparent;
 }
+/* Once signed in the shell is hidden; its grid must not keep the old sign-in alive under the app. */
+html.theme-d .auth-shell.hidden { display: none; }
 /* Wide screens: the plate hangs from the title's hairline slash. Its top edge lies on the slash
    (1.334 × the title size down, see .ga-title / .ga-slash), so the two never just graze each other. */
 @media (min-width: 960px) {
