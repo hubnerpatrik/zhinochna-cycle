@@ -367,10 +367,20 @@ function playExit(look) {
   addEventListener('pointerdown', speedUp, { capture: true, passive: true });
   addEventListener('keydown', speedUp, { capture: true });
 
+  // The garden's menu lettering stays hidden while the sign-in flower is still on screen.
+  const root = document.documentElement;
+  root.classList.add('ga-handover');
+  const releaseLettering = () => {
+    root.classList.remove('ga-handover');
+    root.classList.add('ga-handed-over');
+    setTimeout(() => root.classList.remove('ga-handed-over'), 900);
+  };
+
   let done = false;
   const finish = () => {
     if (done) return;
     done = true;
+    if (root.classList.contains('ga-handover')) releaseLettering();
     removeEventListener('pointerdown', speedUp, { capture: true });
     removeEventListener('keydown', speedUp, { capture: true });
     for (const animation of animations) animation.cancel();
@@ -451,6 +461,8 @@ function playExit(look) {
     }
     // As the circle leaves its petal tips, the flower breathes out into it and is gone before the garden settles.
     lift.style.transformOrigin = `${f(cx)}px ${f(cy)}px`;
+    // The garden's lettering waits until the flower has gone, so the two never lie over each other.
+    wait(OPEN_MS * 0.4).then(releaseLettering);
     run(lift, [{ opacity: 1, transform: 'none' }, { opacity: 1, offset: 0.2 }, { opacity: 0, transform: 'scale(1.1)' }],
       { duration: OPEN_MS * 0.4, easing: 'cubic-bezier(0.4, 0, 0.6, 1)' });
     await opening?.finished.catch(() => {});
