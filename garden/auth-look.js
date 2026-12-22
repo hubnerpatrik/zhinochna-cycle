@@ -16,6 +16,8 @@
 import { onLanguageChange, t } from '../i18n.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+// The motto stays in Latin in every language (Patrik's wish).
+const MOTTO = 'UNUM PETALUM · UNUS DIES';
 const PETALS = 28;
 const PETAL_LENGTH = 100;
 const PETAL_BASE = 18;
@@ -283,7 +285,7 @@ function build() {
   const year = roman(new Date().getFullYear());
   const label = () => {
     const name = t('CYCLE GARDEN');
-    const motto = t('ONE PETAL · ONE DAY');
+    const motto = MOTTO;
     setTitle(title, swathEl, name, motto);
     rimPath.textContent = `${motto} · ${name} · ${year} · `.repeat(2);
     caption.textContent = `${name} · ${year}`;
@@ -432,11 +434,22 @@ function playExit(look) {
   band.append(stroke);
   const snowLine = el('i', 'ga-exit-hairline', band);
 
-  // The flower goes above everything and rides the flood to the garden's flower.
+  // The flower goes above everything; a gust blows it away while the flood comes in.
   const lift = el('div', 'ga-exit-lift', overlay);
   if (bloom) lift.append(bloom);
   const start = bloom?.getBoundingClientRect();
   const from = start ? { x: start.left + start.width / 2, y: start.top + start.height / 2, radius: start.width * (PETAL_LENGTH * 1.22 / 400) } : null;
+  if (from) {
+    // A gust takes the whole flower: a small pull back, then it is blown off the screen, turning.
+    const away = Math.max(w, h) * 0.75 + from.radius * 2.6;
+    const dx = w + away * 0.35 - from.x;
+    const dy = -from.y - away * 0.55;
+    run(bloom, [{ transform: 'none', opacity: 1 },
+      { transform: `translate(${f(-dx * 0.03)}px, ${f(-dy * 0.03)}px) rotate(-8deg)`, opacity: 1, offset: 0.15 },
+      { transform: `translate(${f(dx * 0.45)}px, ${f(dy * 0.45)}px) rotate(120deg) scale(1.08)`, opacity: 1, offset: 0.65 },
+      { transform: `translate(${f(dx)}px, ${f(dy)}px) rotate(260deg) scale(1.2)`, opacity: 0.9 }],
+    { duration: 900, easing: 'cubic-bezier(0.45, 0, 0.6, 0.4)' });
+  }
   const clock = run(overlay, [], { duration: 60000 });
   const elapsed = () => Number(clock.currentTime) || 0;
 
@@ -449,18 +462,11 @@ function playExit(look) {
       target = gardenFlower();
     }
     target ??= { x: w / 2, y: h / 2, radius: from?.radius ?? Math.min(w, h) / 3 };
-    const flight = Math.max(460, 820 - elapsed());
-    if (from) {
-      const scale = target.radius / from.radius;
-      run(bloom, [{ transform: 'none' },
-        { transform: `translate(${f(target.x - from.x)}px, ${f(target.y - from.y)}px) rotate(110deg) scale(${f(scale)})` }],
-      { duration: flight, easing: 'cubic-bezier(0.55, 0, 0.2, 1)' });
-    }
     // Painted along the garden menu's slant, starting under the flood's trailing edge.
     band.style.cssText = `left:${f(target.x)}px;top:${f(target.y)}px;rotate:${w < 960 ? -18 : -12}deg`;
     run(stroke, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1.06)', offset: 0.7 }, { transform: 'scaleX(1)' }],
       { duration: 380, delay: Math.max(0, 400 - elapsed()), easing: EASE_PAINT });
-    // Three hairline rings come up round the landed flower, one after another (title ring reveal).
+    // Three hairline rings come up where the garden's flower will open, one after another (title ring reveal).
     const halo = svg('svg', { class: 'ga-exit-rings', viewBox: `0 0 ${w} ${h}` }, lift);
     [1.14, 1.27, 1.42].forEach((size, i) => {
       const ring = svg('circle', { cx: f(target.x), cy: f(target.y), r: f(target.radius * size), class: i === 1 ? 'is-snow' : 'is-snow is-thin' }, halo);
@@ -475,8 +481,7 @@ function playExit(look) {
     // Covered: the sign-in is gone behind the ink.
     scene.hidden = true;
 
-    // The ring wipe: a hole opens from the flower's rim, hairline rings ride its edge, and the
-    // flower hands over to the garden's own flower under it.
+    // The ring wipe: a hole opens from the garden flower's rim and hairline rings ride its edge.
     const reach = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([cx, cy]) => Math.hypot(cx - target.x, cy - target.y))) + 24;
     const ringDuration = 700;
     const rim = target.radius * 0.92;
@@ -489,8 +494,7 @@ function playExit(look) {
       run(ring, [{ transform: `scale(${f(rim / reach)})`, opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0.9, offset: 0.7 },
         { transform: `scale(${f(lead)})`, opacity: 0 }], { duration: ringDuration, delay, easing: EASE_RING });
     });
-    // The flower holds while the hole opens round it, then hands over to the garden's own flower
-    // standing in the same place.
+    // The rings over the ink fade as the hole opens onto the garden's own flower.
     lift.style.transformOrigin = `${f(target.x)}px ${f(target.y)}px`;
     run(lift, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.04)' }],
       { duration: 240, delay: 90, easing: 'ease-in-out' });

@@ -54,7 +54,6 @@ export const gardenSpringMessages = {
   'CYCLE GARDEN': ['ZAHRADA CYKLU', 'ZÁHRADA CYKLU', 'САД ЦИКЛУ'],
   'SPRING · BREEZE': ['JARO · VÁNEK', 'JAR · VÁNOK', 'ВЕСНА · ПОДИХ'],
   'GARDEN · XIV FLOWERS': ['ZAHRADA · XIV KVĚTŮ', 'ZÁHRADA · XIV KVETOV', 'САД · XIV КВІТІВ'],
-  'ONE PETAL · ONE DAY': ['JEDEN LÍSTEK · JEDEN DEN', 'JEDEN LÍSTOK · JEDEN DEŇ', 'ОДНА ПЕЛЮСТКА · ОДИН ДЕНЬ'],
   'LIGHT WIND': ['LEHKÝ VÍTR', 'ĽAHKÝ VIETOR', 'ЛЕГКИЙ ВІТЕР'],
   'THE PAGE': ['STRÁNKA', 'STRÁNKA', 'СТОРІНКА'],
   'SPRING': ['JARO', 'JAR', 'ВЕСНА'],
