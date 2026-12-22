@@ -120,7 +120,7 @@ html.d-active .time-picker > .time-picker-toggle {
   box-shadow: 2px 2px 0 var(--gs-sheet-ink);
 }
 /* The classic picker card in the garden's painted look (as garden/spring/time-picker.js): a paper
-   card that floats over the dialog instead of being clipped by it, the chosen number a skewed ink slab. */
+   card that floats over the dialog instead of being clipped by it. */
 html.d-active :is(.map-dialog, .modal-card, .cycle-summary-dialog):has(.time-picker-panel:not([hidden])) { overflow: visible; }
 html.d-active .time-picker-panel {
   width: 15rem; max-width: calc(100vw - 32px); padding: 0.75rem 0.75rem 0.625rem; border: 1px solid var(--gs-sheet-ink); border-radius: 0;
@@ -137,7 +137,9 @@ html.d-active .time-picker-drum::before { display: none; }
 html.d-active .time-picker-drum::after {
   background: linear-gradient(var(--gs-sheet-bg) 0%, color-mix(in srgb, var(--gs-sheet-bg) 70%, transparent) 18%, transparent 38%, transparent 62%, color-mix(in srgb, var(--gs-sheet-bg) 70%, transparent) 82%, var(--gs-sheet-bg) 100%);
 }
-html.d-active .time-picker-options { scrollbar-width: none; }
+/* The stage's reset (base.css) zeroes paddings inside the garden; the drum needs its 80 px ends so
+   the chosen number scrolls to the middle row (ui/time-picker.js scrolls by 40 px rows). */
+html.d-active .time-picker-options { padding: 80px 4px; scrollbar-width: none; }
 html.d-active .time-picker-options:focus-visible { outline: 2px solid var(--gs-sheet-accent); outline-offset: -2px; border-radius: 0; }
 html.d-active .time-picker-options button {
   /* Rows stay 40 px: the classic drum scrolls by that step (the dialogs' 44 px button floor must not apply). */
@@ -146,13 +148,12 @@ html.d-active .time-picker-options button {
   font-family: var(--gs-sheet-display); font-size: 22px; font-weight: 400; letter-spacing: 0; text-transform: none;
   transition: color 120ms ease-out, background-color 120ms ease-out;
 }
-html.d-active .time-picker-options button[aria-selected="true"] {
-  background: var(--gs-ink-tex), var(--gs-sheet-ink); color: var(--gs-sheet-bg); font-weight: 400; transform: skewX(-10deg);
-}
+/* The chosen number sits on the garden's teal swathe, the pointer draws the ink hairline under a
+   number (installClassicTimePickerUnderlines in garden/spring/time-picker.js); digits stay upright. */
+html.d-active .time-picker-options button { position: relative; isolation: isolate; overflow: visible; }
+html.d-active .time-picker-options button[aria-selected="true"] { color: var(--gs-sheet-ink); font-weight: 400; }
 @media (hover: hover) {
-  html.d-active .time-picker-options button:hover:not([aria-selected="true"]) {
-    background: var(--gs-sheet-hover); color: var(--gs-sheet-ink);
-  }
+  html.d-active .time-picker-options button:hover { background: transparent; color: var(--gs-sheet-ink); }
 }
 html.d-active .time-picker-footer {
   gap: 0.5rem; margin-top: 0.625rem; padding-top: 0.5rem; border-top: 1px solid color-mix(in oklab, var(--gs-sheet-ink) 30%, transparent);

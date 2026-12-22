@@ -161,9 +161,9 @@
   position: fixed;
   z-index: 50;
   box-sizing: border-box;
-  width: 320px;
+  width: 248px;
   max-width: calc(100vw - 16px);
-  padding: 16px;
+  padding: 8px 6px;
   pointer-events: auto;
   border: 1px solid var(--gs-sheet-ink);
   border-radius: 0;
@@ -178,9 +178,24 @@
 .gs-hud-popover[hidden] { display: none; }
 .gs-hud-popover[data-state="open"] { animation: gs-hud-pop-in 150ms ease both; }
 .gs-hud-popover[data-state="closed"] { animation: gs-hud-pop-out 150ms ease both; }
-/* Settings sheet (gs-sheet): the three actions stack full width. */
-.gs-settings .gs-sheet-actions { flex-direction: column; align-items: stretch; margin-top: 0; padding-inline: 8px; }
-.gs-settings-btn-label { display: inline-flex; align-items: center; gap: 8px; }
+/* Settings sheet (gs-sheet): a menu of words on hairlines (Metaphor's System list); the item under
+   the pointer or the keyboard focus sits on the crimson swathe in snow (garden/spring/underline.js).
+   Close keeps the sheet's ink button. */
+.gs-settings-menu { display: grid; margin: -4px 0 0; }
+.gs-settings-item {
+  position: relative; isolation: isolate; display: flex; align-items: center; min-height: 52px; margin: 0; padding: 8px 12px 8px 10px;
+  border: 0; border-bottom: 1px solid color-mix(in oklab, var(--gs-sheet-ink) 22%, transparent); border-radius: 0;
+  background: none; color: var(--gs-sheet-ink); cursor: pointer; text-align: left;
+  font-family: var(--gs-sheet-text); font-size: 19px; font-weight: 400; letter-spacing: 0; line-height: 1.2;
+  transition: color 120ms ease-out;
+}
+.gs-settings-item:has(> .gs-ul.is-on) { color: var(--gs-sheet-bg); }
+.gs-settings-item .gs-hud-icon { width: 18px; height: 18px; flex: none; }
+.gs-settings-ul { left: -6px; right: -10px; top: -4px; bottom: -4px; z-index: -1; }
+.gs-settings-ul.gs-ul { --ul-line-y: calc(50% + 0.62em); --ul-line-left: 10px; --ul-line-over: 0px; --ul-shine-w: 74%; }
+@media (forced-colors: none) { .gs-settings-item.g-focus:focus-visible { outline: none; box-shadow: none; } }
+.gs-settings .gs-sheet-actions { margin-top: 20px; }
+.gs-settings-btn-label { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
 /* Import & export: the share tag shows in the garden scene only. */
 .gs-hud-button.gs-hud-data[hidden] { display: none; }
 .gs-data-section + .gs-data-section {
@@ -204,18 +219,24 @@
 .gs-hud-popover-label {
   margin-bottom: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--g-ink-soft);
 }
-.gs-hud-langs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+.gs-hud-langs { display: grid; gap: 0; margin-bottom: 14px; }
 .gs-hud-langs:last-child { margin-bottom: 0; }
+/* The language list reads like the drop-downs (select.css): words on the paper, the current one on
+   the teal swathe with its ▶, the cursor drawing the ink hairline in (garden/spring/underline.js). */
 .gs-hud-lang {
-  display: flex; align-items: baseline; gap: 8px; min-height: 44px; min-width: 0; padding: 0 12px;
-  border: 1px solid var(--g-ink); transform: skewX(-8deg); text-align: left;
-  transition: background-color 150ms ease-out, color 150ms ease-out;
+  position: relative; isolation: isolate;
+  display: flex; align-items: baseline; gap: 12px; min-height: 44px; min-width: 0; padding: 0 12px 0 28px;
+  border: 0; background: none; color: var(--g-ink); text-align: left; cursor: pointer;
 }
-.gs-hud-lang > * { transform: skewX(8deg); }
-.gs-hud-lang-code { font-family: var(--g-font-display); font-size: 18px; line-height: 44px; }
-.gs-hud-lang-name { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.gs-hud-lang[aria-pressed="true"] { background: var(--g-ink); color: var(--g-snow); }
-@media (hover: hover) { .gs-hud-lang:hover:not([aria-pressed="true"]) { background: color-mix(in oklab, var(--g-teal) 22%, transparent); } }
+.gs-hud-lang-code { min-width: 1.9em; font-family: var(--g-font-display); font-size: 18px; line-height: 44px; }
+.gs-hud-lang-name { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.gs-hud-lang[aria-pressed="true"]::after {
+  content: "\25B6" / ""; position: absolute; left: 12px; top: 50%; translate: 0 -50%; font-size: 9px; line-height: 1;
+}
+.gs-hud-lang-ul { left: 2px; right: 2px; top: -5px; bottom: -5px; z-index: -1; }
+.gs-hud-lang-ul.gs-ul { --ul-line-y: calc(50% + 0.5em); --ul-line-left: 26px; --ul-shine-w: 72%; }
+/* The hairline is the focus mark; forced colours (no underline there) keep the ring. */
+@media (forced-colors: none) { .gs-hud-lang.g-focus:focus-visible { outline: none; box-shadow: none; } }
 
 @keyframes gs-hud-pop-in {
   from { opacity: 0; transform: translateY(-8px) scale(0.95); }

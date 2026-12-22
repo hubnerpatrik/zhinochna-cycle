@@ -8,7 +8,7 @@
    the word while they grow); leaving fades. Transform and opacity only. */
 
 .gs-ul {
-  --ul-in: 240ms;
+  --ul-in: 180ms;
   --ul-out: 140ms;
   --ul-ease: cubic-bezier(.2, .8, .2, 1);
   /* The hairline: where it runs in the box (top edge), where it starts, how far it runs past the

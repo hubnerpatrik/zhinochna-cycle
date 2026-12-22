@@ -7,9 +7,10 @@
 //             an ink hairline that runs far on past the tail (the caption tag hangs from it)
 //   heading – the garden's map name: the same, plus spatter at both ends; paints in after the
 //             name has landed
-//   row     – day page rows: a slimmer clean swathe behind the label (the row adds its ▶), and the
+//   row     – day page rows: a slimmer swathe behind the label (the row adds its ▶), and the
 //             row's own hairline lit in ink from the label to the row's end
-//   option  – drop-down options: swathe with the snow line through it, ink past its tail
+//   option  – choice lists and menus in dialogs (drop-downs, language, time picker, Settings):
+//             swathe with the snow line through it, ink past its tail
 //   label   – small caps labels (weekday, Open petal): compact swathe with spatter, no hairline
 // States, switched by classes: off – nothing; hover – the ink hairline only, drawn in from the
 // left; on – the swathe drawn in, then the hairline shooting on past the tail.
@@ -93,7 +94,7 @@ function bake(seed) {
     w => (w < 0.7 ? 1 + r() * 7 : 6 + r() * 10), () => headX - r() * 4);
   const body = poly([...top, ...tail, ...bottom, ...head]);
 
-  // Dry streaks: thin pale slivers along the stroke (shown on the big ribbons only).
+  // Dry streaks: thin pale slivers along the stroke (the dry brush of the swathes; small labels go without).
   const streaks = Array.from({ length: 5 }, () => {
     const y = TOP + 5 + r() * (BOTTOM - TOP - 10);
     const x0 = 40 + r() * 160;
@@ -129,8 +130,8 @@ export function underlineShape(seed = 0) {
 export const UNDERLINE_KINDS = Object.freeze({
   title: Object.freeze({ streaks: true, line: true, shine: true, extra: false }),
   heading: Object.freeze({ streaks: true, line: true, shine: true, extra: true }),
-  row: Object.freeze({ streaks: false, line: true, shine: false, extra: false }),
-  option: Object.freeze({ streaks: false, line: true, shine: true, extra: false }),
+  row: Object.freeze({ streaks: true, line: true, shine: false, extra: false }),
+  option: Object.freeze({ streaks: true, line: true, shine: true, extra: false }),
   label: Object.freeze({ streaks: false, line: false, shine: false, extra: true }),
 });
 
@@ -230,6 +231,64 @@ export function createUnderline(props = {}) {
       };
       if (delay > 0) timer = setTimeout(run, delay);
       else run();
+    },
+  };
+}
+
+// ── hosts ──
+// Lists, menus and pickers in the garden's dialogs bind an underline to the item's own state:
+//   choice – a list of values (drop-downs, language, time picker): the chosen one (aria-selected,
+//            aria-pressed or aria-checked) sits on the swathe; the pointer or the keyboard cursor
+//            only draws the ink hairline in (Metaphor: the cursor rides over a list, the chosen
+//            entry keeps its paint).
+//   cursor – a menu of actions (Settings, the chart's tools): no value to keep, so the item under
+//            the pointer or the keyboard focus gets the swathe, as on the title menu.
+// Keyboard focus shows exactly what the pointer shows; touch never leaves a hover behind.
+
+const CHOSEN_ATTRS = ['aria-selected', 'aria-pressed', 'aria-checked'];
+
+/** The state of a bound item's underline. */
+export function hostUnderlineState({ mode = 'choice', chosen = false, pointer = false, focused = false } = {}) {
+  const cursor = pointer || focused;
+  if (mode === 'cursor') return cursor ? 'on' : 'off';
+  if (chosen) return 'on';
+  return cursor ? 'hover' : 'off';
+}
+
+const canHover = () => globalThis.matchMedia?.('(hover: hover)')?.matches ?? true;
+
+/**
+ * Puts an underline (createUnderline `props`) first in `host` and keeps it in step with the
+ * pointer, :focus-visible and the host's aria-selected / aria-pressed / aria-checked.
+ * → { underline, sync(), destroy() }
+ */
+export function attachUnderline(host, props = {}, { mode = 'choice' } = {}) {
+  const underline = createUnderline(props);
+  host.prepend(underline.el);
+  let pointer = canHover() && Boolean(host.matches?.(':hover'));
+  let focused = Boolean(host.matches?.(':focus-visible'));
+  const chosen = () => CHOSEN_ATTRS.some(name => host.getAttribute(name) === 'true');
+  const sync = () => {
+    const next = hostUnderlineState({ mode, chosen: chosen(), pointer, focused });
+    if (next !== current) { current = next; underline.update({ state: next }); }
+  };
+  let current = null;
+  const handlers = {
+    pointerenter: event => { if (event.pointerType === 'touch') return; pointer = true; sync(); },
+    pointerleave: () => { pointer = false; sync(); },
+    focus: () => { focused = Boolean(host.matches?.(':focus-visible')); sync(); },
+    blur: () => { focused = false; sync(); },
+  };
+  for (const [type, fn] of Object.entries(handlers)) host.addEventListener(type, fn);
+  const observer = typeof MutationObserver === 'function' ? new MutationObserver(sync) : null;
+  observer?.observe(host, { attributes: true, attributeFilter: CHOSEN_ATTRS });
+  sync();
+  return {
+    underline,
+    sync,
+    destroy() {
+      for (const [type, fn] of Object.entries(handlers)) host.removeEventListener(type, fn);
+      observer?.disconnect();
     },
   };
 }

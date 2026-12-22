@@ -29,6 +29,7 @@ import { dayFacts } from './chart-facts.js';
 import { cycleRuns, cycleForMonth, cycleMonth, cycleColumns, monthColumns, cycleNumber, temperatureRange, rangeValues } from './chart-model.js';
 import { createGeometry, coverlineTarget, grabOffset, dragValues, placeValues, pointAt } from './chart-geometry.js';
 import { sheetMarkup, gutterMarkup, coverMarkup, formatTemp } from './chart-draw.js';
+import { attachUnderline } from '../spring/underline.js';
 
 export const ZOOM_LEVELS = Object.freeze([1, 1.5, 2, 3, 4]);
 const GUTTER = 150;
@@ -308,6 +309,16 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       ${canEditActiveMapSettings() ? `<button type="button" class="dc-link" data-foot="settings">${escapeHtml(t('Edit map settings'))}</button>` : ''}`;
   }
 
+  // The dock's words are a menu of actions: the one under the pointer or the keyboard focus sits
+  // on a crimson swathe (garden/spring/underline.js), as on the title menu. Save and Done keep
+  // their own blush brush, zoom its plain glyphs.
+  let dockUnderlines = [];
+  function underlineDock() {
+    dockUnderlines.forEach(bound => bound.destroy());
+    dockUnderlines = [...dock.querySelectorAll('.dc-tool, .dc-dock-cancel, .dc-dock-delete')].map((button, index) =>
+      attachUnderline(button, { kind: 'label', color: 'var(--g-crimson, #da2149)', seed: index, className: 'dc-dock-ul' }, { mode: 'cursor' }));
+  }
+
   function drawDock() {
     dock.setAttribute('aria-label', t('Tools'));
     if (tool) {
@@ -324,6 +335,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       dock.innerHTML = `<p class="dc-prompt">${escapeHtml(t(prompts[tool]))}</p>${actions.map(([action, label]) => `<button type="button" class="dc-dock-btn dc-dock-${action}" data-act="${action}"${action === 'delete' && !hasCoverline() ? ' disabled' : ''}>${escapeHtml(t(label))}</button>`).join('')}`;
       dock.classList.add('is-prompt');
       dock.classList.remove('is-tight');
+      underlineDock();
       return;
     }
     dock.classList.remove('is-prompt');
@@ -336,6 +348,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
         <button type="button" class="dc-zoom-btn" data-zoom="1" aria-label="${escapeHtml(t('Zoom in'))}"${level === ZOOM_LEVELS.length - 1 ? ' disabled' : ''}>+</button>
       </span>
       <button type="button" class="dc-save" data-act="save-map"${closed ? ' disabled' : ''}>${escapeHtml(t('Save Map'))}</button>`;
+    underlineDock();
     fitDock();
   }
 

@@ -12,6 +12,7 @@
 
 import { getLanguage, languages, t } from '../../i18n.js';
 import { dayOfMonthLabel, monthLabel } from './dates.js';
+import { attachUnderline } from './underline.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -31,6 +32,11 @@ const ICONS = {
   settings: [
     ['path', { d: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z' }],
     ['circle', { cx: 12, cy: 12, r: 3 }],
+  ],
+  // lucide "calendar": the classic view is the calendar grid
+  calendar: [
+    ['path', { d: 'M8 2v4' }], ['path', { d: 'M16 2v4' }],
+    ['rect', { width: 18, height: 18, x: 3, y: 4, rx: 2 }], ['path', { d: 'M3 10h18' }],
   ],
   play: [['path', { d: 'M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z' }]],
 };
@@ -141,9 +147,11 @@ function createLanguageMenu(ctx, header, group) {
   popover.id = 'gs-hud-language-menu';
   popover.setAttribute('role', 'dialog');
   popover.setAttribute('aria-label', t('Language'));
-  // Four paper chips, the current one inked; the garden redraws in the new language.
+  // A short list on hairlines: the current language sits on the garden's teal swathe, the
+  // pointer or keyboard cursor draws the ink hairline in (the drop-downs' choice list); the
+  // garden redraws in the new language.
   const langs = el('div', 'gs-hud-langs', popover);
-  for (const [code, name] of Object.entries(languages)) {
+  Object.entries(languages).forEach(([code, name], index) => {
     const chip = el('button', 'g-focus gs-hud-lang', langs);
     chip.type = 'button';
     chip.lang = code;
@@ -151,11 +159,12 @@ function createLanguageMenu(ctx, header, group) {
     chip.setAttribute('aria-label', name);
     span('gs-hud-lang-code', languageLabel(code), chip);
     span('gs-hud-lang-name', name, chip);
+    attachUnderline(chip, { kind: 'option', color: 'var(--g-teal, #1e9fa4)', seed: index, className: 'gs-hud-lang-ul' }, { mode: 'choice' });
     chip.addEventListener('click', () => {
       hide(false);
       if (code !== getLanguage()) ctx.onLanguage?.(code);
     });
-  }
+  });
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', popover.id);
@@ -202,6 +211,15 @@ function createLanguageMenu(ctx, header, group) {
   }
 
   function onKey(event) {
+    const chips = [...langs.querySelectorAll('.gs-hud-lang')];
+    const at = chips.indexOf(document.activeElement);
+    if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && at >= 0) {
+      // Up and down walk the list (the stage would take them for the garden).
+      event.stopPropagation();
+      event.preventDefault();
+      chips[(at + (event.key === 'ArrowDown' ? 1 : chips.length - 1)) % chips.length].focus();
+      return;
+    }
     if (event.key !== 'Escape') return;
     // The stage would take Esc as "back"; here it only closes the menu.
     event.stopPropagation();
@@ -221,25 +239,32 @@ function createSettingsSheet(ctx, parent, getPaused) {
   heading.id = 'gs-settings-title';
   heading.textContent = t('Settings');
 
-  const actions = el('div', 'gs-sheet-actions gs-settings-actions', dialog);
-  const sheetButton = (variant) => {
-    const button = el('button', `g-focus gs-sheet-btn${variant ? ` gs-sheet-btn--${variant}` : ''}`, actions);
+  // The settings are a menu (Metaphor's System list): words on hairlines, the one under the
+  // pointer or the keyboard focus on the crimson swathe. Close stays the sheet's ink button.
+  const menu = el('div', 'gs-settings-menu', dialog);
+  let seed = 0;
+  const menuItem = () => {
+    const button = el('button', 'g-focus gs-settings-item', menu);
     button.type = 'button';
-    return { button, label: span('gs-settings-btn-label', undefined, button) };
+    const label = span('gs-settings-btn-label', undefined, button);
+    attachUnderline(button, { kind: 'option', color: 'var(--gs-sheet-accent, #da2149)', seed: seed++, className: 'gs-settings-ul' }, { mode: 'cursor' });
+    return { button, label };
   };
-  const motion = sheetButton();
+  const motion = menuItem();
   motion.button.addEventListener('click', () => { ctx.nav.toggleAmbient(); syncMotion(); });
   if (ctx.onData) {
-    const data = sheetButton();
+    const data = menuItem();
     data.label.replaceChildren(svg('share', 'gs-hud-icon'), t('Import & export'));
     data.button.addEventListener('click', () => { close(); ctx.onData(); });
   }
-  const classic = sheetButton();
-  classic.label.textContent = t('Classic view');
+  const classic = menuItem();
+  classic.label.replaceChildren(svg('calendar', 'gs-hud-icon'), t('Classic view'));
   classic.button.addEventListener('click', () => { close(); ctx.onClassic(); });
-  const done = sheetButton('primary');
-  done.label.textContent = t('Close');
-  done.button.addEventListener('click', () => close());
+  const actions = el('div', 'gs-sheet-actions gs-settings-actions', dialog);
+  const done = el('button', 'g-focus gs-sheet-btn gs-sheet-btn--primary', actions);
+  done.type = 'button';
+  span('gs-settings-btn-label', t('Close'), done);
+  done.addEventListener('click', () => close());
 
   function syncMotion() {
     const paused = Boolean(getPaused());
@@ -253,6 +278,17 @@ function createSettingsSheet(ctx, parent, getPaused) {
     // The pop-out runs 150 ms; then the dialog leaves the top layer and focus returns.
     window.setTimeout(() => { if (dialog.dataset.state === 'closed') dialog.close(); }, 150);
   }
+
+  // Up and down walk the menu, as on the title screen.
+  menu.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const items = [...menu.querySelectorAll('.gs-settings-item')];
+    const at = items.indexOf(document.activeElement);
+    if (at < 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+  });
 
   // Esc and a click on the backdrop close it with the same pop-out.
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
