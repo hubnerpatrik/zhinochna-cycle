@@ -13,8 +13,10 @@ export function createNavigation({ browser = window, normalize, render }) {
     const previous = ownsCurrentHistoryEntry() ? browser.history.state.cycleNavigation : null;
     const depth = previous?.depth ?? 0;
     const metadata = { session: NAVIGATION_SESSION, depth: replace || same ? depth : depth + 1 };
+    // Re-reading the same page keeps what a view stored on its entry (the garden's scene).
+    const kept = same && browser.history.state ? browser.history.state : {};
     browser.history[replace || same ? "replaceState" : "pushState"](
-      { cycleNavigation: metadata }, "", hash,
+      { ...kept, cycleNavigation: metadata }, "", hash,
     );
     current = next;
     if (!silent) render(next);

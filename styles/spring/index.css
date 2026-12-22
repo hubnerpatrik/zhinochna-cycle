@@ -1,4 +1,5 @@
 /* styles/spring/index.css — every stylesheet of the spring garden (Variant D), one lazy chunk. */
+@import url("./fonts.css");
 @import url("./base.css");
 @import url("./atl.css");
 @import url("./underline.css");
@@ -14,4 +15,5 @@
 @import url("./month.css");
 @import url("./day.css");
 @import url("./chart.css");
+@import url("./sync-note.css");
 @import url("./type.css");

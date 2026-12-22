@@ -6,6 +6,7 @@
 // A scene is created when the prototype would mount it and leaves (its exit motion) when
 // it would unmount, like AnimatePresence.
 
+import { t } from '../../i18n.js';
 import { addDays, daysInMonth, monthKeyOf, todayKey } from './dates.js';
 import { ADD_MAP_KEY, mapInfo, mapName, monthInfo } from './garden-model.js';
 import { bloomLayout } from './geometry.js';
@@ -13,6 +14,7 @@ import { MENU_ACCENTS, TONE_COLORS } from './palette.js';
 import { prefersReducedMotion } from './motion.js';
 import { readViewport } from './viewport.js';
 import { createNavStore } from './nav-store.js';
+import { createNavHistory } from './nav-history.js';
 import { createSharedLayout } from './shared-layout.js';
 import { createGardenDefs } from './atl.js';
 import { createSpringBackdrop } from './spring-backdrop.js';
@@ -27,7 +29,8 @@ import { createProfileDialog } from './profile-dialog.js';
 import { createDataSheet } from './data-sheet.js';
 import { RECORDS_CHANGED, activeMapId, createGardenMap, readMaps, renameGardenMap } from './records.js';
 import { openMapSheet } from './map-dialogs.js';
-import { showToast } from './day-dialogs.js';
+import { confirmDialog, showToast } from './day-dialogs.js';
+import { createSyncNote } from './sync-note.js';
 import { installSelectMenus } from './select-menu.js';
 import { installClassicTimePickerUnderlines } from './time-picker.js';
 
@@ -68,12 +71,14 @@ function slot(parent) {
  */
 export function createSpringStage({
   root = document.body, readEntries, onClassic, onLanguage, initialNav = null,
-  mapFiles = null, getMap = () => null, onOpenMap = () => {},
+  mapFiles = null, getMap = () => null, onOpenMap = () => {}, account = () => null,
 } = {}) {
   let maps = readMaps();
   let mapId = activeMapId();
   const nav = createNavStore({ initial: initialNav, gardenKeys: () => [...maps.map(m => m.id), ADD_MAP_KEY] });
   if (!nav.get().focusMap) nav.set({ focusMap: mapId });
+  // Browser Back / the phone's back gesture walk the scenes (started and stopped with the keys).
+  const navHistory = createNavHistory({ nav });
   const layout = createSharedLayout();
   // A language change may leave the day page: it asks the page's guard (unsaved edits) first.
   const changeLanguage = async code => {
@@ -84,7 +89,7 @@ export function createSpringStage({
   // Import & export needs the app's map files; without them (no host yet) the HUD leaves it out.
   let dataSheet = null;
   const onData = mapFiles ? () => dataSheet?.open() : null;
-  const ctx = { nav, layout, onClassic, onLanguage: changeLanguage, onData };
+  const ctx = { nav, layout, onClassic, onLanguage: changeLanguage, onData, account };
 
   const stage = document.createElement('main');
   stage.id = 'garden-stage';
@@ -109,6 +114,9 @@ export function createSpringStage({
   backdropLayer.append(backdrop.el);
   const hud = createHud(ctx, nav.get());
   stage.append(hud.el);
+  // Cloud sync warnings: the classic status panel sits under the stage.
+  const syncNote = createSyncNote();
+  stage.append(syncNote.el);
   const profile = createProfileDialog(stage);
   if (mapFiles) dataSheet = createDataSheet(stage, { mapFiles, getMap, onOpenMap });
   // Every <select> in the garden and its dialogs opens a painted list, not the system drop-down.
@@ -129,10 +137,21 @@ export function createSpringStage({
   const accentOf = month => TONE_COLORS[monthInfo(month, entries).tone].accent;
 
   // ── maps ──
-  /** Plucks a map's flower on the month its garden head shows; another map becomes the active one. */
-  function openMap(id) {
+  /**
+   * Plucks a map's flower on the month its garden head shows; another map becomes the active one.
+   * A closed map is reopened only after the visitor says so (classic My Maps labels it "Reopen").
+   */
+  async function openMap(id) {
     const map = maps.find(m => m.id === id);
     if (!map) return;
+    if (map.status === 'closed' && id !== mapId) {
+      const reopen = await confirmDialog({
+        title: 'Reopen this map?',
+        description: t('The map is closed. Reopening makes it your active map again.'),
+        confirmLabel: 'Reopen',
+      });
+      if (!reopen) return;
+    }
     const { monthKey } = mapInfo(map, { activeMapId: mapId });
     if (id !== mapId) {
       onOpenMap?.(id);
@@ -176,8 +195,11 @@ export function createSpringStage({
       const guard = nav.get().dayGuard;
       if (guard && !(await guard())) return;
     }
-    nav.back();
+    if (!navHistory.back()) nav.back();
   }
+
+  /** Today's petal of the active map; without one, the garden line (its plus) instead. */
+  const goToToday = () => (mapId ? nav.goToToday(mapId) : nav.enterGarden());
 
   // ── scene-change paint ──
   function wipe(before, scene) {
@@ -235,14 +257,14 @@ export function createSpringStage({
       pluckedKey,
       dimmed: s.scene === 'month' || s.scene === 'day' || s.scene === 'chart',
       onFocus: key => nav.setFocusMap(key),
-      onOpen: openMap,
+      onOpen: id => void openMap(id),
       onAdd: () => void addMap(),
     });
     title.sync(s.scene === 'title', props => createTitleScreen(ctx, props), {
       ...common,
       mapId,
       onEnter: () => nav.enterGarden(mapId),
-      onToday: () => nav.goToToday(mapId),
+      onToday: goToToday,
       onProfile: () => profile.open(),
     });
     bloom.sync(Boolean(bloomMonth), props => createMonthBloom(ctx, props), {
@@ -363,7 +385,7 @@ export function createSpringStage({
         nav.setFocusDay(last > todayKey() ? todayKey() : last);
       }
     } else if ((event.key === 't' || event.key === 'T') && !event.repeat) {
-      nav.goToToday(mapId);
+      goToToday();
     }
   }
 
@@ -409,6 +431,8 @@ export function createSpringStage({
     window[method]('garden:back', onBack);
     window[method]('resize', onResize);
     window[method](RECORDS_CHANGED, onRecords);
+    if (on) navHistory.start();
+    else navHistory.stop();
   }
   listen(true);
 
@@ -452,6 +476,7 @@ export function createSpringStage({
     destroy() {
       clearTimeout(focusTimer);
       listen(false);
+      syncNote.destroy();
       uninstallSelects();
       uninstallTimePickers();
       stage.remove();

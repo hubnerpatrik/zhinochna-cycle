@@ -302,3 +302,18 @@ test("switching the Edit Day date replaces the editor URL without adding history
   assert.match(browser.location.hash, /page=edit-day&day=2026-11-01/);
   assert.equal(browser.history.state.cycleNavigation.depth, depth);
 });
+
+test("re-reading the same page keeps state that a view stored on the history entry", () => {
+  const browser = fakeBrowser("#/menu");
+  const navigation = createNavigation({
+    browser,
+    normalize: input => ({ screen: (typeof input === "string" ? input : input.screen) || "menu", params: new URLSearchParams() }),
+    render() {},
+  });
+  navigation.start();
+  browser.history.replaceState({ ...browser.history.state, garden: { scene: "month" } }, "", "#/menu");
+  navigation.start();
+  assert.deepEqual(browser.history.state.garden, { scene: "month" }, "the garden's scene survives the router's replace");
+  navigation.navigate("my-maps", { replace: true });
+  assert.equal(browser.history.state.garden, undefined, "another page drops it");
+});

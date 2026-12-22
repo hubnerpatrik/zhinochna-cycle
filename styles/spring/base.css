@@ -2,13 +2,8 @@
    A bright spring day in a painted garden: warm paper, ink line work, pale sky, and loud
    paint blots (crimson, orange, mustard, lime, teal, sakura) that mark selection.
    The world is fixed: it does not follow the OS light/dark theme. Everything is scoped
-   to the stage, so the classic app never sees these rules. */
-
-/* Zahrada Display (Playfair, wide black with optical sizes) and Zahrada Text (Noto Serif
-   condensed): open-licensed (OFL), with Latin Extended and Cyrillic, so every language keeps the
-   same lettering. Display words follow the Metaphor caps style: see .g-caps below. */
-@font-face { font-family: "Zahrada Display"; src: url("./fonts/zahrada-display.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
-@font-face { font-family: "Zahrada Text"; src: url("./fonts/zahrada-text.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+   to the stage, so the classic app never sees these rules.
+   The faces (Zahrada Display and Zahrada Text) are declared in fonts.css, shared with the sign-in look. */
 
 .gs-stage {
   --g-paper: #f6f2e9;
