@@ -59,7 +59,9 @@ html.theme-d body.ga-armed > .ga-look {
   width: var(--ga-size); height: var(--ga-size); color: var(--a-ink);
 }
 /* The view box is centred on the hub, and a view-box reference box starts at the user origin (0 0). */
-.ga-ring-outer, .ga-ring-inner, .ga-head, .ga-head-turn, .ga-unfurl { transform-box: view-box; transform-origin: 0 0; }
+.ga-ring-outer, .ga-ring-inner, .ga-needle-set, .ga-head, .ga-head-turn, .ga-unfurl { transform-box: view-box; transform-origin: 0 0; }
+/* Wide screens: towards the form, between the title and the plate; phones: out to the left of the flower. */
+.ga-needle-set { transform: rotate(var(--ga-needle, 78deg)); }
 .ga-ring-line { fill: none; stroke: currentColor; stroke-opacity: 0.42; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ga-ring-line.is-dashed { stroke-dasharray: 2 5; stroke-opacity: 0.55; }
 .ga-ring-line.is-faint { stroke-opacity: 0.16; }
@@ -163,6 +165,10 @@ html.theme-d .auth-shell {
     align-items: start; justify-items: end;
     padding: calc(clamp(80px, min(9.4vw, 20vh), 176px) * 1.274) max(7vw, 40px) 24px 40px;
   }
+}
+/* Tall screens have room to spare: the plate sits in the middle, well clear of the slash. */
+@media (min-width: 960px) and (min-height: 1200px) {
+  html.theme-d .auth-shell { align-items: center; padding-top: 72px; }
 }
 html.theme-d .auth-shell .auth-language { position: fixed; top: 14px; right: 14px; margin: 0; z-index: 3; }
 html.theme-d .auth-shell .language-picker-trigger,
@@ -335,7 +341,7 @@ html.theme-d .auth-shell > p {
    60px + 0.47 size, petal tips at 0.455 size), so after sign-in one flower turns into the other in place. */
 @media (max-width: 640px) {
   .ga-bloom {
-    --ga-garden: min(80vw, 37vh); --ga-size: calc(var(--ga-garden) * 1.395);
+    --ga-garden: min(80vw, 37vh); --ga-size: calc(var(--ga-garden) * 1.395); --ga-needle: -72deg;
     left: calc(100vw - var(--ga-garden) * 0.42 - var(--ga-size) / 2);
     top: calc(60px + var(--ga-garden) * 0.47 - var(--ga-size) / 2);
   }

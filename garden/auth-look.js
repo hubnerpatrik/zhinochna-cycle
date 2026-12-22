@@ -134,7 +134,8 @@ function flower(parent) {
   svg('circle', { r: 132, class: 'ga-ring-line is-dashed' }, inner);
   svg('line', { x1: -200, y1: 0, x2: 200, y2: 0, class: 'ga-ring-line is-faint' }, inner);
   svg('line', { x1: 0, y1: -200, x2: 0, y2: 200, class: 'ga-ring-line is-faint' }, inner);
-  svg('path', { d: 'M0 -196L5 -150 0 -142-5 -150Z', class: 'ga-ring-needle' }, inner);
+  // The needle starts turned away from the title, pointing into open paper (auth.css --ga-needle).
+  svg('path', { d: 'M0 -196L5 -150 0 -142-5 -150Z', class: 'ga-ring-needle' }, svg('g', { class: 'ga-needle-set' }, inner));
 
   // The flower: 28 petals unfurl from the hub, then the whole head turns very slowly.
   const head = svg('g', { class: 'ga-head' }, art);
