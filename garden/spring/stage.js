@@ -458,6 +458,22 @@ export function createSpringStage({
     nav,
     /** Records changed (a save here, another tab, a cloud sync): redraw with fresh entries. */
     refresh,
+    /**
+     * Welcomes a new user: the first profile setup over the title screen. Once it is saved
+     * (onDone tells the app), the garden opens on its line, where the plus creates the first map.
+     */
+    welcome({ onDone, draft = null } = {}) {
+      profile.openSetup({
+        draft,
+        onLanguage: changeLanguage,
+        onDone: () => {
+          onDone?.();
+          nav.enterGarden(mapId);
+        },
+      });
+    },
+    /** What the welcome sheet holds so far, or null when it is not open. */
+    welcomeDraft: () => profile.draft(),
     /** Hides the stage and stops its keys, keeping where the visitor is (e.g. a narrowed window). */
     suspend() {
       if (stage.hidden) return;

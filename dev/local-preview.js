@@ -1,12 +1,22 @@
 import { configurePersistence, LocalStorageAdapter } from "../storage/local-storage-adapter.js";
 
 export const DEVELOPMENT_NAMESPACE = "cycle-development:";
-const GARDEN_DEMO_NAMESPACE = "cycle-development-garden:";
+const DEMO_NAMESPACES = Object.freeze({
+  default: DEVELOPMENT_NAMESPACE,
+  garden: "cycle-development-garden:",
+  new: "cycle-development-new:",
+});
 
-/** `?demo=garden` selects the fixed Variant D story; anything else keeps the rolling demo. */
-export const demoChoice = search => (new URLSearchParams(search).get("demo") === "garden" ? "garden" : "default");
+/**
+ * `?demo=garden` selects the fixed Variant D story, `?demo=new` a fresh account (first run:
+ * no profile, no map, never seeded); anything else keeps the rolling demo.
+ */
+export const demoChoice = search => {
+  const choice = new URLSearchParams(search).get("demo");
+  return choice === "garden" || choice === "new" ? choice : "default";
+};
 // Each demo keeps its own storage, so switching never mixes or overwrites the other's data.
-export const demoNamespace = choice => (choice === "garden" ? GARDEN_DEMO_NAMESPACE : DEVELOPMENT_NAMESPACE);
+export const demoNamespace = choice => DEMO_NAMESPACES[choice] ?? DEVELOPMENT_NAMESPACE;
 
 export async function startLocalPreview({ app, root, storeReady }) {
   // /#/welcome previews the public welcome page that signed-out visitors see.
@@ -54,7 +64,7 @@ async function openDemo({ app, storeReady }) {
   storeReady?.();
   const { store } = await import("../store.js");
   if (demo === "garden") (await import("./demo-garden.js")).seedGardenDemo(store);
-  else (await import("./demo-data.js")).seedDemoData(store);
+  else if (demo === "default") (await import("./demo-data.js")).seedDemoData(store);
   const { startApplication } = await import("../app.js");
   document.getElementById("accountEmail").textContent = "Local development · data saved in this browser";
   document.getElementById("signOutBtn").remove();

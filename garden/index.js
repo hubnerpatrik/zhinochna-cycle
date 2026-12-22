@@ -11,14 +11,9 @@ import { switchLook } from '../ui/look-switch.js';
 import { onLanguageChange, setLanguage } from '../i18n.js';
 import { attachShell, currentAccount, detachShell } from '../ui/variant-bridge.js';
 import { store } from '../store.js';
+import { gardenShowsRoute, isProfileSetup } from './first-run.js';
 import { readEntries } from './spring/records.js';
 import { createSpringStage } from './spring/stage.js';
-
-/**
- * The garden is the whole app in D: its title screen is Home, its line of flowers is My Maps.
- * Only the first profile setup (before any map can exist) stays a classic screen.
- */
-export const GARDEN_HIDDEN_SCREENS = Object.freeze(['profile-setup']);
 
 /** Starts Variant D for this page. Returns stop(), which takes it down again (switch to classic). */
 export function startGarden({ document = globalThis.document } = {}) {
@@ -26,11 +21,17 @@ export function startGarden({ document = globalThis.document } = {}) {
   let host = null;
   let stage = null;
 
-  const shows = () => root.classList.contains('d-active')
-    && Boolean(host?.currentRoute())
-    && !GARDEN_HIDDEN_SCREENS.includes(host.currentRoute().screen);
+  // The garden is the whole app in D (first-run.js): title screen = Home, line of flowers = My Maps,
+  // first profile setup = a welcome sheet over the title screen.
+  const shows = () => root.classList.contains('d-active') && gardenShowsRoute(host?.currentRoute());
 
-  // A hidden screen only suspends the garden, so the visitor comes back to the same scene.
+  // Saving the welcome sheet hands the route back to the router, which leaves profile-setup.
+  const finishProfileSetup = () => host?.navigate('home', { replace: true });
+  const welcomeIfNew = (draft = null) => {
+    if (isProfileSetup(host?.currentRoute())) stage?.welcome({ onDone: finishProfileSetup, draft });
+  };
+
+  // A suspended stage keeps the visitor's scene for when it shows again.
   // The garden lists every map, so another active map keeps the stage: it re-reads the
   // records and moves to that map's flower (stage refresh).
   function sync() {
@@ -40,6 +41,7 @@ export function startGarden({ document = globalThis.document } = {}) {
     }
     if (!stage) stage = build();
     else stage.resume();
+    welcomeIfNew();
   }
 
   // Opening a map (another flower, a new map, an import's "Open map") goes through the router,
@@ -58,13 +60,16 @@ export function startGarden({ document = globalThis.document } = {}) {
 
   // Every scene writes its words when it is built: a new language rebuilds the stage where the
   // visitor stands (scene, month, day), like the classic app re-renders its screens.
+  // A welcome sheet open at that moment comes back with what was typed in it.
   const stopLanguage = onLanguageChange(() => {
     if (!stage) return;
     const here = stage.nav.get();
     const suspended = stage.el.hidden;
+    const draft = stage.welcomeDraft();
     stage.destroy();
     stage = build(here);
     if (suspended) stage.suspend();
+    else welcomeIfNew(draft);
   });
 
   const shell = {
