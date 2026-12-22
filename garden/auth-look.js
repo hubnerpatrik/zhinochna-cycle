@@ -20,7 +20,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const MOTTO = 'UNUM PETALUM · UNUS DIES';
 const PETALS = 28;
 const PETAL_LENGTH = 100;
-const PETAL_BASE = 18;
+const PETAL_BASE = 21;
 const HUB = 21;
 
 function roman(value) {
@@ -48,65 +48,27 @@ function svg(tag, attrs, parent) {
 
 const f = value => value.toFixed(2);
 
-/** A gerbera ray petal pointing up from the hub with a small notched tip (as in the garden). */
-function petalPath(w, L = PETAL_LENGTH, r0 = PETAL_BASE) {
-  const mid = -r0 - (L - r0) * 0.3;
-  return `M 0 ${-r0} C ${f(w * 0.95)} ${f(mid)}, ${f(w * 1.05)} ${f(-L * 0.8)}, ${f(w * 0.72)} ${f(-L * 0.965)} `
-    + `L ${f(w * 0.26)} ${-L} L 0 ${f(-L * 0.972)} L ${f(-w * 0.26)} ${-L} L ${f(-w * 0.72)} ${f(-L * 0.965)} `
-    + `C ${f(-w * 1.05)} ${f(-L * 0.8)}, ${f(-w * 0.95)} ${f(mid)}, 0 ${-r0} Z`;
+/**
+ * A gerbera ray petal pointing up from the hub, drawn as a clean outline: narrow at the base, widest
+ * near the tip, with the garden's small notched tip. Its half-width stays under a tenth of the radius
+ * at every point, so neighbouring petals never touch and no outline crosses another.
+ */
+function petalPath(L = PETAL_LENGTH, r0 = PETAL_BASE) {
+  const y = k => f(-(r0 + (L - r0) * k));
+  return `M -1.1 ${y(0)} C -2.4 ${y(0.3)}, -7.2 ${y(0.5)}, -7.3 ${y(0.76)} `
+    + `C -7.2 ${y(0.88)}, -5.8 ${y(0.94)}, -5.3 ${y(0.958)} L -2 -${L} L 0 ${f(-L * 0.972)} L 2 -${L} `
+    + `L 5.3 ${y(0.958)} C 5.8 ${y(0.94)}, 7.2 ${y(0.88)}, 7.3 ${y(0.76)} `
+    + `C 7.2 ${y(0.5)}, 2.4 ${y(0.3)}, 1.1 ${y(0)} Z`;
 }
 
-/** Fine ink strokes across the base of a petal. */
-function baseHatch(w, r0 = PETAL_BASE) {
-  let d = '';
-  for (let k = 0; k < 4; k += 1) {
-    const y = -r0 - 4 - k * 3.2;
-    const half = Math.min(w * 0.75, 1.6 + k * 1.3);
-    d += `M ${f(-half)} ${f(y)} L ${f(half)} ${f(y - 1.4)} `;
-  }
-  return d;
-}
-
-// The illustration's fixed petal pattern, counted from the top, counter-clockwise.
-// crimson = solid crimson with a snow drop, tint = sakura wash, hatch = teal hatching over the wash,
-// paper = plain paper, open = dashed outline only.
-const PATTERN = ['crimson', 'crimson', 'crimson', 'crimson', 'crimson', 'tint', 'tint', 'tint', 'tint',
-  'hatch', 'hatch', 'hatch', 'hatch', 'hatch', 'tint', 'tint', 'tint', 'tint', 'tint', 'tint',
-  'paper', 'paper', 'paper', 'open', 'open', 'open', 'open', 'open'];
-const RINGED = new Set([1, 5, 7, 9, 11, 13, 15, 17, 19]);
-
-/** One petal's drawing in the garden's ink style. */
-function petalArt(kind, w, parent, index = -1) {
-  const d = petalPath(w);
-  const g = svg('g', { class: `ga-pt is-${kind}` }, parent);
-  svg('path', { d, class: 'ga-pt-body' }, g);
-  if (kind === 'open') return g;
-  if (kind === 'hatch') svg('path', { d, class: 'ga-pt-hatch' }, g);
-  svg('path', { d, transform: 'rotate(0.9)', class: 'ga-pt-echo' }, g);
-  svg('path', { d: baseHatch(w), class: 'ga-pt-base' }, g);
-  svg('line', { x1: 0, y1: -PETAL_BASE - 1, x2: 0, y2: -PETAL_LENGTH * 0.86, class: 'ga-pt-rib' }, g);
-  if (kind === 'crimson') svg('path', { d: 'M 0 -84.2 C 1.9 -81, 1.9 -78.6, 0 -77.6 C -1.9 -78.6, -1.9 -81, 0 -84.2 Z', class: 'ga-pt-drop' }, g);
-  if (RINGED.has(index)) svg('circle', { cx: 0, cy: -64, r: 2.5, class: 'ga-pt-ring' }, g);
-  return g;
-}
-
-function defs(parent, id) {
-  const box = svg('defs', {}, parent);
-  const hatch = svg('pattern', { id: `${id}-hatch`, width: 3.4, height: 3.4, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(38)' }, box);
-  svg('line', { x1: 0.8, y1: 0, x2: 0.8, y2: 3.4, class: 'ga-hatch-line' }, hatch);
-  const grad = (name, stops) => {
-    const node = svg('linearGradient', { id: `${id}-${name}`, x1: 0, y1: 1, x2: 0, y2: 0 }, box);
-    for (const [offset, className] of stops) svg('stop', { offset, class: className }, node);
-  };
-  grad('blood', [['0%', 'ga-stop-crimson'], ['62%', 'ga-stop-crimson'], ['100%', 'ga-stop-blush']]);
-  grad('tint', [['0%', 'ga-stop-sakura'], ['68%', 'ga-stop-sakura'], ['100%', 'ga-stop-snow']]);
-}
+// The colours the petals fill with on the way in, clockwise from the top: the garden's palette.
+const WASH = [...Array(5).fill('crimson'), ...Array(4).fill('sakura'), ...Array(5).fill('teal'),
+  ...Array(6).fill('sakura'), ...Array(8).fill('snow')];
 
 /** The hero: a full gerbera inside the astrolabe, the motto running round the rim. */
 function flower(parent) {
   const host = el('div', 'ga-bloom', parent);
   const art = svg('svg', { viewBox: '-200 -200 400 400' }, host);
-  defs(art, 'ga');
 
   // Astrolabe: tick rim with roman numerals and the motto on a circle; turns slowly.
   const outer = svg('g', { class: 'ga-ring-outer' }, art);
@@ -132,35 +94,29 @@ function flower(parent) {
 
   const inner = svg('g', { class: 'ga-ring-inner' }, art);
   svg('circle', { r: 132, class: 'ga-ring-line is-dashed' }, inner);
-  svg('line', { x1: -200, y1: 0, x2: 200, y2: 0, class: 'ga-ring-line is-faint' }, inner);
-  svg('line', { x1: 0, y1: -200, x2: 0, y2: 200, class: 'ga-ring-line is-faint' }, inner);
+  // The cross hairs stop short of the petal tips, so no line runs through the flower.
+  for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    svg('line', { x1: x * 132, y1: y * 132, x2: x * 200, y2: y * 200, class: 'ga-ring-line is-faint' }, inner);
+  }
   // The needle starts turned away from the title, pointing into open paper (auth.css --ga-needle).
-  svg('path', { d: 'M0 -196L5 -150 0 -142-5 -150Z', class: 'ga-ring-needle' }, svg('g', { class: 'ga-needle-set' }, inner));
+  svg('path', { d: 'M0 -170L4 -152 0 -145-4 -152Z', class: 'ga-ring-needle' }, svg('g', { class: 'ga-needle-set' }, inner));
 
-  // The flower: 28 petals unfurl from the hub, then the whole head turns very slowly.
+  // The flower, a simple line drawing (Patrik): 28 outlined petals unfurl from the hub, then the whole
+  // head turns very slowly. Nothing is filled, so the paper shows through and nothing is drawn inside.
   const head = svg('g', { class: 'ga-head' }, art);
   const turn = svg('g', { transform: 'scale(1.22)' }, svg('g', { class: 'ga-head-turn' }, head));
-  const w = Math.min(9, ((360 / PETALS) * Math.PI / 180) * 72 * 0.5);
-  PATTERN.forEach((kind, i) => {
-    const spoke = svg('g', { transform: `rotate(${f((-i * 360) / PETALS)})` }, turn);
+  // Each petal also carries a hidden wash of colour that the way in fills (playExit).
+  const d = petalPath();
+  for (let i = 0; i < PETALS; i += 1) {
+    const spoke = svg('g', { transform: `rotate(${f((i * 360) / PETALS)})` }, turn);
     const unfurl = svg('g', { class: `ga-unfurl ga-unfurl-${i % 4}` }, spoke);
-    petalArt(kind, w, unfurl, i);
-  });
-  // The hub: florets, ink disc, gold seeds on a golden-angle spiral.
-  const hub = svg('g', { class: 'ga-hub' }, turn);
-  svg('circle', { r: HUB + 9, class: 'ga-hub-halo' }, hub);
-  for (let a = 9; a < 360; a += 18) {
-    svg('path', { d: 'M 0 -12 C 2.4 -16, 2.6 -21.5, 0 -26.5 C -2.6 -21.5, -2.4 -16, 0 -12 Z', transform: `rotate(${a})`, class: 'ga-floret' }, hub);
+    svg('path', { d, class: `ga-petal-wash is-${WASH[i]}` }, unfurl);
+    svg('path', { d, class: 'ga-petal' }, unfurl);
   }
-  svg('circle', { r: HUB - 4, class: 'ga-disc' }, hub);
-  svg('circle', { r: 14.4, class: 'ga-disc-ring' }, hub);
-  const golden = Math.PI * (3 - Math.sqrt(5));
-  for (let i = 0; i < 36; i += 1) {
-    const k = (i + 0.5) / 36;
-    const d = Math.sqrt(k) * 11.2;
-    svg('circle', { cx: f(Math.cos(i * golden) * d), cy: f(Math.sin(i * golden) * d), r: f((0.7 + k * 0.9) * 0.85), class: i % 3 === 0 ? 'ga-seed is-gold' : 'ga-seed' }, hub);
-  }
-  svg('circle', { r: 3, class: 'ga-eye' }, hub);
+  // The hub: one outlined disc with a small crimson heart.
+  svg('circle', { r: HUB - 4, class: 'ga-disc-wash' }, turn);
+  svg('circle', { r: HUB - 4, class: 'ga-disc' }, turn);
+  svg('circle', { r: 3, class: 'ga-eye' }, turn);
   return rimPath;
 }
 
@@ -215,15 +171,20 @@ function breeze(parent) {
   return host;
 }
 
-/** Brush swath with ragged ends, like a lit menu entry. */
+/** Brush swath, the garden's own dry-brush underline (baked from UNDERLINE_SHAPES[0] in
+ * garden/spring/underline.js: torn edges, frayed ends, dry streaks, spatter), because this module may
+ * not import the garden chunk. */
+const SWATH = {
+  "body": "M 23 14.7 L 26.4 14.4 L 30.4 14.2 L 35.2 13.9 L 39.6 14 L 42.6 13.9 L 46.9 13.9 L 51.3 14.4 L 54.7 14.8 L 58 14.7 L 61.9 14.2 L 67.3 13.9 L 71.1 14.2 L 74 13.8 L 78.9 13.7 L 82.6 13.7 L 86 14 L 89.9 14.1 L 95.1 14.4 L 98.5 14.2 L 102.9 14.9 L 107.1 14.9 L 110 14.7 L 114.3 14.6 L 119 14.1 L 122.9 14.6 L 126.7 13.8 L 131.4 13.8 L 133.8 14.1 L 138.6 14.2 L 142.8 14.5 L 147.1 14.2 L 150.4 13.9 L 155.6 13.8 L 159.4 13.5 L 162.7 13.4 L 166.3 12.9 L 171.1 12.4 L 173.9 8.6 L 179 11.9 L 182 12.2 L 186.4 9 L 190 12.4 L 194.4 12.6 L 199.1 12.6 L 202.8 12 L 206.3 12.1 L 210.6 9.4 L 214.7 11.5 L 218.4 11.8 L 223 8.5 L 226.4 11.7 L 231.1 12 L 234.1 12.5 L 238.2 12.7 L 242.2 13.1 L 247 13 L 251.4 12.8 L 254.3 12.8 L 258.4 10.4 L 262.9 13 L 266 12.8 L 271.1 13.3 L 275.1 13.2 L 278.8 12.8 L 283.1 13.5 L 286.8 13.7 L 290.7 13.8 L 293.6 13.2 L 298.4 13.3 L 301.9 13.5 L 307 13.1 L 310.5 12.8 L 315.1 12.9 L 317.9 11.1 L 322.6 13.2 L 326.5 13.1 L 330.7 13.5 L 333.8 9.7 L 338.3 13.9 L 388.2 16.4 L 356.4 17.9 L 396.6 18.8 L 356 20.3 L 387.5 21.1 L 334.7 21.8 L 353.5 24.4 L 355.2 27.7 L 376.9 28.1 L 350.4 29 L 347 30.6 L 357.1 33.7 L 351 37.1 L 334.1 39.1 L 395.4 40.2 L 344.3 40.9 L 390.9 41.7 L 346.4 43 L 347.5 45.5 L 338.3 47.7 L 335.1 48 L 329.7 47.2 L 327.1 49.9 L 322.2 49.1 L 318.5 47 L 313.3 46.7 L 310.4 49.2 L 306.6 46.9 L 302.6 47.4 L 298.7 47.4 L 294.2 47.2 L 290.1 47.1 L 285.8 47.6 L 282.2 47.1 L 278.7 47 L 274.4 46.9 L 270.4 47 L 265.9 46.9 L 262 47.1 L 258.1 47.8 L 255.1 50.6 L 250.6 48.1 L 247.1 48.1 L 243.2 48.3 L 237.9 48.2 L 234.6 47.3 L 230.3 47.8 L 226.3 47.3 L 221.6 47.3 L 219.5 47.3 L 215.2 46.5 L 209.7 46.5 L 206.3 46.6 L 202.1 46.3 L 198.3 46.8 L 194.1 46.6 L 190.6 46.2 L 187 46 L 182.4 45.3 L 178.1 45.5 L 175.1 45.3 L 170.8 45.1 L 166.1 45.1 L 162.4 45 L 158.7 45.1 L 154.2 44.8 L 150.2 45.3 L 147.6 45.2 L 141.9 49.5 L 138.4 45.2 L 135.7 45.7 L 130.9 45.1 L 127.2 45.7 L 121.8 49 L 118.4 45 L 114.6 45.2 L 110.9 45.7 L 106.6 46.1 L 102.8 46.7 L 98.6 45.9 L 95.3 46 L 90.1 46.5 L 85.9 45.8 L 82.1 46.4 L 77.9 45.7 L 74.3 46.2 L 70.5 45.4 L 67.7 45.6 L 63.1 46.1 L 59.9 45.6 L 55.1 46.2 L 50 46.5 L 47.8 46.7 L 43.6 46.4 L 38.5 45.9 L 35.8 45.8 L 30.5 46.2 L 28 46 L 23 46 L 7.1 44 L 19.9 40.6 L 7.3 37.2 L 22.1 34.6 L 15.3 28.9 L 20.1 25.1 L 15.1 18.6 Z",
+  "streaks": "M 120.9 35 L 260.9 34.2 L 230.9 36 L 132.9 36.3 Z M 157.5 32.6 L 279.5 32.8 L 249.5 33.2 L 169.5 33.5 Z M 103.2 20.6 L 302.1 21 L 272.1 21.4 L 115.2 21.7 Z M 71.1 23.2 L 247.2 22.5 L 217.2 24.3 L 83.1 24.7 Z M 150.5 23.4 L 362 23.3 L 332 24.1 L 162.5 24.4 Z",
+  "spatter": "M 350.5 52.7 L 350 53.2 L 349.3 53.4 L 348.5 53.3 L 348.4 52.7 L 348.6 52.1 L 349.3 51.7 L 350 52.1 Z M 344.6 7.8 L 343.4 9.1 L 341.8 9.6 L 339.8 9.4 L 339.5 7.8 L 340.2 6.6 L 341.8 5.6 L 343.4 6.6 Z M 375.2 50.8 L 373.8 52.2 L 371.9 52.8 L 369.6 52.6 L 369.3 50.8 L 370.1 49.4 L 371.9 48.3 L 373.8 49.4 Z M 383.1 55.1 L 382.3 55.9 L 381.3 56.2 L 380 56.1 L 379.8 55.1 L 380.3 54.3 L 381.3 53.7 L 382.3 54.3 Z M 343 56.2 L 342.4 56.8 L 341.7 57.1 L 340.7 57 L 340.6 56.2 L 340.9 55.7 L 341.7 55.2 L 342.4 55.7 Z M 373 55.7 L 372 56.7 L 370.7 57.1 L 369.1 56.9 L 368.9 55.7 L 369.4 54.7 L 370.7 54 L 372 54.7 Z M 368.6 7.9 L 367.7 8.8 L 366.5 9.2 L 365.1 9 L 364.9 7.9 L 365.3 7 L 366.5 6.3 L 367.7 7 Z M 378.3 5.9 L 377.1 7.1 L 375.5 7.6 L 373.5 7.4 L 373.3 5.9 L 373.9 4.7 L 375.5 3.7 L 377.1 4.7 Z M 374.1 7.3 L 373.5 7.9 L 372.7 8.2 L 371.7 8.1 L 371.6 7.3 L 371.9 6.7 L 372.7 6.3 L 373.5 6.7 Z"
+};
 function swath(className) {
   const host = el('span', className);
   const art = svg('svg', { viewBox: '0 0 400 60', preserveAspectRatio: 'none' }, host);
-  svg('path', {
-    d: 'M0 9 L18 6 L14 3 L46 5 L120 2 L210 6 L300 1 L352 4 L344 8 L372 7 L366 12 L398 15 L380 21 L394 27 '
-      + 'L376 32 L392 40 L370 46 L384 52 L350 55 L300 59 L220 54 L140 58 L60 55 L22 58 L28 53 L0 52 Z',
-  }, art);
-  for (const [cx, cy, r] of [[384, 4, 1.6], [396, 34, 1.1], [362, 58, 1.3]]) svg('circle', { cx, cy, r }, art);
+  svg('path', { d: SWATH.body }, art);
+  svg('path', { d: SWATH.streaks, class: 'ga-swath-streaks' }, art);
+  svg('path', { d: SWATH.spatter }, art);
   return host;
 }
 
@@ -257,7 +218,7 @@ function setTitle(target, swathEl, name) {
   const words = name.split(/\s+/).filter(Boolean).map((word, w, all) => {
     const line = el('span', w < all.length - 1 ? 'ga-title-word is-lead' : 'ga-title-word');
     [...word].forEach((letter, i) => {
-      const bump = i === 0 ? ' is-cap' : ((i * 7 + w * 3) % 5 === 2 ? ' is-up' : '');
+      const bump = i === 0 ? ' is-cap' : '';
       const span = el('span', `ga-letter ga-scatter-${count % 6}${bump}`, line);
       span.textContent = letter;
       count += 1;
@@ -319,6 +280,10 @@ const TURN_AT = 240;
 const TURN_MS = 1400;
 const OPEN_AT = 1080;
 const OPEN_MS = 1150;
+// The flower fills with colour as the dial winds, and is full before the garden opens.
+const WASH_AT = 300;
+const WASH_STEP = 17;
+const WASH_MS = 300;
 
 /** The garden's title screen is laid out under the overlay (its title flower has a size). */
 function gardenReady() {
@@ -477,6 +442,13 @@ function playExit(look) {
     { transform: 'rotate(10deg) scale(1.04)', offset: (TURN_AT + TURN_MS) / total },
     { transform: 'rotate(14deg) scale(1.05)' },
   ], { duration: total, easing: 'linear', composite: 'replace' });
+  // While the dial winds, the line drawing fills with colour petal by petal, following the dial
+  // round, so the flower the garden opens on is already in bloom.
+  const fills = bloom ? [...bloom.querySelectorAll('.ga-petal-wash')] : [];
+  fills.forEach((node, i) => {
+    run(node, [{ opacity: 0 }, { opacity: 1 }], { duration: WASH_MS, delay: WASH_AT + i * WASH_STEP, easing: 'ease-out' });
+  });
+  run(bloom?.querySelector('.ga-disc-wash'), [{ opacity: 0 }, { opacity: 1 }], { duration: WASH_MS * 2, delay: WASH_AT, easing: 'ease-out' });
   const dial = dialFrames();
   run(bloom?.querySelector('.ga-ring-outer'), dial(1), { duration: TURN_MS, delay: TURN_AT, easing: 'linear' });
   run(bloom?.querySelector('.ga-ring-inner'), dial(-0.5), { duration: TURN_MS, delay: TURN_AT, easing: 'linear' });

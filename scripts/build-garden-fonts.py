@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Rebuild the spring garden fonts (styles/spring/fonts/*.woff2) from the OFL sources.
 
-  pip install fonttools brotli
+  pip install fonttools brotli skia-pathops
   python3 scripts/build-garden-fonts.py
 
 Zahrada Display: Playfair (wdth 112.5, wght 900, opsz 24) with lining figures by default, whose small-caps feature maps every
-lowercase letter, Latin and Cyrillic, to its own capital scaled to 76 % (Metaphor-style caps).
+lowercase letter, Latin and Cyrillic, to its own capital scaled to 76 % (Metaphor-style caps). Overlapping contours
+are merged, because outlined text (-webkit-text-stroke) strokes every contour and shows the joins inside letters.
 Zahrada Text: Noto Serif at width 75, weights 400-700 kept variable.
 """
 import io
@@ -16,6 +17,7 @@ from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.subset import Options, Subsetter
+from fontTools.ttLib.removeOverlaps import removeOverlaps
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
@@ -116,6 +118,7 @@ def main():
     display = fetch('playfair/Playfair%5Bopsz,wdth,wght%5D.ttf')
     instantiateVariableFont(display, {'wdth': 112.5, 'wght': 900, 'opsz': 24}, inplace=True)
     add_scaled_caps(display)
+    removeOverlaps(display)
     default_lining_figures(display)
     save_subset(display, 'zahrada-display.woff2')
 
