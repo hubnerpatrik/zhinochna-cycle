@@ -68,7 +68,7 @@
 }
 /* The stroke ends with the word: its dry-brush fingers run out under the last letter (lit word
    included) instead of trailing a tail past it. */
-.gs-title-stroke { position: absolute; pointer-events: none; left: -0.2em; right: -0.1em; top: -0.13em; bottom: -0.25em; }
+.gs-title-stroke { position: absolute; pointer-events: none; left: -0.2em; right: -0.55em; top: -0.13em; bottom: -0.25em; }
 /* The hairline runs just under the baseline and far on past the word's tail (the caption tag hangs
    from it); everything in em of the word, so another face or size keeps the proportions. */
 .gs-title-stroke .gs-ul { --ul-line-y: calc(50% + 0.28em); --ul-line-left: 0.22em; --ul-line-over: 1.5em; --ul-line-h: max(1px, 0.024em); --ul-shine-w: 72%; }

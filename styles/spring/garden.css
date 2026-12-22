@@ -69,7 +69,7 @@
 /* The slab hugs the word: a short lead-in on the left, the flicked tail just past the last letter,
    and a few px of paint over the cap line so the letters do not break out of its top edge. */
 .gs-garden-capbrush { position: absolute; left: -6%; top: -36%; width: 115%; height: 172%; }
-.gs-garden .gs-garden-capstroke { inset: 0; width: 100%; height: 100%; }
+.gs-garden .gs-garden-capstroke { inset: 0 -0.5em 0 0; width: auto; height: 100%; }
 /* The hairline passes under the name's baseline and on well past the tail (em of the name). */
 .gs-garden-capstroke.gs-ul { --ul-line-y: calc(50% + 0.35em); --ul-line-left: 0.3em; --ul-line-over: 1.1em; --ul-line-h: max(1px, 0.024em); --ul-shine-w: 74%; }
 .gs-garden-capword {
