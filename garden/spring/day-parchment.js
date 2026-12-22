@@ -11,6 +11,7 @@
 //   props = { dateKey, onClose, onShiftDay, viewport, entries }
 
 import { t } from '../../i18n.js';
+import { store } from '../../store.js';
 import {
   createBrushStroke, createCompassLines, createPaintBlot, createSkewTag,
 } from './atl.js';
@@ -371,7 +372,10 @@ export function createDayParchment(ctx, initialProps) {
     /* Form and save bar. */
     const form = h('form', 'gs-day-form', { novalidate: true });
     form.addEventListener('submit', onSubmit);
-    v.form = createDayForm({ compact, getDraft: () => state.draft, set: setField });
+    v.form = createDayForm({
+      compact, getDraft: () => state.draft, set: setField,
+      usualTime: () => store.getActiveMapProfile?.().usualMeasurementTime,
+    });
     v.form.sync(state.draft);
     const scroll = h('div', `gs-day-scroll ${compact ? 'gs-day-pad--compact' : 'gs-day-pad'}`, { 'data-day-scroll': '' });
     v.form.sections.forEach(section => {
