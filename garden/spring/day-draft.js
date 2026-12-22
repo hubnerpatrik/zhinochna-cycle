@@ -2,9 +2,16 @@
 // ─────────────────────────────────────────────
 // A draft holds the form's raw field values (strings, booleans); buildEntry() turns it into
 // the clean entry that records.js saves, draftKey() is its comparable fingerprint (dirty check),
-// parseTemp() validates the temperature text. Ported 1:1 from the prototype's day-parchment.
+// parseTemp() validates the temperature text. The fields match the classic day editor:
+// bleeding is chosen by its intensity. Chart markers stay on the chart (not part of the draft).
 
 export const NOTE_MAX = 500;
+
+/** The bleeding kind an intensity stands for, as the classic Period editor stores it. */
+export function bleedingForIntensity(intensity) {
+  if (!intensity) return 'none';
+  return intensity === 'spotting' ? 'spotting' : 'menstruation';
+}
 
 /** True for a missing entry or one without any field. */
 export function isEmptyEntry(entry) {
@@ -19,7 +26,7 @@ export function toDraft(e) {
     tempFactors: e?.tempFactors ?? '',
     tempFactorsOther: e?.tempFactorsOther ?? '',
     bleeding: e?.bleeding ?? 'none',
-    bleedingIntensity: e?.bleedingIntensity ?? '',
+    bleedingIntensity: e?.bleedingIntensity || (e?.bleeding === 'spotting' ? 'spotting' : ''),
     sensation: e?.sensation ?? '',
     stretch: e?.stretch === true,
     visible: e?.visible === true,
@@ -58,9 +65,11 @@ export function buildEntry(d) {
     const other = d.tempFactorsOther.trim();
     if (d.tempFactors === 'other' && other) out.tempFactorsOther = other.slice(0, NOTE_MAX);
   }
-  if (d.bleeding !== 'none') {
-    out.bleeding = d.bleeding;
-    if (d.bleeding === 'menstruation' && d.bleedingIntensity) out.bleedingIntensity = d.bleedingIntensity;
+  if (d.bleedingIntensity) {
+    out.bleeding = bleedingForIntensity(d.bleedingIntensity);
+    out.bleedingIntensity = d.bleedingIntensity;
+  } else if (d.bleeding === 'menstruation') {
+    out.bleeding = 'menstruation'; // saved without an intensity: kept as it is
   }
   if (d.sensation) out.sensation = d.sensation;
   if (d.stretch) out.stretch = true;

@@ -24,8 +24,7 @@ import { openDayInfoModal } from '../../ui/day-info-modal.js';
 import { showMessage } from '../../ui/toast.js';
 import { interfaceIcon } from '../../ui/interface-icons.js';
 import { saveActiveMap } from '../../active-map/bindings.js';
-import { OBSERVATION_LABELS } from '../../ui/observation-labels.js';
-import { BLEEDING_LABELS } from '../../ui/bleeding-icons.js';
+import { dayFacts } from './chart-facts.js';
 import { monthColumns, shownCycles, cycleNumber, temperatureRange, rangeValues } from './chart-model.js';
 import { createGeometry, coverlineTarget, grabOffset, dragValues, placeValues, pointAt } from './chart-geometry.js';
 import { sheetMarkup, gutterMarkup, coverMarkup, formatTemp } from './chart-draw.js';
@@ -199,24 +198,10 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     const map = store.getActiveMap();
   }
 
-  function dayFacts(key) {
+  function readDay(key) {
     const column = columns.find(item => item.key === key);
     const entry = store.entries[key] ?? {};
-    const facts = [];
-    if (entry.bleeding === 'menstruation') facts.push([t('Period'), BLEEDING_LABELS[entry.bleedingIntensity] && t(BLEEDING_LABELS[entry.bleedingIntensity]).toLocaleLowerCase(getLocale())].filter(Boolean).join(' · '));
-    if (entry.bleeding === 'spotting') facts.push(t('Spotting'));
-    for (const field of ['sensation', 'consistency', 'color']) {
-      const label = OBSERVATION_LABELS[field][entry[field]];
-      if (entry[field] && label) facts.push(`${t(field === 'sensation' ? 'Sensation' : field === 'consistency' ? 'Consistency' : 'Color')}: ${t(label)}`);
-    }
-    if (entry.cervixFirmness) facts.push(`${t('Firmness')}: ${t(OBSERVATION_LABELS.cervixFirmness[entry.cervixFirmness])}`);
-    for (const type of ['bbt', 'mucus', 'cervix']) {
-      const value = column?.markers?.[type]?.value;
-      if (value) facts.push(`${t(type === 'bbt' ? 'BBT Marker' : type === 'mucus' ? 'Mucus Marker' : 'Cervix Marker')} ${value}`);
-    }
-    if (column?.isFertile) facts.push(t('Fertile'));
-    if (entry.sex === true) facts.push(t('Sex'));
-    return { column, entry, facts };
+    return { column, entry, facts: dayFacts(entry, column) };
   }
 
   function drawReadout() {
@@ -225,7 +210,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       readout.innerHTML = `<p class="dc-readout-empty">${escapeHtml(t('Select a day'))}</p>`;
       return;
     }
-    const { column, entry, facts } = dayFacts(key);
+    const { column, entry, facts } = readDay(key);
     const date = dateOf(key);
     const cycleDay = cycleNumber(key, starts) == null ? null : column.cycleDay;
     const kicker = [new Intl.DateTimeFormat(getLocale(), { weekday: 'long' }).format(date), cycleDay == null ? '' : `${t('Cycle day')} ${cycleDay}`].filter(Boolean).join(' · ');
