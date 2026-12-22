@@ -128,7 +128,11 @@ def grunge_sheet(w=1600, h=1000):
     yy, xx = np.mgrid[0:h, 0:w]
     edge = np.clip(np.hypot((xx - w / 2) / (w / 2), (yy - h / 2) / (h / 2)) - 0.45, 0, None)
     # crisp-edged stains, heavier towards the edges like a worn printed wall
-    ink = smooth_step(0.6 - edge * 0.7, 0.65 - edge * 0.7, fbm) * 0.045 + smooth_step(1.05 - edge, 1.1 - edge, fbm) * 0.055
+    # Stains stay faint (broad grey patches read as fog on the pale sky); the wear comes from crisp
+    # chips instead: small flecks of knocked-off paint, clustered where the coarse noise is high.
+    ink = smooth_step(0.6 - edge * 0.7, 0.65 - edge * 0.7, fbm) * 0.02 + smooth_step(1.05 - edge, 1.1 - edge, fbm) * 0.03
+    chip_noise = grab(tile_noise(1024, 1.2, 1.2))
+    ink += smooth_step(2.45, 2.55, chip_noise) * smooth_step(0.2, 0.6, fbm + edge) * 0.42
     snow = smooth_step(-0.85, -0.9, fbm) * 0.30
     # dry-brush drags: anisotropic noise, thresholded, laid on a -24 degree diagonal
     drag_tile = tile_noise(1024, 160, 3)
@@ -142,10 +146,10 @@ def grunge_sheet(w=1600, h=1000):
         ang = math.radians(rng.uniform(0, 180))
         ln = rng.uniform(40, 260)
         d.line((x0, y0, x0 + math.cos(ang) * ln, y0 + math.sin(ang) * ln), fill=int(rng.uniform(40, 110)), width=1)
-    for cx, cy, n in ((0.06, 0.12, 260), (0.95, 0.9, 300), (0.82, 0.06, 140), (0.12, 0.92, 160), (0.5, 0.5, 40)):
+    for cx, cy, n in ((0.985, 0.5, 200), (0.95, 0.93, 300), (0.03, 0.96, 200), (0.58, 0.015, 90)):
         spatter(d, side, cx * w, cy * h, n, side * 0.07, 5.5, 255)
     marks = np.asarray(img, np.float32) / 255
-    ink = np.clip(ink + dr * 0.09 + marks * 0.55, 0, 0.8)
+    ink = np.clip(ink + dr * 0.07 + marks * 0.55, 0, 0.8)
     return rgba(ink, snow * (1 - marks))
 
 

@@ -112,3 +112,14 @@ test("petal pose: the peeled petal lifts most, a hovered one only a little", () 
   assert.ok(hover.lift > 0 && hover.lift < 9 && hover.scale > 1 && hover.scale < 1.07);
   assert.deepEqual(petalPose(true, true), petalPose(true, false));
 });
+
+test("rough blots drag dry-brush streaks out of their sides, inside the view box", () => {
+  const one = roughBlot(3);
+  assert.deepEqual(one.streaks, roughBlot(3).streaks);
+  assert.ok(one.streaks.length >= 6);
+  for (const d of one.streaks) {
+    const xs = d.match(/-?\d+(\.\d+)?/g).map(Number).filter((_, i) => i % 2 === 0);
+    assert.ok(Math.min(...xs) >= 0 && Math.max(...xs) <= 200, d);
+  }
+  assert.equal(one.body, roughBlot(3).body);
+});

@@ -147,7 +147,7 @@ html.d-active .time-picker-options button {
   transition: color 120ms ease-out, background-color 120ms ease-out;
 }
 html.d-active .time-picker-options button[aria-selected="true"] {
-  background: var(--gs-sheet-ink); color: var(--gs-sheet-bg); font-weight: 400; transform: skewX(-10deg);
+  background: var(--gs-ink-tex), var(--gs-sheet-ink); color: var(--gs-sheet-bg); font-weight: 400; transform: skewX(-10deg);
 }
 @media (hover: hover) {
   html.d-active .time-picker-options button:hover:not([aria-selected="true"]) {
@@ -190,7 +190,7 @@ html.d-active #markersModal .segmented button[data-group] {
 }
 html.d-active .modal-card .segmented button.active,
 html.d-active #markersModal .segmented button[data-group].active {
-  border-color: var(--gs-sheet-ink); background: var(--gs-sheet-ink); color: var(--gs-sheet-bg);
+  border-color: var(--gs-sheet-ink); background: var(--gs-ink-tex), var(--gs-sheet-ink); color: var(--gs-sheet-bg);
   box-shadow: 3px 3px 0 var(--gs-sheet-accent);
 }
 @media (hover: hover) {
@@ -230,7 +230,7 @@ html.d-active #dayInfoModal .info-group {
 }
 html.d-active #dayInfoModal .info-label {
   display: flex; width: fit-content; min-width: 62%; height: 2rem; align-items: center; margin: 0 0 0.5rem;
-  padding: 0 2rem 0 0.75rem; background: var(--gs-sheet-ink); color: var(--gs-sheet-bg);
+  padding: 0 2rem 0 0.75rem; background: var(--gs-ink-tex), var(--gs-sheet-ink); color: var(--gs-sheet-bg);
   clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
   font-family: var(--gs-sheet-text); font-size: 0.75rem; font-weight: 700; line-height: 1; letter-spacing: 0.24em; text-transform: uppercase;
 }
@@ -247,7 +247,7 @@ html.d-active #dayInfoModal .info-value span { display: inline-block; }
 html.d-active .cycle-summary-dialog { width: min(620px, calc(100vw - 24px)); }
 html.d-active .cycle-summary-dialog h3 {
   display: flex; width: fit-content; min-width: 62%; height: 2rem; align-items: center; margin: 1.75rem 0 0.875rem;
-  padding: 0 2rem 0 0.75rem; background: var(--gs-sheet-ink); color: var(--gs-sheet-bg);
+  padding: 0 2rem 0 0.75rem; background: var(--gs-ink-tex), var(--gs-sheet-ink); color: var(--gs-sheet-bg);
   clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
   font-size: 0.75rem; letter-spacing: 0.24em; line-height: 1;
 }

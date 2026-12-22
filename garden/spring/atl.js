@@ -432,10 +432,35 @@ function sampleClosed(ctrl, perSegment) {
   return out;
 }
 
-/** The blot of blotPath(seed) with its torn edge baked in: { body, drops: [path d] }. */
+/**
+ * Dry-brush drags: thin tapered tongues of paint pulled sideways out of the body, the way a loaded
+ * brush leaves a painted splash. Their own generator, so the body and the drops keep their shapes.
+ */
+function blotStreaks(seed, outline) {
+  const r = rng(seed * 5 + 211);
+  // points on the left and right flanks with room for a drag before the view box edge
+  const sides = outline.filter(([x]) => (x < 46 && x > 14) || (x > 154 && x < 186));
+  if (!sides.length) return [];
+  return Array.from({ length: 10 }, () => {
+    const [x, y] = sides[Math.floor(r() * sides.length)];
+    const dir = x < 100 ? -1 : 1;
+    const room = dir < 0 ? x - 2 : 198 - x;
+    const len = Math.min(room, 10 + r() * 34);
+    const w = 0.7 + r() * 2;
+    const slope = (r() - 0.5) * 5;
+    if (len < 4) return null;
+    const ex = x + dir * len;
+    const ey = y + slope;
+    return `M ${f1(x)} ${f1(y - w)} Q ${f1(x + dir * len * 0.45)} ${f1(y - w * 0.55 + slope * 0.4)} ${f1(ex)} ${f1(ey)}`
+      + ` Q ${f1(x + dir * len * 0.45)} ${f1(y + w * 0.55 + slope * 0.4)} ${f1(x)} ${f1(y + w)} Z`;
+  }).filter(Boolean);
+}
+
+/** The blot of blotPath(seed) with its torn edge baked in: { body, drops: [path d], streaks: [path d] }. */
 export function roughBlot(seed) {
   const { points, drops } = blotShape(seed);
-  const body = polyClosed(sampleClosed(points, 14).map(displace));
+  const outline = sampleClosed(points, 14).map(displace);
+  const body = polyClosed(outline);
   const dropPaths = drops.map(({ x, y, r, a: dir = 0, stretch = 1 }) => {
     const ring = Array.from({ length: 12 }, (_, i) => {
       const a = (i / 12) * Math.PI * 2;
@@ -446,7 +471,7 @@ export function roughBlot(seed) {
     });
     return smoothClosed(ring.map(displace)); // drops stay round-ish, like wet paint
   });
-  return { body, drops: dropPaths };
+  return { body, drops: dropPaths, streaks: blotStreaks(seed, outline) };
 }
 
 const BLOTS = Array.from({ length: 6 }, (_, i) => roughBlot(i * 13 + 3));
@@ -461,7 +486,7 @@ export function createPaintBlot(props = {}) {
     const b = BLOTS[((state.variant % BLOTS.length) + BLOTS.length) % BLOTS.length];
     const g = svgEl('g');
     g.append(svgEl('path', { d: b.body, fill: state.color }));
-    if (state.splatter) for (const d of b.drops) g.append(svgEl('path', { d, fill: state.color }));
+    if (state.splatter) for (const d of [...b.streaks, ...b.drops]) g.append(svgEl('path', { d, fill: state.color }));
     el.replaceChildren(g, svgEl('path', { d: b.body, fill: 'url(#g-paint)' }));
   };
   render();

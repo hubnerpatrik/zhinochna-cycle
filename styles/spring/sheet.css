@@ -21,11 +21,12 @@
   --gs-sheet-text: "Zahrada Text", "Palatino Linotype", Palatino, "Book Antiqua", ui-serif, Georgia, serif;
   /* Baked textures (scripts/make-textures.py), as background layers over the flat colour:
      worn paper stretched to a sheet, grit for small paper tags, dry brush on ink slabs,
-     and the scuffed wall over the veil. Plain images: no filter or blend mode per frame. */
+     and grit over the veil. Plain images: no filter or blend mode per frame. */
   --gs-paper-tex: url("./textures/sheet.webp") center / 100% 100% no-repeat;
   --gs-grit-tex: url("./textures/grit.webp") 0 0 / 384px 384px;
   --gs-ink-tex: url("./textures/paint.webp") 0 0 / 240px 240px;
-  --gs-veil-tex: url("./textures/grunge.webp") center / cover no-repeat;
+  /* Grit only: the wall's pale scraped patches read as white clouds under the dark veil. */
+  --gs-veil-tex: url("./textures/grit.webp") 0 0 / 384px 384px;
 }
 
 .gs-sheet {
