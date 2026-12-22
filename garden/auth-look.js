@@ -322,15 +322,14 @@ function gardenReady() {
 const ringPath = (w, h, x, y, r) => `path(evenodd, "M0 0H${w}V${h}H0Z M${f(x - r)} ${f(y)} `
   + `A${f(r)} ${f(r)} 0 1 0 ${f(x + r)} ${f(y)} A${f(r)} ${f(r)} 0 1 0 ${f(x - r)} ${f(y)}Z")`;
 
-// Rotary dial: wind to the finger stop, a small knock on the stop, a beat of rest, then the
-// return in even ratchet clicks (a quick snap, then a still moment) to one numeral past the start.
+// Rotary dial, softened: wind to the finger stop, a beat of rest, then the return in a few
+// gentle pulses (each eases in and out with only a breath between) to one numeral past the start.
 const DIAL_WIND = 60;
 const DIAL_REST = -30;
-const DIAL_TICK = 10;
+const DIAL_TICK = 15;
 function dialFrames() {
   const frames = [
     [0, 0, 'cubic-bezier(0.4, 0, 0.3, 1)'],
-    [0.3, DIAL_WIND + 1, 'ease-out'],
     [0.34, DIAL_WIND, 'linear'],
     [0.4, DIAL_WIND, 'linear'],
   ];
@@ -339,9 +338,8 @@ function dialFrames() {
   for (let i = 1; i <= ticks; i += 1) {
     const start = 0.4 + (span * (i - 1)) / ticks;
     const step = span / ticks;
-    frames.at(-1)[2] = 'cubic-bezier(0.35, 0, 0.25, 1)';
-    frames.push([start + step * 0.6, DIAL_WIND - i * DIAL_TICK - 0.3, 'ease-out']);
-    frames.push([start + step * 0.8, DIAL_WIND - i * DIAL_TICK, 'linear']);
+    frames.at(-1)[2] = 'cubic-bezier(0.45, 0, 0.55, 1)';
+    frames.push([start + step * 0.88, DIAL_WIND - i * DIAL_TICK, 'linear']);
     frames.push([start + step, DIAL_WIND - i * DIAL_TICK, 'linear']);
   }
   frames.at(-1)[0] = 1;
