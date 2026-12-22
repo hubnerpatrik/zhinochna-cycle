@@ -1,10 +1,12 @@
 /* styles/spring/auth.css — the sign-in screens in the garden's look (Variant D, ?ui=d).
    Loaded by bootstrap.js only while D is on, before any account is open (the garden chunk
    waits for the account). Everything is scoped to html.theme-d, so the classic sign-in never
-   sees it. The composition is a title screen: garden/auth-look.js lays an ink slab, giant slanted
-   words, torn paint, an astrolabe and paper tags on warm paper (.ga-*); the form is a snow plate
-   on a crimson backing with an ink header slab. Motion: one punchy arrival (transform/opacity
-   only, under 0.7 s), then a calm ring and drifting petals; reduced motion keeps everything still. */
+   sees it. The composition is a title screen: garden/auth-look.js sets a giant stacked title cropped
+   by the top edge on a crimson swath with a hairline slash and a motto chip, and the garden's gerbera
+   (one petal = one day) inside a turning astrolabe, loose petals drifting towards the form (.ga-*);
+   the form is a snow plate on a crimson backing whose title sits on a crimson brush swath. Motion:
+   one punchy arrival (transform/opacity only, under 0.7 s), then calm turning rings and drifting
+   petals; reduced motion keeps everything still. */
 @import url("./fonts.css");
 
 html.theme-d body.auth-locked {
@@ -34,97 +36,113 @@ html.theme-d body.auth-locked > .ga-look {
   user-select: none; contain: strict;
 }
 .ga-look > * { position: absolute; }
-.ga-hair { inset: 0; width: 100%; height: 100%; }
-.ga-hair line { stroke: var(--a-ink); stroke-opacity: 0.18; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ga-look svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ga-hair { inset: 0; }
+.ga-hair line { stroke: var(--a-ink); stroke-opacity: 0.16; stroke-width: 1; vector-effect: non-scaling-stroke; }
 
 /* Paint. */
-.ga-blot svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.ga-blot-crimson { left: -4vw; top: 6vh; width: 60vw; height: 58vh; rotate: -9deg; }
-.ga-blot-crimson svg { fill: var(--a-crimson); }
-.ga-blot-teal { right: -6vw; top: -8vh; width: 40vw; height: 44vh; rotate: 14deg; }
+.ga-blot-teal { right: -7vw; top: -12vh; width: 34vw; height: 40vh; rotate: 12deg; }
 .ga-blot-teal svg { fill: var(--a-teal); }
-.ga-blot-mustard { right: 22vw; bottom: -9vh; width: 24vw; height: 22vh; rotate: -6deg; }
+.ga-blot-mustard { right: 5vw; bottom: -9vh; width: 26vw; height: 20vh; rotate: -6deg; }
 .ga-blot-mustard svg { fill: var(--a-mustard); }
 
-/* The astrolabe: big, hairline, behind the words. */
-.ga-ring { left: 2vw; top: 50%; width: min(96vh, 62vw); aspect-ratio: 1; translate: 0 -50%; color: var(--a-ink); }
-.ga-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.ga-ring-outer, .ga-ring-inner { transform-box: view-box; transform-origin: 50% 50%; }
+/* The hero: the gerbera in its astrolabe, hub low on the left, half the flower off the sheet. */
+.ga-bloom {
+  --ga-size: min(118vh, 76vw);
+  left: calc(25vw - var(--ga-size) / 2); top: calc(70vh - var(--ga-size) / 2);
+  width: var(--ga-size); height: var(--ga-size); color: var(--a-ink);
+}
+.ga-ring-outer, .ga-ring-inner, .ga-head, .ga-head-turn, .ga-unfurl { transform-box: view-box; transform-origin: 50% 50%; }
 .ga-ring-line { fill: none; stroke: currentColor; stroke-opacity: 0.42; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ga-ring-line.is-dashed { stroke-dasharray: 2 5; stroke-opacity: 0.55; }
 .ga-ring-line.is-faint { stroke-opacity: 0.16; }
 .ga-ring-tick { stroke: currentColor; stroke-opacity: 0.5; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ga-ring-tick.is-long { stroke-opacity: 0.85; stroke-width: 1.6; }
-.ga-ring-label { fill: currentColor; fill-opacity: 0.7; font-family: var(--a-text); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; }
-.ga-ring-hub { fill: var(--a-snow); stroke: var(--a-ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.ga-ring-needle { fill: var(--a-ink); }
+.ga-ring-label { fill: currentColor; fill-opacity: 0.7; font-family: var(--a-text); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; }
+.ga-rim-text { fill: var(--a-ink); font-family: var(--a-text); font-size: 7.4px; font-weight: 700; letter-spacing: 0.42em; }
+.ga-ring-needle { fill: var(--a-crimson); }
 
-/* The ink slab slammed across the paper, with a torn crimson edge. */
-.ga-slab, .ga-slab-edge { left: -20vw; width: 140vw; rotate: -13deg; transform-origin: 0 50%; }
-.ga-slab {
-  top: 58vh; height: 23vh; background: var(--a-ink);
-  clip-path: polygon(0 6%, 22% 0, 48% 8%, 71% 2%, 100% 10%, 100% 92%, 76% 100%, 52% 90%, 30% 98%, 0 90%);
+/* Petals, drawn like the garden's: ink outline, a faint second outline, base strokes and a midrib. */
+.ga-pt path, .ga-pt line, .ga-pt circle { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.ga-pt-body { stroke: var(--a-ink); stroke-width: 1.3px; }
+.ga-pt.is-crimson .ga-pt-body { fill: url(#ga-blood); }
+.ga-pt.is-tint .ga-pt-body, .ga-pt.is-hatch .ga-pt-body { fill: url(#ga-tint); }
+.ga-pt.is-paper .ga-pt-body { fill: var(--a-snow); stroke-opacity: 0.6; }
+.ga-pt.is-open .ga-pt-body { fill: rgb(255 253 248 / 0.35); stroke-opacity: 0.55; stroke-dasharray: 4 3; stroke-width: 1.1px; }
+.ga-pt-hatch { fill: url(#ga-hatch); }
+.ga-hatch-line { stroke: var(--a-teal); stroke-width: 1.25; }
+.ga-pt-echo { fill: none; stroke: var(--a-ink); stroke-opacity: 0.3; stroke-width: 0.6px; }
+.ga-pt-base, .ga-pt-rib { fill: none; stroke: var(--a-ink); stroke-opacity: 0.3; stroke-width: 0.6px; }
+.ga-pt.is-crimson .ga-pt-base, .ga-pt.is-crimson .ga-pt-rib { stroke: var(--a-snow); stroke-opacity: 0.6; }
+.ga-pt-drop { fill: var(--a-snow); }
+.ga-pt-ring { fill: none; stroke: #b48f1c; stroke-width: 1.2px; }
+.ga-stop-crimson { stop-color: var(--a-crimson); }
+.ga-stop-blush { stop-color: #ec7d92; }
+.ga-stop-sakura { stop-color: #f9d3dc; }
+.ga-stop-snow { stop-color: var(--a-snow); }
+.ga-hub-halo { fill: none; stroke: var(--a-ink); stroke-opacity: 0.4; stroke-width: 0.6px; vector-effect: non-scaling-stroke; }
+.ga-floret { fill: var(--a-crimson); stroke: var(--a-ink); stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ga-disc { fill: var(--a-ink); }
+.ga-disc-ring { fill: none; stroke: var(--a-crimson); stroke-width: 1.7; }
+.ga-seed { fill: var(--a-snow); opacity: 0.85; }
+.ga-seed.is-gold { fill: var(--a-mustard); }
+.ga-eye { fill: var(--a-crimson); stroke: var(--a-snow); stroke-width: 0.7; }
+
+/* Loose petals with a hard ink shadow, on their way to the form. */
+.ga-loose { height: 13vh; aspect-ratio: 28 / 92; }
+.ga-loose-shadow path { fill: var(--a-ink); fill-opacity: 0.28; }
+.ga-loose-0 { left: 51vw; top: 33vh; rotate: 58deg; }
+.ga-loose-1 { left: 55vw; top: 60vh; rotate: 118deg; height: 11vh; }
+.ga-loose-2 { left: 47vw; top: 80vh; rotate: -24deg; height: 10vh; }
+.ga-loose-3 { left: 95vw; top: 64vh; rotate: 206deg; height: 9vh; }
+.ga-loose-4 { left: 43vw; top: 19vh; rotate: 84deg; height: 8vh; }
+.ga-loose-5 { left: 57vw; top: 87vh; rotate: 150deg; height: 7vh; }
+
+/* The giant ghost title: stacked words of mixed scale, snow letters with a hard ink shadow, the lead
+   word hollow and cropped by the top edge (a Metaphor screen title over a "stacked pair"). */
+.ga-title {
+  --ga-title: clamp(80px, min(9.4vw, 20vh), 176px);
+  left: 2.4vw; top: calc(var(--ga-title) * -0.1); isolation: isolate;
+  display: flex; flex-direction: column; align-items: flex-start;
+  font-family: var(--a-display); font-size: var(--ga-title); line-height: 0.8;
+  letter-spacing: -0.03em; white-space: nowrap; color: var(--a-snow);
+  -webkit-text-stroke: 2px var(--a-ink); paint-order: stroke fill;
 }
-.ga-slab-edge {
-  top: calc(58vh + 23vh - 1.2vh); height: 2.6vh; background: var(--a-crimson);
-  clip-path: polygon(0 0, 30% 40%, 52% 0, 76% 50%, 100% 10%, 100% 70%, 74% 100%, 50% 60%, 28% 100%, 0 70%);
+.ga-title-word { position: relative; display: block; text-shadow: 0.045em 0.04em 0 var(--a-ink); }
+.ga-title-word.is-lead { font-size: 0.56em; margin: 0 0 -0.06em 0.12em; color: transparent; text-shadow: none; -webkit-text-stroke-width: 2px; }
+.ga-letter { display: inline-block; }
+.ga-letter.is-cap { font-size: 1.24em; }
+.ga-letter.is-up { font-size: 1.08em; translate: 0 -0.06em; }
+
+/* The lit-entry swath behind the last word, bleeding off the left edge. */
+.ga-swath { position: absolute; z-index: -1; left: -8vw; right: -0.5em; top: 42%; height: 0.62em; rotate: -2.5deg; }
+.ga-swath svg { display: block; width: 100%; height: 100%; fill: var(--a-crimson); }
+/* A hairline slash across the whole sheet at the word's baseline, with a short crimson rule under it. */
+.ga-slash {
+  position: absolute; left: -12vw; width: 200vw; top: calc(100% - 0.14em); height: 2px; background: var(--a-ink);
+  transform-origin: 0 50%;
+}
+.ga-slash::after { content: ""; position: absolute; left: 0; width: calc(12vw + 0.9em); top: 6px; height: 4px; background: var(--a-crimson); }
+/* The motto on an ink chip hanging under the word's right end. */
+.ga-chip {
+  position: absolute; right: -0.4em; top: calc(100% + 4px); padding: 7px 14px 6px; rotate: -2.5deg;
+  background: var(--a-ink); color: var(--a-snow); box-shadow: 4px 4px 0 var(--a-crimson);
+  -webkit-text-stroke: 0; text-shadow: none;
+  font-family: var(--a-text); font-size: clamp(11px, 0.95vw, 14px); font-weight: 700; line-height: 1.2; letter-spacing: 0.34em;
 }
 
-/* The giant words, set on the slab's diagonal. */
-.ga-words {
-  left: 4vw; top: 25vh; display: grid; justify-items: start; rotate: -13deg; transform-origin: 0 100%;
-  font-family: var(--a-display); line-height: 0.8; letter-spacing: -0.03em; white-space: nowrap;
-}
-.ga-word {
-  display: block; font-size: clamp(84px, 10vw, 172px); color: var(--a-snow);
-  text-shadow: 0.035em 0.035em 0 var(--a-ink);
-}
-.ga-word.is-lead {
-  margin-left: 0.6em; font-size: clamp(48px, 6vw, 104px); color: transparent;
-  -webkit-text-stroke: 2px var(--a-ink); text-shadow: none;
-}
-.ga-word:nth-child(3) { margin-left: 0.4em; }
-
-/* A tracked caption riding the slab. */
-.ga-motto {
-  left: 6vw; top: 63vh; rotate: -13deg; transform-origin: 0 50%;
-  font-family: var(--a-text); font-size: clamp(12px, 1.1vw, 16px); font-weight: 700; letter-spacing: 0.5em;
-  color: var(--a-snow); white-space: nowrap;
-}
-.ga-motto::before { content: ""; display: inline-block; width: 64px; height: 2px; margin: 0 18px 4px 0; background: var(--a-crimson); }
-
-/* Today's day, hollow and huge; a vertical caption; two paper tags. */
-.ga-numeral {
-  left: 2vw; bottom: -9vh; font-family: var(--a-display); font-size: clamp(160px, 24vw, 380px);
-  line-height: 0.8; letter-spacing: -0.05em; color: var(--a-snow); -webkit-text-stroke: 2px var(--a-ink);
-  text-shadow: 0.025em 0.025em 0 var(--a-teal);
-}
+/* A vertical caption and sakura flecks. */
 .ga-caption {
   left: 14px; bottom: 18px; writing-mode: vertical-rl; rotate: 180deg;
   font-family: var(--a-text); font-size: 11px; font-weight: 700; letter-spacing: 0.42em; color: var(--a-ink);
 }
-.ga-tag { background: var(--a-snow); border: 1px solid var(--a-ink); box-shadow: 4px 4px 0 var(--a-ink); }
-.ga-tag-a {
-  left: 33vw; top: 60vh; padding: 6px 14px 5px; rotate: -13deg;
-  font-family: var(--a-text); font-size: 12px; font-weight: 700; letter-spacing: 0.4em; color: var(--a-ink);
-}
-.ga-tag-b {
-  left: 36vw; bottom: 8vh; width: 22vw; height: 14px; rotate: -13deg; background: var(--a-mustard);
-  clip-path: polygon(0 0, 100% 10%, 97% 100%, 2% 90%);
-  box-shadow: none; border: 0;
-}
-
-/* Sakura flecks. */
-.ga-petal {
-  width: 12px; height: 8px; border-radius: 80% 10% 80% 10%; background: var(--a-sakura); opacity: 0.9;
-}
-.ga-petal-0 { left: 44vw; top: 12vh; }
-.ga-petal-1 { left: 52vw; top: 70vh; width: 9px; height: 6px; }
-.ga-petal-2 { left: 18vw; top: 8vh; background: var(--a-snow); }
-.ga-petal-3 { left: 86vw; top: 62vh; }
-.ga-petal-4 { left: 38vw; top: 88vh; width: 8px; height: 5px; background: var(--a-crimson); }
-.ga-petal-5 { left: 70vw; top: 6vh; width: 10px; height: 7px; }
-.ga-petal-6 { left: 6vw; top: 52vh; background: var(--a-snow); }
+.ga-fleck { width: 12px; height: 8px; border-radius: 80% 10% 80% 10%; background: var(--a-sakura); opacity: 0.9; }
+.ga-fleck-0 { left: 46vw; top: 46vh; }
+.ga-fleck-1 { left: 66vw; top: 92vh; width: 9px; height: 6px; }
+.ga-fleck-2 { left: 36vw; top: 36vh; background: var(--a-snow); }
+.ga-fleck-3 { left: 96vw; top: 48vh; }
+.ga-fleck-4 { left: 30vw; top: 94vh; width: 8px; height: 5px; background: var(--a-crimson); }
+.ga-fleck-5 { left: 70vw; top: 6vh; width: 10px; height: 7px; background: var(--a-snow); }
 
 /* ── the form: a snow plate on a crimson backing ────────────────────────── */
 
@@ -176,14 +194,16 @@ html.theme-d .auth-shell .auth-brand {
   font-family: var(--a-text); font-size: 10.5px; font-weight: 700; letter-spacing: 0.24em; line-height: 1.2;
 }
 
-/* The title: snow on an ink slab that runs out past the plate's left edge. */
+/* The title: the lit entry. Snow on a crimson brush swath that runs out past the plate's left edge,
+   over a thin ink bar, as a Metaphor menu marks its selected line. */
 html.theme-d .auth-shell .auth-card h1 {
   position: relative; display: block; width: fit-content; max-width: calc(100% + 58px);
-  margin: 8px 0 14px -58px; padding: 12px 26px 14px 58px;
+  margin: 8px 0 14px -58px; padding: 12px 34px 16px 58px;
   font-family: var(--a-display); font-size: clamp(32px, 3.6vw, 46px); font-weight: 400; line-height: 0.98;
   letter-spacing: -0.02em; color: var(--a-snow); text-wrap: balance; overflow-wrap: anywhere;
-  background: var(--a-ink);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+  text-shadow: 0.05em 0.05em 0 var(--a-ink);
+  background: linear-gradient(to bottom, var(--a-crimson) calc(100% - 7px), var(--a-ink) calc(100% - 7px) calc(100% - 3px), transparent calc(100% - 3px));
+  clip-path: polygon(0 4%, 22% 0, 60% 5%, 100% 0, calc(100% - 10px) 22%, 100% 40%, calc(100% - 16px) 64%, calc(100% - 6px) 82%, calc(100% - 22px) 100%, 40% 96%, 0 100%);
   animation: ga-title-in 300ms var(--a-punch) 120ms both;
 }
 html.theme-d body.ga-arriving .auth-shell .auth-card h1 { animation-delay: 380ms; }
@@ -253,13 +273,21 @@ html.theme-d .auth-shell .auth-link {
   color: var(--a-ink); font-family: var(--a-text); font-size: 12px; font-weight: 700;
   letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none;
 }
+html.theme-d .auth-shell .auth-link { position: relative; isolation: isolate; }
 html.theme-d .auth-shell .auth-link::before {
   content: ""; width: 0; height: 0; border-block: 5px solid transparent; border-left: 7px solid var(--a-crimson);
   transition: translate 150ms var(--a-punch);
 }
+/* Hover lights the entry: a crimson swath wipes in behind it. */
+html.theme-d .auth-shell .auth-link::after {
+  content: ""; position: absolute; z-index: -1; inset: 6px -10px 6px -6px; background: var(--a-crimson);
+  clip-path: polygon(0 12%, 40% 0, 100% 8%, 96% 50%, 100% 92%, 55% 100%, 0 90%);
+  transform: scaleX(0); transform-origin: 0 50%; transition: transform 170ms var(--a-punch);
+}
 @media (hover: hover) {
-  html.theme-d .auth-shell .auth-link:hover { color: var(--a-crimson); }
-  html.theme-d .auth-shell .auth-link:hover::before { translate: 3px 0; }
+  html.theme-d .auth-shell .auth-link:hover { color: var(--a-snow); }
+  html.theme-d .auth-shell .auth-link:hover::before { translate: 3px 0; border-left-color: var(--a-snow); }
+  html.theme-d .auth-shell .auth-link:hover::after { transform: none; }
 }
 html.theme-d .auth-shell .auth-link:focus-visible { outline: 2px solid var(--a-crimson); outline-offset: 3px; }
 /* The new look has no public home page: the garden's title screen is home once signed in. */
@@ -270,24 +298,26 @@ html.theme-d .auth-shell > p {
   font-family: var(--a-display); font-size: 28px; letter-spacing: -0.01em;
 }
 
-/* ── narrow screens: the words ride the top of the screen, the plate sits below ── */
+/* ── narrow screens: the title stacks at the top, the flower blooms behind it on the right ── */
 @media (max-width: 959px) {
-  .ga-ring { left: auto; right: -30vw; top: 4vh; width: 92vw; translate: none; }
-  .ga-blot-crimson { left: -14vw; top: -4vh; width: 92vw; height: 34vh; }
-  .ga-blot-teal { right: -24vw; top: auto; bottom: 18vh; width: 70vw; height: 30vh; }
-  .ga-blot-mustard { right: auto; left: -8vw; bottom: -6vh; width: 60vw; height: 16vh; }
-  .ga-slab { top: 15vh; height: 64px; }
-  .ga-slab-edge { top: calc(15vh + 64px - 6px); height: 12px; }
-  .ga-slab, .ga-slab-edge, .ga-words { rotate: -8deg; }
-  .ga-words { left: 5vw; top: 54px; }
-  .ga-word { font-size: clamp(44px, 14vw, 120px); }
-  .ga-word.is-lead { font-size: clamp(28px, 8vw, 64px); -webkit-text-stroke-width: 1.5px; }
-  .ga-numeral { left: auto; right: -2vw; bottom: -3vh; font-size: clamp(140px, 48vw, 300px); -webkit-text-stroke-width: 2px; }
-  .ga-motto, .ga-tag, .ga-caption { display: none; }
-  html.theme-d .auth-shell { place-items: start center; padding-top: max(170px, 26vh); }
+  .ga-bloom { --ga-size: max(124vw, 420px); left: calc(84vw - var(--ga-size) / 2); top: calc(min(15vh, 120px) - var(--ga-size) / 2); }
+  .ga-title { --ga-title: clamp(38px, 12.5vw, 104px); left: 4vw; top: 8px; }
+  .ga-title-word.is-lead { font-size: 0.5em; }
+  .ga-chip, .ga-caption { display: none; }
+  .ga-slash::after { width: 60vw; }
+  .ga-blot-teal { right: auto; left: -20vw; top: auto; bottom: 8vh; width: 70vw; height: 28vh; }
+  .ga-blot-mustard { right: -10vw; bottom: -6vh; width: 60vw; height: 16vh; }
+  .ga-loose { height: 8vh; }
+  .ga-loose-0 { left: 4vw; top: 30vh; }
+  .ga-loose-1 { left: 90vw; top: 56vh; }
+  .ga-loose-2 { left: 6vw; top: 92vh; }
+  .ga-loose-3 { left: 88vw; top: 94vh; }
+  .ga-loose-4 { left: 60vw; top: 22vh; height: 6vh; }
+  .ga-loose-5 { display: none; }
+  html.theme-d .auth-shell { place-items: start center; padding-top: max(196px, 26vh); }
 }
 @media (max-width: 420px) {
-  html.theme-d .auth-shell { padding: clamp(140px, 22vh, 196px) 14px 32px; }
+  html.theme-d .auth-shell { padding: clamp(176px, 24vh, 210px) 14px 32px; }
   html.theme-d .auth-shell .auth-card { padding: 34px 18px 22px; }
   html.theme-d .auth-shell .auth-card::after { box-shadow: 6px 6px 0 var(--a-ink); }
   html.theme-d .auth-shell .auth-card::before { inset: -10px -8px 22px 14px; rotate: 3deg; }
@@ -301,35 +331,59 @@ html.theme-d .auth-shell > p {
 
 /* ── motion ─────────────────────────────────────────────────────────────── */
 
-/* Arrival: the slab slams across, paint bursts, the words punch in, the ring swings into place. */
-html.theme-d body.ga-arriving .ga-slab { animation: ga-slam 300ms var(--a-slam) both; }
-html.theme-d body.ga-arriving .ga-slab-edge { animation: ga-slam 300ms var(--a-slam) 50ms both; }
-html.theme-d body.ga-arriving .ga-blot { animation: ga-burst 360ms var(--a-punch) 120ms both; }
-html.theme-d body.ga-arriving .ga-blot-teal { animation-delay: 60ms; }
-html.theme-d body.ga-arriving .ga-blot-mustard { animation-delay: 260ms; }
-html.theme-d body.ga-arriving .ga-word { animation: ga-word-in 300ms var(--a-punch) 200ms both; }
-html.theme-d body.ga-arriving .ga-word.is-lead { animation-delay: 140ms; }
-html.theme-d body.ga-arriving .ga-word:nth-child(3) { animation-delay: 260ms; }
-html.theme-d body.ga-arriving .ga-ring svg { animation: ga-ring-in 620ms var(--a-punch) both; }
-html.theme-d body.ga-arriving .ga-tag,
-html.theme-d body.ga-arriving .ga-motto,
-html.theme-d body.ga-arriving .ga-numeral,
-html.theme-d body.ga-arriving .ga-caption { animation: ga-fade-up 300ms ease-out 360ms both; }
+/* Arrival: a hairline slashes across, the swath wipes in, the letters fly together out of a scatter,
+   the flower spins open with its petals unfurling from the hub, loose petals burst towards the form. */
+html.theme-d body.ga-arriving .ga-slash { animation: ga-wipe 240ms var(--a-slam) both; }
+html.theme-d body.ga-arriving .ga-swath { animation: ga-wipe 300ms var(--a-slam) 80ms both; }
+html.theme-d body.ga-arriving .ga-letter { animation: ga-scatter 340ms var(--a-punch) var(--ga-delay) both; }
+.ga-scatter-0 { --sx: -0.6em; --sy: -0.5em; --sr: -28deg; --ga-delay: 120ms; }
+.ga-scatter-1 { --sx: 0.3em; --sy: 0.7em; --sr: 22deg; --ga-delay: 170ms; }
+.ga-scatter-2 { --sx: -0.2em; --sy: -0.8em; --sr: 40deg; --ga-delay: 150ms; }
+.ga-scatter-3 { --sx: 0.5em; --sy: -0.3em; --sr: -18deg; --ga-delay: 200ms; }
+.ga-scatter-4 { --sx: -0.4em; --sy: 0.5em; --sr: 30deg; --ga-delay: 135ms; }
+.ga-scatter-5 { --sx: 0.7em; --sy: 0.4em; --sr: -36deg; --ga-delay: 185ms; }
+html.theme-d body.ga-arriving .ga-chip { animation: ga-stamp 260ms var(--a-punch) 400ms both; }
+html.theme-d body.ga-arriving .ga-bloom svg { animation: ga-ring-in 620ms var(--a-punch) both; }
+html.theme-d body.ga-arriving .ga-head { animation: ga-spin-in 560ms var(--a-punch) 40ms both; }
+html.theme-d body.ga-arriving .ga-unfurl { animation: ga-unfurl 380ms var(--a-punch) 120ms both; }
+html.theme-d body.ga-arriving .ga-unfurl-1 { animation-delay: 170ms; }
+html.theme-d body.ga-arriving .ga-unfurl-2 { animation-delay: 220ms; }
+html.theme-d body.ga-arriving .ga-unfurl-3 { animation-delay: 270ms; }
+html.theme-d body.ga-arriving .ga-loose { animation: ga-burst 380ms var(--a-punch) 300ms both; }
+.ga-loose-0 { --fx: -24vw; --fy: 30vh; }
+.ga-loose-1 { --fx: -30vw; --fy: 10vh; }
+.ga-loose-2 { --fx: -22vw; --fy: -10vh; }
+.ga-loose-3 { --fx: -66vw; --fy: 6vh; }
+.ga-loose-4 { --fx: -18vw; --fy: 46vh; }
+.ga-loose-5 { --fx: -32vw; --fy: -18vh; }
+html.theme-d body.ga-arriving .ga-blot { animation: ga-pop 360ms var(--a-punch) 160ms both; }
+html.theme-d body.ga-arriving .ga-caption,
+html.theme-d body.ga-arriving .ga-fleck { animation: ga-fade-up 300ms ease-out 380ms both; }
 
-/* Ambient: the astrolabe turns, its inner ring counter-turns, petals drift. */
+/* Ambient: the astrolabe turns, its inner ring counter-turns, the flower turns slower still, petals drift. */
 .ga-ring-outer { animation: ga-turn 240s linear infinite; }
 .ga-ring-inner { animation: ga-turn 150s linear infinite reverse; }
-.ga-petal { animation: ga-drift 14s ease-in-out infinite alternate; }
-.ga-petal-1 { animation-duration: 17s; animation-delay: -4s; }
-.ga-petal-2 { animation-duration: 12s; animation-delay: -7s; }
-.ga-petal-3 { animation-duration: 19s; animation-delay: -2s; }
-.ga-petal-4 { animation-duration: 15s; animation-delay: -9s; }
-.ga-petal-5 { animation-duration: 13s; animation-delay: -5s; }
-.ga-petal-6 { animation-duration: 18s; animation-delay: -11s; }
+.ga-head-turn { animation: ga-turn 420s linear infinite; }
+.ga-loose svg, .ga-fleck { animation: ga-drift 14s ease-in-out infinite alternate; }
+.ga-loose-1 svg, .ga-fleck-1 { animation-duration: 17s; animation-delay: -4s; }
+.ga-loose-2 svg, .ga-fleck-2 { animation-duration: 12s; animation-delay: -7s; }
+.ga-loose-3 svg, .ga-fleck-3 { animation-duration: 19s; animation-delay: -2s; }
+.ga-loose-4 svg, .ga-fleck-4 { animation-duration: 15s; animation-delay: -9s; }
+.ga-loose-5 svg, .ga-fleck-5 { animation-duration: 13s; animation-delay: -5s; }
 
-@keyframes ga-slam { from { transform: translateX(-110%); } to { transform: none; } }
-@keyframes ga-burst { from { opacity: 0; transform: scale(0.55); } to { opacity: 1; transform: none; } }
-@keyframes ga-word-in { from { opacity: 0; transform: translateX(-60px) scale(1.12); } to { opacity: 1; transform: none; } }
+@keyframes ga-wipe { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes ga-scatter {
+  from { opacity: 0; transform: translate(var(--sx), var(--sy)) rotate(var(--sr)) scale(1.5); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ga-stamp { from { opacity: 0; transform: scale(1.6) rotate(-6deg); } to { opacity: 1; transform: none; } }
+@keyframes ga-spin-in { from { transform: rotate(-150deg) scale(0.2); } to { transform: none; } }
+@keyframes ga-unfurl { from { opacity: 0; transform: scale(0.15); } to { opacity: 1; transform: none; } }
+@keyframes ga-burst {
+  from { opacity: 0; transform: translate(var(--fx), var(--fy)) rotate(-160deg) scale(0.3); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ga-pop { from { opacity: 0; transform: scale(0.55); } to { opacity: 1; transform: none; } }
 @keyframes ga-ring-in { from { opacity: 0; transform: rotate(-40deg) scale(0.9); } to { opacity: 1; transform: none; } }
 @keyframes ga-fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes ga-card-in { from { opacity: 0; transform: translateX(var(--ga-card-dx)) skewX(var(--ga-card-skew)); } to { opacity: 1; transform: none; } }
@@ -337,7 +391,7 @@ html.theme-d body.ga-arriving .ga-caption { animation: ga-fade-up 300ms ease-out
 @keyframes ga-turn { to { transform: rotate(360deg); } }
 @keyframes ga-drift {
   from { transform: translate(0, 0) rotate(0deg); }
-  to { transform: translate(70px, 34px) rotate(160deg); }
+  to { transform: translate(50px, 26px) rotate(40deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
