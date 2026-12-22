@@ -1,7 +1,7 @@
 // garden/spring/data-sheet.js — "Import & export" as a paper sheet over the garden.
 // ─────────────────────────────────────────────
 // Patrik (2026-12-22): import and export must be reachable in the garden without getting in
-// the way. The HUD's quiet ⇅ tag (garden scene) and a row in Settings open this sheet.
+// the way. The HUD's quiet share tag (garden scene) and a row in Settings open this sheet.
 // Export downloads the shown map as PDF, Excel or JSON; each embeds the backup, so every file
 // imports back. Import adds the file's map as a new map, keeps the shown one and offers to open
 // the new one. The file work is the classic one (map-file-actions.js through the app host).

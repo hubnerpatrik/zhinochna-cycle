@@ -176,7 +176,7 @@
 /* Settings sheet (gs-sheet): the three actions stack full width. */
 .gs-settings .gs-sheet-actions { flex-direction: column; align-items: stretch; margin-top: 0; padding-inline: 8px; }
 .gs-settings-btn-label { display: inline-flex; align-items: center; gap: 8px; }
-/* Import & export: the ⇅ tag shows in the garden scene only. */
+/* Import & export: the share tag shows in the garden scene only. */
 .gs-hud-button.gs-hud-data[hidden] { display: none; }
 .gs-data-section + .gs-data-section {
   margin-top: 20px; padding-top: 16px; border-top: 1px dashed color-mix(in oklab, var(--gs-sheet-ink) 35%, transparent);

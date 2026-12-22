@@ -8,7 +8,7 @@
 // createHud(ctx, props) → { el, update({ scene, focusMonth, openMonth, openDay, ambientPaused }) }
 // ctx = { nav, onClassic, onLanguage, onData } — Back dispatches window "garden:back"; the sheet's
 // motion button calls ctx.nav.toggleAmbient(); onData opens "Import & export" (Patrik, 2026-12-22:
-// a quiet ⇅ tag in the garden scene and a row in Settings).
+// a quiet share tag in the garden scene and a row in Settings).
 
 import { getLanguage, languages, t } from '../../i18n.js';
 import { longDateLabel, monthLabel } from './dates.js';
@@ -23,9 +23,10 @@ const ICONS = {
     ['rect', { x: 5, y: 3, width: 5, height: 18, rx: 1 }],
   ],
   'chevron-down': [['path', { d: 'm6 9 6 6 6-6' }]],
-  'arrow-down-up': [
-    ['path', { d: 'm3 16 4 4 4-4' }], ['path', { d: 'M7 20V4' }],
-    ['path', { d: 'm21 8-4-4-4 4' }], ['path', { d: 'M17 4v16' }],
+  // lucide "share": the tray with an arrow out (Patrik's pick for import & export)
+  share: [
+    ['path', { d: 'M12 2v13' }], ['path', { d: 'm16 6-4-4-4 4' }],
+    ['path', { d: 'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8' }],
   ],
   settings: [
     ['path', { d: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z' }],
@@ -226,7 +227,7 @@ function createSettingsSheet(ctx, parent, getPaused) {
   motion.button.addEventListener('click', () => { ctx.nav.toggleAmbient(); syncMotion(); });
   if (ctx.onData) {
     const data = sheetButton();
-    data.label.replaceChildren(svg('arrow-down-up', 'gs-hud-icon'), t('Import & export'));
+    data.label.replaceChildren(svg('share', 'gs-hud-icon'), t('Import & export'));
     data.button.addEventListener('click', () => { close(); ctx.onData(); });
   }
   const classic = sheetButton();
@@ -291,7 +292,7 @@ export function createHud(ctx, props) {
   let dataButton = null;
   if (ctx.onData) {
     const data = hudButton(group);
-    data.label.append(svg('arrow-down-up', 'gs-hud-icon gs-hud-icon--small'));
+    data.label.append(svg('share', 'gs-hud-icon gs-hud-icon--small'));
     data.button.classList.add('gs-hud-data');
     data.button.title = t('Import & export');
     data.button.setAttribute('aria-label', t('Import & export'));
