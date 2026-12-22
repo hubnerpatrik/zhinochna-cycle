@@ -1,7 +1,6 @@
 // garden/spring/data-sheet.js — "Import & export" as a paper sheet over the garden.
 // ─────────────────────────────────────────────
-// Patrik (2026-12-22): import { RECORDS_CHANGED } from './records.js';
-import and export must be reachable in the garden without getting in
+// Patrik (2026-12-22): import and export must be reachable in the garden without getting in
 // the way. The HUD's quiet share tag (garden scene) and a row in Settings open this sheet.
 // Export downloads the shown map as PDF, Excel or JSON; each embeds the backup, so every file
 // imports back. Import adds the file's map as a new map, keeps the shown one and offers to open
@@ -13,6 +12,7 @@ import and export must be reachable in the garden without getting in
 
 import { t } from '../../i18n.js';
 import { showToast } from './day-dialogs.js';
+import { RECORDS_CHANGED } from './records.js';
 
 /** The formats offered, in the order people reach for them; all of them import back. */
 export const EXPORT_CHOICES = Object.freeze([
