@@ -41,7 +41,8 @@ export function createDayWheel({ onPick }) {
     if (state.hover === key || state.left) return;
     state.hover = key;
     gerbera?.update({ hoverDay: key && key !== state.dateKey ? key : null });
-    caption.textContent = key ? longDateLabel(key) : monthLabel(state.monthKey);
+    // Only a hovered other day is named: the page heading already names the open day and month.
+    caption.textContent = key && key !== state.dateKey ? longDateLabel(key) : '';
   }
 
   function pick(key) {
@@ -114,7 +115,7 @@ export function createDayWheel({ onPick }) {
 
     Object.assign(el.style, { left: px(box.cx - box.size / 2), top: px(box.cy - box.size / 2), width: px(box.size), height: px(box.size) });
     twinsHost.setAttribute('aria-label', `${monthLabel(monthKey)}, ${t('days')}`);
-    if (!state.hover) caption.textContent = monthLabel(monthKey);
+    if (!state.hover || state.hover === dateKey) caption.textContent = '';
 
     const gProps = { petals: state.petals, tone: state.tone, activeDay: dateKey, hoverDay: state.hover !== dateKey ? state.hover : null };
     if (!gerbera) {

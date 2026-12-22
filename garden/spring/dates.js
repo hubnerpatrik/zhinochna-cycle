@@ -79,6 +79,13 @@ export function longDateLabel(dateKey) {
   return `${WEEKDAYS[weekdayIndex(dateKey)]} ${d.getDate()} ${MONTHS_NOMINATIVE[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+/** "Friday 18" (weekday and day, no month), in the current language. */
+export function dayOfMonthLabel(dateKey) {
+  const d = parseDateKey(dateKey);
+  if (getLanguage() !== 'en') return capitalise(new Intl.DateTimeFormat(getLocale(), { weekday: 'long', day: 'numeric' }).format(d));
+  return `${WEEKDAYS[weekdayIndex(dateKey)]} ${d.getDate()}`;
+}
+
 /** "18 December 2026" (no weekday), in the current language. */
 export function dateLabel(dateKey) {
   const d = parseDateKey(dateKey);

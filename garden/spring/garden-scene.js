@@ -15,7 +15,7 @@ import { getLocale, t } from '../../i18n.js';
 import { escapeHtml } from '../../views/view-utils.js';
 import { formatMonthPeriod } from '../../month-period.js';
 import { ADD_MAP_KEY, mapFlowerLabel, mapFlowers, mapLayoutId, mapName, recordedDaysLabel } from './garden-model.js';
-import { DIM_SCALE, DIM_SHIFT, f1, lineLayout, geomAt, headBox, helixPath, stalkShape, tornEnd } from './garden-line.js';
+import { DIM_SCALE, DIM_SHIFT, depthOpacity, f1, headOpacity, lineLayout, geomAt, headBox, helixPath, stalkShape, tornEnd } from './garden-line.js';
 import {
   BACK_SPEED, EASE_OUT, EASE_WIPE, REDUCED, SPRING_DRIFT, SPRING_SNAP,
   animateTo, prefersReducedMotion, setTo, tween,
@@ -145,16 +145,8 @@ const swayStyle = (el, seed) => {
 const flowerName = flower => (flower.isAdd ? t('New map') : mapName(flower.info));
 /** "2026 March – April": the months a map has records in (empty for a map without records). */
 const periodOf = info => formatMonthPeriod(info.first, info.last, getLocale());
-/** The plus at the end of the line (createPlus), faded like a bud behind an open flower, never plucked. */
+/** The plus at the end of the line (createPlus), hidden while a map is open, never plucked. */
 const ADD_FLOWER = Object.freeze({ key: ADD_MAP_KEY, isAdd: true, seed: 5, petals: null, info: Object.freeze({ tone: 'teal', isActive: false }) });
-const depthOpacity = tIdx => (tIdx === 0 ? 1 : Math.max(0.42, 1 - Math.abs(tIdx) * 0.13));
-/**
- * Head opacity while the bloom / day page is in front. The plus is drawn pale, so it keeps 0.4;
- * an open flower at 0.4 still reads as a full coloured flower behind the month flower, so it goes
- * down to the plus's visual weight (and drops its marks, see `updateHead`).
- */
-const DIM_OPEN = 0.2;
-const DIM_BUD = 0.4;
 
 /** Resolves once `el` is in the document (the stage appends it right after creation). */
 function afterMount(el, fn, tries = 10) {
@@ -262,7 +254,8 @@ export function createGardenScene(ctx, initialProps) {
     const fontSize = r.compact ? (near ? 15 : 12) : near ? 22 : Math.abs(tIdx) === 2 ? 16 : 12;
     const before = tIdx < 0;
     const width = labelWidth(flowerName(flower), fontSize);
-    const show = tIdx !== 0 && Math.abs(tIdx) <= (r.compact ? 1 : 5) && labelFits(g.node, before, width, r);
+    // names stay off the receded strand while the bloom / day page is in front
+    const show = !props.dimmed && tIdx !== 0 && Math.abs(tIdx) <= (r.compact ? 1 : 5) && labelFits(g.node, before, width, r);
     return { show, fontSize, before, width };
   }
 
@@ -317,7 +310,7 @@ export function createGardenScene(ctx, initialProps) {
     const first = sk.first;
     sk.first = false;
     const shape = stalkShape(g, flower.seed);
-    const opacity = depthOpacity(tIdx);
+    const opacity = flower.isAdd && props.dimmed ? 0 : depthOpacity(tIdx); // no bare plus stem behind an open map
     const plucked = flower.key === props.pluckedKey;
     const delay = 80 + 60 * Math.abs(tIdx);
     const morph = r.reduce ? { duration: 0 } : SPRING_DRIFT;
@@ -493,7 +486,7 @@ export function createGardenScene(ctx, initialProps) {
       animateTo(head.wrapper, { opacity: 1 }, r.reduce ? REDUCED : tween(350, EASE_OUT), { delay: moveDelay });
     }
     // depth (initial = false: no fade on first render)
-    const depthTarget = props.dimmed ? (isAdd ? DIM_BUD : DIM_OPEN) : depthOpacity(tIdx);
+    const depthTarget = headOpacity(tIdx, { dimmed: props.dimmed, isAdd });
     if (first) {
       head.depth.style.opacity = String(depthTarget);
       changed(head.depth, 'o', depthTarget);
