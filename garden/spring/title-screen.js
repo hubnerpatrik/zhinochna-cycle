@@ -15,7 +15,7 @@
 import { t } from '../../i18n.js';
 import {
   createCompassLines, createCounterPlate,
-  createPaintBlot, createScatterText, createSkewTag,
+  createPaintBlot, createScatterText, createSkewTag, metaphorCaps,
 } from './atl.js';
 import { MONTHS_NOMINATIVE, monthKeyOf, todayKey } from './dates.js';
 import { cycleDayOf, cycleStarts, mapLayoutId, monthInfo, monthPetals } from './garden-model.js';
@@ -234,7 +234,7 @@ export function createTitleScreen(ctx, initialProps) {
     const brush = createUnderline({ kind: 'title', color: item.accent.fill, seed: index, className: 'gs-title-fill-abs' });
     strokeBox.appendChild(brush.el);
     const word = h('span', item.hollow ? 'g-hollow gs-title-wordtext' : 'gs-title-wordtext');
-    const scatter = createScatterText({ text: t(item.word), seed: index * 7 + 3, delay: (0.18 + index * WORD_STEP) * speed, spread: 1.6 });
+    const scatter = createScatterText({ text: metaphorCaps(t(item.word)), seed: index * 7 + 3, delay: (0.18 + index * WORD_STEP) * speed, spread: 1.6 });
     word.appendChild(scatter.el);
     button.append(strokeBox, word);
     li.appendChild(button);
