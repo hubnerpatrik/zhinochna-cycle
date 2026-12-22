@@ -610,13 +610,13 @@ body:has(.gs-stage[data-scene="chart"]:not([hidden])) dialog {
 
 body:has(.gs-stage[data-scene="chart"]:not([hidden])) .modal-card h2,
 body:has(.gs-stage[data-scene="chart"]:not([hidden])) dialog h2 {
-  font-family: "Zahrada Didona", "Bodoni 72", Didot, Georgia, serif;
+  font-family: "Zahrada Display", "Bodoni 72", Didot, Georgia, serif;
   font-weight: 700;
 }
 
 body:has(.gs-stage[data-scene="chart"]:not([hidden])) .modal-card .btn,
 body:has(.gs-stage[data-scene="chart"]:not([hidden])) dialog .btn {
-  font-family: "Zahrada Didona", "Bodoni 72", Didot, Georgia, serif;
+  font-family: "Zahrada Display", "Bodoni 72", Didot, Georgia, serif;
   font-weight: 700;
 }
 

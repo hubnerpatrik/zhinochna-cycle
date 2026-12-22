@@ -17,7 +17,7 @@
   --gs-sheet-hover: rgb(30 159 164 / 0.22);
   /* Fertile days: the garden's fertile green (garden/spring/palette.js `fertile`). */
   --gs-sheet-fertile: #0f8a8f;
-  --gs-sheet-display: "Zahrada Didona", "Bodoni MT Black", "Bodoni 72", "Bodoni MT", Didot, ui-serif, Georgia, serif;
+  --gs-sheet-display: "Zahrada Display", "Bodoni 72", Didot, ui-serif, Georgia, serif;
   --gs-sheet-text: "Zahrada Text", "Palatino Linotype", Palatino, "Book Antiqua", ui-serif, Georgia, serif;
   /* Baked textures (scripts/make-textures.py), as background layers over the flat colour:
      worn paper stretched to a sheet, grit for small paper tags, dry brush on ink slabs,

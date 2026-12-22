@@ -1,0 +1,25 @@
+/* styles/spring/type.css — Metaphor lettering for the spring garden (?ui=d).
+   Display words are set in capitals with oversized initials: each word starts with a full
+   capital and the rest are the same capitals at 76 % (the display face's small-caps feature,
+   built for Latin and Cyrillic alike, see styles/spring/fonts/OFL.txt). `capitalize` gives
+   every word its initial, so "Můj profil" reads MŮJ PROFIL with M and P full size.
+   Loaded last so it wins over the uppercase transforms in the component sheets. */
+.gs-garden-capword,
+.gs-garden-svgdisplay,
+.gs-hud-brand,
+.gs-sheet-title,
+.gs-data-map,
+.gs-profile .screen-hero h2,
+.gs-month-map-name,
+.gs-month-monthstep,
+.gs-day-monthline,
+.gs-day-save-text,
+.gs-chart-host :is(.dc-title, .dc-readout-date, .dc-foot-title, .dc-foot-note, .dc-cycle-step, .dc-link),
+html.d-active :is(.modal-card h2, .map-dialog h2, .cycle-summary-dialog h2, .profile-details-dialog h2, #mapDialogTitle, #profilePhotoTitle, .modal-card #fertileRangeMonthLabel) {
+  font-variant-caps: small-caps;
+  text-transform: capitalize;
+  letter-spacing: 0.01em;
+}
+/* Title menu words: each letter is its own box (they scatter), so `capitalize` would raise every
+   letter. The text comes pre-cased instead (metaphorCaps in garden/spring/atl.js). */
+.gs-title-wordtext { font-variant-caps: small-caps; text-transform: none; }
