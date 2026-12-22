@@ -102,8 +102,14 @@ const BRAND_FLOWER = `<svg class="home-brand-mark" viewBox="0 0 32 32" aria-hidd
   [0, 72, 144, 216, 288].map(angle => `<ellipse cx="16" cy="9.2" rx="4.4" ry="6" transform="rotate(${angle} 16 16)"/>`).join("")
 }</g><circle class="bloom-heart" cx="16" cy="16" r="3.4"/></svg>`;
 
-export function homeMarkup({ variant = "member", version = "", changelogUrl = "" } = {}) {
+export function homeMarkup({ variant = "member", version = "", changelogUrl = "", preferences = null } = {}) {
   const isPublic = variant === "public";
+  // The look switch sits right on Home for signed-in users (the same switch as in My Profile).
+  const lookSwitch = !isPublic && preferences ? `
+          <label class="variant-switch home-variant-switch">
+            <input type="checkbox" role="switch" id="homeVariantSwitch"${preferences.variant === "d" ? " checked" : ""}>
+            <span data-i18n>New look</span>
+          </label>` : "";
   const topBar = isPublic ? `
     <div class="home-topbar">
       <span class="home-brand">${BRAND_FLOWER}<span>Cycle Tracker</span></span>
@@ -126,7 +132,7 @@ export function homeMarkup({ variant = "member", version = "", changelogUrl = ""
             <h1 id="homeTitle-${variant}" data-i18n>${isPublic ? "Record your cycle, day by day." : "Welcome back."}</h1>
             <p class="home-lede" data-i18n>${isPublic
     ? "Temperature, observations and a clear cycle map. Calm, simple and yours to interpret."
-    : "Record today in Active Map. Here you will find what the app can do and what is coming next."}</p>${actions}
+    : "Record today in Active Map. Here you will find what the app can do and what is coming next."}</p>${actions}${lookSwitch}
           </div>
           ${meadowSvg(`home-${variant}`)}
         </div>

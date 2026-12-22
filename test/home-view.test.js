@@ -90,3 +90,13 @@ test('pages rendered after start-up mount the shared flag picker, including the 
   assert.match(auth, /mountLanguagePicker\(/);
   assert.doesNotMatch(auth, /<select data-auth-language/);
 });
+
+test('signed-in home offers the new-look switch right on the page (Patrik: the switch belongs on Home)', () => {
+  const off = homeMarkup({ variant: 'member', version: '1', preferences: { variant: 'classic' } });
+  const on = homeMarkup({ variant: 'member', version: '1', preferences: { variant: 'd' } });
+  const hero = off.match(/<div class="home-hero-copy">[\s\S]*?<\/div>\s*<svg class="home-meadow"/)?.[0] || '';
+  assert.match(hero, /<input type="checkbox" role="switch" id="homeVariantSwitch"(?! checked)/, 'the switch sits in the first viewport, off in the classic look');
+  assert.match(on, /id="homeVariantSwitch" checked/);
+  assert.doesNotMatch(visitor, /homeVariantSwitch/, 'visitors are not offered it before signing in');
+  assert.doesNotMatch(member, /homeVariantSwitch/, 'without preferences nothing is shown');
+});

@@ -33,6 +33,8 @@ const ICONS = {
     ['circle', { cx: 12, cy: 12, r: 3 }],
   ],
   // lucide "log-out"
+  // lucide "arrow-left-right": switch between the two looks
+  'arrow-left-right': [['path', { d: 'M8 3 4 7l4 4' }], ['path', { d: 'M4 7h16' }], ['path', { d: 'm16 21 4-4-4-4' }], ['path', { d: 'M20 17H4' }]],
   'log-out': [['path', { d: 'm16 17 5-5-5-5' }], ['path', { d: 'M21 12H9' }], ['path', { d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4' }]],
   play: [['path', { d: 'M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z' }]],
 };
@@ -304,6 +306,17 @@ export function createHud(ctx, props) {
   const crumbHost = span('gs-hud-crumbs-wrap', undefined, plate);
 
   const group = el('div', 'gs-hud-group', header);
+  // Classic view: on the title screen (the garden's Home) the look is switched right there (Patrik).
+  let classicButton = null;
+  if (ctx.onClassic) {
+    const classic = hudButton(group);
+    classic.label.append(svg('arrow-left-right', 'gs-hud-icon gs-hud-icon--small'));
+    span('gs-hud-wide-only', t('Classic view'), classic.label);
+    span('gs-sr-only gs-hud-sr-narrow', t('Classic view'), classic.label);
+    classic.button.classList.add('gs-hud-classic');
+    classic.button.addEventListener('click', () => ctx.onClassic());
+    classicButton = classic.button;
+  }
   // Import & export: an icon-only tag, only in the garden scene, so it never competes with a day.
   let dataButton = null;
   if (ctx.onData) {
@@ -358,6 +371,7 @@ export function createHud(ctx, props) {
     }
 
     if (dataButton) dataButton.hidden = scene !== 'garden';
+    if (classicButton) classicButton.hidden = scene !== 'title';
     renderCrumbs(crumbHost, state);
     last = state;
     settingsSheet.syncMotion();
