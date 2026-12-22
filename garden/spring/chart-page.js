@@ -1,11 +1,14 @@
-// garden/spring/chart-page.js — the month's temperature chart as a scene of the garden stage.
+// garden/spring/chart-page.js — the temperature chart of one cycle as a scene of the garden stage.
 // ─────────────────────────────────────────────
 // Wraps the chart page (garden/chart/chart-scene.js: plot, ledger, coverlines, markers, crossed
 // cells, fertile marks, cycle summary, map info) in the stage's scene contract. The chart saves
 // through the classic store paths and opens the classic editors (dialogs above the stage); a
 // day's "petal" and "edit" open the garden's own day page instead of the classic day editor.
 //
-//   createChartPage(ctx, { monthKey, focusDay, mapId, onOpenDay, onBack }) → { el, update(props), leave() }
+// It opens on the cycle the month picks (or `cycleKey`); `onCycle(key, options)` reports the
+// cycle shown, see createChartScene.
+//
+//   createChartPage(ctx, { monthKey, cycleKey, focusDay, mapId, onOpenDay, onCycle, onBack }) → { el, update(props), leave() }
 
 import { store } from '../../store.js';
 import { createChartScene } from '../chart/chart-scene.js';
@@ -29,11 +32,12 @@ export function createChartPage(ctx, props) {
       render: () => window.dispatchEvent(new Event(RECORDS_CHANGED)),
     }),
     onUp: () => current.onBack(),
+    onCycle: (key, options) => current.onCycle?.(key, options),
   });
 
   function show() {
-    if (current.focusDay?.startsWith(current.monthKey)) store.selectedKey = current.focusDay;
-    scene.show({ mapId: current.mapId, month: current.monthKey, routeOf: key => key });
+    if (current.focusDay) store.selectedKey = current.focusDay;
+    scene.show({ mapId: current.mapId, month: current.monthKey, cycle: current.cycleKey ?? null, routeOf: key => key });
   }
   show();
 
@@ -42,7 +46,7 @@ export function createChartPage(ctx, props) {
     /** Cancels an open chart tool (Esc steps out of the tool before it leaves the page). */
     cancelTool: () => scene.cancelTool(),
     update(next) {
-      const changed = next.monthKey !== current.monthKey || next.mapId !== current.mapId;
+      const changed = next.monthKey !== current.monthKey || next.mapId !== current.mapId || next.cycleKey !== current.cycleKey;
       current = next;
       if (changed) show();
       else scene.refresh();

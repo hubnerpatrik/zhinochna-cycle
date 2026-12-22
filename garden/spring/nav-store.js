@@ -2,7 +2,8 @@
 // ─────────────────────────────────────────────
 //   title → garden (line of map flowers + a plus) → month (plucked map, petals = days of one
 //   month; months are browsed inside the map) → day (page).
-//   The month's temperature chart is a side page of the month: chart → back → month.
+//   The temperature chart is a side page of the month: chart → back → month. It shows one cycle;
+//   stepping to another cycle moves the flower behind it to the month that cycle fills most.
 //   A day opened from the chart returns to the chart: chart → day → back → chart.
 // Back always walks one level up; the scenes play their entrance in reverse.
 // A tiny observable store (the prototype used zustand): get(), set(patch), subscribe(fn).
@@ -10,7 +11,7 @@
 import { addMonths, daysInMonth, monthKeyOf, todayKey } from './dates.js';
 
 /** The parts of a nav state worth keeping when the stage is rebuilt (e.g. a language change). */
-const KEPT = ['scene', 'focusMap', 'openMap', 'openMonth', 'focusDay', 'openDay', 'dayReturn', 'ambientPaused'];
+const KEPT = ['scene', 'focusMap', 'openMap', 'openMonth', 'focusDay', 'openDay', 'dayReturn', 'chartCycle', 'ambientPaused'];
 
 /** The same day number in `monthKey`, clamped to its length and to today. */
 function sameDayIn(monthKey, dateKey, today) {
@@ -37,6 +38,8 @@ export function createNavStore({ today = todayKey, gardenKeys = () => [], initia
     openDay: null,
     /** Scene the day page returns to: 'chart' when opened from the chart, otherwise the flower. */
     dayReturn: null,
+    /** First day of the cycle the chart shows; null until the chart has picked it from the month. */
+    chartCycle: null,
     /** +1 when going deeper, -1 when going back. */
     direction: 1,
     ambientPaused: false,
@@ -111,7 +114,19 @@ export function createNavStore({ today = todayKey, gardenKeys = () => [], initia
       const now = today();
       const focusDay = state.openMonth === monthKey && state.focusDay ? state.focusDay
         : monthKeyOf(now) === monthKey ? now : `${monthKey}-01`;
-      set({ scene: 'chart', direction: 1, openMonth: monthKey, focusDay, openDay: null });
+      set({ scene: 'chart', direction: 1, openMonth: monthKey, focusDay, openDay: null, chartCycle: null });
+    },
+
+    /**
+     * The chart shows the cycle starting on `cycleKey`. A step to another cycle moves the flower
+     * behind it to `month`, the month that cycle fills most; `follow: false` only notes the cycle
+     * the chart picked.
+     */
+    showChartCycle(cycleKey, { follow = true, month = monthKeyOf(cycleKey ?? '') } = {}) {
+      if (!cycleKey) return;
+      if (!follow) { if (cycleKey !== state.chartCycle) set({ chartCycle: cycleKey }); return; }
+      const first = `${month}-01`;
+      set({ chartCycle: cycleKey, openMonth: month, focusDay: cycleKey > first ? cycleKey : first });
     },
 
     back() {

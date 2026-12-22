@@ -158,6 +158,42 @@
   font-size: 1.0625rem;
 }
 
+/* Steps to the cycles before and after: small ink words under the dates, with the same skewed
+   blush hover as the page's links. */
+.gs-chart-host .dc-cycles {
+  display: flex;
+  gap: 4px 22px;
+  min-height: 34px;
+  margin: 6px 0 0 -4px;
+}
+
+.gs-chart-host .dc-cycle-step {
+  position: relative;
+  isolation: isolate;
+  min-height: 34px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--d-ink);
+  font-family: var(--d-font-display);
+  font-size: 1rem;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gs-chart-host .dc-cycle-step[hidden] { display: none; }
+
+.gs-chart-host .dc-cycle-step::before {
+  content: "";
+  position: absolute;
+  inset: 7px -4px 5px;
+  z-index: -1;
+  background: transparent;
+  transform: skewX(-12deg);
+  transition: background-color 180ms ease;
+}
+
 .gs-chart-host .dc-readout {
   align-self: end;
   min-width: 0;
@@ -506,6 +542,7 @@
 }
 
 .gs-chart-host .dc-link:focus-visible,
+.gs-chart-host .dc-cycle-step:focus-visible,
 .gs-chart-host .dc-dock button:focus-visible,
 .gs-chart-host .dc-back:focus-visible,
 .gs-chart-host .dc-scroll:focus-visible {
@@ -518,7 +555,8 @@
 }
 
 @media (hover: hover) {
-  .gs-chart-host .dc-link:hover::before { background: var(--d-blush); }
+  .gs-chart-host .dc-link:hover::before,
+  .gs-chart-host .dc-cycle-step:hover::before { background: var(--d-blush); }
   .gs-chart-host .dc-back:hover { color: var(--d-ink); }
   .gs-chart-host .dc-dock button:hover:not(:disabled)::before { background: color-mix(in srgb, var(--d-rose) 55%, transparent); }
   .gs-chart-host .dc-dock .dc-save:hover:not(:disabled)::before,
@@ -583,6 +621,7 @@ body:has(.gs-stage[data-scene="chart"]:not([hidden])) dialog .btn {
 .gs-chart-host .dc-scene.is-entering .dc-kicker { animation-delay: 60ms; }
 .gs-chart-host .dc-scene.is-entering .dc-title { animation-delay: 120ms; }
 .gs-chart-host .dc-scene.is-entering .dc-sub { animation-delay: 240ms; }
+.gs-chart-host .dc-scene.is-entering .dc-cycles { animation-delay: 300ms; }
 .gs-chart-host .dc-scene.is-entering .dc-readout { animation-delay: 320ms; }
 .gs-chart-host .dc-scene.is-entering .dc-chart { animation-name: dc-fade; animation-duration: 800ms; animation-delay: 200ms; }
 .gs-chart-host .dc-scene.is-entering .dc-line-group { animation: dc-draw 1800ms cubic-bezier(.45, 0, .55, 1) 500ms both; }
