@@ -28,7 +28,7 @@ import { MENU_ACCENTS, SNOW, TONE_COLORS } from './palette.js';
 import { createUnderline } from './underline.js';
 
 const MENU = [
-  { key: 'enter', word: 'GARDEN', name: 'Enter the garden', caption: 'enter', accent: MENU_ACCENTS[0], size: 1, indent: 0, hollow: false },
+  { key: 'enter', word: 'GARDEN', name: 'Enter the garden', caption: 'your maps', accent: MENU_ACCENTS[0], size: 1, indent: 0, hollow: false },
   { key: 'today', word: 'TODAY', name: "Today's petal", caption: "today's petal", accent: MENU_ACCENTS[1], size: 1.22, indent: 0.95, hollow: true },
   { key: 'profile', word: 'PROFILE', name: 'Profile and settings', caption: 'profile', accent: MENU_ACCENTS[2], size: 1.6, indent: 0.3, hollow: false },
 ];
