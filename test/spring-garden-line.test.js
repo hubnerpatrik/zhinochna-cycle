@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lineLayout, geomAt, pick, dimPoint, headBox, helixPath, monthSeed, stalkShape } from '../garden/spring/garden-line.js';
+import { lineLayout, geomAt, pick, dimPoint, headBox, headOpacity, helixPath, monthSeed, stalkShape } from '../garden/spring/garden-line.js';
 
 const vp = { width: 1440, height: 900, compact: false };
 
@@ -47,4 +47,13 @@ test('helix and stalk helpers produce well-formed paths', () => {
   const s = stalkShape(geomAt(1, L, vp), 5);
   assert.equal(s.leaves.length, 2);
   assert.equal(s.tearAt, 0.58);
+});
+
+test('headOpacity hides the new-map plus behind an open flower and keeps maps faint', () => {
+  assert.equal(headOpacity(0, { dimmed: false, isAdd: false }), 1);
+  assert.equal(headOpacity(0, { dimmed: false, isAdd: true }), 1);
+  assert.ok(headOpacity(2, { dimmed: false, isAdd: false }) < 1);
+  assert.equal(headOpacity(0, { dimmed: true, isAdd: true }), 0);
+  assert.equal(headOpacity(1, { dimmed: true, isAdd: true }), 0);
+  assert.equal(headOpacity(0, { dimmed: true, isAdd: false }), 0.2);
 });

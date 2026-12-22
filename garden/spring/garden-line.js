@@ -11,6 +11,18 @@ export const BUD_BOOST = 1.6;
 
 export const f1 = n => n.toFixed(1);
 
+/** Opacity of a head by its distance from the focused one. */
+export const depthOpacity = tIdx => (tIdx === 0 ? 1 : Math.max(0.42, 1 - Math.abs(tIdx) * 0.13));
+/**
+ * Head opacity, also while the bloom / day page is in front: an open flower at 0.4 still reads as
+ * a full coloured flower behind the month flower, so it goes down to 0.2 (and drops its marks);
+ * the new-map plus has no business next to an open map, so it fades out completely.
+ */
+export function headOpacity(tIdx, { dimmed, isAdd }) {
+  if (!dimmed) return depthOpacity(tIdx);
+  return isAdd ? 0 : 0.2;
+}
+
 /** Per-viewport layout: anchor of the focused node, slope, head size and the |t| tables. */
 export function lineLayout({ width: W, height: H, compact }) {
   if (compact) {
