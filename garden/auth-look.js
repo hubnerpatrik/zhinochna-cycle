@@ -305,12 +305,12 @@ function build() {
 const EXIT_SPEEDUP = 3.5;
 const GARDEN_WAIT_MS = 2500;
 const EASE_LEAVE = 'cubic-bezier(0.4, 0, 0.6, 1)';
-const EASE_OPEN = 'cubic-bezier(0.55, 0, 0.18, 1)';
+const EASE_OPEN = 'cubic-bezier(0.45, 0, 0.2, 1)';
 // Beats (ms): the sign-in clears, the astrolabe turns, the garden opens.
 const CLEAR_MS = 560;
-const TURN_AT = 400;
+const TURN_AT = 300;
 const TURN_MS = 1500;
-const OPEN_AT = 1880;
+const OPEN_AT = 1300;
 const OPEN_MS = 1100;
 
 /** The garden's title screen is laid out under the overlay (its title flower has a size). */
@@ -475,7 +475,7 @@ function playExit(look) {
 
   (async () => {
     // The garden lays out its title screen under the overlay; the opening waits for it, never forever.
-    await wait(OPEN_AT - 120);
+    await wait(OPEN_AT);
     const giveUp = performance.now() + GARDEN_WAIT_MS;
     while (!done && !gardenReady() && performance.now() < giveUp) await new Promise(resolve => requestAnimationFrame(resolve));
     if (done) return;
@@ -484,24 +484,23 @@ function playExit(look) {
     const lift = el('div', 'ga-exit-lift', overlay);
     overlay.insertBefore(lift, rings.nextSibling);
     if (bloom) lift.append(bloom);
-    await wait(120);
-    if (done) return;
 
-    // Beat 3: the garden opens from the flower outward, the hairlines riding the edge.
+    // Beat 3: the garden opens from the flower outward while the dial is still clicking home,
+    // the hairlines riding the edge; every hand-over overlaps the next, so nothing stops.
     const open = { duration: OPEN_MS, easing: EASE_OPEN };
     const opening = run(scene, [{ clipPath: ringPath(w, h, cx, cy, start) }, { clipPath: ringPath(w, h, cx, cy, reach) }], open);
     run(edge, [{ transform: `scale(${f(start / reach)})`, opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 0 }], open);
     run(inner, [{ transform: `scale(${f(start / reach)})`, opacity: 1 }, { opacity: 0.8, offset: 0.5 }, { transform: 'scale(1)', opacity: 0 }], open);
-    // The astrolabe's rings go first; the flower holds a moment longer, then hands over to the garden.
+    // The astrolabe keeps ticking as it fades; the flower holds a moment longer, then hands over to the garden.
     for (const node of bloom?.querySelectorAll('.ga-ring-outer, .ga-ring-inner') ?? []) {
-      run(node, [{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: 'ease-out' });
+      run(node, [{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], { duration: OPEN_MS * 0.55, easing: 'ease-in-out' });
     }
     // As the circle leaves its petal tips, the flower breathes out into it and is gone before the garden settles.
     lift.style.transformOrigin = `${f(cx)}px ${f(cy)}px`;
     // The garden's lettering waits until the flower has gone, so the two never lie over each other.
-    wait(OPEN_MS * 0.4).then(releaseLettering);
-    run(lift, [{ opacity: 1, transform: 'none' }, { opacity: 1, offset: 0.2 }, { opacity: 0, transform: 'scale(1.1)' }],
-      { duration: OPEN_MS * 0.4, easing: 'cubic-bezier(0.4, 0, 0.6, 1)' });
+    wait(OPEN_MS * 0.42).then(releaseLettering);
+    run(lift, [{ opacity: 1, transform: 'none' }, { opacity: 1, offset: 0.25 }, { opacity: 0, transform: 'scale(1.08)' }],
+      { duration: OPEN_MS * 0.6, easing: 'cubic-bezier(0.4, 0, 0.4, 1)' });
     await opening?.finished.catch(() => {});
     finish();
   })().catch(finish);
