@@ -32,6 +32,7 @@ import { openMapSheet } from './map-dialogs.js';
 import { confirmDialog, showToast } from './day-dialogs.js';
 import { createSyncNote } from './sync-note.js';
 import { installSelectMenus } from './select-menu.js';
+import { installClassicTimePickerUnderlines } from './time-picker.js';
 
 const WHEEL_STEP = 100;
 /** The month chart is live again (Patrik, 2026-12-21); it is reached only through "Graph ›" in a month. */
@@ -120,6 +121,8 @@ export function createSpringStage({
   if (mapFiles) dataSheet = createDataSheet(stage, { mapFiles, getMap, onOpenMap });
   // Every <select> in the garden and its dialogs opens a painted list, not the system drop-down.
   const uninstallSelects = installSelectMenus(document);
+  // The classic hour/minute drums in the dialogs get the garden's swathe too.
+  const uninstallTimePickers = installClassicTimePickerUnderlines(document);
   root.append(stage);
 
   const garden = slot(gardenLayer);
@@ -475,6 +478,7 @@ export function createSpringStage({
       listen(false);
       syncNote.destroy();
       uninstallSelects();
+      uninstallTimePickers();
       stage.remove();
     },
   };

@@ -14,7 +14,7 @@
 
 import { t } from '../../i18n.js';
 import {
-  createBrushStroke, createCompassLines, createCounterPlate,
+  createCompassLines, createCounterPlate,
   createPaintBlot, createScatterText, createSkewTag, metaphorCaps,
 } from './atl.js';
 import { MONTHS_NOMINATIVE, monthKeyOf, todayKey } from './dates.js';
@@ -25,9 +25,10 @@ import {
   animateTo, play, prefersReducedMotion, setTo, tween,
 } from './motion.js';
 import { MENU_ACCENTS, SNOW, TONE_COLORS } from './palette.js';
+import { createUnderline } from './underline.js';
 
 const MENU = [
-  { key: 'enter', word: 'GARDEN', name: 'Enter the garden', caption: 'enter', accent: MENU_ACCENTS[0], size: 1, indent: 0, hollow: false },
+  { key: 'enter', word: 'GARDEN', name: 'Enter the garden', caption: 'your maps', accent: MENU_ACCENTS[0], size: 1, indent: 0, hollow: false },
   { key: 'today', word: 'TODAY', name: "Today's petal", caption: "today's petal", accent: MENU_ACCENTS[1], size: 1.22, indent: 0.95, hollow: true },
   { key: 'profile', word: 'PROFILE', name: 'Profile and settings', caption: 'profile', accent: MENU_ACCENTS[2], size: 1.6, indent: 0.3, hollow: false },
 ];
@@ -248,7 +249,7 @@ export function createTitleScreen(ctx, initialProps) {
       'data-accent': item.accent.text === SNOW ? 'snow' : 'ink',
     });
     const strokeBox = h('span', 'gs-title-stroke', { 'aria-hidden': 'true' });
-    const brush = createBrushStroke({ color: item.accent.fill, active: false, variant: index, className: 'gs-title-fill-abs' });
+    const brush = createUnderline({ kind: 'title', color: item.accent.fill, seed: index, className: 'gs-title-fill-abs' });
     strokeBox.appendChild(brush.el);
     const word = h('span', item.hollow ? 'g-hollow gs-title-wordtext' : 'gs-title-wordtext');
     const scatter = createScatterText({ text: metaphorCaps(t(item.word)), seed: index * 7 + 3, delay: (0.18 + index * WORD_STEP) * speed, spread: 1.6 });
@@ -263,7 +264,10 @@ export function createTitleScreen(ctx, initialProps) {
     function setFontSize(px) {
       fontSize = px;
       button.style.fontSize = `${px}px`;
-      if (lit && !reduce) animateTo(word, { x: fontSize * 0.04 }, SPRING_SNAP);
+      if (lit && !reduce) {
+        animateTo(word, { x: fontSize * 0.04 }, SPRING_SNAP);
+        animateTo(strokeBox, { x: fontSize * 0.04 }, SPRING_SNAP);
+      }
     }
 
     function showCaption() {
@@ -305,9 +309,12 @@ export function createTitleScreen(ctx, initialProps) {
       lit = next;
       button.classList.toggle('is-lit', lit);
       word.classList.toggle('g-hollow', !lit && item.hollow);
-      brush.update({ active: lit });
+      brush.update({ state: lit ? 'on' : 'off' });
       if (!reduce) {
-        animateTo(word, lit ? { scale: 1.06, rotate: -2.5, x: fontSize * 0.04 } : { scale: 1, rotate: 0, x: 0 }, SPRING_SNAP);
+        // The swathe leans and grows with its word, so no letter steps off the paint.
+        const pose = lit ? { scale: 1.06, rotate: -2.5, x: fontSize * 0.04 } : { scale: 1, rotate: 0, x: 0 };
+        animateTo(word, pose, SPRING_SNAP);
+        animateTo(strokeBox, pose, SPRING_SNAP);
       }
       if (lit) showCaption(); else exitCaption();
     }

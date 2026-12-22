@@ -2,7 +2,8 @@
 // ─────────────────────────────────────────────
 // Replaces the browser's native time dropdown (blue system list) with the garden's own look:
 // the value sits on the row's ink hairline; a click opens a paper card with two columns,
-// hours and minutes; the chosen cell is a skewed ink slab. Keyboard: arrows move inside a
+// hours and minutes; the chosen number sits on the garden's teal swathe, the pointer draws the
+// ink hairline under a number (garden/spring/underline.js, the drop-downs' choice list). Keyboard: arrows move inside a
 // column, Tab goes to the next one, Enter or Esc closes, Home/End jump. Mouse: one click per
 // column. The card floats on the stage (fixed, under the field) so no later row can cover it;
 // it follows the field when the page scrolls and closes once the field scrolls away. It never owns data: `onChange("HH:MM" | "")` reports every pick.
@@ -13,6 +14,7 @@ import { t } from '../../i18n.js';
 import { applyLayoutClass } from '../../ui/layout-classes.js';
 import { createWheelStepper } from '../../ui/wheel-step.js';
 import { h, icon, nextId } from './day-dom.js';
+import { attachUnderline } from './underline.js';
 import { REDUCED, SPRING_SNAP, animateTo, prefersReducedMotion, setTo, tween } from './motion.js';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
@@ -34,6 +36,7 @@ function createColumn({ label, values, onPick, onClose }) {
   const list = h('div', 'gs-time-col g-focus', { role: 'listbox', tabindex: '0', 'aria-label': label });
   const options = values.map(value => {
     const option = h('div', 'gs-time-opt', { role: 'option', id: `${id}-${value}`, 'aria-selected': 'false', 'data-value': String(value) }, pad(value));
+    attachUnderline(option, { kind: 'option', color: 'var(--g-teal)', seed: value, className: 'gs-time-ul' }, { mode: 'choice' });
     list.append(option);
     return option;
   });
@@ -213,4 +216,28 @@ export function createTimePicker({ id, label, onChange }) {
       render();
     },
   };
+}
+
+// The classic dialogs the garden opens (map settings, new map) bring the classic hour/minute drum
+// (ui/time-picker.js). Its chosen number gets the same teal swathe instead of an ink slab: every
+// option button that shows up while the garden runs gets an underline bound to its aria-selected.
+const CLASSIC_OPTIONS = '.time-picker-options button[role="option"]';
+
+export function installClassicTimePickerUnderlines(root = document) {
+  const bound = new WeakSet();
+  const bind = button => {
+    if (bound.has(button)) return;
+    bound.add(button);
+    attachUnderline(button, { kind: 'option', color: 'var(--g-teal, #1e9fa4)', seed: Number(button.textContent) || 0, className: 'gs-time-ul' }, { mode: 'choice' });
+  };
+  const scan = node => {
+    if (node.nodeType !== 1) return;
+    if (node.matches?.(CLASSIC_OPTIONS)) bind(node);
+    node.querySelectorAll?.(CLASSIC_OPTIONS).forEach(bind);
+  };
+  const top = root.documentElement ?? root;
+  scan(top);
+  const observer = new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(scan)));
+  observer.observe(top, { childList: true, subtree: true });
+  return () => observer.disconnect();
 }

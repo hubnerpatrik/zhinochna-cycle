@@ -161,10 +161,12 @@
 
 .gs-day-row { position: relative; min-width: 0; min-height: 4rem; padding: 0.625rem 0 0.625rem 232px; }
 .gs-day-row--compact { min-height: 0; padding: 0.75rem 0 0.875rem; }
-.gs-day-row-brush { top: 10px; left: -2.5rem; width: 252px; height: 44px; }
-.gs-day-row--compact .gs-day-row-brush { top: 5px; left: -1.5rem; width: min(70%, 300px); height: 36px; }
+/* The row's underline covers the row and its rule: the slim swathe sits behind the label, the
+   hairline lights the rule at the row's foot from end to end. */
+.gs-day-row-brush { top: 0; right: -28px; bottom: 0; left: -12px; --ul-paint-left: calc(12px - 2.5rem); --ul-paint-top: 5px; --ul-paint-w: 252px; --ul-paint-h: 54px; }
+.gs-day-row--compact .gs-day-row-brush { --ul-paint-left: calc(12px - 1.5rem); --ul-paint-top: 0px; --ul-paint-w: min(70%, 300px); --ul-paint-h: 46px; }
 /* The temperature label is taller (4rem): its slab and marker follow the label's centre. */
-.gs-day-row:not(.gs-day-row--compact):has(> .gs-day-label--tall) .gs-day-row-brush { top: 20px; }
+.gs-day-row:not(.gs-day-row--compact):has(> .gs-day-label--tall) .gs-day-row-brush { --ul-paint-top: 15px; }
 .gs-day-row:not(.gs-day-row--compact):has(> .gs-day-label--tall) .gs-day-row-marker { top: 37px; }
 .gs-day-row-marker {
   position: absolute; z-index: 10; top: 26.5px; left: -1rem; pointer-events: none;
@@ -414,18 +416,12 @@ label.gs-day-label { user-select: none; }
   font-family: var(--g-font-display); font-size: 22px; font-variant-numeric: tabular-nums; color: var(--g-ink-soft);
   transition: color 120ms ease-out;
 }
-/* The slab behind the number shears; the digits stay upright (Metaphor: upright type on a slanted slab).
-   Hover and selection share one slab shape; only its fill and opacity change. */
-.gs-time-opt::before {
-  content: ""; position: absolute; inset: 0 0.125rem; z-index: -1; transform: skewX(-10deg); opacity: 0;
-  background: color-mix(in oklab, var(--g-teal) 22%, transparent); transition: opacity 120ms ease-out;
-}
-.gs-time-opt[aria-selected="true"] { color: var(--g-snow); }
-.gs-time-opt[aria-selected="true"]::before { background: var(--g-ink); opacity: 1; }
-@media (hover: hover) {
-  .gs-time-opt:hover:not([aria-selected="true"]) { color: var(--g-ink); }
-  .gs-time-opt:hover:not([aria-selected="true"])::before { opacity: 1; }
-}
+/* The chosen number sits on the teal swathe, the pointer draws the ink hairline under a number
+   (garden/spring/underline.js); the digits stay upright and ink. */
+.gs-time-ul { left: 0.125rem; right: 0.125rem; top: -6px; bottom: -6px; z-index: -1; }
+.gs-time-ul.gs-ul { --ul-line-y: calc(50% + 0.5em); --ul-line-left: 18%; --ul-shine-w: 64%; }
+.gs-time-opt[aria-selected="true"] { color: var(--g-ink); }
+@media (hover: hover) { .gs-time-opt:hover { color: var(--g-ink); } }
 .gs-time-foot { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.625rem; padding-top: 0.5rem; border-top: 1px solid color-mix(in oklab, var(--g-ink) 30%, transparent); }
 .gs-time-btn {
   min-height: 2.25rem; padding: 0 0.875rem; transform: skewX(-10deg);

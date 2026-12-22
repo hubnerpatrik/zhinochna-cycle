@@ -35,7 +35,7 @@ export const gardenSpringMessages = {
   'GARDEN': ['ZAHRADA', 'ZÁHRADA', 'САД'],
   'TODAY': ['DNES', 'DNES', 'СЬОГОДНІ'],
   'Enter the garden': ['Vstoupit do zahrady', 'Vstúpiť do záhrady', 'Увійти до саду'],
-  'enter': ['vstoupit', 'vstúpiť', 'увійти'],
+  'your maps': ['tvoje mapy', 'tvoje mapy', 'твої карти'],
   "Today's petal": ['Dnešní lístek', 'Dnešný lístok', 'Пелюстка сьогодні'],
   "today's petal": ['dnešní lístek', 'dnešný lístok', 'пелюстка сьогодні'],
   'Records': ['Záznamy', 'Záznamy', 'Записи'],

@@ -562,11 +562,19 @@
   outline-color: var(--d-paper-hi);
 }
 
+/* The tools (and the prompt's Cancel / Delete) light a crimson swathe under the pointer or the
+   keyboard focus (attachUnderline in chart-scene.js), which is their focus mark too; forced
+   colours keep the ring. */
+.gs-chart-host .dc-dock-ul { left: -6px; right: -18px; top: -2px; bottom: -2px; z-index: -1; }
+@media (forced-colors: none) {
+  .gs-chart-host .dc-dock :is(.dc-tool, .dc-dock-cancel, .dc-dock-delete):focus-visible { outline: none; }
+}
+
 @media (hover: hover) {
   .gs-chart-host .dc-link:hover::before,
   .gs-chart-host .dc-cycle-step:hover::before { background: var(--d-blush); }
   .gs-chart-host .dc-back:hover { color: var(--d-ink); }
-  .gs-chart-host .dc-dock button:hover:not(:disabled)::before { background: color-mix(in srgb, var(--d-rose) 55%, transparent); }
+  .gs-chart-host .dc-dock .dc-zoom-btn:hover:not(:disabled)::before { background: color-mix(in srgb, var(--d-rose) 55%, transparent); }
   .gs-chart-host .dc-dock .dc-save:hover:not(:disabled)::before,
   .gs-chart-host .dc-dock .dc-dock-save:hover::before,
   .gs-chart-host .dc-dock .dc-dock-done:hover::before { background: var(--d-paper-hi); }
