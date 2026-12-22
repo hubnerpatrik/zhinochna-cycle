@@ -14,6 +14,10 @@ import { EASE_OUT, EASE_SLASH, SPRING_SCATTER, animateTo, prefersReducedMotion, 
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+// Baked dry-brush body for the paint blots (scripts/make-textures.py). A plain image pattern:
+// the live noise filter it replaces was re-rasterised whenever a blot scaled.
+const PAINT_TEXTURE = new URL('../../styles/spring/textures/paint.webp', import.meta.url).href;
+
 // ── seeded randomness (stable between renders) ─────────────────────────────
 
 /** The prototype's own generator, so seeded layouts stay identical. */
@@ -328,7 +332,15 @@ function blotShape(seed) {
     const dist = 92 + r() * 30;
     return { x: 100 + Math.cos(a) * dist * 1.2, y: 100 + Math.sin(a) * dist * 0.8, r: 1.2 + r() * 4.2 };
   });
-  return { points, drops };
+  // Flung paint: a second, finer spray further out, from its own generator so the body and the
+  // first drops keep their shapes. Elongated drops point away from the blot, like a flicked brush.
+  const rf = rng(seed * 3 + 101);
+  const flung = Array.from({ length: 16 }, () => {
+    const a = rf() * Math.PI * 2;
+    const dist = 84 + rf() * 46;
+    return { x: 100 + Math.cos(a) * dist * 1.2, y: 100 + Math.sin(a) * dist * 0.8, r: 0.5 + rf() * 1.9, a, stretch: rf() > 0.6 ? 1.6 + rf() * 1.8 : 1 };
+  });
+  return { points, drops: drops.concat(flung) };
 }
 
 /** Builds the smooth blot outline and its splatter drops (deterministic per seed). */
@@ -420,18 +432,46 @@ function sampleClosed(ctrl, perSegment) {
   return out;
 }
 
-/** The blot of blotPath(seed) with its torn edge baked in: { body, drops: [path d] }. */
+/**
+ * Dry-brush drags: thin tapered tongues of paint pulled sideways out of the body, the way a loaded
+ * brush leaves a painted splash. Their own generator, so the body and the drops keep their shapes.
+ */
+function blotStreaks(seed, outline) {
+  const r = rng(seed * 5 + 211);
+  // points on the left and right flanks with room for a drag before the view box edge
+  const sides = outline.filter(([x]) => (x < 46 && x > 14) || (x > 154 && x < 186));
+  if (!sides.length) return [];
+  return Array.from({ length: 10 }, () => {
+    const [x, y] = sides[Math.floor(r() * sides.length)];
+    const dir = x < 100 ? -1 : 1;
+    const room = dir < 0 ? x - 2 : 198 - x;
+    const len = Math.min(room, 10 + r() * 34);
+    const w = 0.7 + r() * 2;
+    const slope = (r() - 0.5) * 5;
+    if (len < 4) return null;
+    const ex = x + dir * len;
+    const ey = y + slope;
+    return `M ${f1(x)} ${f1(y - w)} Q ${f1(x + dir * len * 0.45)} ${f1(y - w * 0.55 + slope * 0.4)} ${f1(ex)} ${f1(ey)}`
+      + ` Q ${f1(x + dir * len * 0.45)} ${f1(y + w * 0.55 + slope * 0.4)} ${f1(x)} ${f1(y + w)} Z`;
+  }).filter(Boolean);
+}
+
+/** The blot of blotPath(seed) with its torn edge baked in: { body, drops: [path d], streaks: [path d] }. */
 export function roughBlot(seed) {
   const { points, drops } = blotShape(seed);
-  const body = polyClosed(sampleClosed(points, 14).map(displace));
-  const dropPaths = drops.map(({ x, y, r }) => {
+  const outline = sampleClosed(points, 14).map(displace);
+  const body = polyClosed(outline);
+  const dropPaths = drops.map(({ x, y, r, a: dir = 0, stretch = 1 }) => {
     const ring = Array.from({ length: 12 }, (_, i) => {
       const a = (i / 12) * Math.PI * 2;
-      return [x + Math.cos(a) * r, y + Math.sin(a) * r];
+      // stretched along the flight direction (tail outwards)
+      const u = Math.cos(a) * r * stretch + (stretch > 1 ? r * (stretch - 1) : 0);
+      const v = Math.sin(a) * r;
+      return [x + u * Math.cos(dir) - v * Math.sin(dir), y + u * Math.sin(dir) + v * Math.cos(dir)];
     });
     return smoothClosed(ring.map(displace)); // drops stay round-ish, like wet paint
   });
-  return { body, drops: dropPaths };
+  return { body, drops: dropPaths, streaks: blotStreaks(seed, outline) };
 }
 
 const BLOTS = Array.from({ length: 6 }, (_, i) => roughBlot(i * 13 + 3));
@@ -446,8 +486,8 @@ export function createPaintBlot(props = {}) {
     const b = BLOTS[((state.variant % BLOTS.length) + BLOTS.length) % BLOTS.length];
     const g = svgEl('g');
     g.append(svgEl('path', { d: b.body, fill: state.color }));
-    if (state.splatter) for (const d of b.drops) g.append(svgEl('path', { d, fill: state.color }));
-    el.replaceChildren(g, svgEl('path', { d: b.body, fill: 'url(#g-grain)', opacity: '0.18' }));
+    if (state.splatter) for (const d of [...b.streaks, ...b.drops]) g.append(svgEl('path', { d, fill: state.color }));
+    el.replaceChildren(g, svgEl('path', { d: b.body, fill: 'url(#g-paint)' }));
   };
   render();
   return { el, update(partial) { Object.assign(state, partial); render(); } };
@@ -550,7 +590,7 @@ export function createCompassLines(props = {}) {
   return { el, update(partial) { Object.assign(state, partial); render(); } };
 }
 
-/** Shared SVG defs (paper grain pattern). Mount once at the stage root. */
+/** Shared SVG defs (paper grain and dry-paint patterns). Mount once at the stage root. */
 export function createGardenDefs() {
   const el = svgEl('svg', { width: 0, height: 0, 'aria-hidden': 'true', focusable: 'false' }, 'gs-atl-defs');
   const defs = svgEl('defs');
@@ -561,7 +601,10 @@ export function createGardenDefs() {
   );
   const pattern = svgEl('pattern', { id: 'g-grain', width: '120', height: '120', patternUnits: 'userSpaceOnUse' });
   pattern.append(svgEl('rect', { width: '120', height: '120', filter: 'url(#g-grain-filter)' }));
-  defs.append(grainFilter, pattern);
+  // One texture tile per blot box (blots draw in a 200 × 200 view box).
+  const paint = svgEl('pattern', { id: 'g-paint', width: '200', height: '200', patternUnits: 'userSpaceOnUse' });
+  paint.append(svgEl('image', { href: PAINT_TEXTURE, width: '200', height: '200', preserveAspectRatio: 'none' }));
+  defs.append(grainFilter, pattern, paint);
   el.append(defs);
   return { el, update() {} };
 }

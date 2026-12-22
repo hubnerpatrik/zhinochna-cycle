@@ -58,10 +58,11 @@ const SLOTS = [
 const HIDE = (cx, cy, r = 0) => ({ cx, cy, s: 0.55, r, o: 0 });
 
 export const BLOT_POSES = {
-  // A diagonal sweep from the bottom-left corner, like the painted main menu.
+  // A diagonal sweep from the bottom-left corner, like the painted main menu. The menu brings its
+  // own splash, so crimson only peeks in from the left edge.
   title: {
     teal: { cx: 0.34, cy: 1.02, s: 1.05, r: -24, o: 1 },
-    crimson: { cx: 0.04, cy: 0.74, s: 1.12, r: -32, o: 1 },
+    crimson: { cx: -0.2, cy: 0.86, s: 0.9, r: -32, o: 1 },
     lime: HIDE(0.5, 1.2),
     sakura: { cx: 1.0, cy: 0.04, s: 0.62, r: 18, o: 1 },
     mustard: { cx: 0.6, cy: 0.97, s: 0.8, r: -20, o: 1 },
@@ -392,6 +393,8 @@ export function createSpringBackdrop(props) {
   el('div', 'gs-bd-vignette', root);
   const hairlines = buildHairlines(root);
   const fieldHost = el('div', 'gs-bd-fieldhost', root);
+  // Scuffed, painted-wall texture over the paint fields (one baked image, plain alpha).
+  el('div', 'gs-bd-grunge', root);
   const compasses = createCompassField(root);
   const notesHost = el('div', 'gs-bd-noteshost', root);
   const streakHost = el('div', 'gs-bd-streaks', root);

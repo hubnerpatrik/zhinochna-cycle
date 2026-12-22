@@ -46,6 +46,9 @@
   transform: skewX(-12deg);
   border: 1px solid var(--g-ink);
   background-color: var(--g-snow);
+  /* paper grit (scripts/make-textures.py); stays on when the tag inks over */
+  background-image: url("./textures/grit.webp");
+  background-size: 384px 384px;
   font-family: var(--g-font-text);
   font-size: 13px;
   font-weight: 700;
@@ -84,6 +87,8 @@
   transform: skewX(-12deg);
   border: 1px solid var(--g-ink);
   background-color: var(--g-snow);
+  background-image: url("./textures/grit.webp");
+  background-size: 384px 384px;
   box-shadow: 3px 3px 0 var(--g-ink);
 }
 .gs-hud-brand {
@@ -172,7 +177,7 @@
   pointer-events: auto;
   border: 1px solid var(--gs-sheet-ink);
   border-radius: 0;
-  background-color: var(--gs-sheet-bg);
+  background: var(--gs-paper-tex), var(--gs-sheet-bg);
   font-family: var(--gs-sheet-text);
   font-size: 15px;
   color: var(--gs-sheet-ink);
@@ -266,7 +271,7 @@
 /* The editor's save button carries gs-sheet-btn (added in profile-dialog.js); this beats .btn.primary. */
 .gs-profile .btn.gs-sheet-btn {
   min-height: 44px; padding: 0 22px; transform: skewX(-12deg); border: 1px solid var(--gs-sheet-ink); border-radius: 0;
-  background: var(--gs-sheet-ink); color: var(--gs-sheet-bg); box-shadow: 3px 3px 0 var(--gs-sheet-accent);
+  background: var(--gs-ink-tex), var(--gs-sheet-ink); color: var(--gs-sheet-bg); box-shadow: 3px 3px 0 var(--gs-sheet-accent);
   font-family: var(--gs-sheet-text); font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
 }
 .gs-profile .btn.gs-sheet-btn > span { display: inline-block; transform: skewX(12deg); }
@@ -274,7 +279,7 @@
 /* The classic .btn.primary hover (rust fill, lift) must not leak in: same hover as every garden sheet button. */
 @media (hover: hover) {
   .gs-profile .btn.gs-sheet-btn:hover:not(:disabled) {
-    transform: skewX(-12deg); translate: 0 -1px; background: var(--gs-sheet-ink); color: var(--gs-sheet-bg);
+    transform: skewX(-12deg); translate: 0 -1px; background: var(--gs-ink-tex), var(--gs-sheet-ink); color: var(--gs-sheet-bg);
     box-shadow: 4px 4px 0 var(--gs-sheet-accent);
   }
 }

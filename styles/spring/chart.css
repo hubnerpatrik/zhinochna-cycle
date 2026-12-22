@@ -63,6 +63,14 @@
   overflow: hidden;
   pointer-events: none;
 }
+/* Worn paper behind the chart (baked, fixed, so scrolling never repaints it). The dialog paper,
+   not the meadow wall: its spatter would read as data points on the grid. */
+.gs-chart-host .dc-ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("./textures/sheet.webp") center / 100% 100% no-repeat;
+}
 
 .gs-chart-host .dc-band {
   position: absolute;
@@ -70,7 +78,7 @@
   right: -14%;
   width: 40%;
   height: 135%;
-  background: var(--d-field-rose);
+  background: url("./textures/paint.webp") 0 0 / 420px 420px, var(--d-field-rose);
   opacity: 0.55;
   transform: skewX(-17deg);
 }
@@ -455,7 +463,7 @@
   max-width: calc(100vw - 80px);
   min-height: 52px;
   padding: 6px 30px 6px 26px;
-  background: var(--d-ink);
+  background: url("./textures/paint.webp") 0 0 / 240px 240px, var(--d-ink);
   color: var(--d-paper-hi);
   clip-path: polygon(1.2% 0, 100% 4%, 98.8% 100%, 0 94%);
   transform: translateX(-50%);

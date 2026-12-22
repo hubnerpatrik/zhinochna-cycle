@@ -61,7 +61,12 @@
   background: color-mix(in oklab, var(--g-ink) 15%, transparent);
 }
 .gs-day-paper-face { position: absolute; inset: 0; overflow: hidden; background: var(--g-snow); }
-.gs-day-grain { position: absolute; inset: 0; opacity: 0.25; }
+.gs-day-grain {
+  position: absolute; inset: 0; opacity: 0.8;
+  /* worn paper (the dialogs' sheet: clean middle, worn edges) over grit */
+  background-image: url("./textures/sheet.webp"), url("./textures/grit.webp");
+  background-size: 100% 100%, 512px 512px;
+}
 .gs-day-compass { right: -10rem; bottom: -12rem; width: 520px; height: 520px; color: var(--g-ink); opacity: 0.09; }
 .gs-day-content { position: relative; display: flex; flex-direction: column; height: 100%; color: var(--g-ink); }
 
@@ -146,7 +151,7 @@
 .gs-day-section:first-child { padding-top: 1rem; }
 .gs-day-bar {
   display: flex; width: fit-content; height: 2.5rem; align-items: center; gap: 0.75rem;
-  margin: 0 0 0.25rem -2.5rem; padding: 0 3rem 0 2.5rem; min-width: 58%; background: var(--g-ink); color: var(--g-snow);
+  margin: 0 0 0.25rem -2.5rem; padding: 0 3rem 0 2.5rem; min-width: 58%; background: var(--gs-ink-tex), var(--g-ink); color: var(--g-snow);
   clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%);
 }
 .gs-day-bar--compact { margin-left: -1.25rem; padding-left: 1.25rem; min-width: 78%; }
@@ -198,7 +203,7 @@ label.gs-day-label { user-select: none; }
 .gs-day-cell:focus, .gs-day-cell:focus-visible { z-index: 10; }
 .gs-day-cell:hover { background: var(--g-paper); color: var(--g-ink); }
 .gs-day-cell[data-state='on'], .gs-day-cell[data-state='on']:hover {
-  border-color: var(--g-ink); background: var(--g-ink); font-weight: 700; color: var(--g-snow);
+  border-color: var(--g-ink); background: var(--gs-ink-tex), var(--g-ink); font-weight: 700; color: var(--g-snow);
 }
 .gs-day-cell-marker { font-size: 9px; line-height: 1; }
 
@@ -360,14 +365,14 @@ label.gs-day-label { user-select: none; }
 }
 .gs-day-toast {
   box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 14px 16px; pointer-events: auto;
-  border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-bg); color: var(--gs-sheet-ink);
+  border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-paper-tex), var(--gs-sheet-bg); color: var(--gs-sheet-ink);
   box-shadow: var(--gs-sheet-shadow); font-size: 15px; line-height: 1.4;
 }
 .gs-day-toast-icon { width: 1rem; height: 1rem; flex-shrink: 0; color: var(--gs-sheet-accent); }
 .gs-day-toast-text { flex: 1 1 auto; }
 .gs-day-toast-action {
   margin-left: auto; min-height: 32px; flex-shrink: 0; padding: 0 12px; transform: skewX(-12deg);
-  border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-ink); color: var(--gs-sheet-bg);
+  border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-ink-tex), var(--gs-sheet-ink); color: var(--gs-sheet-bg);
   box-shadow: 2px 2px 0 var(--gs-sheet-accent); cursor: pointer;
   font-family: var(--gs-sheet-text); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
 }
@@ -386,7 +391,7 @@ label.gs-day-label { user-select: none; }
 .gs-time-icon { width: 1.125rem; height: 1.125rem; flex: none; }
 .gs-time-panel {
   position: fixed; z-index: 60; left: var(--gs-time-x, 0); top: var(--gs-time-y, 0); width: 13.5rem; padding: 0.75rem 0.75rem 0.625rem;
-  background: var(--gs-sheet-bg); color: var(--gs-sheet-ink); border: 1px solid var(--gs-sheet-ink); border-radius: 0;
+  background: var(--gs-paper-tex), var(--gs-sheet-bg); color: var(--gs-sheet-ink); border: 1px solid var(--gs-sheet-ink); border-radius: 0;
   box-shadow: var(--gs-sheet-shadow); font-family: var(--gs-sheet-text);
 }
 .gs-time-panel[hidden] { display: none; }
@@ -428,7 +433,7 @@ label.gs-day-label { user-select: none; }
 }
 .gs-time-btn > span { display: inline-block; margin-right: -0.16em; transform: skewX(10deg); }
 .gs-time-btn:disabled { opacity: 0.4; cursor: default; }
-.gs-time-btn--ink { background: var(--g-ink); color: var(--g-snow); }
+.gs-time-btn--ink { background: var(--gs-ink-tex), var(--g-ink); color: var(--g-snow); }
 @media (hover: hover) { .gs-time-btn--ink:hover { background: var(--g-crimson-deep); } }
 
 /* The narrowest phones (≈320 px): a lower header so the form starts higher. */
