@@ -13,7 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
-- Variant D (`?ui=d`): cloud sync warnings (failed sync, a conflict with another device or tab, too large, rejected) show over the garden as a paper note with Retry sync, Download local backup and Back up and load cloud version; before, the classic status panel sat hidden under the garden. Settings shows the signed-in email and Sign out.
+- Variant D (`?ui=d`): cloud sync warnings (failed sync, a conflict with another device or tab, too large, rejected) show over the garden as a paper note with Retry sync, Download local backup and Back up and load cloud version; before, the classic status panel sat hidden under the garden. Sign out is its own tag right of Settings (an icon under 1024 px); Settings shows the signed-in email.
 - Variant D (`?ui=d`): the browser's Back and Forward buttons and the phone's back gesture walk the garden scene by scene (day → month → garden → title) instead of leaving for the classic Home. Unsaved edits on a day page still ask first.
 - Variant D (`?ui=d`): opening a closed map's flower asks "Reopen this map?" first; before, a tap silently reopened it and made it the active map.
 - Variant D (`?ui=d`): switching to the classic view (Settings) happens in place, without restarting the app; switching back to the new look works the same way.

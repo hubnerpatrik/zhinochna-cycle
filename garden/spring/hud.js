@@ -32,6 +32,8 @@ const ICONS = {
     ['path', { d: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z' }],
     ['circle', { cx: 12, cy: 12, r: 3 }],
   ],
+  // lucide "log-out"
+  'log-out': [['path', { d: 'm16 17 5-5-5-5' }], ['path', { d: 'M21 12H9' }], ['path', { d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4' }]],
   play: [['path', { d: 'M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z' }]],
 };
 
@@ -236,12 +238,9 @@ function createSettingsSheet(ctx, parent, getPaused) {
   const classic = sheetButton();
   classic.label.textContent = t('Classic view');
   classic.button.addEventListener('click', () => { close(); ctx.onClassic(); });
-  // The account (email + sign out); the classic header with them sits under the stage.
+  // The signed-in email (the classic header with it sits under the stage); Sign out is its own HUD tag.
   const accountLine = el('p', 'gs-sheet-text gs-settings-account', dialog);
   dialog.insertBefore(accountLine, actions);
-  const signOut = sheetButton();
-  signOut.label.textContent = t('Sign out');
-  signOut.button.addEventListener('click', () => { close(); ctx.account?.()?.signOut(); });
   const done = sheetButton('primary');
   done.label.textContent = t('Close');
   done.button.addEventListener('click', () => close());
@@ -250,7 +249,6 @@ function createSettingsSheet(ctx, parent, getPaused) {
     const account = ctx.account?.();
     accountLine.hidden = !account?.email;
     accountLine.textContent = account?.email ? `${t('Signed in as')} ${account.email}` : '';
-    signOut.button.hidden = !account?.signOut;
   }
 
   function syncMotion() {
@@ -325,6 +323,16 @@ export function createHud(ctx, props) {
   span('gs-sr-only gs-hud-sr-narrow', t('Settings'), settings.label);
   settings.button.setAttribute('aria-haspopup', 'dialog');
 
+  // Sign out: its own tag right of Settings (Patrik), shown once an account is signed in.
+  const signOut = hudButton(group);
+  signOut.label.append(svg('log-out', 'gs-hud-icon gs-hud-icon--small'));
+  span('gs-hud-wide-only', t('Sign out'), signOut.label);
+  span('gs-sr-only gs-hud-sr-narrow', t('Sign out'), signOut.label);
+  signOut.button.classList.add('gs-hud-signout');
+  signOut.button.addEventListener('click', () => ctx.account?.()?.signOut());
+  const syncSignOut = () => { signOut.button.hidden = !ctx.account?.()?.signOut; };
+  syncSignOut();
+
   let backButton = null;
   let last = {};
   const settingsSheet = createSettingsSheet(ctx, root, () => last.ambientPaused);
@@ -332,6 +340,7 @@ export function createHud(ctx, props) {
 
   function update(next) {
     const state = { ...last, ...next };
+    syncSignOut();
     const { scene } = state;
 
     if (scene !== 'title' && !backButton) {

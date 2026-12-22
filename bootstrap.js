@@ -143,12 +143,13 @@ async function enter(session, epoch = sessionEpoch) {
     app.classList.remove("hidden");
     app.inert = false;
     document.body.classList.remove("auth-locked");
+    // The garden shows the email and its own Sign out tag (the classic header sits under it).
+    provideAccount({ email: user.email || "", signOut });
     startApplication(auth);
     setupFeedback({ auth, app });
     mapModeBeforeLock = document.body.classList.contains("mobile-map-active");
     document.getElementById("accountEmail").textContent = user.email || "";
     document.getElementById("signOutBtn").onclick = signOut;
-    provideAccount({ email: user.email || "", signOut });
   }
   clearTimeout(expiryTimer);
   const untilExpiry = new Date(session.session.expiresAt).getTime() - Date.now();
