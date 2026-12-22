@@ -59,14 +59,31 @@ function setAttrs(el, attrs) {
  * The plus that ends the line, in the Metaphor menu manner: a slanted ink plate with a hard
  * crimson offset shadow, an upright snow cross on it, and a thin dashed slanted frame around it.
  */
+/** Tick marks of the plus's engraved ring, in the style of the backdrop compass rings. */
+const PLUS_TICKS = Array.from({ length: 24 }, (_, i) => {
+  const a = (i * 15 * Math.PI) / 180;
+  const r1 = i % 6 === 0 ? 33.5 : 37;
+  const p = r => `${(50 + Math.cos(a) * r).toFixed(2)} ${(50 + Math.sin(a) * r).toFixed(2)}`;
+  return `M ${p(r1)} L ${p(40)}`;
+}).join(' ');
+
+/**
+ * The plus at the end of the line: an ink disc with a hard crimson shadow and a snow cross,
+ * set inside fine engraved rings borrowed from the backdrop compass (ticks, dashed circle, rules).
+ */
 function createPlus() {
   const svg = svgEl('svg', { class: 'gs-garden-plus', viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' });
-  svg.innerHTML = '<path class="gs-garden-plusframe" d="M 27 23 L 83 23 L 73 77 L 17 77 Z"/>'
-    + '<g class="gs-garden-plusshard">'
-    + '<path class="gs-garden-plusshadow" d="M 39 35 L 76 35 L 69 72 L 32 72 Z"/>'
-    + '<path class="gs-garden-plusbody" d="M 35 31 L 72 31 L 65 68 L 28 68 Z"/>'
-    + '<path class="gs-garden-plusedge" d="M 38.5 34.5 L 67.7 34.5 L 61.8 64.5 L 32.6 64.5 Z"/>'
-    + '<path class="gs-garden-plusmark" d="M 50 39.5 L 50 59.5 M 40 49.5 L 60 49.5"/>'
+  svg.innerHTML = '<g class="gs-garden-plusrings">'
+    + '<circle class="gs-garden-plusring" cx="50" cy="50" r="40"/>'
+    + `<path class="gs-garden-plusticks" d="${PLUS_TICKS}"/>`
+    + '<circle class="gs-garden-plusdash" cx="50" cy="50" r="28"/>'
+    + '<path class="gs-garden-plusrule" d="M 2 50 H 12 M 88 50 H 98 M 50 2 V 12 M 50 88 V 98"/>'
+    + '</g>'
+    + '<g class="gs-garden-plusdisc">'
+    + '<circle class="gs-garden-plusshadow" cx="52" cy="52" r="16"/>'
+    + '<circle class="gs-garden-plusbody" cx="50" cy="50" r="16"/>'
+    + '<circle class="gs-garden-plusedge" cx="50" cy="50" r="12.8"/>'
+    + '<path class="gs-garden-plusmark" d="M 50 41 V 59 M 41 50 H 59"/>'
     + '</g>';
   return svg;
 }
