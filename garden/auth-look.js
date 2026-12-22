@@ -293,7 +293,222 @@ function build() {
   return look;
 }
 
+// ── the way in: a Metaphor scene change from the sign-in to the garden ──────────────────────────
+// Plays once, right after a submitted form opens the app (body.auth-locked goes away). Built from
+// the reference's devices: a snow slash bar crosses the sheet (map list wipe), the title's letters
+// scatter (menu → screen), crimson ink floods in from the top-right corner with splats ahead of it
+// and a teal brush stroke painted over it (results ink spread), the gerbera rides the flood to where
+// the garden's own flower stands, and the scene opens under it in a ring wipe with hairline rings at
+// its edge (black → menu ring wipe). A fixed overlay above the garden (aria-hidden, no pointer
+// events): a click or key press runs it 3.5× faster, and it removes itself at the end.
+
+const EXIT_SPEEDUP = 3.5;
+const GARDEN_WAIT_MS = 2500;
+const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
+const EASE_IN = 'cubic-bezier(0.5, 0, 0.75, 0)';
+const EASE_FLOOD = 'cubic-bezier(0.45, 0.05, 0.25, 1)';
+const EASE_RING = 'cubic-bezier(0.42, 0.12, 0.2, 1)';
+const EASE_PAINT = 'cubic-bezier(0.2, 0.9, 0.25, 1.15)';
+
+// The flood's ragged leading edge (bottom of a 100 × 100 sheet) and the splats running ahead of it.
+const FLOOD_EDGE = 'M0 0H100V90C97 93 95 89 92 92C90 94 91 99 88 99.5C85 100 86 94 83 93C80 92 78 96 74 95'
+  + 'C70 94 70 90 66 91C62 92 63 98 59 98C56 98 57 93 53 92C49 91 47 95 43 94.5C40 94 38 99.5 35 99'
+  + 'C32 98.5 33 93 29 92.5C25 92 24 96 20 95.5C16 95 16 91 12 91.5C8 92 9 97 5 96.5C2 96 2 92 0 92Z';
+const FLOOD_SPLATS = [[12, 101.5, 1.1], [33, 102.4, 0.7], [57, 101.8, 1.3], [61, 104.2, 0.5], [83, 102, 0.9], [22, 104, 0.45]];
+
+/** The point where the garden's title flower will stand, with its petal radius, or null until it is laid out. */
+function gardenFlower() {
+  const sway = document.querySelector('#garden-stage .gs-title .g-sway');
+  const box = sway?.closest('.gs-title-abs')?.getBoundingClientRect();
+  if (!box || box.width < 1) return null;
+  // The garden draws its gerbera in a 220-unit view box with 100-unit petals.
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2, radius: box.width * (100 / 220) };
+}
+
+const ringPath = (w, h, x, y, r) => `path(evenodd, "M0 0H${w}V${h}H0Z M${f(x - r)} ${f(y)} `
+  + `A${f(r)} ${f(r)} 0 1 0 ${f(x + r)} ${f(y)} A${f(r)} ${f(r)} 0 1 0 ${f(x - r)} ${f(y)}Z")`;
+
+function playExit(look) {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const w = innerWidth;
+  const h = innerHeight;
+  const overlay = el('div', 'ga-exit');
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.inert = true;
+  const scene = el('div', 'ga-exit-scene', overlay);
+
+  // The sign-in as it stood: the stage moves in, the form is copied without ids, names or typed values.
+  const lookIndex = [...document.body.children].indexOf(look);
+  scene.append(look);
+  const card = document.getElementById('authRoot')?.cloneNode(true);
+  if (card) {
+    card.removeAttribute('id');
+    card.removeAttribute('aria-live');
+    card.classList.remove('hidden');
+    card.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+    card.querySelectorAll('[name]').forEach(node => node.removeAttribute('name'));
+    card.querySelectorAll('input').forEach(input => { input.value = ''; });
+    scene.append(card);
+  }
+  document.body.append(overlay);
+  if (card) card.scrollTop = shellScroll;
+
+  const bloom = look.querySelector('.ga-bloom');
+  const animations = [];
+  let rate = 1;
+  const run = (node, keyframes, options) => {
+    if (!node) return null;
+    const animation = node.animate(keyframes, { fill: 'both', ...options });
+    animation.playbackRate = rate;
+    animations.push(animation);
+    return animation;
+  };
+  // Timers ride the document timeline too, so a click speeds them up with everything else.
+  const wait = ms => run(overlay, [], { duration: ms }).finished.catch(() => {});
+  const speedUp = () => { rate = EXIT_SPEEDUP; for (const animation of animations) animation.playbackRate = rate; };
+  addEventListener('pointerdown', speedUp, { capture: true, passive: true });
+  addEventListener('keydown', speedUp, { capture: true });
+
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    removeEventListener('pointerdown', speedUp, { capture: true });
+    removeEventListener('keydown', speedUp, { capture: true });
+    for (const animation of animations) animation.cancel();
+    // The stage goes back where it was, for a later sign-in screen (an expired session).
+    if (bloom && bloom.parentNode !== look) look.querySelector('.ga-title')?.before(bloom);
+    document.body.insertBefore(look, document.body.children[lookIndex] ?? null);
+    overlay.remove();
+  };
+
+  if (reduce) {
+    run(overlay, [{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out' }).finished.then(finish, finish);
+    return;
+  }
+
+  // The flood's sheet: a square a little larger than the screen's diagonal, its ragged edge facing
+  // the bottom-left corner, sliding along that diagonal from off-screen until it covers everything.
+  const diagonal = Math.hypot(w, h);
+  const ux = -w / diagonal;
+  const uy = h / diagonal;
+  const side = diagonal * 1.18;
+  const angle = Math.atan2(-ux, uy) * (180 / Math.PI);
+  const cover = el('div', 'ga-exit-cover', overlay);
+  const flood = el('div', 'ga-exit-flood', cover);
+  flood.style.cssText = `width:${f(side)}px;height:${f(side)}px;margin:${f(-side / 2)}px 0 0 ${f(-side / 2)}px`;
+  const floodArt = svg('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' }, flood);
+  svg('path', { d: FLOOD_EDGE }, floodArt);
+  for (const [cx, cy, r] of FLOOD_SPLATS) svg('circle', { cx, cy, r }, floodArt);
+  const at = edge => {
+    const shift = edge - side / 2;
+    return `translate(${f(ux * shift)}px, ${f(uy * shift)}px) rotate(${f(angle)}deg)`;
+  };
+
+  // The slash bar crosses left → right; the title scatters; the form is swallowed by the ink.
+  const slash = el('div', 'ga-exit-slash', overlay);
+  run(slash, [{ transform: 'translateX(-30vw) skewX(-16deg)' }, { transform: 'translateX(130vw) skewX(-16deg)' }],
+    { duration: 380, easing: 'cubic-bezier(0.35, 0.1, 0.65, 0.9)' });
+  look.querySelectorAll('.ga-letter').forEach((letter, i) => {
+    const turn = ((i * 47) % 7) - 3;
+    run(letter, [{ transform: 'none', opacity: 1 },
+      { transform: `translate(${f(turn * 0.22)}em, ${f(((i * 31) % 5) * 0.18 - 0.5)}em) rotate(${turn * 22}deg) scale(1.25)`, opacity: 0 }],
+    { duration: 300, delay: 40 + (i % 5) * 22, easing: EASE_IN });
+  });
+  for (const [node, delay] of [[look.querySelector('.ga-swath'), 60], [look.querySelector('.ga-slash'), 0]]) {
+    run(node, [{ transform: 'none', opacity: 1 }, { transform: 'scaleX(0.2)', opacity: 0 }], { duration: 260, delay, easing: EASE_IN });
+  }
+  for (const node of look.querySelectorAll('.ga-chip, .ga-blot, .ga-caption')) {
+    run(node, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.7)' }], { duration: 220, delay: 80, easing: EASE_IN });
+  }
+  run(card?.querySelector('.auth-card'), [{ transform: 'none' }, { transform: 'translate(-18px, 26px) rotate(-2deg) scale(0.96)' }],
+    { duration: 520, delay: 60, easing: EASE_IN });
+  const floodIn = run(flood, [{ transform: at(-diagonal * 0.5 - side * 0.04) }, { transform: at(diagonal * 0.5 + side * 0.1) }],
+    { duration: 640, delay: 90, easing: EASE_FLOOD });
+
+  // A teal brush stroke is painted over the ink through the garden's flower, a snow hairline under it.
+  const band = el('div', 'ga-exit-band', cover);
+  const stroke = swath('ga-exit-stroke');
+  band.append(stroke);
+  const snowLine = el('i', 'ga-exit-hairline', band);
+
+  // The flower goes above everything and rides the flood to the garden's flower.
+  const lift = el('div', 'ga-exit-lift', overlay);
+  if (bloom) lift.append(bloom);
+  const start = bloom?.getBoundingClientRect();
+  const from = start ? { x: start.left + start.width / 2, y: start.top + start.height / 2, radius: start.width * (PETAL_LENGTH * 1.22 / 400) } : null;
+  const clock = run(overlay, [], { duration: 60000 });
+  const elapsed = () => Number(clock.currentTime) || 0;
+
+  (async () => {
+    // The garden lays out its title screen while the flood comes in; wait for it, never forever.
+    let target = gardenFlower();
+    const giveUp = performance.now() + GARDEN_WAIT_MS;
+    while (!target && performance.now() < giveUp) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      target = gardenFlower();
+    }
+    target ??= { x: w / 2, y: h / 2, radius: from?.radius ?? Math.min(w, h) / 3 };
+    const flight = Math.max(460, 820 - elapsed());
+    if (from) {
+      const scale = target.radius / from.radius;
+      run(bloom, [{ transform: 'none' },
+        { transform: `translate(${f(target.x - from.x)}px, ${f(target.y - from.y)}px) rotate(110deg) scale(${f(scale)})` }],
+      { duration: flight, easing: 'cubic-bezier(0.55, 0, 0.2, 1)' });
+    }
+    // Painted along the garden menu's slant, starting under the flood's trailing edge.
+    band.style.cssText = `left:${f(target.x)}px;top:${f(target.y)}px;rotate:${w < 960 ? -18 : -12}deg`;
+    run(stroke, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1.06)', offset: 0.7 }, { transform: 'scaleX(1)' }],
+      { duration: 380, delay: Math.max(0, 400 - elapsed()), easing: EASE_PAINT });
+    // Three hairline rings come up round the landed flower, one after another (title ring reveal).
+    const halo = svg('svg', { class: 'ga-exit-rings', viewBox: `0 0 ${w} ${h}` }, lift);
+    [1.14, 1.27, 1.42].forEach((size, i) => {
+      const ring = svg('circle', { cx: f(target.x), cy: f(target.y), r: f(target.radius * size), class: i === 1 ? 'is-snow' : 'is-snow is-thin' }, halo);
+      run(ring, [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0.6 }],
+        { duration: 300, delay: Math.max(0, 440 - elapsed()) + i * 60, easing: 'ease-out' });
+    });
+    run(snowLine, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+      { duration: 280, delay: Math.max(0, 540 - elapsed()), easing: EASE_OUT });
+
+    await Promise.all([floodIn?.finished.catch(() => {}), wait(Math.max(0, 640 - elapsed()))]);
+    if (done) return;
+    // Covered: the sign-in is gone behind the ink.
+    scene.hidden = true;
+
+    // The ring wipe: a hole opens from the flower's rim, hairline rings ride its edge, and the
+    // flower hands over to the garden's own flower under it.
+    const reach = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([cx, cy]) => Math.hypot(cx - target.x, cy - target.y))) + 24;
+    const ringDuration = 700;
+    const rim = target.radius * 0.92;
+    const open = run(cover, [{ clipPath: ringPath(w, h, target.x, target.y, rim) }, { clipPath: ringPath(w, h, target.x, target.y, reach) }],
+      { duration: ringDuration, easing: EASE_RING });
+    const rings = svg('svg', { class: 'ga-exit-rings', viewBox: `0 0 ${w} ${h}` }, overlay);
+    [[1, 0, 'is-edge'], [1.05, 30, 'is-snow'], [1.12, 90, 'is-snow is-thin']].forEach(([lead, delay, kind]) => {
+      const ring = svg('circle', { cx: f(target.x), cy: f(target.y), r: f(reach), class: kind }, rings);
+      ring.style.transformOrigin = `${f(target.x)}px ${f(target.y)}px`;
+      run(ring, [{ transform: `scale(${f(rim / reach)})`, opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0.9, offset: 0.7 },
+        { transform: `scale(${f(lead)})`, opacity: 0 }], { duration: ringDuration, delay, easing: EASE_RING });
+    });
+    // The flower holds while the hole opens round it, then hands over to the garden's own flower
+    // standing in the same place.
+    lift.style.transformOrigin = `${f(target.x)}px ${f(target.y)}px`;
+    run(lift, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.04)' }],
+      { duration: 240, delay: 90, easing: 'ease-in-out' });
+    await open?.finished.catch(() => {});
+    finish();
+  })().catch(finish);
+}
+
 let mounted = false;
+let armedAt = -Infinity;
+let shellScroll = 0;
+
+/** A form was sent from the sign-in screens: the next opening of the app is a sign-in. */
+function arm(event) {
+  if (!event.target?.closest?.('#authRoot')) return;
+  armedAt = performance.now();
+  shellScroll = document.getElementById('authRoot')?.scrollTop ?? 0;
+}
 
 export function mountAuthLook() {
   if (mounted || !document.body) return;
@@ -303,4 +518,16 @@ export function mountAuthLook() {
   // The first arrival is the full slam; later screen changes (sign-in ↔ create account) only snap the sheet.
   document.body.classList.add('ga-arriving');
   setTimeout(() => document.body.classList.remove('ga-arriving'), 900);
+
+  // The way in plays when a sent form unlocks the app, never on a restored session.
+  document.addEventListener('submit', arm, true);
+  let locked = document.body.classList.contains('auth-locked');
+  new MutationObserver(() => {
+    const now = document.body.classList.contains('auth-locked');
+    const opened = locked && !now;
+    locked = now;
+    if (!opened || performance.now() - armedAt > 120000) return;
+    armedAt = -Infinity;
+    if (document.documentElement.classList.contains('theme-d')) playExit(look);
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 }

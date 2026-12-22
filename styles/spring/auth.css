@@ -9,7 +9,8 @@
    petals; reduced motion keeps everything still. */
 @import url("./fonts.css");
 
-html.theme-d body.auth-locked {
+html.theme-d body.auth-locked,
+html.theme-d .ga-exit {
   --a-paper: #f6f2e9;
   --a-snow: #fffdf8;
   --a-ink: #17131c;
@@ -23,6 +24,9 @@ html.theme-d body.auth-locked {
   --a-text: "Zahrada Text", "Palatino Linotype", Palatino, "Book Antiqua", ui-serif, Georgia, serif;
   --a-punch: cubic-bezier(0.16, 1.2, 0.3, 1);
   --a-slam: cubic-bezier(0.7, 0, 0.2, 1);
+}
+html.theme-d body.auth-locked,
+html.theme-d .ga-exit-scene {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.07 0 0 0 0 0.11 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"),
     linear-gradient(to bottom, #d8eaee, #f6f2e9 52%) fixed;
@@ -379,6 +383,43 @@ html.theme-d body.ga-arriving .ga-breeze { animation: ga-fade-up 300ms ease-out 
   from { transform: translate(0, 0) rotate(0deg); }
   to { transform: translate(50px, 26px) rotate(40deg); }
 }
+
+/* ── the way in (garden/auth-look.js playExit): the sign-in as it stood, then ink, a teal stroke,
+   the flower and the ring wipe; above the garden, never in the way of a click ───────────────── */
+html.theme-d .ga-exit {
+  position: fixed; inset: 0; z-index: 2000; overflow: hidden; pointer-events: none; user-select: none; contain: strict;
+}
+.ga-exit > *, .ga-exit-scene > *, .ga-exit-cover > *, .ga-exit-lift > * { position: absolute; }
+.ga-exit-scene, .ga-exit-cover, .ga-exit-lift { inset: 0; }
+.ga-exit-scene { isolation: isolate; }
+.ga-exit-scene[hidden] { display: none; }
+html.theme-d .ga-exit .ga-look { display: block; inset: 0; overflow: hidden; contain: strict; }
+html.theme-d .ga-exit .auth-shell { position: absolute; overflow: hidden; }
+html.theme-d .ga-exit .auth-shell .auth-card,
+html.theme-d .ga-exit .auth-shell .auth-card h1 { animation: none; }
+.ga-exit-slash {
+  top: -30vh; left: 0; width: max(5vw, 34px); height: 160vh; background: var(--a-snow);
+  box-shadow: -3px 0 0 var(--a-ink), 3px 0 0 var(--a-ink); will-change: transform;
+}
+.ga-exit-flood { left: 50%; top: 50%; will-change: transform; }
+.ga-exit svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ga-exit-flood svg { fill: var(--a-crimson); }
+.ga-exit-band { width: 0; height: 0; }
+.ga-exit-stroke {
+  position: absolute; left: -64vw; width: 128vw; top: calc(min(19vh, 34vw) / -2); height: min(19vh, 34vw);
+  transform: scaleX(0); transform-origin: 0 50%; will-change: transform;
+}
+.ga-exit-stroke svg { fill: var(--a-teal); }
+.ga-exit-hairline {
+  position: absolute; left: -70vw; width: 140vw; top: calc(min(19vh, 34vw) / 2 + 12px); height: 2px;
+  background: var(--a-snow); transform: scaleX(0); transform-origin: 0 50%;
+}
+.ga-exit-lift .ga-bloom { will-change: transform; }
+.ga-exit-rings { inset: 0; }
+.ga-exit-rings circle { fill: none; vector-effect: non-scaling-stroke; }
+.ga-exit-rings .is-edge { stroke: var(--a-ink); stroke-width: 3px; }
+.ga-exit-rings .is-snow { stroke: var(--a-snow); stroke-width: 2px; }
+.ga-exit-rings .is-thin { stroke-width: 1px; }
 
 @media (prefers-reduced-motion: reduce) {
   html.theme-d .ga-look *,
