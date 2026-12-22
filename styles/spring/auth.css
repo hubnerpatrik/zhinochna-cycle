@@ -35,7 +35,9 @@ html.theme-d .ga-exit-scene {
 /* ── the stage (garden/auth-look.js) ─────────────────────────────────────── */
 
 html.theme-d .ga-look { display: none; }
-html.theme-d body.auth-locked > .ga-look {
+/* body.ga-armed keeps the stage (and its turning) alive while a sent form signs in. */
+html.theme-d body.auth-locked > .ga-look,
+html.theme-d body.ga-armed > .ga-look {
   display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
   user-select: none; contain: strict;
 }

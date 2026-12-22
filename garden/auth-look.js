@@ -329,8 +329,8 @@ const DIAL_REST = -30;
 const DIAL_TICK = 10;
 function dialFrames() {
   const frames = [
-    [0, 0, 'cubic-bezier(0.45, 0, 0.25, 1)'],
-    [0.3, DIAL_WIND + 2.5, 'ease-out'],
+    [0, 0, 'cubic-bezier(0.4, 0, 0.3, 1)'],
+    [0.3, DIAL_WIND + 1, 'ease-out'],
     [0.34, DIAL_WIND, 'linear'],
     [0.4, DIAL_WIND, 'linear'],
   ];
@@ -339,9 +339,9 @@ function dialFrames() {
   for (let i = 1; i <= ticks; i += 1) {
     const start = 0.4 + (span * (i - 1)) / ticks;
     const step = span / ticks;
-    frames.at(-1)[2] = 'cubic-bezier(0.5, 0, 0.2, 1)';
-    frames.push([start + step * 0.38, DIAL_WIND - i * DIAL_TICK - 0.8, 'ease-out']);
-    frames.push([start + step * 0.55, DIAL_WIND - i * DIAL_TICK, 'linear']);
+    frames.at(-1)[2] = 'cubic-bezier(0.35, 0, 0.25, 1)';
+    frames.push([start + step * 0.6, DIAL_WIND - i * DIAL_TICK - 0.3, 'ease-out']);
+    frames.push([start + step * 0.8, DIAL_WIND - i * DIAL_TICK, 'linear']);
     frames.push([start + step, DIAL_WIND - i * DIAL_TICK, 'linear']);
   }
   frames.at(-1)[0] = 1;
@@ -359,6 +359,14 @@ function playExit(look) {
   const scene = el('div', 'ga-exit-scene', overlay);
 
   // The sign-in as it stood: the stage moves in, the form is copied without ids, names or typed values.
+  // The astrolabe and the flower turn slowly all the time. Moving them into the overlay would
+  // restart those turns from zero (a visible jump), so they are held at the angle they show now.
+  const turning = [...look.querySelectorAll('.ga-ring-outer, .ga-ring-inner, .ga-head-turn')];
+  for (const node of turning) {
+    const held = getComputedStyle(node).transform;
+    node.style.animation = 'none';
+    node.style.transform = held === 'none' ? '' : held;
+  }
   const lookIndex = [...document.body.children].indexOf(look);
   scene.append(look);
   const card = document.getElementById('authRoot')?.cloneNode(true);
@@ -407,6 +415,10 @@ function playExit(look) {
     removeEventListener('pointerdown', speedUp, { capture: true });
     removeEventListener('keydown', speedUp, { capture: true });
     for (const animation of animations) animation.cancel();
+    for (const node of turning) {
+      node.style.removeProperty('animation');
+      node.style.removeProperty('transform');
+    }
     // The stage goes back where it was, for a later sign-in screen (an expired session).
     if (bloom && bloom.parentNode !== look) look.querySelector('.ga-title')?.before(bloom);
     document.body.insertBefore(look, document.body.children[lookIndex] ?? null);
@@ -503,6 +515,7 @@ let shellScroll = 0;
 function arm(event) {
   if (!event.target?.closest?.('#authRoot')) return;
   armedAt = performance.now();
+  document.body.classList.add('ga-armed');
   shellScroll = document.getElementById('authRoot')?.scrollTop ?? 0;
 }
 
@@ -522,6 +535,7 @@ export function mountAuthLook() {
     const now = document.body.classList.contains('auth-locked');
     const opened = locked && !now;
     locked = now;
+    if (opened) queueMicrotask(() => document.body.classList.remove('ga-armed'));
     if (!opened || performance.now() - armedAt > 120000) return;
     armedAt = -Infinity;
     if (document.documentElement.classList.contains('theme-d')) playExit(look);
