@@ -537,8 +537,9 @@ function playExit(look) {
     }
     // The garden's lettering waits until the flower has gone, so the two never lie over each other.
     wait(OPEN_MS * 0.36).then(releaseLettering);
-    run(lift, [{ opacity: 1 }, { opacity: 1, offset: 0.18 }, { opacity: 0 }],
-      { duration: OPEN_MS * (phone ? 0.62 : 0.5), easing: 'cubic-bezier(0.4, 0, 0.6, 1)' });
+    // Off the phone it holds a little longer and then goes quickly, so it is never long half-seen.
+    run(lift, [{ opacity: 1 }, { opacity: 1, offset: phone ? 0.18 : 0.3 }, { opacity: 0 }],
+      { duration: OPEN_MS * (phone ? 0.62 : 0.44), easing: 'cubic-bezier(0.4, 0, 0.6, 1)' });
     await opening?.finished.catch(() => {});
     finish();
   })().catch(finish);
