@@ -176,6 +176,26 @@
 /* Settings sheet (gs-sheet): the three actions stack full width. */
 .gs-settings .gs-sheet-actions { flex-direction: column; align-items: stretch; margin-top: 0; padding-inline: 8px; }
 .gs-settings-btn-label { display: inline-flex; align-items: center; gap: 8px; }
+/* Import & export: the share tag shows in the garden scene only. */
+.gs-hud-button.gs-hud-data[hidden] { display: none; }
+.gs-data-section + .gs-data-section {
+  margin-top: 20px; padding-top: 16px; border-top: 1px dashed color-mix(in oklab, var(--gs-sheet-ink) 35%, transparent);
+}
+.gs-data-map {
+  margin: 0 0 14px; overflow: hidden; font-family: var(--gs-sheet-display); font-size: 22px; line-height: 1.15;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+/* The tags keep 4 px for their sheared edge and hard shadow. */
+.gs-data-formats { display: flex; flex-wrap: wrap; gap: 10px; padding-inline: 4px; }
+.gs-data-formats .gs-sheet-btn { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
+.gs-data-section > .gs-sheet-btn { margin-left: 4px; }
+.gs-data-note { margin: 12px 0 14px; font-size: 14px; line-height: 1.45; color: var(--gs-sheet-soft); }
+.gs-data-section:first-of-type .gs-data-note { margin-bottom: 0; }
+.gs-data-file { display: none; }
+.gs-data-status { margin: 16px 0 0; font-size: 14px; line-height: 1.4; color: var(--gs-sheet-ink); }
+.gs-data-status:empty { display: none; }
+.gs-data-status.is-error { color: var(--gs-sheet-accent); }
+.gs-data .gs-sheet-btn[hidden] { display: none; }
 .gs-hud-popover-label {
   margin-bottom: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--g-ink-soft);
 }

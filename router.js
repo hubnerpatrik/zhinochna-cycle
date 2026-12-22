@@ -16,9 +16,9 @@ import { createNavigation } from "./navigation.js";
 import { changeScreen } from "./ui/screen-transition.js";
 import { downloadFile } from './browser-download.js';
 import { exportMap, readMapImport } from './map-transfer.js';
+import { createMapFileActions } from './map-file-actions.js';
 import { currentUiVariant, setUiVariant } from './ui-variant.js';
 
-const BACKUP_URL_LIFETIME_MS = 0;
 
 export const MODAL_ROUTES = Object.freeze({
   actionModal: "edit-day", modal: "temperature", bleedingModal: "bleeding",
@@ -107,19 +107,12 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
 
   let shownScreen = null;
 
+  const mapFiles = createMapFileActions({ store, exportMap, readMapImport, downloadFile });
+
   /** Downloads one map as PDF, XLSX or JSON (each embeds the backup); My Maps and Variant D use it. */
   async function exportMapFile(mapId, format = 'json') {
-    try {
-      const map = store.getMap(mapId);
-      if (!map) throw new Error("Map not found");
-      const { contents, mimeType, filename } = await exportMap(map, format, {
-        accountProfile: store.getProfile(), active: store.getActiveMapId() === mapId,
-      });
-      downloadFile(contents, mimeType, filename, format === 'json' ? { urlLifetimeMs: BACKUP_URL_LIFETIME_MS } : undefined);
-      showMessage?.(`“${map.name || "Untitled map"}” exported ✓`);
-    } catch {
-      showMessage?.("Map export failed. Your data was not changed.");
-    }
+    const { message } = await mapFiles.exportToFile(mapId, format);
+    showMessage?.(message);
   }
 
   function renderRoute(route) {
@@ -203,23 +196,12 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
           activeMapId: store.getActiveMapId(),
           onCreate: () => navigate("create-map"),
           onImport: async file => {
-            let importedState;
-            try {
-              importedState = await readMapImport(file);
-            } catch (error) {
-              showMessage?.(error.message || "The map backup could not be read.");
-              return;
-            }
-
-            if (!confirm(t("Import this shared map? It will be added to My Maps without changing your profile or existing maps."))) return;
-
-            try {
-              const importedMap = store.importMapState(importedState);
-              showMessage?.(`“${importedMap.name || "Untitled map"}” imported ✓`);
-              navigate("my-maps");
-            } catch (error) {
-              showMessage?.(error.message || "Import failed. Your existing data was preserved.");
-            }
+            const result = await mapFiles.importFromFile(file, {
+              confirmImport: () => confirm(t("Import this shared map? It will be added to My Maps without changing your profile or existing maps.")),
+            });
+            if (result.cancelled) return;
+            showMessage?.(result.message);
+            if (result.ok) navigate("my-maps");
           },
           onRename: (mapId, name) => {
             const result = runStoreAction(() => store.renameMap(mapId, name));
@@ -315,7 +297,8 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
     navigate,
     back,
     start,
-    exportMap: exportMapFile,
+    /** Map files for Variant D, which shows the results in its own toasts. */
+    mapFiles,
     modalOpened(modalId) {
       if (rendering || !MODAL_ROUTES[modalId]) return;
       navigate(modalRoute(modalId), { silent: true });

@@ -41,8 +41,15 @@ export function startGarden({ document = globalThis.document } = {}) {
     else stage.resume();
   }
 
+  // Another map (opened after an import) goes through the router, like My Maps' "Open":
+  // the route update rebuilds the garden for it.
+  const openMap = mapId => host?.navigate({ screen: 'active-map', params: new URLSearchParams({ map: mapId }) }, { replace: true });
+
   const build = (initialNav = null) => createSpringStage({
     root: document.body, readEntries, mapId: stageMapId, initialNav,
+    mapFiles: host?.mapFiles ?? null,
+    getMap: () => store.getMap(stageMapId),
+    onOpenMap: openMap,
     onClassic: () => setUiVariant('classic'),
     onLanguage: code => setLanguage(code),
   });

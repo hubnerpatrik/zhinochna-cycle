@@ -1,0 +1,143 @@
+// garden/spring/data-sheet.js — "Import & export" as a paper sheet over the garden.
+// ─────────────────────────────────────────────
+// Patrik (2026-12-22): import and export must be reachable in the garden without getting in
+// the way. The HUD's quiet share tag (garden scene) and a row in Settings open this sheet.
+// Export downloads the shown map as PDF, Excel or JSON; each embeds the backup, so every file
+// imports back. Import adds the file's map as a new map, keeps the shown one and offers to open
+// the new one. The file work is the classic one (map-file-actions.js through the app host).
+//
+// createDataSheet(host, { mapFiles, getMap, onOpenMap }) → { open() }
+//   mapFiles = { exportToFile(mapId, format), importFromFile(file) } (map-file-actions.js)
+//   getMap() → the shown map or null; onOpenMap(mapId) shows another map in the garden.
+
+import { t } from '../../i18n.js';
+import { showToast } from './day-dialogs.js';
+
+/** The formats offered, in the order people reach for them; all of them import back. */
+export const EXPORT_CHOICES = Object.freeze([
+  { format: 'pdf', label: 'PDF' },
+  { format: 'xlsx', label: 'Excel' },
+  { format: 'json', label: 'JSON' },
+]);
+export const IMPORT_ACCEPT = '.json,.pdf,.xlsx,application/json,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+function el(tag, className, parent, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  parent?.append(node);
+  return node;
+}
+
+/** A paper-tag button; the label sits in a span so the tag can shear while the letters stay upright. */
+function sheetButton(parent, text, variant) {
+  const button = el('button', `g-focus gs-sheet-btn${variant ? ` gs-sheet-btn--${variant}` : ''}`, parent);
+  button.type = 'button';
+  el('span', null, button, text);
+  return button;
+}
+
+export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
+  const dialog = el('dialog', 'gs-sheet gs-data', host);
+  dialog.setAttribute('aria-labelledby', 'gs-data-title');
+  el('h2', 'gs-sheet-title', dialog, t('Import & export')).id = 'gs-data-title';
+
+  const exportSection = el('section', 'gs-data-section', dialog);
+  exportSection.setAttribute('aria-labelledby', 'gs-data-export-label');
+  el('h3', 'gs-sheet-label', exportSection, t('Export this map')).id = 'gs-data-export-label';
+  const mapName = el('p', 'gs-data-map', exportSection);
+  const formats = el('div', 'gs-data-formats', exportSection);
+  const exportButtons = EXPORT_CHOICES.map(({ format, label }) => {
+    const button = sheetButton(formats, label);
+    button.dataset.exportFormat = format;
+    button.addEventListener('click', () => void runExport(format, button));
+    return button;
+  });
+  el('p', 'gs-data-note', exportSection, t('Every file can be imported back.'));
+
+  const importSection = el('section', 'gs-data-section', dialog);
+  importSection.setAttribute('aria-labelledby', 'gs-data-import-label');
+  el('h3', 'gs-sheet-label', importSection, t('Import a map')).id = 'gs-data-import-label';
+  el('p', 'gs-data-note', importSection, t('Adds a map from a PDF, Excel or JSON file exported by this app. Your current maps stay as they are.'));
+  const input = el('input', 'gs-data-file', importSection);
+  input.type = 'file';
+  input.accept = IMPORT_ACCEPT;
+  input.tabIndex = -1;
+  input.setAttribute('aria-hidden', 'true');
+  const choose = sheetButton(importSection, t('Choose file…'));
+  choose.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    const [file] = input.files;
+    input.value = '';
+    if (file) void runImport(file);
+  });
+
+  // Results show in the sheet itself: a toast would sit under the sheet's veil.
+  const status = el('p', 'gs-data-status', dialog);
+  status.setAttribute('role', 'status');
+
+  const actions = el('div', 'gs-sheet-actions', dialog);
+  sheetButton(actions, t('Close'), 'primary').addEventListener('click', () => hide());
+
+  function say(message, error = false) {
+    status.textContent = message ? t(message) : '';
+    status.classList.toggle('is-error', error);
+  }
+
+  let busy = false;
+  function setBusy(on) {
+    busy = on;
+    dialog.setAttribute('aria-busy', String(on));
+    [...exportButtons, choose].forEach(button => { button.disabled = on; });
+  }
+
+  async function runExport(format, button) {
+    const map = getMap();
+    if (busy || !map) return;
+    setBusy(true);
+    say('');
+    const result = await mapFiles.exportToFile(map.id, format);
+    setBusy(false);
+    button.focus();
+    say(result.message, !result.ok);
+  }
+
+  async function runImport(file) {
+    if (busy) return;
+    setBusy(true);
+    say('');
+    const result = await mapFiles.importFromFile(file);
+    setBusy(false);
+    if (!result.ok) {
+      choose.focus();
+      say(result.message, true);
+      return;
+    }
+    hide();
+    // The shown map stays; the new one is one tap away (and listed in the classic My Maps).
+    showToast(host, result.message, { duration: 8000, action: { label: 'Open map', onClick: () => onOpenMap(result.map.id) } });
+  }
+
+  function hide() {
+    if (!dialog.open || dialog.dataset.state === 'closed') return;
+    dialog.dataset.state = 'closed';
+    // The pop-out runs 150 ms; then the dialog leaves the top layer and focus returns.
+    window.setTimeout(() => { if (dialog.dataset.state === 'closed') dialog.close(); }, 150);
+  }
+
+  dialog.addEventListener('cancel', event => { event.preventDefault(); if (!busy) hide(); });
+  dialog.addEventListener('click', event => { if (event.target === dialog && !busy) hide(); });
+
+  return {
+    open() {
+      if (dialog.open && dialog.dataset.state === 'open') return;
+      const map = getMap();
+      mapName.textContent = map?.name || t('Untitled map');
+      exportButtons.forEach(button => { button.hidden = !map; });
+      say('');
+      dialog.dataset.state = 'open';
+      if (!dialog.open) dialog.showModal();
+      (map ? exportButtons[0] : choose).focus();
+    },
+  };
+}
