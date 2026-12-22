@@ -49,11 +49,6 @@
    head is its own layer, and their motion under the page made every frame re-composite it. */
 .gs-stage:is([data-scene="day"], [data-scene="chart"]) :is(.gs-garden-headsway, .gs-garden-stalksway) { animation-play-state: paused; }
 .gs-garden-gerbera { position: relative; display: block; width: 100%; height: 100%; }
-.gs-garden-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.gs-garden-ringcircle {
-  fill: none; stroke: var(--g-ink); stroke-opacity: 0.7; stroke-width: 1.5; stroke-dasharray: 4.5 3;
-  vector-effect: non-scaling-stroke;
-}
 .gs-garden-hit {
   position: absolute; left: 0; top: 0; min-width: 44px; min-height: 44px;
   border-radius: 9999px; pointer-events: auto; cursor: pointer;
@@ -125,8 +120,15 @@
   display: flex; flex-direction: column; align-items: flex-end; gap: 12px;
 }
 
-/* The plus at the end of the line (a new map): paper disc, ink cross, lifted on hover. */
-.gs-garden-plus { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: scale 0.25s cubic-bezier(.2,.9,.3,1.2); }
-.gs-garden-plusdisc { fill: var(--g-snow); stroke: var(--g-ink); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
-.gs-garden-plusmark { fill: none; stroke: var(--g-ink); stroke-width: 2.6; stroke-linecap: round; }
-.gs-garden-head:has(.gs-garden-hit:is(:hover, :focus-visible)) .gs-garden-plus { scale: 1.08; }
+/* The plus at the end of the line (a new map): a slanted ink plate on a hard crimson shadow,
+   an upright snow cross, a dashed slanted frame (Metaphor's menu plates). Hover lifts the plate. */
+.gs-garden-plus { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gs-garden-plusframe { fill: none; stroke: var(--g-ink); stroke-opacity: 0.6; stroke-width: 1.2; stroke-dasharray: 5 3.5; vector-effect: non-scaling-stroke; }
+.gs-garden-plusshard { transform-box: view-box; transform-origin: 50% 50%; transition: scale 0.22s cubic-bezier(.2,.9,.3,1.3), translate 0.22s cubic-bezier(.2,.9,.3,1.3); }
+.gs-garden-plusshadow { fill: var(--g-crimson); transition: translate 0.22s cubic-bezier(.2,.9,.3,1.3); }
+.gs-garden-plusbody { fill: var(--g-ink); }
+.gs-garden-plusedge { fill: none; stroke: var(--g-snow); stroke-opacity: 0.55; stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+.gs-garden-plusmark { fill: none; stroke: var(--g-snow); stroke-width: 5; stroke-linecap: butt; }
+.gs-garden-head:has(.gs-garden-hit:is(:hover, :focus-visible)) .gs-garden-plusshard { scale: 1.08; translate: -1px -1px; }
+.gs-garden-head:has(.gs-garden-hit:is(:hover, :focus-visible)) .gs-garden-plusshadow { translate: 2px 2px; }
+@media (prefers-reduced-motion: reduce) { .gs-garden-plusshard, .gs-garden-plusshadow { transition: none; } }

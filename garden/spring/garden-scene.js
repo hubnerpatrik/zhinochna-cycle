@@ -55,11 +55,19 @@ function setAttrs(el, attrs) {
   });
 }
 
-/** The painted plus that ends the line: a paper seed disc with a hand-drawn ink cross. */
+/**
+ * The plus that ends the line, in the Metaphor menu manner: a slanted ink plate with a hard
+ * crimson offset shadow, an upright snow cross on it, and a thin dashed slanted frame around it.
+ */
 function createPlus() {
   const svg = svgEl('svg', { class: 'gs-garden-plus', viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' });
-  svg.innerHTML = `<path class="gs-garden-plusdisc" d="M 50 34.5 C 58.8 34.2 65.7 40.8 65.4 50.3 C 65 59 58.6 65.7 49.7 65.5 C 41 65.2 34.4 58.7 34.6 49.7 C 34.8 41.2 41.3 34.8 50 34.5 Z"/>`
-    + '<path class="gs-garden-plusmark" d="M 50.3 41.2 C 50.1 46 49.9 54 49.7 58.8 M 41.3 49.8 C 46 50.1 54 50 58.7 49.6"/>';
+  svg.innerHTML = '<path class="gs-garden-plusframe" d="M 27 23 L 83 23 L 73 77 L 17 77 Z"/>'
+    + '<g class="gs-garden-plusshard">'
+    + '<path class="gs-garden-plusshadow" d="M 39 35 L 76 35 L 69 72 L 32 72 Z"/>'
+    + '<path class="gs-garden-plusbody" d="M 35 31 L 72 31 L 65 68 L 28 68 Z"/>'
+    + '<path class="gs-garden-plusedge" d="M 38.5 34.5 L 67.7 34.5 L 61.8 64.5 L 32.6 64.5 Z"/>'
+    + '<path class="gs-garden-plusmark" d="M 50 39.5 L 50 59.5 M 40 49.5 L 60 49.5"/>'
+    + '</g>';
   return svg;
 }
 
@@ -120,7 +128,7 @@ const swayStyle = (el, seed) => {
 const flowerName = flower => (flower.isAdd ? t('New map') : mapName(flower.info));
 /** "2026 March – April": the months a map has records in (empty for a map without records). */
 const periodOf = info => formatMonthPeriod(info.first, info.last, getLocale());
-/** The plus at the end of the line: a small seed in a dashed ring, pale like a bud, never plucked. */
+/** The plus at the end of the line (createPlus), faded like a bud behind an open flower, never plucked. */
 const ADD_FLOWER = Object.freeze({ key: ADD_MAP_KEY, isAdd: true, seed: 5, petals: null, info: Object.freeze({ tone: 'teal', isActive: false }) });
 const depthOpacity = tIdx => (tIdx === 0 ? 1 : Math.max(0.42, 1 - Math.abs(tIdx) * 0.13));
 /**
@@ -396,8 +404,6 @@ export function createGardenScene(ctx, initialProps) {
     const layer = h('div', 'gs-garden-headlayer');
     const depth = h('div', 'gs-garden-headdepth');
     const sway = h('div', 'gs-garden-headsway');
-    const ring = svgEl('svg', { class: 'gs-garden-ring', viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' });
-    ring.append(svgEl('circle', { class: 'gs-garden-ringcircle', cx: 50, cy: 50, r: 25.25 }));
     const gerbera = flower.isAdd ? null : createGerbera({
       petals: flower.petals, tone: flower.info.tone, mode: isReturning ? 'half' : 'full',
       marks: Math.abs(item.t) <= 1, className: 'gs-garden-gerbera',
@@ -420,7 +426,7 @@ export function createGardenScene(ctx, initialProps) {
     wrapper.append(box, button);
     headsHost.append(wrapper);
     const head = {
-      m, flower, wrapper, box, layer, depth, sway, ring, gerbera, button, folded: isReturning,
+      m, flower, wrapper, box, layer, depth, sway, gerbera, button, folded: isReturning,
       first: true, gerberaSig: null, item, leaving: false,
     };
     if (isReturning) later(() => { head.folded = false; render(); }, 40);
@@ -482,7 +488,6 @@ export function createGardenScene(ctx, initialProps) {
     head.sway.classList.toggle('g-sway', !r.reduce);
     swayStyle(head.sway, flower.seed);
     head.sway.style.transformOrigin = `${f1(50 - (g.lean / g.size) * 100)}% ${f1(50 + (g.stemH / g.size) * 100)}%`;
-    if (isAdd && !head.ring.isConnected) head.sway.prepend(head.ring);
 
     // flower drawing
     const mode = head.folded ? 'half' : 'full';
