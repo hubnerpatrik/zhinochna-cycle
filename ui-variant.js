@@ -26,7 +26,7 @@ let controller = null;
 /**
  * Applies the variant to the root element and imports the D entry (`load`) the first
  * time D becomes active. The classic variant touches nothing and loads nothing.
- * `setUiVariant()` (the Profile switch) changes it later without a reload.
+ * `setUiVariant()` (the Profile switch) changes it later without a reload; `unload` takes D down.
  */
 export function startUiVariant({
   location = globalThis.location,
@@ -34,6 +34,7 @@ export function startUiVariant({
   document = globalThis.document,
   reload = () => globalThis.location?.reload(),
   load,
+  unload,
 } = {}) {
   const resolved = resolveUiVariant({
     search: location?.search ?? '',
@@ -65,10 +66,14 @@ export function startUiVariant({
       if (!isVariant(next)) return;
       variant = next;
       try { storage?.setItem(UI_VARIANT_STORAGE_KEY, next); } catch { /* The choice lasts for this page only. */ }
+      const leaving = next === 'classic' && loaded;
+      if (leaving && unload) loaded = false;
       apply();
-      // D adds scene and shell markup that classic knows nothing about; a reload is the
-      // only clean way out once it has mounted (the hash keeps the screen).
-      if (next === 'classic' && loaded) reload();
+      if (!leaving) return;
+      // D takes its stage and shell down itself; without that hook a reload is the clean way out
+      // (the hash keeps the screen).
+      if (unload) unload();
+      else reload();
     },
   };
   return controller;

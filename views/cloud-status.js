@@ -1,21 +1,9 @@
 import { downloadFile } from '../browser-download.js';
 import { setText, translateDOM } from "../i18n.js";
 import { serializeBackup, backupFilename } from "../backup.js";
+import { cloudStatusInfo, publishCloudStatus, setCloudActions } from "../storage/cloud-status-feed.js";
 
 const BACKUP_URL_LIFETIME_MS = 1000;
-const STATUS_MESSAGES = {
-  loading: "Loading your cloud maps…",
-  saved: "Saved to your account",
-  saving: "Saving to your account…",
-  pending: "Changes saved on this device. Waiting to sync…",
-  error: "Cloud sync failed. Your changes remain on this device. Retry when connected.",
-  conflict: "Maps changed on another device. Download your local backup, then load the cloud version.",
-  "local-conflict": "Maps changed in another tab. Download your local backup, then reload.",
-  "too-large": "Your maps exceed the cloud storage limit. Download a backup and reduce their size.",
-  invalid: "Your account did not accept these maps. Download a backup and report the problem.",
-};
-const WARNING_STATES = ["error", "conflict", "local-conflict", "too-large", "invalid"];
-const RETRY_STATES = ["error", "pending", "too-large", "invalid"];
 
 export function setupCloudStatus(cloud) {
   const panel = document.getElementById("cloudStatusPanel");
@@ -30,12 +18,20 @@ export function setupCloudStatus(cloud) {
     });
   };
   const render = state => {
-    setText(message, STATUS_MESSAGES[state] || STATUS_MESSAGES.error);
-    panel.dataset.warning = WARNING_STATES.includes(state);
-    retry.hidden = !RETRY_STATES.includes(state);
-    reload.hidden = !["conflict", "local-conflict"].includes(state);
-    backup.hidden = panel.dataset.warning !== "true";
+    const info = cloudStatusInfo(state);
+    setText(message, info.message);
+    panel.dataset.warning = info.warning;
+    retry.hidden = !info.retry;
+    reload.hidden = !info.reload;
+    backup.hidden = !info.backup;
+    publishCloudStatus(state);
   };
+  const loadCloud = async () => {
+    download();
+    await cloud.loadCloud();
+    location.reload();
+  };
+  setCloudActions({ retry: () => cloud.check(), backup: download, reload: loadCloud });
   cloud.onStatus = render;
   render(cloud.statusValue || "loading");
   translateDOM(panel);
@@ -43,11 +39,7 @@ export function setupCloudStatus(cloud) {
   retry.onclick = () => { void cloud.check(); };
   reload.onclick = async () => {
     reload.disabled = true;
-    try {
-      download();
-      await cloud.loadCloud();
-      location.reload();
-    } catch { setText(message, STATUS_MESSAGES.error); }
+    try { await loadCloud(); } catch { render("error"); }
     finally { reload.disabled = false; }
   };
 }

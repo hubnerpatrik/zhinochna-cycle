@@ -9,7 +9,8 @@ import { renderAuthView } from "./views/auth.js";
 import { renderWelcomeView } from "./views/welcome.js";
 import { setupFeedback, concealFeedback } from './ui/feedback.js';
 import { initializeFieldErrors } from './ui/field-errors.js';
-import { startUiVariant } from "./ui-variant.js";
+import { currentUiVariant, startUiVariant } from "./ui-variant.js";
+import { provideAccount } from "./ui/variant-bridge.js";
 import { createStoreGate, gatedLoad } from "./auth/store-gate.js";
 
 const MAX_TIMER_DELAY_MS = 2_147_483_647;
@@ -41,13 +42,17 @@ let cloudUserId;
 // Variant D is opt-in (?ui=d): its code and styles are a separate chunk that classic never loads.
 // The chunk imports the singleton store, so it loads only once the account's storage is chosen.
 const storeGate = createStoreGate();
-let gardenLoaded = Promise.resolve();
+let gardenLoaded = Promise.resolve(null);
 startUiVariant({
   load: () => {
     gardenLoaded = gatedLoad(storeGate.ready, () => import("./garden/index.js").then(({ startGarden }) => startGarden()))()
-      .catch(error => console.error("Variant D failed to load", error));
+      .catch(error => { console.error("Variant D failed to load", error); return null; });
   },
+  // The switch to classic takes the garden down in place: no restart, the screen stays.
+  unload: () => { void gardenLoaded.then(stop => stop?.()); },
 });
+// The sign-in screens wear the garden's look while D is on (a small stylesheet of its own).
+if (currentUiVariant() === "d") import("./styles/spring/auth.css").catch(() => { /* The classic look stays. */ });
 initializeLanguage();
 initializeHelp();
 initializeFieldErrors();
@@ -67,7 +72,8 @@ function concealApp() {
 }
 
 function show(requestedMode, message = "", error = false, fieldErrors = []) {
-  const modeName = requestedMode;
+  // The new look has no public home page: signed-out visitors start on sign-in.
+  const modeName = requestedMode === "welcome" && currentUiVariant() === "d" ? "sign-in" : requestedMode;
   mode = modeName;
   concealApp();
   root.classList.remove("hidden");
@@ -138,6 +144,7 @@ async function enter(session, epoch = sessionEpoch) {
     mapModeBeforeLock = document.body.classList.contains("mobile-map-active");
     document.getElementById("accountEmail").textContent = user.email || "";
     document.getElementById("signOutBtn").onclick = signOut;
+    provideAccount({ email: user.email || "", signOut });
   }
   clearTimeout(expiryTimer);
   const untilExpiry = new Date(session.session.expiresAt).getTime() - Date.now();

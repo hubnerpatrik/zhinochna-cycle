@@ -1,0 +1,130 @@
+/* styles/spring/auth.css — the sign-in screens in the garden's look (Variant D, ?ui=d).
+   Loaded by bootstrap.js only while D is on, before any account is open (the garden chunk
+   waits for the account). Everything is scoped to html.theme-d .auth-shell, so the classic
+   sign-in never sees it. The world: warm paper with grain, two loud paint blots, a compass ring;
+   the form is a paper sheet with an ink edge and a hard shadow, like every garden dialog. */
+@import url("./fonts.css");
+
+/* The paper and its grain sit on <body>, so the teal blot (body::before) can lie under the sheet. */
+html.theme-d body.auth-locked {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.07 0 0 0 0 0.11 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(to bottom, #d8eaee, #f6f2e9 46%) fixed;
+}
+html.theme-d body.auth-locked::before {
+  content: ""; position: fixed; z-index: 0; pointer-events: none;
+  right: 3vw; top: 5vh; width: min(30vmax, 380px); aspect-ratio: 1.2; rotate: 12deg;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 100'%3E%3Cpath fill='%231e9fa4' d='M22 18C34 4 52 10 62 6S88-2 98 14s20 20 14 36-2 26-14 36-30 16-44 10-24 4-36-8S-2 66 6 52 10 32 22 18Z'/%3E%3Ccircle cx='8' cy='90' r='3' fill='%231e9fa4'/%3E%3Ccircle cx='112' cy='8' r='2.4' fill='%231e9fa4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html.theme-d .auth-shell {
+  --a-paper: #f6f2e9;
+  --a-snow: #fffdf8;
+  --a-ink: #17131c;
+  --a-soft: #4b4553;
+  --a-crimson: #da2149;
+  --a-teal: #1e9fa4;
+  --a-mustard: #d6b23a;
+  --a-display: "Zahrada Didona", "Zahrada Didona Cyrillic", "Bodoni MT Black", "Bodoni 72", Didot, ui-serif, Georgia, serif;
+  --a-text: "Zahrada Text", "Palatino Linotype", Palatino, "Book Antiqua", ui-serif, Georgia, serif;
+  position: fixed; inset: 0; z-index: 1; max-width: none; margin: 0; overflow-y: auto;
+  display: grid; place-items: center; padding: 88px 16px 32px;
+  color: var(--a-ink); font-family: var(--a-text); color-scheme: light;
+  background: transparent;
+}
+/* A compass ring high right and a crimson paint slash low left. */
+html.theme-d .auth-shell::before,
+html.theme-d .auth-shell::after {
+  content: ""; position: fixed; pointer-events: none; z-index: -1;
+}
+html.theme-d .auth-shell::before {
+  left: -12vmax; bottom: -10vmax; width: 70vmax; height: 26vmax; rotate: -18deg;
+  background: var(--a-crimson);
+  clip-path: polygon(0 38%, 8% 22%, 31% 14%, 58% 4%, 86% 0, 100% 12%, 94% 30%, 72% 46%, 54% 70%, 30% 88%, 9% 100%, 2% 74%);
+}
+html.theme-d .auth-shell::after {
+  right: -8vmax; top: -6vmax; width: 52vmax; height: 52vmax;
+  background:
+    radial-gradient(closest-side, transparent 96%, rgb(23 19 28 / 0.28) 96.4%, transparent 97%),
+    radial-gradient(closest-side, transparent 70%, rgb(23 19 28 / 0.18) 70.4%, transparent 71%),
+    repeating-conic-gradient(from 0deg, rgb(23 19 28 / 0.22) 0deg 0.5deg, transparent 0.5deg 10deg);
+  -webkit-mask: radial-gradient(closest-side, #000 99%, transparent 100%);
+  mask: radial-gradient(closest-side, #000 99%, transparent 100%);
+}
+
+/* The language picker top right, as an ink-edged tag like the HUD's. */
+html.theme-d .auth-shell .auth-language {
+  position: fixed; top: 12px; right: 12px; margin: 0; z-index: 2;
+}
+html.theme-d .auth-shell .auth-card {
+  position: relative; width: min(440px, 100%); padding: 28px 28px 24px;
+  border: 1px solid var(--a-ink); border-radius: 0; background: var(--a-snow);
+  box-shadow: 6px 6px 0 var(--a-ink);
+  animation: auth-sheet-in 220ms ease-out both;
+}
+html.theme-d .auth-shell .language-picker-trigger {
+  border: 1px solid var(--a-ink); border-radius: 0; background: var(--a-snow); box-shadow: 3px 3px 0 var(--a-ink);
+}
+/* The brand: a small inked tag over the title (the garden's "today" tag). */
+html.theme-d .auth-shell .auth-brand {
+  display: inline-block; margin: 0 0 14px; padding: 4px 10px;
+  background: var(--a-crimson); color: var(--a-snow);
+  clip-path: polygon(0 0, 100% 0, 96% 100%, 0 100%);
+  font-family: var(--a-text); font-size: 11px; font-weight: 700; letter-spacing: 0.2em;
+}
+html.theme-d .auth-shell .auth-card h1 {
+  margin: 0 0 10px; padding-bottom: 12px; border-bottom: 1px solid var(--a-ink);
+  font-family: var(--a-display); font-size: clamp(30px, 7vw, 40px); font-weight: 400; line-height: 1.02;
+  letter-spacing: -0.02em; color: var(--a-ink); text-wrap: balance;
+}
+html.theme-d .auth-shell .auth-card h1:focus { outline: none; }
+html.theme-d .auth-shell .auth-description,
+html.theme-d .auth-shell .auth-note { color: var(--a-soft); font-size: 15px; line-height: 1.45; }
+html.theme-d .auth-shell .auth-note { margin: 18px 0 0; padding-top: 12px; border-top: 1px dashed rgb(23 19 28 / 0.35); font-size: 13px; }
+html.theme-d .auth-shell .auth-form { gap: 16px; margin-top: 18px; }
+html.theme-d .auth-shell .auth-field,
+html.theme-d .auth-shell .auth-field > label {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--a-soft);
+}
+html.theme-d .auth-shell .auth-field input {
+  min-height: 44px; padding: 6px 2px; border: 0; border-bottom: 2px solid var(--a-ink); border-radius: 0;
+  background: transparent; box-shadow: none; color: var(--a-ink);
+  font-family: var(--a-text); font-size: 18px; letter-spacing: 0; text-transform: none;
+}
+html.theme-d .auth-shell .auth-field input:focus-visible {
+  outline: none; border-bottom-color: var(--a-crimson); background: rgb(30 159 164 / 0.10);
+}
+html.theme-d .auth-shell .password-toggle { color: var(--a-soft); border-radius: 0; }
+/* The submit: a skewed ink tag with a crimson shadow (the garden's primary button). */
+html.theme-d .auth-shell .btn.primary {
+  width: 100%; min-height: 48px; margin-top: 6px;
+  border: 1px solid var(--a-ink); border-radius: 0; background: var(--a-ink); color: var(--a-snow);
+  box-shadow: 4px 4px 0 var(--a-crimson);
+  font-family: var(--a-text); font-size: 14px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
+  transition: translate 150ms, box-shadow 150ms;
+}
+@media (hover: hover) {
+  html.theme-d .auth-shell .btn.primary:hover:not(:disabled) { translate: 0 -1px; box-shadow: 5px 5px 0 var(--a-crimson); background: var(--a-ink); }
+}
+html.theme-d .auth-shell .btn.primary:active:not(:disabled) { translate: 0 1px; box-shadow: 1px 1px 0 var(--a-crimson); }
+html.theme-d .auth-shell .btn.primary:disabled { opacity: 0.6; }
+html.theme-d .auth-shell .auth-feedback { font-size: 14px; }
+html.theme-d .auth-shell .auth-feedback[data-error="true"] { color: var(--a-crimson); }
+html.theme-d .auth-shell .auth-links { gap: 6px 18px; margin-top: 18px; }
+html.theme-d .auth-shell .auth-link {
+  padding: 6px 0; color: var(--a-ink); font-family: var(--a-text); font-size: 12px; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none;
+  border-bottom: 1px solid var(--a-ink);
+}
+@media (hover: hover) { html.theme-d .auth-shell .auth-link:hover { color: var(--a-crimson); border-color: var(--a-crimson); } }
+/* The new look has no public home page: the garden's title screen is home once signed in. */
+html.theme-d .auth-shell .auth-link[data-auth-mode="welcome"] { display: none; }
+/* "Checking your session…" before the card. */
+html.theme-d .auth-shell > p {
+  font-family: var(--a-display); font-size: 28px; letter-spacing: -0.01em;
+}
+@media (max-width: 420px) {
+  html.theme-d .auth-shell { padding-top: 76px; }
+  html.theme-d .auth-shell .auth-card { padding: 22px 18px 20px; box-shadow: 4px 4px 0 var(--a-ink); }
+}
+@keyframes auth-sheet-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { html.theme-d .auth-shell .auth-card { animation: none; } }

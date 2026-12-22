@@ -1,0 +1,16 @@
+/* styles/spring/fonts.css — the garden faces, shared by the stage (index.css) and the sign-in look (auth.css). */
+@font-face { font-family: "Zahrada Didona"; src: url("./fonts/zahrada-didona.ttf") format("truetype"); font-weight: 400 900; font-display: swap; }
+/* Zahrada Didona has no Cyrillic, and the next faces in the stack fall back to a thin regular
+   serif, so Ukrainian title words and headings lost all their weight. This face maps Cyrillic only
+   (unicode-range) to the heaviest installed system serif with Cyrillic: nothing is downloaded, and
+   it answers every weight so the browser does not fall through to the thin face. */
+@font-face {
+  font-family: "Zahrada Didona Cyrillic";
+  src: local("Georgia Bold"), local("Georgia-Bold"), local("PT Serif Bold"), local("PTSerif-Bold"),
+    local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Noto Serif Bold"), local("NotoSerif-Bold"),
+    local("Liberation Serif Bold"), local("LiberationSerif-Bold"), local("DejaVu Serif Bold"), local("DejaVuSerif-Bold");
+  font-weight: 400 900;
+  unicode-range: U+0400-052F, U+1C80-1C8F, U+2DE0-2DFF, U+A640-A69F;
+}
+@font-face { font-family: "Zahrada Text"; src: url("./fonts/zahrada-text-regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Zahrada Text"; src: url("./fonts/zahrada-text-bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }

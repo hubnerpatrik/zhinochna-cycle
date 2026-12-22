@@ -75,12 +75,26 @@ test('the Profile switch turns D on and off live and remembers the choice on thi
   assert.equal(currentUiVariant(), 'd');
   setUiVariant('classic');
   assert.equal(win.storage.getItem(UI_VARIANT_STORAGE_KEY), 'classic');
-  assert.equal(win.reloads, 1, 'leaving a mounted D reloads, so no D markup stays behind the classic UI');
+  assert.equal(win.reloads, 1, 'without an unload hook, leaving a mounted D reloads');
   assert.deepEqual([...win.root.classList.names], [], 'classic leaves no D class behind');
   setUiVariant('d');
   assert.equal(loads, 1, 'the D entry is imported once');
   setUiVariant('fancy');
   assert.equal(currentUiVariant(), 'd', 'unknown values are ignored');
+});
+
+test('with an unload hook the switch to classic and back runs live, without a reload', () => {
+  const win = fakeWindow({ search: '?ui=d' });
+  let loads = 0;
+  let unloads = 0;
+  startUiVariant({ ...win, load: () => { loads += 1; }, unload: () => { unloads += 1; } });
+  setUiVariant('classic');
+  assert.equal(win.reloads, 0, 'no restart');
+  assert.equal(unloads, 1, 'D takes itself down');
+  assert.deepEqual([...win.root.classList.names], []);
+  setUiVariant('d');
+  assert.equal(loads, 2, 'D mounts again');
+  assert.deepEqual([...win.root.classList.names].sort(), ['d-active', 'theme-d']);
 });
 
 test('switching to classic does not reload when D never mounted', () => {

@@ -236,9 +236,22 @@ function createSettingsSheet(ctx, parent, getPaused) {
   const classic = sheetButton();
   classic.label.textContent = t('Classic view');
   classic.button.addEventListener('click', () => { close(); ctx.onClassic(); });
+  // The account (email + sign out); the classic header with them sits under the stage.
+  const accountLine = el('p', 'gs-sheet-text gs-settings-account', dialog);
+  dialog.insertBefore(accountLine, actions);
+  const signOut = sheetButton();
+  signOut.label.textContent = t('Sign out');
+  signOut.button.addEventListener('click', () => { close(); ctx.account?.()?.signOut(); });
   const done = sheetButton('primary');
   done.label.textContent = t('Close');
   done.button.addEventListener('click', () => close());
+
+  function syncAccount() {
+    const account = ctx.account?.();
+    accountLine.hidden = !account?.email;
+    accountLine.textContent = account?.email ? `${t('Signed in as')} ${account.email}` : '';
+    signOut.button.hidden = !account?.signOut;
+  }
 
   function syncMotion() {
     const paused = Boolean(getPaused());
@@ -261,6 +274,7 @@ function createSettingsSheet(ctx, parent, getPaused) {
     open() {
       if (dialog.open && dialog.dataset.state === 'open') return;
       syncMotion();
+      syncAccount();
       dialog.dataset.state = 'open';
       if (!dialog.open) dialog.showModal();
       motion.button.focus();
