@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MemoryStorage } from './setup.js';
 globalThis.localStorage = new MemoryStorage();
 const { store } = await import('../store.js');
-const { readMaps, createGardenMap, renameGardenMap } = await import('../garden/spring/records.js');
+const { readMaps, createGardenMap, renameGardenMap, closeGardenMap, reopenGardenMap, deleteGardenMap, restoreGardenMap } = await import('../garden/spring/records.js');
 const { ADD_MAP_KEY, mapFlowerLabel, mapFlowers, mapLayoutId } = await import('../garden/spring/garden-model.js');
 const { createNavStore } = await import('../garden/spring/nav-store.js');
 
@@ -59,6 +59,39 @@ test('a new map is created and renamed through the classic store', () => {
   assert.equal(store.getMap(created.id).name, 'Renamed');
   assert.equal(renameGardenMap(created.id, ' '), false);
   assert.equal(store.getMap(created.id).name, 'Renamed');
+});
+
+test('the active map is closed through the classic store and reopened by Undo', () => {
+  store.reset();
+  const other = store.createMap('Other');
+  const map = store.createMap('Current');
+  store.entries['2026-12-01'] = { temp: 36.5 };
+  assert.equal(closeGardenMap(other.id), false, 'only the map that is open in the garden can be closed');
+  assert.equal(store.getMap(other.id).status, 'open');
+  assert.equal(closeGardenMap(map.id), true);
+  assert.equal(store.getMap(map.id).status, 'closed');
+  assert.equal(store.getActiveMapId(), null, 'a closed map is no longer the active map');
+  assert.equal(store.getMap(map.id).entries['2026-12-01'].temp, 36.5, 'its records are kept');
+  assert.equal(reopenGardenMap(map.id), true);
+  assert.equal(store.getMap(map.id).status, 'open');
+  assert.equal(store.getActiveMapId(), map.id, 'Undo makes it the active map again');
+});
+
+test('a map is deleted with a snapshot that Undo brings back', () => {
+  store.reset();
+  const kept = store.createMap('Kept');
+  const map = store.createMap('Gone');
+  store.entries['2026-12-02'] = { temp: 36.7 };
+  const snapshot = deleteGardenMap(map.id);
+  assert.ok(snapshot);
+  assert.equal(store.getMap(map.id), null);
+  assert.equal(store.getActiveMapId(), null);
+  assert.ok(store.getMap(kept.id), 'other maps stay');
+  assert.equal(deleteGardenMap('missing'), null, 'a missing map deletes nothing');
+  assert.equal(restoreGardenMap(snapshot), true);
+  assert.equal(store.getMap(map.id).entries['2026-12-02'].temp, 36.7);
+  assert.equal(store.getActiveMapId(), map.id, 'the restored map is active again when nothing else was opened');
+  assert.equal(restoreGardenMap(snapshot), false, 'a map is restored only once');
 });
 
 test('the garden line steps over maps and the plus at its end', () => {
