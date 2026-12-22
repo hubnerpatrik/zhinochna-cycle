@@ -3,8 +3,8 @@
 // Reads store.entries (with the legacy fertile range folded into `isFertile`, as the
 // classic calendar shows it) and writes through the classic save path: store.updateEntry
 // semantics, applyFertileDays for the hand-set fertile mark, and persistStore() (version CAS,
-// mutation_id, validation). Fields the garden does not edit (crossed cells, the Markers
-// editor's last type) are kept untouched. Writes happen only on Save, on Clear after confirmation, or on Undo.
+// mutation_id, validation). Fields the garden does not edit (chart markers, crossed rows)
+// are kept untouched. Writes happen only on Save, on Clear after confirmation, or on Undo.
 
 import { store } from '../../store.js';
 import { persistStore } from '../../ui/modal-shared.js';
@@ -20,7 +20,6 @@ export const GARDEN_FIELDS = Object.freeze([
   'sensation', 'stretch', 'visible', 'sediment', 'consistency', 'color', 'colorOther',
   'cervixFirmness', 'cervixHeight', 'cervixOpenness',
   'sex', 'isFertile', 'isPeak', 'other',
-  'markers', 'marker', 'markerPointType', // the legacy single marker is folded into `markers`
 ]);
 
 /** All day records of the active map, each with `isFertile` as the calendar shows it. */
@@ -68,7 +67,7 @@ export function saveEntry(key, built) {
   return false;
 }
 
-/** Removes what the day page shows (crossed cells stay). Returns true on success. */
+/** Removes the day's observations (chart-only fields stay). Returns true on success. */
 export function clearEntry(key) {
   return saveEntry(key, {});
 }

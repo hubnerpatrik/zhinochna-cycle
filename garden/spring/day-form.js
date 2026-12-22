@@ -8,7 +8,7 @@
 import { t } from '../../i18n.js';
 import { createBrushStroke, createSkewTag } from './atl.js';
 import { getTimeAdjustment } from '../../core.js';
-import { MARKER_FIELDS, NOTE_MAX, bleedingForIntensity, parseTemp } from './day-draft.js';
+import { NOTE_MAX, bleedingForIntensity, parseTemp } from './day-draft.js';
 import { h, nextId } from './day-dom.js';
 import { REDUCED, SPRING_SNAP, animateTo, prefersReducedMotion, setTo } from './motion.js';
 import { createTimePicker } from './time-picker.js';
@@ -26,9 +26,6 @@ const COLOR = [['white', 'White'], ['whiteTranslucent', 'White-translucent'], ['
 const FIRMNESS = [['hard', 'Hard'], ['soft', 'Soft']];
 const HEIGHT = [['low', 'Low'], ['medium', 'Middle'], ['high', 'High']];
 const OPENNESS = [['closed', 'Closed'], ['medium', 'Medium'], ['open', 'Open']];
-// The classic Markers editor's values; '' = None.
-const MARKER_VALUES = [['', 'None'], ['P', 'P'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['↑', '↑'], ['↓1', '↓1']];
-const MARKER_LABELS = { bbt: 'BBT Marker', mucus: 'Mucus Marker', cervix: 'Cervix Marker' };
 
 /* ── Entrance motion shared with the page ─────────────────────────────── */
 
@@ -261,12 +258,9 @@ export function createDayForm(env) {
   addStatic(s4, createChoice(env, { legend: 'Height', field: 'cervixHeight', options: HEIGHT, clearable: true, seed: 2 }));
   sections.push(s4);
 
-  /* V Markers: the chart's hand-set marks (classic Markers editor and Fertile range) */
-  const s5 = createSection(env, { numeral: 'V', title: 'Markers' });
+  /* V Marked by hand (the BBT, mucus and cervix markers are set on the chart) */
+  const s5 = createSection(env, { numeral: 'V', title: 'Marked by hand' });
   addStatic(s5, createSwitchRow(env, { label: 'Jump control of STM', field: 'isPeak', seed: 0 }));
-  MARKER_FIELDS.forEach(([type, field], index) => addStatic(s5, createSelectRow(env, {
-    label: MARKER_LABELS[type], field, options: MARKER_VALUES, seed: index + 1, none: '__none',
-  })));
   addStatic(s5, createSwitchRow(env, { label: 'Fertile day (marked by me)', field: 'isFertile', seed: 2 }));
   sections.push(s5);
 

@@ -40,19 +40,6 @@ test('a period saved without intensity is kept until the intensity changes', () 
   assert.equal(bleedingForIntensity('spotting'), 'spotting');
 });
 
-test('markers round-trip with their point type and are dropped when empty', () => {
-  const markers = { bbt: { value: '1', pointType: 'adjusted' }, mucus: { value: 'P', pointType: 'temp' }, cervix: { value: '', pointType: 'temp' } };
-  const draft = toDraft({ markers });
-  assert.equal(draft.markerBbt, '1');
-  assert.equal(draft.markerMucus, 'P');
-  assert.deepEqual(buildEntry(draft), { markers });
-  assert.deepEqual(buildEntry({ ...draft, markerBbt: '', markerMucus: '' }), {});
-});
-
-test('legacy single marker opens in its own type', () => {
-  assert.equal(toDraft({ marker: '3', markerColor: 'orange' }).markerCervix, '3');
-});
-
 test('"other" texts are kept only for the "other" choice and trimmed', () => {
   const d = { ...toDraft(undefined), tempFactors: 'stress', tempFactorsOther: 'x', color: 'other', colorOther: '  pink ' };
   assert.deepEqual(buildEntry(d), { tempFactors: 'stress', color: 'other', colorOther: 'pink' });
