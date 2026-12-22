@@ -21,7 +21,7 @@ import { DATA_COLORS, INK, TONE_COLORS } from './palette.js';
 import {
   createCompassLines, createPaintBlot, createSkewTag,
 } from './atl.js';
-import { createUnderline, paintIn } from './underline.js';
+import { createUnderline } from './underline.js';
 import { createGerbera } from './gerbera.js';
 import {
   COUNTER_BLOT, bezier, compassReach, factsOf, noteOf, panelBox, raggedEdge,
@@ -306,10 +306,10 @@ function createDateBlock(compact) {
     brush?.remove();
     brush = h('div', 'gs-month-caption-brush', { 'aria-hidden': 'true' });
     // No bristle lines: thin white streaks through small caps read as smudges, not paint.
-    const underline = createUnderline({ color: colors.accent, seed: current.day, hover: false, state: instant ? 'on' : 'off', className: 'gs-month-fill' });
+    const underline = createUnderline({ kind: 'label', color: colors.accent, seed: current.day, state: instant ? 'on' : 'off', className: 'gs-month-fill' });
     brush.append(underline.el);
     caption.prepend(brush);
-    if (!instant) paintIn(underline, ms(delay * 0.6));
+    if (!instant) underline.paintIn(ms(delay * 0.6));
   }
 
   return { el, update };
@@ -512,7 +512,7 @@ function createDayPanel(initial) {
       if (current.isFuture) {
         parts.openBrush = h('span', 'gs-month-open-dashed', { 'aria-hidden': 'true' });
       } else {
-        parts.openBrush = createUnderline({ color: colors.accent, seed: 1, hover: false, state: 'on', className: 'gs-month-open-brush' }).el;
+        parts.openBrush = createUnderline({ kind: 'label', color: colors.accent, seed: 1, state: 'on', className: 'gs-month-open-brush' }).el;
       }
       parts.open.prepend(parts.openBrush);
       parts.brushKey = brushKey;

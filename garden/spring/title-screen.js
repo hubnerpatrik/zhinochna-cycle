@@ -231,7 +231,7 @@ export function createTitleScreen(ctx, initialProps) {
       'data-accent': item.accent.text === SNOW ? 'snow' : 'ink',
     });
     const strokeBox = h('span', 'gs-title-stroke', { 'aria-hidden': 'true' });
-    const brush = createUnderline({ color: item.accent.fill, seed: index, size: 'lg', hover: false, className: 'gs-title-fill-abs' });
+    const brush = createUnderline({ kind: 'title', color: item.accent.fill, seed: index, className: 'gs-title-fill-abs' });
     strokeBox.appendChild(brush.el);
     const word = h('span', item.hollow ? 'g-hollow gs-title-wordtext' : 'gs-title-wordtext');
     const scatter = createScatterText({ text: t(item.word), seed: index * 7 + 3, delay: (0.18 + index * WORD_STEP) * speed, spread: 1.6 });

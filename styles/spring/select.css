@@ -36,11 +36,11 @@
   display: flex; align-items: center; min-height: 2.5rem; padding: 0 0.75rem 0 1.625rem; cursor: pointer; user-select: none;
   font-size: 16px; line-height: 1.2; color: var(--gs-sheet-ink);
 }
-/* The garden underline (garden/spring/underline.js): the chosen value sits on the teal swathe, the
-   option under the pointer or the arrow keys on its thin stroke. It stays inside the list, so its
-   hairline does not run past the tail here. */
+/* The garden underline (garden/spring/underline.js): the chosen value sits on the teal swathe with
+   the snow line through it, the option under the pointer or the arrow keys gets the ink hairline
+   alone, drawn in just under its words. It stays inside the list (no overshoot here). */
 .gs-select-underline { left: 0.125rem; right: 0.25rem; top: -1px; bottom: -1px; z-index: -1; }
-.gs-select-underline.gs-ul { --ul-rule-y: 80%; --ul-rule-over: 0%; --ul-rule-split: 100%; --ul-strip-top: 24%; --ul-strip-bottom: 22%; }
+.gs-select-underline.gs-ul { --ul-line-y: calc(50% + 0.4em); --ul-line-left: 1.5rem; --ul-shine-w: 70%; }
 /* The chosen value carries the same ▶ as the day page's chosen cells. */
 .gs-select-option[aria-selected="true"]::after {
   content: "\25B6" / ""; position: absolute; left: 0.875rem; top: 50%; translate: 0 -50%; font-size: 9px; line-height: 1;

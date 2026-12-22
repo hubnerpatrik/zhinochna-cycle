@@ -22,11 +22,13 @@ import {
 } from './motion.js';
 import { INK, INK_SOFT, SNOW, TONE_COLORS } from './palette.js';
 import { createCounterPlate, createSkewTag } from './atl.js';
-import { createUnderline, paintIn } from './underline.js';
+import { createUnderline } from './underline.js';
 import { createGerbera } from './gerbera.js';
 
 /** Side of the fixed head box in px; must match `.gs-garden-headbox` in styles/spring/garden.css. */
 const HEAD_BOX = 400;
+/** ms after the caption starts moving in until the map name has landed and its swathe paints in. */
+const NAME_LANDS = 220;
 /** motion's default tween ease for properties without an explicit one. */
 const DEFAULT_EASE = 'cubic-bezier(.25,.1,.35,1)';
 const NS = 'http://www.w3.org/2000/svg';
@@ -599,7 +601,7 @@ export function createGardenScene(ctx, initialProps) {
     const tags = h('div', 'gs-garden-captags');
     const nameBox = h('div', 'gs-garden-capname');
     const brush = h('div', 'gs-garden-capbrush');
-    const stroke = createUnderline({ color: TONE_COLORS[info.tone].accent, seed: flower.seed, size: 'lg', hover: false, state: animate ? 'off' : 'on', className: 'gs-garden-capstroke' });
+    const stroke = createUnderline({ kind: 'heading', color: TONE_COLORS[info.tone].accent, seed: flower.seed, state: animate ? 'off' : 'on', className: 'gs-garden-capstroke' });
     brush.append(stroke.el);
     const span = h('span', 'gs-garden-capword');
     nameBox.append(brush, span);
@@ -613,12 +615,12 @@ export function createGardenScene(ctx, initialProps) {
       if (r.reduce) {
         setTo(el, { opacity: 0 });
         animateTo(el, { opacity: 1 }, REDUCED);
-        paintIn(stroke);
+        stroke.paintIn();
       } else {
         setTo(el, { opacity: 0, x: -56, skewX: -16 });
         animateTo(el, { opacity: 1, x: 0, skewX: 0 }, SPRING_SNAP, { delay });
-        // The underline draws itself in from the left (transform only) once the caption lands.
-        paintIn(stroke, delay);
+        // The swathe draws itself in from the left (transform only) once the name has landed.
+        stroke.paintIn(delay + NAME_LANDS);
         setTo(span, { scale: 1.12, rotate: -5 });
         animateTo(span, { scale: 1, rotate: 0 }, SPRING_SNAP, { delay: delay + 60 });
       }
@@ -663,7 +665,8 @@ export function createGardenScene(ctx, initialProps) {
     caption.nameBox.style.marginLeft = `${r.compact ? 4 : nameSize * 0.12}px`;
     // The tags sit on the slab's top edge, just clear of the cap line (scales with the name).
     caption.nameBox.style.marginTop = `${f1(10 - nameSize * 0.11)}px`;
-    caption.span.style.fontSize = `${nameSize}px`;
+    // On the name box, so the underline under the word is sized in em of the name too.
+    caption.nameBox.style.fontSize = `${nameSize}px`;
     caption.span.style.color = tone.ink;
     caption.span.style.textShadow = `0.04em 0.045em 0 ${tone.ink === SNOW ? INK : SNOW}`;
     fillTags(caption, focused);

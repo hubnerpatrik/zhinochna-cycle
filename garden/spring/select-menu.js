@@ -3,7 +3,8 @@
 // The browser's own drop-down (blue system highlight, system font) breaks the garden's paper look.
 // Each <select> under the garden (stage, garden sheets and the classic editors opened over it)
 // gets a trigger button and a paper listbox in the time picker's look; the chosen option sits on
-// the garden's teal underline, the option under the pointer or arrow keys on its thin stroke. The native <select> stays in the DOM, hidden, as the only source of truth:
+// the garden's teal swathe, the option under the pointer or the arrow keys gets an ink hairline
+// drawn in under its words. The native <select> stays in the DOM, hidden, as the only source of truth:
 // forms, labels, names and every `select.value = …` keep working, and a pick sets its value and
 // fires the usual input/change events.
 //
@@ -161,7 +162,7 @@ export function enhanceSelect(select) {
       item.setAttribute('aria-selected', String(index === current));
       if (option.disabled) item.setAttribute('aria-disabled', 'true');
       item.dataset.index = String(index);
-      const underline = createUnderline({ color: 'var(--g-teal, #1e9fa4)', seed: index, state: index === current ? 'on' : 'off', className: 'gs-select-underline' });
+      const underline = createUnderline({ kind: 'option', color: 'var(--g-teal, #1e9fa4)', seed: index, state: index === current ? 'on' : 'off', className: 'gs-select-underline' });
       underlines[index] = underline;
       item.append(underline.el, document.createTextNode(option.textContent));
       return item;

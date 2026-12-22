@@ -156,12 +156,12 @@
 
 .gs-day-row { position: relative; min-width: 0; min-height: 4rem; padding: 0.625rem 0 0.625rem 232px; }
 .gs-day-row--compact { min-height: 0; padding: 0.75rem 0 0.875rem; }
-.gs-day-row-brush { top: 10px; left: -2.5rem; width: 252px; height: 44px; }
-/* The hairline runs under the label and stops short of the field beside it. */
-.gs-day-row-brush.gs-ul { --ul-rule-y: 78%; --ul-rule-over: 5%; --ul-rule-split: 88%; --ul-strip-top: 30%; --ul-strip-bottom: 28%; }
-.gs-day-row--compact .gs-day-row-brush { top: 5px; left: -1.5rem; width: min(70%, 300px); height: 36px; }
+/* The row's underline covers the row and its rule: the slim swathe sits behind the label, the
+   hairline lights the rule at the row's foot from end to end. */
+.gs-day-row-brush { top: 0; right: -28px; bottom: 0; left: -12px; --ul-paint-left: calc(12px - 2.5rem); --ul-paint-top: 14px; --ul-paint-w: 252px; --ul-paint-h: 36px; }
+.gs-day-row--compact .gs-day-row-brush { --ul-paint-left: calc(12px - 1.5rem); --ul-paint-top: 7px; --ul-paint-w: min(70%, 300px); --ul-paint-h: 32px; }
 /* The temperature label is taller (4rem): its slab and marker follow the label's centre. */
-.gs-day-row:not(.gs-day-row--compact):has(> .gs-day-label--tall) .gs-day-row-brush { top: 20px; }
+.gs-day-row:not(.gs-day-row--compact):has(> .gs-day-label--tall) .gs-day-row-brush { --ul-paint-top: 24px; }
 .gs-day-row:not(.gs-day-row--compact):has(> .gs-day-label--tall) .gs-day-row-marker { top: 37px; }
 .gs-day-row-marker {
   position: absolute; z-index: 10; top: 26.5px; left: -1rem; pointer-events: none;

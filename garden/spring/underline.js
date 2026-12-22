@@ -1,16 +1,18 @@
 // garden/spring/underline.js — the garden's one underline: a dry-brush swathe behind a word.
 // ─────────────────────────────────────────────
-// Shared by every place in the new look that marks a word as hovered, focused or chosen (title
-// menu, the garden's map name, the month's weekday and Open petal, day page rows, drop-down
-// options). One element, three states, all switched by classes:
-//   off   – nothing
-//   hover – a thin frayed stroke under the word and a crisp hairline, drawn in from the left
-//   on    – the full swathe drawn over it (with its spatter); the hairline stays
-// The look of "on" comes in three variations, picked by `data-underline` on <html> (default A):
-//   A – swathe + a crisp hairline through its lower part that overshoots the frayed tail
-//       (snow inside the paint, ink past it)
-//   B – swathe with a snow strip through its middle: the word sits on the strip in ink
-//   C – a lighter, lower dry stroke with more spatter and no hairline
+// Shared by every place in the new look that marks a word as hovered, focused or chosen. One
+// language everywhere (a torn swathe in the place's colour, a crisp hairline, frayed ends and a
+// few drops of spatter); each kind of place gets its own combination of those pieces:
+//   title   – title menu words: big streaked swathe, a snow line through it at the baseline and
+//             an ink hairline that runs far on past the tail (the caption tag hangs from it)
+//   heading – the garden's map name: the same, plus spatter at both ends; paints in after the
+//             name has landed
+//   row     – day page rows: a slimmer clean swathe behind the label (the row adds its ▶), and the
+//             row's own hairline lit in ink from the label to the row's end
+//   option  – drop-down options: swathe with the snow line through it, ink past its tail
+//   label   – small caps labels (weekday, Open petal): compact swathe with spatter, no hairline
+// States, switched by classes: off – nothing; hover – the ink hairline only, drawn in from the
+// left; on – the swathe drawn in, then the hairline shooting on past the tail.
 // Shapes are baked once (torn edges in the path, no live SVG filters) and stretched to the box;
 // motion is transform/opacity only (styles/spring/underline.css).
 
@@ -75,7 +77,7 @@ function drop(x, y, rx, ry) {
   return poly(pts);
 }
 
-/** One baked underline: { body, streaks, spatter, spatterExtra, strip }. */
+/** One baked underline: { body, streaks, spatter, spatterExtra }. */
 function bake(seed) {
   const r = rng(seed * 37 + 11);
   const headX = 18 + r() * 6;
@@ -100,7 +102,8 @@ function bake(seed) {
     return `M ${f(x0)} ${fy(y)} L ${f(x1)} ${fy(y + (r() - 0.5) * 2)} L ${f(x1 - 30)} ${fy(y + h)} L ${f(x0 + 12)} ${fy(y + h * 1.4)} Z`;
   }).join(' ');
 
-  // Spatter flicked off the ends: a few drops always, more for the lighter variation.
+  // Spatter flicked off the ends: a few drops by the tail always, more at both ends for the
+  // places that want a splashier swathe (headings, small labels).
   const flick = (n, near) => Array.from({ length: n }, () => {
     const right = near === 'tail' || r() > 0.3;
     const x = right ? 340 + r() * 52 : 4 + r() * 30;
@@ -110,15 +113,9 @@ function bake(seed) {
     return drop(x, y, rad * 1.3, rad);
   });
   const spatter = flick(4, 'tail');
-  const spatterExtra = flick(7, 'both');
+  const spatterExtra = flick(5, 'both');
 
-  // Variant B's snow strip, in its own 100 × 100 box: ends torn in a few zig-zags.
-  const sr = rng(seed * 53 + 7);
-  const left = Array.from({ length: 5 }, (_, i) => [7 + sr() * 4, 100 - i * 25]);
-  const right = Array.from({ length: 5 }, (_, i) => [88 + sr() * 5, i * 25]);
-  const strip = `M ${[[left.at(-1)[0] + 2, 0], ...right, ...left].map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(0)}`).join(' L ')} Z`;
-
-  return { body, streaks, spatter, spatterExtra, strip };
+  return { body, streaks, spatter, spatterExtra };
 }
 
 export const UNDERLINE_SHAPES = Object.freeze([1, 2, 3, 4].map(bake));
@@ -128,29 +125,32 @@ export function underlineShape(seed = 0) {
   return UNDERLINE_SHAPES[((Math.trunc(seed) % n) + n) % n];
 }
 
+/** The pieces each kind of place combines (see the header). */
+export const UNDERLINE_KINDS = Object.freeze({
+  title: Object.freeze({ streaks: true, line: true, shine: true, extra: false }),
+  heading: Object.freeze({ streaks: true, line: true, shine: true, extra: true }),
+  row: Object.freeze({ streaks: false, line: true, shine: false, extra: false }),
+  option: Object.freeze({ streaks: false, line: true, shine: true, extra: false }),
+  label: Object.freeze({ streaks: false, line: false, shine: false, extra: true }),
+});
+
 /** The state an item's underline shows: chosen or focused → on, pointer over it → hover. */
 export function underlineState({ selected = false, focused = false, hovered = false } = {}) {
   if (selected || focused) return 'on';
   return hovered ? 'hover' : 'off';
 }
 
-/** Draws `underline` in (off → on) after `delay` ms, on the next frame so the transition runs. */
-export function paintIn(underline, delay = 0) {
-  const run = () => requestAnimationFrame(() => underline.update({ state: 'on' }));
-  if (delay > 0) setTimeout(run, delay); else run();
-}
-
-function svg(className, paths, color, viewBox = `0 0 ${W} 60`) {
+function svg(className, paths, color) {
   const el = document.createElementNS(SVG_NS, 'svg');
-  el.setAttribute('viewBox', viewBox);
+  el.setAttribute('viewBox', `0 0 ${W} 60`);
   el.setAttribute('preserveAspectRatio', 'none');
   el.setAttribute('focusable', 'false');
   el.setAttribute('class', className);
   for (const [d, cls] of paths) {
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('d', d);
+    path.setAttribute('fill', color);
     if (cls) path.setAttribute('class', cls);
-    else path.setAttribute('fill', color);
     el.append(path);
   }
   return el;
@@ -166,39 +166,70 @@ function span(className, ...children) {
 const STATE_CLASSES = { off: [], hover: ['is-hover'], on: ['is-hover', 'is-on'] };
 
 /**
- * The underline element. Position and size it with `className` (it is absolutely positioned and
- * stretches the shape to its box, like the old brush stroke). `size: 'lg'` keeps the dry streaks
- * (big title ribbons). `color` is the paint (any CSS colour, also a var()). `hover: false` leaves
- * out the thin stroke for places that only go off ↔ on (one painted layer less to raster).
+ * The underline element, absolutely positioned: its box is placed by `className` per place and
+ * the swathe stretches to it (rows move the swathe inside a wider box, see underline.css).
+ * `kind` picks the combination (UNDERLINE_KINDS), `color` the paint (any CSS colour, also a
+ * var()), `seed` one of the baked shapes. update({ state }) switches at once; paintIn(delay)
+ * draws the swathe in after `delay` ms, and any later update or paintIn cancels a pending one.
  */
 export function createUnderline(props = {}) {
-  const state = { color: 'var(--g-teal)', seed: 0, state: 'off', size: 'md', hover: true, className: '', ...props };
+  const state = { kind: 'option', color: 'var(--g-teal)', seed: 0, state: 'off', className: '', ...props };
+  const parts = UNDERLINE_KINDS[state.kind];
+  if (!parts) throw new Error(`Unknown underline kind: ${state.kind}`);
   const el = span('');
   el.setAttribute('aria-hidden', 'true');
   let built = '';
+  let timer = 0;
+  let frame = 0;
 
   const build = () => {
     const shape = underlineShape(state.seed);
-    const thin = state.hover && span('gs-ul-layer gs-ul-thin', span('gs-ul-in', svg('gs-ul-art', [[shape.body]], state.color)));
-    const full = span('gs-ul-layer gs-ul-full', span('gs-ul-in',
-      svg('gs-ul-art', [[shape.body], [shape.streaks, 'gs-ul-streaks']], state.color),
-      svg('gs-ul-spatter', [...shape.spatter.map(d => [d]), ...shape.spatterExtra.map(d => [d, 'gs-ul-extra'])], state.color),
-    ));
-    const strip = svg('gs-ul-strip', [[shape.strip, 'gs-ul-strip-paper']], '', '0 0 100 100');
-    el.replaceChildren(...(state.hover ? [thin] : []), full, strip, span('gs-ul-rule'));
-    // The extra spatter of variation C takes the paint colour like the rest.
-    for (const path of el.querySelectorAll('.gs-ul-extra')) path.setAttribute('fill', state.color);
+    const art = [[shape.body], ...(parts.streaks ? [[shape.streaks, 'gs-ul-streaks']] : [])];
+    const drops = [...shape.spatter.map(d => [d]), ...(parts.extra ? shape.spatterExtra.map(d => [d, 'gs-ul-extra']) : [])];
+    const paint = span('gs-ul-paint',
+      span('gs-ul-layer', span('gs-ul-in', svg('gs-ul-art', art, state.color), svg('gs-ul-spatter', drops, state.color))),
+      ...(parts.shine ? [span('gs-ul-shine')] : []));
+    // The ink hairline sits under the paint: inside the swathe the paint (and its snow line)
+    // covers it, past the tail and between the frayed fingers it shows.
+    el.replaceChildren(...(parts.line ? [span('gs-ul-line')] : []), paint);
   };
 
   const render = () => {
     const key = `${state.seed}|${state.color}`;
     if (key !== built) { built = key; build(); }
-    el.className = ['gs-ul', `gs-ul--${state.size}`, ...(STATE_CLASSES[state.state] || []), state.className].filter(Boolean).join(' ');
+    el.className = ['gs-ul', `gs-ul--${state.kind}`, ...(STATE_CLASSES[state.state] || []), state.className].filter(Boolean).join(' ');
+  };
+
+  const cancel = () => {
+    if (timer) clearTimeout(timer);
+    if (frame) cancelAnimationFrame(frame);
+    timer = 0;
+    frame = 0;
   };
 
   render();
   return {
     el,
-    update(partial) { Object.assign(state, partial); render(); },
+    update(partial) {
+      cancel();
+      Object.assign(state, partial);
+      render();
+    },
+    paintIn(delay = 0) {
+      cancel();
+      // Two frames: a freshly inserted element must be styled "off" once, or nothing transitions.
+      const run = () => {
+        timer = 0;
+        frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(() => {
+            frame = 0;
+            state.state = 'on';
+            render();
+          });
+        });
+      };
+      if (delay > 0) timer = setTimeout(run, delay);
+      else run();
+    },
   };
 }
