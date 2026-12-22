@@ -53,6 +53,12 @@ test("the garden demo is selected with ?demo=garden and keeps its own storage", 
   assert.equal(demoNamespace("default"), "cycle-development:");
 });
 
+test("?demo=new opens a fresh account in its own storage, for the first run", () => {
+  assert.equal(demoChoice("?ui=d&demo=new"), "new");
+  const namespaces = new Set(["default", "garden", "new"].map(demoNamespace));
+  assert.equal(namespaces.size, 3);
+});
+
 test("the garden demo spans June to December 2026 and never records data after today", () => {
   const entries = garden.createGardenEntries();
   const keys = Object.keys(entries).sort();

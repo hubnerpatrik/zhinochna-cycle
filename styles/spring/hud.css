@@ -270,6 +270,8 @@
 /* My Profile modal (garden/spring/profile-dialog.js): the classic editor on a gs-sheet. */
 .gs-profile { width: min(640px, calc(100vw - 16px)); }
 .gs-profile-dialog-close { float: right; min-height: 36px; padding: 0 14px; font-size: 11px; }
+/* The welcome sheet (first profile setup) closes only by saving. */
+.gs-profile-dialog-close[hidden] { display: none; }
 .gs-profile .screen, .gs-profile .screen-shell { margin: 0; padding: 0; max-width: none; min-height: 0; background: none; }
 /* Like every sheet title, the head stands on a hairline rule (sheet.css .gs-sheet-title). */
 .gs-profile .screen-hero { max-width: none; margin: 0 0 20px; padding: 0 0 12px; border-bottom: 1px solid var(--gs-sheet-ink); text-align: left; }

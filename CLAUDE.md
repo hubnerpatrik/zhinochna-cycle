@@ -20,7 +20,8 @@ npm test        # node --test test/*.test.js
 node --test test/store.test.js                        # single test file
 node --test --test-name-pattern="conflict" test/*.test.js  # tests matching a name
 npm run dev     # Vite; set VITE_DEV_AUTH_BYPASS=true in .env.development.local for local UI without sign-in
-                # (empty dev storage is seeded with a demo profile and map from dev/demo-data.js)
+                # (empty dev storage is seeded with a demo profile and map from dev/demo-data.js;
+                # ?demo=garden = fixed garden story, ?demo=new = fresh unseeded account for the first run)
 npx vercel dev  # full stack with API (needs .env with DATABASE_URL, VITE_NEON_AUTH_URL)
 npm run db:migrate
 ```
