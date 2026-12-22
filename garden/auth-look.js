@@ -20,7 +20,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const MOTTO = 'UNUM PETALUM · UNUS DIES';
 const PETALS = 28;
 const PETAL_LENGTH = 100;
-const PETAL_BASE = 18;
+const PETAL_BASE = 21;
 const HUB = 21;
 
 function roman(value) {
@@ -48,51 +48,23 @@ function svg(tag, attrs, parent) {
 
 const f = value => value.toFixed(2);
 
-/** A gerbera ray petal pointing up from the hub with a small notched tip (as in the garden). */
-function petalPath(w, L = PETAL_LENGTH, r0 = PETAL_BASE) {
-  const mid = -r0 - (L - r0) * 0.3;
-  return `M 0 ${-r0} C ${f(w * 0.95)} ${f(mid)}, ${f(w * 1.05)} ${f(-L * 0.8)}, ${f(w * 0.72)} ${f(-L * 0.965)} `
-    + `L ${f(w * 0.26)} ${-L} L 0 ${f(-L * 0.972)} L ${f(-w * 0.26)} ${-L} L ${f(-w * 0.72)} ${f(-L * 0.965)} `
-    + `C ${f(-w * 1.05)} ${f(-L * 0.8)}, ${f(-w * 0.95)} ${f(mid)}, 0 ${-r0} Z`;
-}
-
-// The illustration's fixed petal pattern, counted from the top, counter-clockwise.
-// crimson = solid crimson with a snow drop, tint = sakura wash, hatch = teal hatching over the wash,
-// paper = plain paper, open = dashed outline only.
-const PATTERN = ['crimson', 'crimson', 'crimson', 'crimson', 'crimson', 'tint', 'tint', 'tint', 'tint',
-  'hatch', 'hatch', 'hatch', 'hatch', 'hatch', 'tint', 'tint', 'tint', 'tint', 'tint', 'tint',
-  'paper', 'paper', 'paper', 'open', 'open', 'open', 'open', 'open'];
-const RINGED = new Set([1, 5, 7, 9, 11, 13, 15, 17, 19]);
-
-/** One petal's drawing in the garden's ink style. */
-function petalArt(kind, w, parent, index = -1) {
-  const d = petalPath(w);
-  const g = svg('g', { class: `ga-pt is-${kind}` }, parent);
-  svg('path', { d, class: 'ga-pt-body' }, g);
-  if (kind === 'open') return g;
-  if (kind === 'hatch') svg('path', { d, class: 'ga-pt-hatch' }, g);
-  if (kind === 'crimson') svg('path', { d: 'M 0 -84.2 C 1.9 -81, 1.9 -78.6, 0 -77.6 C -1.9 -78.6, -1.9 -81, 0 -84.2 Z', class: 'ga-pt-drop' }, g);
-  if (RINGED.has(index)) svg('circle', { cx: 0, cy: -64, r: 2.5, class: 'ga-pt-ring' }, g);
-  return g;
-}
-
-function defs(parent, id) {
-  const box = svg('defs', {}, parent);
-  const hatch = svg('pattern', { id: `${id}-hatch`, width: 3.4, height: 3.4, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(38)' }, box);
-  svg('line', { x1: 0.8, y1: 0, x2: 0.8, y2: 3.4, class: 'ga-hatch-line' }, hatch);
-  const grad = (name, stops) => {
-    const node = svg('linearGradient', { id: `${id}-${name}`, x1: 0, y1: 1, x2: 0, y2: 0 }, box);
-    for (const [offset, className] of stops) svg('stop', { offset, class: className }, node);
-  };
-  grad('blood', [['0%', 'ga-stop-crimson'], ['62%', 'ga-stop-crimson'], ['100%', 'ga-stop-blush']]);
-  grad('tint', [['0%', 'ga-stop-sakura'], ['68%', 'ga-stop-sakura'], ['100%', 'ga-stop-snow']]);
+/**
+ * A gerbera ray petal pointing up from the hub, drawn as a clean outline: narrow at the base, widest
+ * near the tip, with the garden's small notched tip. Its half-width stays under a tenth of the radius
+ * at every point, so neighbouring petals never touch and no outline crosses another.
+ */
+function petalPath(L = PETAL_LENGTH, r0 = PETAL_BASE) {
+  const y = k => f(-(r0 + (L - r0) * k));
+  return `M -1.1 ${y(0)} C -2.4 ${y(0.3)}, -7.2 ${y(0.5)}, -7.3 ${y(0.76)} `
+    + `C -7.2 ${y(0.88)}, -5.8 ${y(0.94)}, -5.3 ${y(0.958)} L -2 -${L} L 0 ${f(-L * 0.972)} L 2 -${L} `
+    + `L 5.3 ${y(0.958)} C 5.8 ${y(0.94)}, 7.2 ${y(0.88)}, 7.3 ${y(0.76)} `
+    + `C 7.2 ${y(0.5)}, 2.4 ${y(0.3)}, 1.1 ${y(0)} Z`;
 }
 
 /** The hero: a full gerbera inside the astrolabe, the motto running round the rim. */
 function flower(parent) {
   const host = el('div', 'ga-bloom', parent);
   const art = svg('svg', { viewBox: '-200 -200 400 400' }, host);
-  defs(art, 'ga');
 
   // Astrolabe: tick rim with roman numerals and the motto on a circle; turns slowly.
   const outer = svg('g', { class: 'ga-ring-outer' }, art);
@@ -118,34 +90,26 @@ function flower(parent) {
 
   const inner = svg('g', { class: 'ga-ring-inner' }, art);
   svg('circle', { r: 132, class: 'ga-ring-line is-dashed' }, inner);
-  svg('line', { x1: -200, y1: 0, x2: 200, y2: 0, class: 'ga-ring-line is-faint' }, inner);
-  svg('line', { x1: 0, y1: -200, x2: 0, y2: 200, class: 'ga-ring-line is-faint' }, inner);
+  // The cross hairs stop short of the petal tips, so no line runs through the flower.
+  for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    svg('line', { x1: x * 132, y1: y * 132, x2: x * 200, y2: y * 200, class: 'ga-ring-line is-faint' }, inner);
+  }
   // The needle starts turned away from the title, pointing into open paper (auth.css --ga-needle).
   svg('path', { d: 'M0 -170L4 -152 0 -145-4 -152Z', class: 'ga-ring-needle' }, svg('g', { class: 'ga-needle-set' }, inner));
 
-  // The flower: 28 petals unfurl from the hub, then the whole head turns very slowly.
+  // The flower, a simple line drawing (Patrik): 28 outlined petals unfurl from the hub, then the whole
+  // head turns very slowly. Nothing is filled, so the paper shows through and nothing is drawn inside.
   const head = svg('g', { class: 'ga-head' }, art);
   const turn = svg('g', { transform: 'scale(1.22)' }, svg('g', { class: 'ga-head-turn' }, head));
-  const w = Math.min(9, ((360 / PETALS) * Math.PI / 180) * 72 * 0.5);
-  PATTERN.forEach((kind, i) => {
-    const spoke = svg('g', { transform: `rotate(${f((-i * 360) / PETALS)})` }, turn);
+  const d = petalPath();
+  for (let i = 0; i < PETALS; i += 1) {
+    const spoke = svg('g', { transform: `rotate(${f((i * 360) / PETALS)})` }, turn);
     const unfurl = svg('g', { class: `ga-unfurl ga-unfurl-${i % 4}` }, spoke);
-    petalArt(kind, w, unfurl, i);
-  });
-  // The hub: florets, ink disc, gold seeds on a golden-angle spiral.
-  const hub = svg('g', { class: 'ga-hub' }, turn);
-  for (let a = 9; a < 360; a += 18) {
-    svg('path', { d: 'M 0 -12 C 2.4 -16, 2.6 -21.5, 0 -26.5 C -2.6 -21.5, -2.4 -16, 0 -12 Z', transform: `rotate(${a})`, class: 'ga-floret' }, hub);
+    svg('path', { d, class: 'ga-petal' }, unfurl);
   }
-  svg('circle', { r: HUB - 4, class: 'ga-disc' }, hub);
-  svg('circle', { r: 14.4, class: 'ga-disc-ring' }, hub);
-  const golden = Math.PI * (3 - Math.sqrt(5));
-  for (let i = 0; i < 36; i += 1) {
-    const k = (i + 0.5) / 36;
-    const d = Math.sqrt(k) * 11.2;
-    svg('circle', { cx: f(Math.cos(i * golden) * d), cy: f(Math.sin(i * golden) * d), r: f((0.7 + k * 0.9) * 0.85), class: i % 3 === 0 ? 'ga-seed is-gold' : 'ga-seed' }, hub);
-  }
-  svg('circle', { r: 3, class: 'ga-eye' }, hub);
+  // The hub: one outlined disc with a small crimson heart.
+  svg('circle', { r: HUB - 4, class: 'ga-disc' }, turn);
+  svg('circle', { r: 3, class: 'ga-eye' }, turn);
   return rimPath;
 }
 

@@ -43,7 +43,13 @@ html.theme-d body.ga-armed > .ga-look {
 }
 .ga-look > * { position: absolute; }
 .ga-look svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.ga-hair { inset: 0; }
+/* The hero's place (heart and size) lives on the stage, so the hairlines can leave the flower clear. */
+.ga-look, .ga-exit-lift { --ga-size: min(118vh, 76vw); --ga-cx: 25vw; --ga-cy: 70vh; }
+.ga-hair {
+  inset: 0;
+  --ga-clear: calc(var(--ga-size) * 0.32);
+  mask-image: radial-gradient(circle at var(--ga-cx) var(--ga-cy), transparent var(--ga-clear), #000 calc(var(--ga-clear) + 2px));
+}
 .ga-hair line { stroke: var(--a-ink); stroke-opacity: 0.16; stroke-width: 1; vector-effect: non-scaling-stroke; }
 
 /* Paint. */
@@ -54,8 +60,7 @@ html.theme-d body.ga-armed > .ga-look {
 
 /* The hero: the gerbera in its astrolabe, hub low on the left, half the flower off the sheet. */
 .ga-bloom {
-  --ga-size: min(118vh, 76vw);
-  left: calc(25vw - var(--ga-size) / 2); top: calc(70vh - var(--ga-size) / 2);
+  left: calc(var(--ga-cx) - var(--ga-size) / 2); top: calc(var(--ga-cy) - var(--ga-size) / 2);
   width: var(--ga-size); height: var(--ga-size); color: var(--a-ink);
 }
 /* The view box is centred on the hub, and a view-box reference box starts at the user origin (0 0). */
@@ -72,26 +77,10 @@ html.theme-d body.ga-armed > .ga-look {
 .ga-ring-needle { fill: var(--a-crimson); }
 
 /* Petals, drawn like the garden's: ink outline, a faint second outline, base strokes and a midrib. */
-.ga-pt path, .ga-pt line, .ga-pt circle { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.ga-pt-body { stroke: var(--a-ink); stroke-width: 1.3px; }
-.ga-pt.is-crimson .ga-pt-body { fill: url(#ga-blood); }
-.ga-pt.is-tint .ga-pt-body, .ga-pt.is-hatch .ga-pt-body { fill: url(#ga-tint); }
-.ga-pt.is-paper .ga-pt-body { fill: var(--a-snow); stroke-opacity: 0.6; }
-.ga-pt.is-open .ga-pt-body { fill: var(--a-snow); stroke-opacity: 0.75; }
-.ga-pt-hatch { fill: url(#ga-hatch); }
-.ga-hatch-line { stroke: var(--a-teal); stroke-width: 1.25; }
-.ga-pt-drop { fill: var(--a-snow); }
-.ga-pt-ring { fill: none; stroke: #b48f1c; stroke-width: 1.2px; }
-.ga-stop-crimson { stop-color: var(--a-crimson); }
-.ga-stop-blush { stop-color: #ec7d92; }
-.ga-stop-sakura { stop-color: #f9d3dc; }
-.ga-stop-snow { stop-color: var(--a-snow); }
-.ga-floret { fill: var(--a-crimson); stroke: var(--a-ink); stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.ga-disc { fill: var(--a-ink); }
-.ga-disc-ring { fill: none; stroke: var(--a-crimson); stroke-width: 1.7; }
-.ga-seed { fill: var(--a-snow); opacity: 0.85; }
-.ga-seed.is-gold { fill: var(--a-mustard); }
-.ga-eye { fill: var(--a-crimson); stroke: var(--a-snow); stroke-width: 0.7; }
+/* The flower is a plain ink line drawing: outlined petals and hub, nothing filled, nothing inside. */
+.ga-petal, .ga-disc { fill: none; stroke: var(--a-ink); stroke-width: 1.4px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ga-eye { fill: var(--a-crimson); }
+@media (max-width: 640px) { .ga-petal, .ga-disc { stroke-width: 1.1px; } }
 
 /* The garden's breeze: small petals and wind streaks drifting left → right (as in backdrop.css). */
 .ga-breeze { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -323,7 +312,7 @@ html.theme-d .auth-shell > p {
 /* ── narrow screens: the title stacks at the top, the flower blooms behind it on the right ── */
 @media (max-width: 959px) {
   .ga-breeze { --ga-travel: 0.5; }
-  .ga-bloom { --ga-size: max(124vw, 420px); left: calc(84vw - var(--ga-size) / 2); top: calc(min(15vh, 120px) - var(--ga-size) / 2); }
+  .ga-look, .ga-exit-lift { --ga-size: max(124vw, 420px); --ga-cx: 84vw; --ga-cy: min(15vh, 120px); }
   .ga-title { --ga-title: clamp(38px, 12.5vw, 104px); left: 4vw; top: 8px; }
   .ga-title-word.is-lead { font-size: 0.5em; }
   .ga-caption { display: none; }
@@ -336,12 +325,12 @@ html.theme-d .auth-shell > p {
    (garden/spring/title-screen.js, compact layout: size min(80vw, 37vh), heart at 100vw − 0.42 size,
    60px + 0.47 size, petal tips at 0.455 size), so after sign-in one flower turns into the other in place. */
 @media (max-width: 640px) {
-  .ga-bloom {
-    --ga-garden: min(80vw, 37vh); --ga-size: calc(var(--ga-garden) * 1.395); --ga-needle: -72deg;
-    left: calc(100vw - var(--ga-garden) * 0.42 - var(--ga-size) / 2);
-    top: calc(60px + var(--ga-garden) * 0.47 - var(--ga-size) / 2);
+  .ga-look, .ga-exit-lift {
+    --ga-garden: min(80vw, 37vh); --ga-size: calc(var(--ga-garden) * 1.395);
+    --ga-cx: calc(100vw - var(--ga-garden) * 0.42); --ga-cy: calc(60px + var(--ga-garden) * 0.47);
   }
-  @supports (height: 1dvh) { .ga-bloom { --ga-garden: min(80vw, 37dvh); } }
+  @supports (height: 1dvh) { .ga-look, .ga-exit-lift { --ga-garden: min(80vw, 37dvh); } }
+  .ga-bloom { --ga-needle: -72deg; }
 }
 @media (max-width: 420px) {
   html.theme-d .auth-shell { padding: clamp(176px, 24vh, 210px) 14px 32px; }
