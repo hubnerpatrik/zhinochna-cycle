@@ -3,6 +3,7 @@
 // A snow-white painted sheet that sweeps in from the right over the dimmed garden and holds
 // one day's observations as a list of settings rows. The flown-in petal lands big on a
 // pressed-specimen card left of the sheet ([data-petal-target]; the header emblem on phones).
+// On a wide desktop the open month's flower fills the empty left side; a petal there opens its day.
 // Nothing here predicts, scores or advises; the fertile day and peak are only what the user
 // marks by hand. Persistence goes only through records.js (saveEntry / clearEntry / readEntry).
 //
@@ -19,6 +20,7 @@ import { confirmDialog, showToast } from './day-dialogs.js';
 import { h, icon, nextId, svg } from './day-dom.js';
 import { createDayForm, holdClosed, slideIn } from './day-form.js';
 import { createEmblemRing, createRestingPetal, createTape } from './day-petal.js';
+import { createDayWheel } from './day-wheel.js';
 import { cycleDayOf, cycleStarts, monthInfo } from './garden-model.js';
 import {
   BACK_SPEED, EASE_OUT, EASE_WIPE, REDUCED, SPRING_PAPER, SPRING_SNAP, SPRING_STAMP,
@@ -149,6 +151,8 @@ export function createDayParchment(ctx, initialProps) {
     if (isDirty() && !(await confirmDiscard())) return;
     state.props.onShiftDay(key);
   }
+
+  const wheel = createDayWheel({ onPick: key => { shiftDay(key); } });
 
   function toast(message, options) {
     showToast(root, message, options);
@@ -405,7 +409,7 @@ export function createDayParchment(ctx, initialProps) {
     if (!compact) buildSpecimen(v, { reveal, fade, reduce, animate, queue });
     else v.petalHost = v.slot;
 
-    root.append(v.panel);
+    root.append(v.panel, wheel.el);
     state.view = v;
     if (animate) queueMicrotask(() => queue.forEach(run => run()));
     return v;
@@ -545,6 +549,8 @@ export function createDayParchment(ctx, initialProps) {
       v.petal.update({ color: tone.accent, length, marks });
     }
 
+    wheel.update({ dateKey, entries, viewport });
+
     /* Form and save bar. */
     v.form.sync(state.draft);
     const savable = canSave();
@@ -620,6 +626,7 @@ export function createDayParchment(ctx, initialProps) {
       exit(v.card, reduce ? gone : { opacity: 0, x: -90, rotate: -5 }, together);
     }
     exit(v.petalWrap, reduce ? gone : { opacity: 0, y: -22, rotate: -6 }, together);
+    out.push(wheel.leave(together));
     const cap = new Promise(resolve => setTimeout(resolve, 1200));
     return Promise.race([Promise.all(out), cap]).then(() => {});
   }

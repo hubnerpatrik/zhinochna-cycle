@@ -464,3 +464,22 @@ label.gs-day-label { user-select: none; }
   /* Clear day and Save share one line instead of stacking (saves ~70 px of form height). */
   .gs-day-save--compact { min-width: 140px; padding: 0 1.25rem; }
 }
+
+/* ── Month flower (wide desktop, left of the specimen) ─────────────── */
+
+.gs-day-wheel { position: absolute; }
+.gs-day-wheel-turner, .gs-day-wheel-twins { position: absolute; inset: 0; }
+.gs-day-wheel-turner { will-change: rotate, opacity; }
+.gs-day-wheel-flower { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+/* Transparent native buttons over the drawn petals. */
+.gs-day-wheel-twin {
+  position: absolute; border-radius: 9999px; background: transparent;
+  transform-origin: 50% 50%; pointer-events: auto; cursor: pointer;
+}
+.gs-day-wheel-twin.is-future, .gs-day-wheel-twin[aria-current] { cursor: default; }
+.gs-day-wheel-caption {
+  position: absolute; left: 0; right: 0; top: calc(100% + 0.75rem);
+  text-align: center; white-space: nowrap;
+  font-size: 12px; line-height: 1; font-weight: 700;
+  letter-spacing: 0.34em; text-transform: uppercase; color: var(--g-ink-soft);
+}
