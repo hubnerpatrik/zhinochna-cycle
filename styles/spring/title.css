@@ -51,6 +51,7 @@
   }
 }
 
+
 /* colour splash behind the scattering letters on exit */
 .gs-title-splash { opacity: 0; scale: 0.3; }
 
@@ -78,6 +79,13 @@
   transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 .gs-title-word .gs-title-wordtext:not(.g-hollow) { color: var(--g-ink); }
+/* Resting words on the splash: paper letters with an ink edge and a hard ink shadow. */
+.gs-title-word:not(.is-lit) .gs-title-wordtext {
+  color: var(--g-snow);
+  -webkit-text-stroke: 0.03em var(--g-ink);
+  paint-order: stroke fill;
+  text-shadow: 0.05em 0.05em 0 var(--g-ink);
+}
 .gs-title-word.is-lit[data-accent="snow"] .gs-title-wordtext { color: var(--g-snow); text-shadow: 0.045em 0.045em 0 var(--g-ink); }
 .gs-title-word.is-lit[data-accent="ink"] .gs-title-wordtext { color: var(--g-ink); text-shadow: 0.04em 0.04em 0 var(--g-snow); }
 .gs-title-caption {
