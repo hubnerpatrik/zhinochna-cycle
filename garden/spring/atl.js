@@ -66,6 +66,18 @@ const finished = animation => (animation ? animation.finished.catch(() => {}) : 
 // ── type ───────────────────────────────────────────────────────────────────
 
 /**
+ * Text for the Metaphor caps style: every word keeps its first letter and the rest is lowered,
+ * so the display face's small caps (scaled capitals) set it as one big initial plus smaller
+ * capitals. Used where the source string is already in capitals (title menu words).
+ */
+export function metaphorCaps(text) {
+  return String(text).replace(/\S+/gu, word => {
+    const [first = '', ...rest] = Array.from(word);
+    return first + rest.join('').toLocaleLowerCase();
+  });
+}
+
+/**
  * A word made of individually animated letters. On exit the letters scatter
  * (random drift, spin, fade); on entry they fly back together. The accessible
  * name is the plain text.
