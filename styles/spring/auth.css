@@ -77,7 +77,7 @@ html.theme-d body.ga-armed > .ga-look {
 .ga-pt.is-crimson .ga-pt-body { fill: url(#ga-blood); }
 .ga-pt.is-tint .ga-pt-body, .ga-pt.is-hatch .ga-pt-body { fill: url(#ga-tint); }
 .ga-pt.is-paper .ga-pt-body { fill: var(--a-snow); stroke-opacity: 0.6; }
-.ga-pt.is-open .ga-pt-body { fill: rgb(255 253 248 / 0.35); stroke-opacity: 0.55; stroke-dasharray: 4 3; stroke-width: 1.1px; }
+.ga-pt.is-open .ga-pt-body { fill: var(--a-snow); stroke-opacity: 0.75; }
 .ga-pt-hatch { fill: url(#ga-hatch); }
 .ga-hatch-line { stroke: var(--a-teal); stroke-width: 1.25; }
 .ga-pt-echo { fill: none; stroke: var(--a-ink); stroke-opacity: 0.3; stroke-width: 0.6px; }
@@ -123,21 +123,21 @@ html.theme-d body.ga-armed > .ga-look {
    word hollow and cropped by the top edge (a Metaphor screen title over a "stacked pair"). */
 .ga-title {
   --ga-title: clamp(80px, min(9.4vw, 20vh), 176px);
-  left: 2.4vw; top: calc(var(--ga-title) * -0.1); isolation: isolate;
+  left: 2.4vw; top: calc(var(--ga-title) * 0.12); isolation: isolate;
   display: flex; flex-direction: column; align-items: flex-start;
   font-family: var(--a-display); font-size: var(--ga-title); line-height: 0.8;
-  letter-spacing: -0.03em; white-space: nowrap; color: var(--a-snow);
+  letter-spacing: 0.012em; white-space: nowrap; color: var(--a-snow);
   -webkit-text-stroke: 2px var(--a-ink); paint-order: stroke fill;
 }
 .ga-title-word { position: relative; display: block; text-shadow: 0.045em 0.04em 0 var(--a-ink); }
-.ga-title-word.is-lead { font-size: 0.56em; margin: 0 0 -0.06em 0.12em; color: transparent; text-shadow: none; -webkit-text-stroke-width: 2px; }
+.ga-title-word.is-lead { font-size: 0.5em; margin: 0 0 0.02em 0.1em; letter-spacing: 0.06em; color: transparent; text-shadow: none; -webkit-text-stroke-width: 1.5px; }
 .ga-letter { display: inline-block; }
-.ga-letter.is-cap { font-size: 1.24em; }
-.ga-letter.is-up { font-size: 1.08em; translate: 0 -0.06em; }
+.ga-letter.is-cap { font-size: 1.12em; }
 
 /* The lit-entry swath behind the last word, bleeding off the left edge. */
 .ga-swath { position: absolute; z-index: -1; left: -8vw; right: -0.5em; top: 42%; height: 0.62em; rotate: -2.5deg; }
-.ga-swath svg { display: block; width: 100%; height: 100%; fill: var(--a-crimson); }
+.ga-swath svg { display: block; width: 100%; height: 100%; overflow: visible; fill: var(--a-crimson); }
+.ga-swath .ga-swath-streaks { fill: var(--a-snow); opacity: 0.2; }
 /* A hairline slash across the whole sheet at the word's baseline, with a short crimson rule under it. */
 .ga-slash {
   position: absolute; left: -12vw; width: 200vw; top: calc(100% - 0.14em); height: 2px; background: var(--a-ink);
@@ -159,11 +159,11 @@ html.theme-d .auth-shell {
   background: transparent;
 }
 /* Wide screens: the plate hangs from the title's hairline slash. Its top edge lies on the slash
-   (1.274 × the title size down, see .ga-title / .ga-slash), so the two never just graze each other. */
+   (1.334 × the title size down, see .ga-title / .ga-slash), so the two never just graze each other. */
 @media (min-width: 960px) {
   html.theme-d .auth-shell {
     align-items: start; justify-items: end;
-    padding: calc(clamp(80px, min(9.4vw, 20vh), 176px) * 1.274) max(7vw, 40px) 24px 40px;
+    padding: calc(clamp(80px, min(9.4vw, 20vh), 176px) * 1.334) max(7vw, 40px) 24px 40px;
   }
 }
 /* Tall screens have room to spare: the plate sits in the middle, well clear of the slash. */

@@ -135,7 +135,7 @@ function flower(parent) {
   svg('line', { x1: -200, y1: 0, x2: 200, y2: 0, class: 'ga-ring-line is-faint' }, inner);
   svg('line', { x1: 0, y1: -200, x2: 0, y2: 200, class: 'ga-ring-line is-faint' }, inner);
   // The needle starts turned away from the title, pointing into open paper (auth.css --ga-needle).
-  svg('path', { d: 'M0 -196L5 -150 0 -142-5 -150Z', class: 'ga-ring-needle' }, svg('g', { class: 'ga-needle-set' }, inner));
+  svg('path', { d: 'M0 -170L4 -152 0 -145-4 -152Z', class: 'ga-ring-needle' }, svg('g', { class: 'ga-needle-set' }, inner));
 
   // The flower: 28 petals unfurl from the hub, then the whole head turns very slowly.
   const head = svg('g', { class: 'ga-head' }, art);
@@ -215,15 +215,20 @@ function breeze(parent) {
   return host;
 }
 
-/** Brush swath with ragged ends, like a lit menu entry. */
+/** Brush swath, the garden's own dry-brush underline (baked from UNDERLINE_SHAPES[0] in
+ * garden/spring/underline.js: torn edges, frayed ends, dry streaks, spatter), because this module may
+ * not import the garden chunk. */
+const SWATH = {
+  "body": "M 23 14.7 L 26.4 14.4 L 30.4 14.2 L 35.2 13.9 L 39.6 14 L 42.6 13.9 L 46.9 13.9 L 51.3 14.4 L 54.7 14.8 L 58 14.7 L 61.9 14.2 L 67.3 13.9 L 71.1 14.2 L 74 13.8 L 78.9 13.7 L 82.6 13.7 L 86 14 L 89.9 14.1 L 95.1 14.4 L 98.5 14.2 L 102.9 14.9 L 107.1 14.9 L 110 14.7 L 114.3 14.6 L 119 14.1 L 122.9 14.6 L 126.7 13.8 L 131.4 13.8 L 133.8 14.1 L 138.6 14.2 L 142.8 14.5 L 147.1 14.2 L 150.4 13.9 L 155.6 13.8 L 159.4 13.5 L 162.7 13.4 L 166.3 12.9 L 171.1 12.4 L 173.9 8.6 L 179 11.9 L 182 12.2 L 186.4 9 L 190 12.4 L 194.4 12.6 L 199.1 12.6 L 202.8 12 L 206.3 12.1 L 210.6 9.4 L 214.7 11.5 L 218.4 11.8 L 223 8.5 L 226.4 11.7 L 231.1 12 L 234.1 12.5 L 238.2 12.7 L 242.2 13.1 L 247 13 L 251.4 12.8 L 254.3 12.8 L 258.4 10.4 L 262.9 13 L 266 12.8 L 271.1 13.3 L 275.1 13.2 L 278.8 12.8 L 283.1 13.5 L 286.8 13.7 L 290.7 13.8 L 293.6 13.2 L 298.4 13.3 L 301.9 13.5 L 307 13.1 L 310.5 12.8 L 315.1 12.9 L 317.9 11.1 L 322.6 13.2 L 326.5 13.1 L 330.7 13.5 L 333.8 9.7 L 338.3 13.9 L 388.2 16.4 L 356.4 17.9 L 396.6 18.8 L 356 20.3 L 387.5 21.1 L 334.7 21.8 L 353.5 24.4 L 355.2 27.7 L 376.9 28.1 L 350.4 29 L 347 30.6 L 357.1 33.7 L 351 37.1 L 334.1 39.1 L 395.4 40.2 L 344.3 40.9 L 390.9 41.7 L 346.4 43 L 347.5 45.5 L 338.3 47.7 L 335.1 48 L 329.7 47.2 L 327.1 49.9 L 322.2 49.1 L 318.5 47 L 313.3 46.7 L 310.4 49.2 L 306.6 46.9 L 302.6 47.4 L 298.7 47.4 L 294.2 47.2 L 290.1 47.1 L 285.8 47.6 L 282.2 47.1 L 278.7 47 L 274.4 46.9 L 270.4 47 L 265.9 46.9 L 262 47.1 L 258.1 47.8 L 255.1 50.6 L 250.6 48.1 L 247.1 48.1 L 243.2 48.3 L 237.9 48.2 L 234.6 47.3 L 230.3 47.8 L 226.3 47.3 L 221.6 47.3 L 219.5 47.3 L 215.2 46.5 L 209.7 46.5 L 206.3 46.6 L 202.1 46.3 L 198.3 46.8 L 194.1 46.6 L 190.6 46.2 L 187 46 L 182.4 45.3 L 178.1 45.5 L 175.1 45.3 L 170.8 45.1 L 166.1 45.1 L 162.4 45 L 158.7 45.1 L 154.2 44.8 L 150.2 45.3 L 147.6 45.2 L 141.9 49.5 L 138.4 45.2 L 135.7 45.7 L 130.9 45.1 L 127.2 45.7 L 121.8 49 L 118.4 45 L 114.6 45.2 L 110.9 45.7 L 106.6 46.1 L 102.8 46.7 L 98.6 45.9 L 95.3 46 L 90.1 46.5 L 85.9 45.8 L 82.1 46.4 L 77.9 45.7 L 74.3 46.2 L 70.5 45.4 L 67.7 45.6 L 63.1 46.1 L 59.9 45.6 L 55.1 46.2 L 50 46.5 L 47.8 46.7 L 43.6 46.4 L 38.5 45.9 L 35.8 45.8 L 30.5 46.2 L 28 46 L 23 46 L 7.1 44 L 19.9 40.6 L 7.3 37.2 L 22.1 34.6 L 15.3 28.9 L 20.1 25.1 L 15.1 18.6 Z",
+  "streaks": "M 120.9 35 L 260.9 34.2 L 230.9 36 L 132.9 36.3 Z M 157.5 32.6 L 279.5 32.8 L 249.5 33.2 L 169.5 33.5 Z M 103.2 20.6 L 302.1 21 L 272.1 21.4 L 115.2 21.7 Z M 71.1 23.2 L 247.2 22.5 L 217.2 24.3 L 83.1 24.7 Z M 150.5 23.4 L 362 23.3 L 332 24.1 L 162.5 24.4 Z",
+  "spatter": "M 350.5 52.7 L 350 53.2 L 349.3 53.4 L 348.5 53.3 L 348.4 52.7 L 348.6 52.1 L 349.3 51.7 L 350 52.1 Z M 344.6 7.8 L 343.4 9.1 L 341.8 9.6 L 339.8 9.4 L 339.5 7.8 L 340.2 6.6 L 341.8 5.6 L 343.4 6.6 Z M 375.2 50.8 L 373.8 52.2 L 371.9 52.8 L 369.6 52.6 L 369.3 50.8 L 370.1 49.4 L 371.9 48.3 L 373.8 49.4 Z M 383.1 55.1 L 382.3 55.9 L 381.3 56.2 L 380 56.1 L 379.8 55.1 L 380.3 54.3 L 381.3 53.7 L 382.3 54.3 Z M 343 56.2 L 342.4 56.8 L 341.7 57.1 L 340.7 57 L 340.6 56.2 L 340.9 55.7 L 341.7 55.2 L 342.4 55.7 Z M 373 55.7 L 372 56.7 L 370.7 57.1 L 369.1 56.9 L 368.9 55.7 L 369.4 54.7 L 370.7 54 L 372 54.7 Z M 368.6 7.9 L 367.7 8.8 L 366.5 9.2 L 365.1 9 L 364.9 7.9 L 365.3 7 L 366.5 6.3 L 367.7 7 Z M 378.3 5.9 L 377.1 7.1 L 375.5 7.6 L 373.5 7.4 L 373.3 5.9 L 373.9 4.7 L 375.5 3.7 L 377.1 4.7 Z M 374.1 7.3 L 373.5 7.9 L 372.7 8.2 L 371.7 8.1 L 371.6 7.3 L 371.9 6.7 L 372.7 6.3 L 373.5 6.7 Z"
+};
 function swath(className) {
   const host = el('span', className);
   const art = svg('svg', { viewBox: '0 0 400 60', preserveAspectRatio: 'none' }, host);
-  svg('path', {
-    d: 'M0 9 L18 6 L14 3 L46 5 L120 2 L210 6 L300 1 L352 4 L344 8 L372 7 L366 12 L398 15 L380 21 L394 27 '
-      + 'L376 32 L392 40 L370 46 L384 52 L350 55 L300 59 L220 54 L140 58 L60 55 L22 58 L28 53 L0 52 Z',
-  }, art);
-  for (const [cx, cy, r] of [[384, 4, 1.6], [396, 34, 1.1], [362, 58, 1.3]]) svg('circle', { cx, cy, r }, art);
+  svg('path', { d: SWATH.body }, art);
+  svg('path', { d: SWATH.streaks, class: 'ga-swath-streaks' }, art);
+  svg('path', { d: SWATH.spatter }, art);
   return host;
 }
 
@@ -257,7 +262,7 @@ function setTitle(target, swathEl, name) {
   const words = name.split(/\s+/).filter(Boolean).map((word, w, all) => {
     const line = el('span', w < all.length - 1 ? 'ga-title-word is-lead' : 'ga-title-word');
     [...word].forEach((letter, i) => {
-      const bump = i === 0 ? ' is-cap' : ((i * 7 + w * 3) % 5 === 2 ? ' is-up' : '');
+      const bump = i === 0 ? ' is-cap' : '';
       const span = el('span', `ga-letter ga-scatter-${count % 6}${bump}`, line);
       span.textContent = letter;
       count += 1;
