@@ -100,3 +100,28 @@ test('petal geometry: the full flower folds into the left half-fan without cross
   const tip = bloomPoint(l, 0, 100);
   assert.equal(Math.round(tip.x), Math.round(l.hx));
 });
+
+test('the chart remembers the cycle it shows; stepping a cycle moves the flower to its month', () => {
+  const nav = createNavStore({ today: () => '2026-12-18', gardenKeys: () => ['m1'] });
+  nav.enterGarden();
+  nav.pluckMap('m1', '2026-11');
+  nav.openChart('2026-11');
+  assert.equal(nav.get().chartCycle, null, 'a chart opened from a month picks its cycle from the month');
+  nav.showChartCycle('2026-10-29', { follow: false });
+  assert.equal(nav.get().openMonth, '2026-11', 'the picked cycle is noted without moving the flower');
+  nav.showChartCycle('2026-11-27', { month: '2026-12' });
+  assert.equal(nav.get().openMonth, '2026-12', 'a cycle from 27 November belongs to December, where most of it lies');
+  assert.equal(nav.get().focusDay, '2026-12-01');
+  nav.showChartCycle('2026-10-29');
+  assert.equal(nav.get().chartCycle, '2026-10-29');
+  assert.equal(nav.get().openMonth, '2026-10', 'Back lands on the month of the cycle');
+  assert.equal(nav.get().focusDay, '2026-10-29');
+  nav.openDayPage('2026-11-07', 'chart');
+  nav.back();
+  assert.equal(nav.get().chartCycle, '2026-10-29', 'back from a day keeps the cycle');
+  const rebuilt = createNavStore({ today: () => '2026-12-18', initial: nav.get() });
+  assert.equal(rebuilt.get().chartCycle, '2026-10-29', 'a rebuilt stage keeps the cycle');
+  nav.back();
+  nav.openChart('2026-12');
+  assert.equal(nav.get().chartCycle, null, 'opening the chart again starts from the month');
+});
