@@ -56,17 +56,6 @@ function petalPath(w, L = PETAL_LENGTH, r0 = PETAL_BASE) {
     + `C ${f(-w * 1.05)} ${f(-L * 0.8)}, ${f(-w * 0.95)} ${f(mid)}, 0 ${-r0} Z`;
 }
 
-/** Fine ink strokes across the base of a petal. */
-function baseHatch(w, r0 = PETAL_BASE) {
-  let d = '';
-  for (let k = 0; k < 4; k += 1) {
-    const y = -r0 - 4 - k * 3.2;
-    const half = Math.min(w * 0.75, 1.6 + k * 1.3);
-    d += `M ${f(-half)} ${f(y)} L ${f(half)} ${f(y - 1.4)} `;
-  }
-  return d;
-}
-
 // The illustration's fixed petal pattern, counted from the top, counter-clockwise.
 // crimson = solid crimson with a snow drop, tint = sakura wash, hatch = teal hatching over the wash,
 // paper = plain paper, open = dashed outline only.
@@ -82,9 +71,6 @@ function petalArt(kind, w, parent, index = -1) {
   svg('path', { d, class: 'ga-pt-body' }, g);
   if (kind === 'open') return g;
   if (kind === 'hatch') svg('path', { d, class: 'ga-pt-hatch' }, g);
-  svg('path', { d, transform: 'rotate(0.9)', class: 'ga-pt-echo' }, g);
-  svg('path', { d: baseHatch(w), class: 'ga-pt-base' }, g);
-  svg('line', { x1: 0, y1: -PETAL_BASE - 1, x2: 0, y2: -PETAL_LENGTH * 0.86, class: 'ga-pt-rib' }, g);
   if (kind === 'crimson') svg('path', { d: 'M 0 -84.2 C 1.9 -81, 1.9 -78.6, 0 -77.6 C -1.9 -78.6, -1.9 -81, 0 -84.2 Z', class: 'ga-pt-drop' }, g);
   if (RINGED.has(index)) svg('circle', { cx: 0, cy: -64, r: 2.5, class: 'ga-pt-ring' }, g);
   return g;
@@ -148,7 +134,6 @@ function flower(parent) {
   });
   // The hub: florets, ink disc, gold seeds on a golden-angle spiral.
   const hub = svg('g', { class: 'ga-hub' }, turn);
-  svg('circle', { r: HUB + 9, class: 'ga-hub-halo' }, hub);
   for (let a = 9; a < 360; a += 18) {
     svg('path', { d: 'M 0 -12 C 2.4 -16, 2.6 -21.5, 0 -26.5 C -2.6 -21.5, -2.4 -16, 0 -12 Z', transform: `rotate(${a})`, class: 'ga-floret' }, hub);
   }

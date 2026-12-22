@@ -80,16 +80,12 @@ html.theme-d body.ga-armed > .ga-look {
 .ga-pt.is-open .ga-pt-body { fill: var(--a-snow); stroke-opacity: 0.75; }
 .ga-pt-hatch { fill: url(#ga-hatch); }
 .ga-hatch-line { stroke: var(--a-teal); stroke-width: 1.25; }
-.ga-pt-echo { fill: none; stroke: var(--a-ink); stroke-opacity: 0.3; stroke-width: 0.6px; }
-.ga-pt-base, .ga-pt-rib { fill: none; stroke: var(--a-ink); stroke-opacity: 0.3; stroke-width: 0.6px; }
-.ga-pt.is-crimson .ga-pt-base, .ga-pt.is-crimson .ga-pt-rib { stroke: var(--a-snow); stroke-opacity: 0.6; }
 .ga-pt-drop { fill: var(--a-snow); }
 .ga-pt-ring { fill: none; stroke: #b48f1c; stroke-width: 1.2px; }
 .ga-stop-crimson { stop-color: var(--a-crimson); }
 .ga-stop-blush { stop-color: #ec7d92; }
 .ga-stop-sakura { stop-color: #f9d3dc; }
 .ga-stop-snow { stop-color: var(--a-snow); }
-.ga-hub-halo { fill: none; stroke: var(--a-ink); stroke-opacity: 0.4; stroke-width: 0.6px; vector-effect: non-scaling-stroke; }
 .ga-floret { fill: var(--a-crimson); stroke: var(--a-ink); stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .ga-disc { fill: var(--a-ink); }
 .ga-disc-ring { fill: none; stroke: var(--a-crimson); stroke-width: 1.7; }
