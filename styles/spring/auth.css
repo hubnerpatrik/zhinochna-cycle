@@ -88,15 +88,27 @@ html.theme-d body.auth-locked > .ga-look {
 .ga-seed.is-gold { fill: var(--a-mustard); }
 .ga-eye { fill: var(--a-crimson); stroke: var(--a-snow); stroke-width: 0.7; }
 
-/* Loose petals with a hard ink shadow, on their way to the form. */
-.ga-loose { height: 13vh; aspect-ratio: 28 / 92; }
-.ga-loose-shadow path { fill: var(--a-ink); fill-opacity: 0.28; }
-.ga-loose-0 { left: 51vw; top: 33vh; rotate: 58deg; }
-.ga-loose-1 { left: 55vw; top: 60vh; rotate: 118deg; height: 11vh; }
-.ga-loose-2 { left: 47vw; top: 80vh; rotate: -24deg; height: 10vh; }
-.ga-loose-3 { left: 95vw; top: 64vh; rotate: 206deg; height: 9vh; }
-.ga-loose-4 { left: 43vw; top: 19vh; rotate: 84deg; height: 8vh; }
-.ga-loose-5 { left: 57vw; top: 87vh; rotate: 150deg; height: 7vh; }
+/* The garden's breeze: small petals and wind streaks drifting left → right (as in backdrop.css). */
+.ga-breeze { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ga-streaks { position: absolute; inset: -10%; transform: rotate(7deg); }
+.ga-streak { position: absolute; left: 0; height: 1px; opacity: 0; background: linear-gradient(90deg, transparent, var(--a-ink) 25%, var(--a-ink) 80%, transparent); animation: ga-streak var(--streak-dur, 7s) cubic-bezier(0.4, 0, 0.2, 1) infinite; transform-origin: 0 50%; }
+.ga-streak.is-snow { height: 2px; background: linear-gradient(90deg, transparent, var(--a-snow) 30%, var(--a-snow) 70%, transparent); }
+.ga-drift { position: absolute; display: block; opacity: 0; animation: ga-wind var(--drift-dur, 11s) linear infinite; }
+.ga-drift svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ga-drift-sakura { fill: var(--a-sakura); stroke: var(--a-ink); stroke-width: 0.7; stroke-linejoin: round; }
+.ga-drift-snow { fill: var(--a-snow); stroke: var(--a-ink); stroke-width: 0.7; stroke-linejoin: round; }
+.ga-drift-vein { fill: none; stroke: var(--a-ink); stroke-opacity: 0.45; stroke-width: 0.6; stroke-linecap: round; }
+@keyframes ga-wind {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+  12% { opacity: 0.95; }
+  85% { opacity: 0.8; }
+  100% { transform: translate3d(var(--dx, 240px), var(--dy, 60px), 0) rotate(var(--spin, 300deg)); opacity: 0; }
+}
+@keyframes ga-streak {
+  0% { transform: translateX(-30vw) scaleX(0.4); opacity: 0; }
+  20% { opacity: var(--streak-o, 0.55); }
+  100% { transform: translateX(130vw) scaleX(1); opacity: 0; }
+}
 
 /* The giant ghost title: stacked words of mixed scale, snow letters with a hard ink shadow, the lead
    word hollow and cropped by the top edge (a Metaphor screen title over a "stacked pair"). */
@@ -136,13 +148,6 @@ html.theme-d body.auth-locked > .ga-look {
   left: 14px; bottom: 18px; writing-mode: vertical-rl; rotate: 180deg;
   font-family: var(--a-text); font-size: 11px; font-weight: 700; letter-spacing: 0.42em; color: var(--a-ink);
 }
-.ga-fleck { width: 12px; height: 8px; border-radius: 80% 10% 80% 10%; background: var(--a-sakura); opacity: 0.9; }
-.ga-fleck-0 { left: 46vw; top: 46vh; }
-.ga-fleck-1 { left: 66vw; top: 92vh; width: 9px; height: 6px; }
-.ga-fleck-2 { left: 36vw; top: 36vh; background: var(--a-snow); }
-.ga-fleck-3 { left: 96vw; top: 48vh; }
-.ga-fleck-4 { left: 30vw; top: 94vh; width: 8px; height: 5px; background: var(--a-crimson); }
-.ga-fleck-5 { left: 70vw; top: 6vh; width: 10px; height: 7px; background: var(--a-snow); }
 
 /* ── the form: a snow plate on a crimson backing ────────────────────────── */
 
@@ -300,6 +305,7 @@ html.theme-d .auth-shell > p {
 
 /* ── narrow screens: the title stacks at the top, the flower blooms behind it on the right ── */
 @media (max-width: 959px) {
+  .ga-breeze { --ga-travel: 0.5; }
   .ga-bloom { --ga-size: max(124vw, 420px); left: calc(84vw - var(--ga-size) / 2); top: calc(min(15vh, 120px) - var(--ga-size) / 2); }
   .ga-title { --ga-title: clamp(38px, 12.5vw, 104px); left: 4vw; top: 8px; }
   .ga-title-word.is-lead { font-size: 0.5em; }
@@ -307,13 +313,6 @@ html.theme-d .auth-shell > p {
   .ga-slash::after { width: 60vw; }
   .ga-blot-teal { right: auto; left: -20vw; top: auto; bottom: 8vh; width: 70vw; height: 28vh; }
   .ga-blot-mustard { right: -10vw; bottom: -6vh; width: 60vw; height: 16vh; }
-  .ga-loose { height: 8vh; }
-  .ga-loose-0 { left: 4vw; top: 30vh; }
-  .ga-loose-1 { left: 90vw; top: 56vh; }
-  .ga-loose-2 { left: 6vw; top: 92vh; }
-  .ga-loose-3 { left: 88vw; top: 94vh; }
-  .ga-loose-4 { left: 60vw; top: 22vh; height: 6vh; }
-  .ga-loose-5 { display: none; }
   html.theme-d .auth-shell { place-items: start center; padding-top: max(196px, 26vh); }
 }
 @media (max-width: 420px) {
@@ -349,27 +348,14 @@ html.theme-d body.ga-arriving .ga-unfurl { animation: ga-unfurl 380ms var(--a-pu
 html.theme-d body.ga-arriving .ga-unfurl-1 { animation-delay: 170ms; }
 html.theme-d body.ga-arriving .ga-unfurl-2 { animation-delay: 220ms; }
 html.theme-d body.ga-arriving .ga-unfurl-3 { animation-delay: 270ms; }
-html.theme-d body.ga-arriving .ga-loose { animation: ga-burst 380ms var(--a-punch) 300ms both; }
-.ga-loose-0 { --fx: -24vw; --fy: 30vh; }
-.ga-loose-1 { --fx: -30vw; --fy: 10vh; }
-.ga-loose-2 { --fx: -22vw; --fy: -10vh; }
-.ga-loose-3 { --fx: -66vw; --fy: 6vh; }
-.ga-loose-4 { --fx: -18vw; --fy: 46vh; }
-.ga-loose-5 { --fx: -32vw; --fy: -18vh; }
 html.theme-d body.ga-arriving .ga-blot { animation: ga-pop 360ms var(--a-punch) 160ms both; }
 html.theme-d body.ga-arriving .ga-caption,
-html.theme-d body.ga-arriving .ga-fleck { animation: ga-fade-up 300ms ease-out 380ms both; }
+html.theme-d body.ga-arriving .ga-breeze { animation: ga-fade-up 300ms ease-out 380ms both; }
 
-/* Ambient: the astrolabe turns, its inner ring counter-turns, the flower turns slower still, petals drift. */
+/* Ambient: the astrolabe turns, its inner ring counter-turns, the flower turns slower still; the breeze drifts on its own loops. */
 .ga-ring-outer { animation: ga-turn 240s linear infinite; }
 .ga-ring-inner { animation: ga-turn 150s linear infinite reverse; }
 .ga-head-turn { animation: ga-turn 420s linear infinite; }
-.ga-loose svg, .ga-fleck { animation: ga-drift 14s ease-in-out infinite alternate; }
-.ga-loose-1 svg, .ga-fleck-1 { animation-duration: 17s; animation-delay: -4s; }
-.ga-loose-2 svg, .ga-fleck-2 { animation-duration: 12s; animation-delay: -7s; }
-.ga-loose-3 svg, .ga-fleck-3 { animation-duration: 19s; animation-delay: -2s; }
-.ga-loose-4 svg, .ga-fleck-4 { animation-duration: 15s; animation-delay: -9s; }
-.ga-loose-5 svg, .ga-fleck-5 { animation-duration: 13s; animation-delay: -5s; }
 
 @keyframes ga-wipe { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes ga-scatter {

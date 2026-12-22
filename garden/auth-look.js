@@ -4,7 +4,7 @@
 // cropped by the top edge with letters of mixed scale, a brush swath bleeding off the left edge with
 // a small ink chip hanging under it, one hairline slash across the sheet, and the garden's gerbera
 // (one petal = one day) as the hero, set in a turning astrolabe with the motto running round its rim.
-// A few petals have come loose and drift towards the form.
+// The garden's breeze carries small petals across the screen.
 //
 // Purely decorative (aria-hidden, no pointer events) and independent of the sign-in markup, which
 // views/auth.js keeps rendering into #authRoot: the stage lives in <body> and shows only while
@@ -161,14 +161,54 @@ function flower(parent) {
   return rimPath;
 }
 
-/** A loose petal with its hard ink shadow, drifting towards the form. */
-function loosePetal(kind, index, parent) {
-  const host = el('div', `ga-loose ga-loose-${index}`, parent);
-  const art = svg('svg', { viewBox: '-14 -106 28 92' }, host);
-  const shadow = svg('g', { transform: 'translate(2.2 2.8)', class: 'ga-loose-shadow' }, art);
-  svg('path', { d: petalPath(8) }, shadow);
-  // Fills reference the hero's gradients and hatching (#ga-*), defined once per document.
-  petalArt(kind, 8, art);
+// The garden's breeze (garden/spring/spring-backdrop.js): small sakura and snow petals and thin wind
+// streaks drifting left to right. Seeded, so the layout is the same on every load.
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const BREEZE_PETALS = (() => {
+  const rnd = seeded(20260321);
+  return Array.from({ length: 16 }, (_, i) => {
+    const dur = 13 + rnd() * 9;
+    return {
+      left: -6 + rnd() * 72, top: -4 + ((i * 0.37 + rnd() * 0.5) % 1) * 90, size: 15 + Math.round(rnd() * 11),
+      snow: i % 3 === 1, dx: 520 + rnd() * 420, dy: 110 + rnd() * 220,
+      spin: (rnd() > 0.5 ? 1 : -1) * (220 + rnd() * 360), dur, delay: -rnd() * dur, tilt: Math.round(rnd() * 360),
+    };
+  });
+})();
+
+const BREEZE_STREAKS = (() => {
+  const rnd = seeded(5150);
+  return Array.from({ length: 7 }, (_, i) => {
+    const dur = 6 + rnd() * 5;
+    return { top: 8 + i * 12 + rnd() * 7, width: 16 + rnd() * 18, snow: i % 3 === 2, dur, delay: -rnd() * dur, o: i % 3 === 2 ? 0.95 : 0.3 + rnd() * 0.16 };
+  });
+})();
+
+function breeze(parent) {
+  const host = el('div', 'ga-breeze', parent);
+  const streaks = el('div', 'ga-streaks', host);
+  for (const s of BREEZE_STREAKS) {
+    const streak = el('i', `ga-streak${s.snow ? ' is-snow' : ''}`, streaks);
+    streak.style.cssText = `top:${s.top}%;width:${s.width.toFixed(1)}vw;--streak-dur:${s.dur.toFixed(2)}s;--streak-o:${s.o.toFixed(2)};animation-delay:${s.delay.toFixed(2)}s`;
+  }
+  for (const p of BREEZE_PETALS) {
+    const drift = el('span', 'ga-drift', host);
+    drift.style.cssText = `left:${p.left.toFixed(1)}%;top:${p.top.toFixed(1)}%;width:${p.size}px;height:${p.size}px;`
+      + `--dx:calc(${Math.round(p.dx)}px * var(--ga-travel, 1));--dy:calc(${Math.round(p.dy)}px * var(--ga-travel, 1));`
+      + `--spin:${Math.round(p.spin)}deg;--drift-dur:${p.dur.toFixed(2)}s;animation-delay:${p.delay.toFixed(2)}s`;
+    const art = svg('svg', { viewBox: '-10 -10 20 20', style: `transform:rotate(${p.tilt}deg) scaleX(0.82)` }, drift);
+    svg('path', { d: 'M0 9 C -6.5 4, -6.5 -4.5, -2 -8.4 L 0 -6.4 L 2 -8.4 C 6.5 -4.5, 6.5 4, 0 9 Z', class: p.snow ? 'ga-drift-snow' : 'ga-drift-sakura' }, art);
+    svg('path', { d: 'M0 7 C -0.6 2, -0.4 -2, 0 -5', class: 'ga-drift-vein' }, art);
+  }
   return host;
 }
 
@@ -236,11 +276,8 @@ function build() {
   const title = el('div', 'ga-title', look);
   const swathEl = swath('ga-swath');
 
-  const loose = ['crimson', 'tint', 'hatch', 'crimson', 'paper', 'tint'];
-  loose.forEach((kind, i) => loosePetal(kind, i, look));
-
-  // Sakura flecks drifting through the light.
-  for (let i = 0; i < 6; i += 1) el('i', `ga-fleck ga-fleck-${i}`, look);
+  // The garden's wind: small petals and streaks drift across, as over the meadow (Patrik).
+  breeze(look);
 
   const caption = el('div', 'ga-caption', look);
   const year = roman(new Date().getFullYear());
