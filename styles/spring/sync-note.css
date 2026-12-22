@@ -1,0 +1,19 @@
+/* styles/spring/sync-note.css — cloud sync warnings over the garden (garden/spring/sync-note.js).
+   A paper slip under the HUD: ink edge, hard ink shadow, a crimson bar on the left. */
+.gs-sync-note {
+  position: absolute; z-index: 55; top: 76px; left: 50%; translate: -50% 0;
+  width: min(560px, calc(100vw - 24px)); padding: 14px 16px 14px 20px;
+  border: 1px solid var(--gs-sheet-ink); border-left: 6px solid var(--gs-sheet-accent);
+  background: var(--gs-sheet-bg); color: var(--gs-sheet-ink); box-shadow: var(--gs-sheet-shadow);
+  font-family: var(--gs-sheet-text); font-size: 15px; line-height: 1.4;
+  animation: gs-sheet-in 160ms ease-out both;
+}
+.gs-sync-note[hidden] { display: none; }
+.gs-sync-note-text { margin: 0; text-wrap: pretty; }
+.gs-sync-note-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.gs-sync-note-actions:not(:has(button:not([hidden]))) { display: none; }
+.gs-sync-note .gs-sheet-btn { min-height: 36px; font-size: 12px; }
+.gs-sync-note .gs-sheet-btn[hidden] { display: none; }
+@media (max-width: 640px) {
+  .gs-sync-note { top: 64px; font-size: 14px; }
+}

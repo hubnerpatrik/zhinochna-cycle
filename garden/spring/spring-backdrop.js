@@ -124,7 +124,7 @@ const HAIRLINE_SHIFT = {
 const NOTES = {
   title: ['CYCLE GARDEN', 'SPRING · BREEZE', 'I'],
   garden: ['GARDEN · OF MAPS', 'SPRING · BREEZE', 'II'],
-  month: ['ONE PETAL · ONE DAY', 'LIGHT WIND', 'III'],
+  month: ['UNUM PETALUM · UNUS DIES', 'LIGHT WIND', 'III'],
   day: ['THE PAGE', 'SPRING', 'IV'],
 };
 

@@ -215,6 +215,8 @@ export function startApplication(auth) {
     render: () => render(),
     editDay: () => openActionModal(),
     back: () => router.back(),
+    // A shell that leaves (D → classic) asks the app to draw the current screen again.
+    refresh: () => router.start(),
     mapFiles: router.mapFiles,
   });
   bindNavigation();

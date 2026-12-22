@@ -170,8 +170,7 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
 
       case "menu":
         renderMenuView(root, {
-          activeMap: store.getMap(store.getActiveMapId()),
-          onNavigate: navigate,
+          preferences: { variant: currentUiVariant(), onVariantChange: setUiVariant },
         });
         break;
 

@@ -142,16 +142,26 @@
 
 /* top-right language menu */
 .gs-hud-group { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-/* Words on Back and Settings; phones under 480 px show Back as an arrow, under 360 px Settings as a gear. */
+/* Words on Back and Settings; phones under 480 px show them as an arrow and a gear. */
 .gs-hud-wide-only { display: inline; }
 .gs-hud-sr-narrow { display: none; }
 @media (max-width: 479px) {
   .gs-hud-root .gs-hud > .gs-hud-contents .gs-hud-wide-only { display: none; }
   .gs-hud-root .gs-hud > .gs-hud-contents .gs-hud-sr-narrow { display: block; }
 }
-@media (max-width: 359px) {
+@media (max-width: 479px) {
   .gs-hud-group .gs-hud-wide-only { display: none; }
   .gs-hud-group .gs-hud-sr-narrow { display: block; }
+}
+/* Sign out (its own tag right of Settings) keeps its word on wide screens only. */
+@media (max-width: 1023px) {
+  .gs-hud-signout .gs-hud-wide-only, .gs-hud-classic .gs-hud-wide-only { display: none; }
+  .gs-hud-signout .gs-hud-sr-narrow, .gs-hud-classic .gs-hud-sr-narrow { display: block; }
+}
+/* Small phones: the logo plate gives its room to the five tags on the right. */
+@media (max-width: 419px) {
+  .gs-hud-group { gap: 6px; }
+  .gs-hud-plate { display: none; }
 }
 
 .gs-hud-lang-current { font-family: var(--g-font-display); font-size: 16px; letter-spacing: 0.04em; }
@@ -181,8 +191,10 @@
 /* Settings sheet (gs-sheet): the three actions stack full width. */
 .gs-settings .gs-sheet-actions { flex-direction: column; align-items: stretch; margin-top: 0; padding-inline: 8px; }
 .gs-settings-btn-label { display: inline-flex; align-items: center; gap: 8px; }
+.gs-settings-account { overflow-wrap: anywhere; }
+.gs-settings-account[hidden], .gs-settings .gs-sheet-btn[hidden] { display: none; }
 /* Import & export: the share tag shows in the garden scene only. */
-.gs-hud-button.gs-hud-data[hidden] { display: none; }
+.gs-hud-button.gs-hud-data[hidden], .gs-hud-button.gs-hud-signout[hidden], .gs-hud-button.gs-hud-classic[hidden] { display: none; }
 .gs-data-section + .gs-data-section {
   margin-top: 20px; padding-top: 16px; border-top: 1px dashed color-mix(in oklab, var(--gs-sheet-ink) 35%, transparent);
 }

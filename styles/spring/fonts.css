@@ -1,0 +1,6 @@
+/* styles/spring/fonts.css — the garden faces, shared by the stage (index.css) and the sign-in look (auth.css).
+   Zahrada Display (Playfair, wide black with optical sizes) and Zahrada Text (Noto Serif condensed):
+   open-licensed (OFL), with Latin Extended and Cyrillic, so every language keeps the same lettering.
+   Display words follow the Metaphor caps style: see type.css. */
+@font-face { font-family: "Zahrada Display"; src: url("./fonts/zahrada-display.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Zahrada Text"; src: url("./fonts/zahrada-text.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }

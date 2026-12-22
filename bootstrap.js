@@ -9,7 +9,8 @@ import { renderAuthView } from "./views/auth.js";
 import { renderWelcomeView } from "./views/welcome.js";
 import { setupFeedback, concealFeedback } from './ui/feedback.js';
 import { initializeFieldErrors } from './ui/field-errors.js';
-import { startUiVariant } from "./ui-variant.js";
+import { currentUiVariant, startUiVariant } from "./ui-variant.js";
+import { provideAccount } from "./ui/variant-bridge.js";
 import { createStoreGate, gatedLoad } from "./auth/store-gate.js";
 
 const MAX_TIMER_DELAY_MS = 2_147_483_647;
@@ -41,13 +42,21 @@ let cloudUserId;
 // Variant D is opt-in (?ui=d): its code and styles are a separate chunk that classic never loads.
 // The chunk imports the singleton store, so it loads only once the account's storage is chosen.
 const storeGate = createStoreGate();
-let gardenLoaded = Promise.resolve();
+let gardenLoaded = Promise.resolve(null);
 startUiVariant({
   load: () => {
     gardenLoaded = gatedLoad(storeGate.ready, () => import("./garden/index.js").then(({ startGarden }) => startGarden()))()
-      .catch(error => console.error("Variant D failed to load", error));
+      .catch(error => { console.error("Variant D failed to load", error); return null; });
   },
+  // The switch to classic takes the garden down in place: no restart, the screen stays.
+  unload: () => { void gardenLoaded.then(stop => stop?.()); },
 });
+// The sign-in screens wear the garden's look while D is on: a small stylesheet of its own and a
+// decorative stage behind the form (garden/auth-look.js touches no account data).
+if (currentUiVariant() === "d") {
+  import("./styles/spring/auth.css").catch(() => { /* The classic look stays. */ });
+  import("./garden/auth-look.js").then(({ mountAuthLook }) => mountAuthLook()).catch(() => { /* The plain paper stays. */ });
+}
 initializeLanguage();
 initializeHelp();
 initializeFieldErrors();
@@ -67,7 +76,8 @@ function concealApp() {
 }
 
 function show(requestedMode, message = "", error = false, fieldErrors = []) {
-  const modeName = requestedMode;
+  // The new look has no public home page: signed-out visitors start on sign-in.
+  const modeName = requestedMode === "welcome" && currentUiVariant() === "d" ? "sign-in" : requestedMode;
   mode = modeName;
   concealApp();
   root.classList.remove("hidden");
@@ -133,6 +143,8 @@ async function enter(session, epoch = sessionEpoch) {
     app.classList.remove("hidden");
     app.inert = false;
     document.body.classList.remove("auth-locked");
+    // The garden shows the email and its own Sign out tag (the classic header sits under it).
+    provideAccount({ email: user.email || "", signOut });
     startApplication(auth);
     setupFeedback({ auth, app });
     mapModeBeforeLock = document.body.classList.contains("mobile-map-active");
