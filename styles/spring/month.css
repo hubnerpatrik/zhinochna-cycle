@@ -60,21 +60,8 @@
 .gs-month-panel.is-compact .gs-month-map-name { font-size: 17px; }
 .gs-month-panel.is-compact .gs-month-rename { min-height: 28px; }
 
-/* Above the date block, whose big numerals overhang it, so the month arrows stay clickable. */
+/* Above the date block, whose big numerals overhang it, so the Graph tag stays clickable. */
 .gs-month-header { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; }
-/* ‹ month ›: the map's months, one step at a time (a month that has not started stays shut). */
-.gs-month-monthstep {
-  display: inline-grid; flex: none; place-items: center; width: 32px; height: 32px; margin: 0 -6px;
-  color: var(--g-ink); font-family: var(--g-font-display); font-size: 24px; line-height: 1;
-  transition: color 160ms ease-out, translate 160ms ease-out;
-}
-.gs-month-monthstep > span { translate: 0 -2px; }
-.gs-month-monthstep:disabled { color: var(--g-ink-soft); opacity: 0.35; cursor: default; }
-@media (hover: hover) {
-  .gs-month-monthstep:enabled:hover { color: var(--g-crimson); }
-  .gs-month-monthstep.is-prev:enabled:hover { translate: -2px 0; }
-  .gs-month-monthstep.is-next:enabled:hover { translate: 2px 0; }
-}
 .gs-month-header-name {
   font-family: var(--g-font-text); font-size: 12px; font-weight: 700; text-transform: uppercase;
   letter-spacing: 0.24em; color: var(--g-ink-soft);

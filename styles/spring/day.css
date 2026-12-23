@@ -161,8 +161,8 @@
 
 .gs-day-row { position: relative; min-width: 0; min-height: 4rem; padding: 0.625rem 0 0.625rem 232px; }
 .gs-day-row--compact { min-height: 0; padding: 0.75rem 0 0.875rem; }
-/* The row's underline covers the row and its rule: the slim swathe sits behind the label, the
-   hairline lights the rule at the row's foot from end to end. */
+/* The row's underline covers the row and its rule: the slim swathe sits behind the label (faded on
+   hover), and when the row is chosen the hairline lights the rule at its foot from end to end. */
 .gs-day-row-brush { top: 0; right: -28px; bottom: 0; left: -12px; --ul-paint-left: calc(12px - 2.5rem); --ul-paint-top: 5px; --ul-paint-w: 252px; --ul-paint-h: 54px; }
 .gs-day-row--compact .gs-day-row-brush { --ul-paint-left: calc(12px - 1.5rem); --ul-paint-top: 0px; --ul-paint-w: min(70%, 300px); --ul-paint-h: 46px; }
 /* The temperature label is taller (4rem): its slab and marker follow the label's centre. */
@@ -260,6 +260,22 @@ label.gs-day-label { user-select: none; }
 }
 .gs-day-temp-unit { padding-bottom: 0.5rem; font-family: var(--g-font-display); font-size: 22px; line-height: 1; color: var(--g-ink-soft); }
 .gs-day-temp-bang { margin: 0 0 0.5rem 0.25rem; }
+/* − / + beside the numerals: square ink-outlined keys, 44 px to tap, sheared like the sheet buttons. */
+.gs-day-temp-steps { display: inline-flex; gap: 0.375rem; margin: 0 0 0.375rem 0.25rem; }
+.gs-day-temp-step {
+  display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0;
+  border: 1.5px solid var(--g-ink); background: transparent; color: var(--g-ink); transform: skewX(-10deg);
+  font-family: var(--g-font-display); font-size: 24px; line-height: 1; cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.gs-day-temp-step > span { transform: skewX(10deg); }
+.gs-day-temp-step:active { background: var(--g-ink); color: var(--g-snow); }
+@media (hover: hover) { .gs-day-temp-step:hover { background: var(--g-ink); color: var(--g-snow); } }
+@media (max-width: 420px) {
+  .gs-day-temp-input { width: 128px; font-size: 40px; }
+  .gs-day-temp-unit { font-size: 18px; }
+  .gs-day-temp-step { width: 2.5rem; height: 2.75rem; }
+}
 .gs-day-hint {
   max-width: 480px; margin-top: 0.375rem; font-size: 14px; line-height: 1.375; color: var(--g-ink-soft); font-variant-numeric: tabular-nums;
 }
@@ -388,8 +404,18 @@ label.gs-day-label { user-select: none; }
 
 /* "Measured at": the painted hour/minute picker (garden/spring/time-picker.js). */
 .gs-time { position: relative; }
-.gs-time-trigger { display: inline-flex; align-items: center; justify-content: space-between; gap: 0.75rem; text-align: left; cursor: pointer; }
-.gs-time-value.is-empty { color: var(--g-ink-soft); }
+/* The ink line holds a typed value and the clock key that opens the card. */
+.gs-time-field { display: flex; align-items: center; gap: 0.25rem; padding: 0; }
+.gs-time-field:focus-within { border-bottom-color: var(--g-ink); }
+.gs-time-text {
+  flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 0.25rem; border: 0; background: transparent; box-shadow: none;
+  font: inherit; font-variant-numeric: tabular-nums; color: var(--g-ink);
+}
+.gs-time-text::placeholder { color: var(--g-ink-soft); }
+.gs-time-text:focus { outline: none; }
+@media (forced-colors: none) { .gs-time-field:has(.gs-time-text:focus-visible) { box-shadow: 0 3px 0 0 var(--g-teal); } }
+.gs-time-text.is-invalid { color: var(--g-crimson-deep); }
+.gs-time-trigger { display: inline-grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; padding: 0; background: transparent; cursor: pointer; }
 .gs-time-icon { width: 1.125rem; height: 1.125rem; flex: none; }
 .gs-time-panel {
   position: fixed; z-index: 60; left: var(--gs-time-x, 0); top: var(--gs-time-y, 0); width: 13.5rem; padding: 0.75rem 0.75rem 0.625rem;
@@ -416,7 +442,7 @@ label.gs-day-label { user-select: none; }
   font-family: var(--g-font-display); font-size: 22px; font-variant-numeric: tabular-nums; color: var(--g-ink-soft);
   transition: color 120ms ease-out;
 }
-/* The chosen number sits on the teal swathe, the pointer draws the ink hairline under a number
+/* The chosen number sits on the teal swathe, the pointer draws it faded under a number
    (garden/spring/underline.js); the digits stay upright and ink. */
 .gs-time-ul { left: 0.125rem; right: 0.125rem; top: -6px; bottom: -6px; z-index: -1; }
 .gs-time-ul.gs-ul { --ul-line-y: calc(50% + 0.5em); --ul-line-left: 18%; --ul-shine-w: 64%; }

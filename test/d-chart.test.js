@@ -259,6 +259,17 @@ test('the label gutter narrows on a phone and its row names fit it', async () =>
   assert.match(narrow, />CD</, 'the cycle day row uses its short name');
   assert.match(narrow, />Additional s…</, 'a long row name ends in an ellipsis within the gutter');
   assert.match(narrow, /x="80"/, 'labels sit closer to the plot');
+  const long = text => text.length * 9;
+  const fitted = gutterMarkup(plot, layout, 150, { measure: long });
+  assert.match(fitted, />Additional sym…</, 'a wide gutter also ends a name that would leave it in an ellipsis');
+  assert.match(fitted, />Cycle day</, 'a name that fits stays whole');
+});
+
+test('the desktop chart keeps its label gutter inside the page', () => {
+  const css = read('styles/spring/chart.css');
+  const padding = Number(css.match(/\.gs-chart-host \.dc-page \{\s*position: relative;\s*padding: \S+ \S+ \S+ (\d+)px;/)[1]);
+  const margin = Number(css.match(/\.gs-chart-host \.dc-chart \{[^}]*margin: \S+ \S+ \S+ (-?\d+)px;/)[1]);
+  assert.ok(padding + margin >= 0, `the gutter starts ${padding + margin}px from the page edge`);
 });
 
 test('a tight phone dock keeps every tool name as its accessible label', () => {

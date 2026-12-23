@@ -3,10 +3,11 @@
 // A big half gerbera on the right (hub right, one petal per calendar day fanning left), focusable
 // petal twins laid over the drawn petals, and a white paper panel on the left with the lifted
 // day in huge Didone numerals.
-// The panel's head names the map (with Edit: rename, close, delete) and steps through its months (‹ month ›).
+// The panel's head names the map (with Edit: rename, close, delete) and the month shown. The month
+// is no control: Previous / Next day walk past the month's edge and the flower follows the day.
 //   createMonthBloom(ctx, props) → { el, update(props), leave() }
 //   props = { mapId, mapName, monthKey, focusDay, dimmed, onFocusDay, onOpenDay, onOpenChart,
-//             onShiftMonth(delta), onEditMap, viewport, entries }
+//             onStepDay(delta), onEditMap, viewport, entries }
 // The shared flower element is claimed through ctx.layout.morph(mapLayoutId(mapId), layer).
 
 import { t } from '../../i18n.js';
@@ -22,9 +23,9 @@ import {
   createCompassLines, createPaintBlot, createSkewTag,
 } from './atl.js';
 import { createUnderline } from './underline.js';
-import { createGerbera } from './gerbera.js';
+import { createGerbera, markShape } from './gerbera.js';
 import {
-  COUNTER_BLOT, bezier, compassReach, factsOf, noteOf, panelBox, raggedEdge,
+  counterBlot, bezier, compassReach, factsOf, noteOf, panelBox, raggedEdge,
 } from './month-bloom-model.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -88,6 +89,10 @@ function glyphMarkup(kind, uid) {
     case 'mucus': return '<path d="M-5.5 1 C -3.5 -3, -1.5 -3, 0 0 S 3.5 3, 5.5 -1" fill="none" stroke="var(--g-teal-deep)" stroke-width="1.5" stroke-linecap="round"/>';
     case 'cervix': return `<circle r="4.6" fill="none" stroke="${TONE_COLORS.sakura.deep}" stroke-width="1.3"/><circle r="1.5" fill="${TONE_COLORS.sakura.deep}"/>`;
     case 'sex': return `<path d="M0 -5 L 5 0 L 0 5 L -5 0 Z" fill="none" stroke="${INK}" stroke-width="1.3"/>`;
+    // The petal's own legend marks (gerbera markShape), drawn bigger.
+    case 'factorMark': return `<path d="${markShape('factor', 0, 5.6)}" fill="${DATA_COLORS.factor}"/>`;
+    case 'sexMark': return `<path d="${markShape('sex', 0, 6)}" fill="${DATA_COLORS.sex}"/>`;
+    case 'symptomsMark': return `<path d="${markShape('symptoms', 0, 6.4)}" fill="${DATA_COLORS.symptoms}"/>`;
     case 'note': return `<path d="M-5 -4 H 5 M -5 0 H 5 M -5 4 H 2" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>`;
     default: return '';
   }
@@ -99,15 +104,16 @@ function createGlyph(kind, className) {
   return svg;
 }
 
+/** The classic calendar legend, which is all a petal shows, plus today and a future day. */
 const LEGEND = [
-  { kind: 'menstruation', label: 'period' },
-  { kind: 'spotting', label: 'spotting' },
-  { kind: 'fertile', label: 'fertile (marked by hand)' },
-  { kind: 'temp', label: 'temperature' },
-  { kind: 'peak', label: 'peak' },
-  { kind: 'empty', label: 'no record' },
-  { kind: 'future', label: 'future day' },
-  { kind: 'today', label: 'today' },
+  { kind: 'menstruation', label: 'Menstruation' },
+  { kind: 'spotting', label: 'Spotting' },
+  { kind: 'fertile', label: 'Fertile' },
+  { kind: 'factorMark', label: 'Influence factors' },
+  { kind: 'sexMark', label: 'Sex' },
+  { kind: 'symptomsMark', label: 'Additional symptoms' },
+  { kind: 'today', label: 'Today' },
+  { kind: 'future', label: 'Future day' },
 ];
 
 /* ── Stem ─────────────────────────────────────────────────────────────────── */
@@ -374,22 +380,11 @@ function createDayPanel(initial) {
     edit.addEventListener('click', () => s.onEditMap?.());
     mapRow.append(mapNameEl, edit);
 
-    // Header: year tag, ‹ month name ›, hairline.
+    // Header: year tag, month name, hairline.
     const header = h('div', 'gs-month-header');
     const year = createSkewTag({ text: String(s.year), tone: 'ink' });
     const monthEl = h('span', 'gs-month-header-name');
     monthEl.textContent = t(s.monthName);
-    const monthStep = dir => {
-      const button = h('button', `g-focus gs-month-monthstep ${dir < 0 ? 'is-prev' : 'is-next'}`, { type: 'button' });
-      button.setAttribute('aria-label', t(dir < 0 ? 'Previous month' : 'Next month'));
-      const glyph = h('span', null, { 'aria-hidden': 'true' });
-      glyph.textContent = dir < 0 ? '‹' : '›';
-      button.append(glyph);
-      button.addEventListener('click', () => s.onShiftMonth?.(dir));
-      return button;
-    };
-    const prevMonth = monthStep(-1);
-    const nextMonth = monthStep(1);
     // The month's temperature chart: a small ink tag at the end of the header line.
     const chart = h('button', 'g-focus gs-month-chart', { type: 'button' });
     const chartLabel = h('span', 'gs-month-chart-label');
@@ -401,7 +396,7 @@ function createDayPanel(initial) {
       chart.title = t('Coming soon');
     }
     chart.addEventListener('click', () => s.onOpenChart?.());
-    header.append(year.el, prevMonth, monthEl, nextMonth, h('span', 'gs-month-header-rule', { 'aria-hidden': 'true' }), chart);
+    header.append(year.el, monthEl, h('span', 'gs-month-header-rule', { 'aria-hidden': 'true' }), chart);
 
     const date = createDateBlock(compact);
     const scroller = h('div', 'gs-month-scroller');
@@ -413,8 +408,8 @@ function createDayPanel(initial) {
     openLabel.textContent = t('Open petal');
     open.append(openLabel);
     open.addEventListener('click', () => s.onOpenDay(s.current.dateKey));
-    const prev = createStepButton(-1, compact, () => { const p = s.petals[s.currentIndex - 1]; if (p) s.onFocusDay(p.dateKey); });
-    const next = createStepButton(1, compact, () => { const p = s.petals[s.currentIndex + 1]; if (p) s.onFocusDay(p.dateKey); });
+    const prev = createStepButton(-1, compact, () => s.onStepDay?.(-1));
+    const next = createStepButton(1, compact, () => s.onStepDay?.(1));
     actions.append(open, h('span', 'gs-month-actions-divider', { 'aria-hidden': 'true' }), prev, next);
 
     const legend = h('ul', 'gs-month-legend', { 'aria-label': t('Key') });
@@ -427,7 +422,7 @@ function createDayPanel(initial) {
     }
     content.append(mapRow, header, date.el, scroller, actions, legend);
 
-    parts = { paint, paper, content, header, mapName: mapNameEl, nextMonth, headerName: monthEl, yearTag: year, date, scroller, block: null, blockKey: null, open, openBrush: null, brushKey: null, prev, next, legend };
+    parts = { paint, paper, content, header, mapName: mapNameEl, headerName: monthEl, yearTag: year, date, scroller, block: null, blockKey: null, open, openBrush: null, brushKey: null, prev, next, legend };
 
     enter(mapRow, reduce ? { opacity: 0 } : { opacity: 0, x: -30 }, { opacity: 1, x: 0 }, SPRING_SNAP, ms(rowDelay(0)), instant);
     enter(header, reduce ? { opacity: 0 } : { opacity: 0, x: -30 }, { opacity: 1, x: 0 }, SPRING_SNAP, ms(rowDelay(0)), instant);
@@ -483,7 +478,6 @@ function createDayPanel(initial) {
     });
     parts.headerName.textContent = t(s.monthName);
     parts.mapName.textContent = s.mapName;
-    parts.nextMonth.disabled = !s.canShiftForward;
     const dayFont = compact ? 84 : Math.round(Math.min(168, Math.max(104, s.height * 0.17)));
     const instant = parts.instant;
     parts.date.update({ current, tone: s.tone, dayFont, reduce, delay: rowDelay(1), instant });
@@ -518,8 +512,8 @@ function createDayPanel(initial) {
       parts.open.prepend(parts.openBrush);
       parts.brushKey = brushKey;
     }
-    parts.prev.disabled = s.currentIndex <= 0;
-    parts.next.disabled = s.currentIndex >= s.petals.length - 1;
+    // Past the last petal the next month opens, unless it has not started yet.
+    parts.next.disabled = s.currentIndex >= s.petals.length - 1 && !s.canShiftForward;
 
     // Wipe in / out whenever the panel is dimmed or restored.
     if (lastDimmed !== s.dimmed) {
@@ -706,7 +700,7 @@ export function createMonthBloom(ctx, initialProps) {
     const panelProps = {
       box, tone: info.tone, monthKey: props.monthKey, monthName: info.nameNominative, year: info.year, petals, current, currentIndex,
       mapName: props.mapName, canShiftForward: addMonths(props.monthKey, 1) <= monthKeyOf(todayKey()),
-      onShiftMonth: props.onShiftMonth, onEditMap: props.onEditMap,
+      onStepDay: props.onStepDay, onEditMap: props.onEditMap,
       entry: entries[current.dateKey], compact, height, dimmed, onFocusDay: props.onFocusDay, onOpenDay: props.onOpenDay,
       onOpenChart: props.onOpenChart,
     };
@@ -746,7 +740,7 @@ export function createMonthBloom(ctx, initialProps) {
 
     // Another month of the map: the counter blot and the compass label follow it.
     if (!first && lastMonth !== props.monthKey) {
-      blot.update({ color: COUNTER_BLOT[info.tone] });
+      blot.update({ color: counterBlot(info.tone) });
       compass.update({ label: `${t(info.nameNominative).toUpperCase()} · ${info.year}` });
     }
     lastMonth = props.monthKey;
@@ -759,7 +753,7 @@ export function createMonthBloom(ctx, initialProps) {
   derive();
   el.append(stage);
   stage.append(blotBox, compassBox, flowerBox, twinsHost);
-  const blot = createPaintBlot({ color: COUNTER_BLOT[info.tone], variant: 2, className: 'gs-month-size-full' });
+  const blot = createPaintBlot({ color: counterBlot(info.tone), variant: 2, className: 'gs-month-size-full' });
   blotBox.append(blot.el);
   const compass = createCompassLines({ label: `${t(info.nameNominative).toUpperCase()} · ${info.year}`, className: 'gs-month-fill' });
   compassBox.append(compass.el);

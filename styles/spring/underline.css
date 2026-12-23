@@ -1,6 +1,7 @@
 /* styles/spring/underline.css — the garden's one underline (garden/spring/underline.js).
-   States: no class = off; .is-hover = the ink hairline only; .is-on (with .is-hover) = the swathe,
-   its snow line and the hairline running on past the tail. Each kind of place (.gs-ul--title,
+   States: no class = off; .is-hover = the swathe, faded (a soft brush stroke, no hairline: Patrik,
+   2026-12-23); .is-on (with .is-hover) = the full swathe, its snow line and the hairline running on
+   past the tail. Each kind of place (.gs-ul--title,
    --heading, --row, --option, --label) combines the pieces in its own way; the places only set
    the box and the custom properties below, in em of their text where it matters.
    Motion: the paint is revealed from the left by two opposite translations (an overflow window
@@ -17,6 +18,8 @@
   --ul-line-left: 6%;
   --ul-line-over: 0px;
   --ul-line-h: 1px;
+  /* How strong the swathe is under a hovered (not chosen) item. */
+  --ul-hover-paint: 0.4;
   /* How far the snow line runs inside the paint (from the hairline's start, % of the box). */
   --ul-shine-w: 76%;
   /* Fallbacks: drop-down lists and classic dialogs can sit outside the stage that defines --g-*. */
@@ -41,20 +44,21 @@
 .gs-ul-layer, .gs-ul-in, .gs-ul-line, .gs-ul-shine {
   transition: opacity var(--ul-out) ease-out, transform 0s linear var(--ul-out);
 }
-/* Hover: the hairline alone draws in. */
-.gs-ul.is-hover .gs-ul-line {
-  opacity: 1; transform: none;
-  transition: opacity 60ms ease-out, transform calc(var(--ul-in) + 60ms) var(--ul-ease);
+/* Hover: the swathe draws in, faded: a soft brush stroke under the item. */
+.gs-ul.is-hover .gs-ul-layer {
+  opacity: var(--ul-hover-paint); transform: none;
+  transition: opacity 60ms ease-out, transform var(--ul-in) var(--ul-ease);
 }
-/* On: the swathe draws in, the snow line with it; the hairline follows half a beat later and
-   shoots on past the tail (already drawn when the item was hovered first). */
-.gs-ul.is-on .gs-ul-layer { opacity: 1; transform: none; transition: opacity 60ms ease-out, transform var(--ul-in) var(--ul-ease); }
-.gs-ul.is-on .gs-ul-in { transform: none; transition: transform var(--ul-in) var(--ul-ease); }
+.gs-ul.is-hover .gs-ul-in { transform: none; transition: transform var(--ul-in) var(--ul-ease); }
+/* On: the swathe at full strength (already drawn when the item was hovered first), the snow line
+   with it; the hairline follows half a beat later and shoots on past the tail. */
+.gs-ul.is-on .gs-ul-layer { opacity: 1; }
 .gs-ul.is-on .gs-ul-shine {
   opacity: 1; transform: none;
   transition: opacity 60ms ease-out 40ms, transform var(--ul-in) var(--ul-ease) 40ms;
 }
 .gs-ul.is-on .gs-ul-line {
+  opacity: 1; transform: none;
   transition: opacity 60ms ease-out calc(var(--ul-in) * 0.45), transform calc(var(--ul-in) + 120ms) var(--ul-ease) calc(var(--ul-in) * 0.45);
 }
 

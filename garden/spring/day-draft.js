@@ -44,14 +44,46 @@ export function toDraft(e) {
   };
 }
 
+// The range a reading may take (the garden's own, wider than classic's 36–43 on purpose).
+const TEMP_MIN = 34;
+const TEMP_MAX = 43;
+const TEMP_START = 36.5;
+
 /** Accepts "36,5", "36.50", "36"; a null value means "not recorded". */
 export function parseTemp(text) {
   const t = String(text ?? '').trim().replace(',', '.');
   if (t === '') return { value: null, valid: true };
   if (!/^\d{2}(?:\.\d{1,2})?$/.test(t)) return { value: null, valid: false };
   const n = Number(t);
-  if (!Number.isFinite(n) || n < 34 || n > 43) return { value: null, valid: false };
+  if (!Number.isFinite(n) || n < TEMP_MIN || n > TEMP_MAX) return { value: null, valid: false };
   return { value: Math.round(n * 100) / 100, valid: true };
+}
+
+/**
+ * The temperature text one step (`delta` °C) away, for the − / + buttons, arrow keys and wheel.
+ * An empty or unreadable field starts at `fallback` (the map's last reading) without stepping.
+ */
+export function stepTemp(text, delta, fallback = TEMP_START) {
+  const current = parseTemp(text);
+  if (current.value == null) return (Number.isFinite(fallback) ? fallback : TEMP_START).toFixed(2);
+  const next = Math.round((current.value + delta) * 100) / 100;
+  return Math.min(TEMP_MAX, Math.max(TEMP_MIN, next)).toFixed(2);
+}
+
+/** The temperature of the last day before `dateKey` that has one (keys are YYYY-MM-DD), or undefined. */
+export function lastTempBefore(entries, dateKey) {
+  let best;
+  for (const [key, entry] of Object.entries(entries ?? {})) {
+    if (key < dateKey && Number.isFinite(entry?.temp) && (!best || key > best)) best = key;
+  }
+  return best ? entries[best].temp : undefined;
+}
+
+/** A valid temperature written with two decimals ("36,7" → "36.70"); anything else stays as typed. */
+export function formatTempText(text) {
+  const { value, valid } = parseTemp(text);
+  if (!valid) return String(text ?? '');
+  return value == null ? '' : value.toFixed(2);
 }
 
 /** A clean entry: empty strings, false and null are omitted; hidden follow-up fields are dropped. */

@@ -100,7 +100,7 @@ test('underline: each place gets its own combination of swathe, hairline, snow l
   assert.throws(() => createUnderline({ kind: 'b' }), /kind/);
 });
 
-test('underline: state classes — hover lights the hairline only, on adds the swathe', t => {
+test('underline: state classes — hover paints the faded swathe, on paints it in full', t => {
   withDom(t);
   const ul = createUnderline({ kind: 'row' });
   assert.deepEqual(classesOf(ul.el).filter(c => c.startsWith('is-')), []);
@@ -183,7 +183,7 @@ test('underline: one look — no variant switch left anywhere', () => {
 
 import { attachUnderline, hostUnderlineState } from '../garden/spring/underline.js';
 
-test('underline host: choice lists paint the chosen item, the pointer or keyboard cursor only draws the hairline', () => {
+test('underline host: choice lists paint the chosen item, the pointer or keyboard cursor gets the faded swathe', () => {
   assert.equal(hostUnderlineState({ mode: 'choice' }), 'off');
   assert.equal(hostUnderlineState({ mode: 'choice', pointer: true }), 'hover');
   assert.equal(hostUnderlineState({ mode: 'choice', focused: true }), 'hover', 'keyboard focus looks the same as hover');

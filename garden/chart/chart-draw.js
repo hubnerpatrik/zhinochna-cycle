@@ -317,7 +317,7 @@ export function sheetMarkup(geometry, state) {
 
 /**
  * A row name shortened to `max` px with a trailing ellipsis when `measure(text)` says it is wider.
- * Used by the narrow phone gutter; the full name stays on each ledger mark's title.
+ * Used by every gutter (long translations, wide fonts); the full name stays on each ledger mark's title.
  */
 export function fitLabel(text, max, measure) {
   if (measure(text) <= max) return text;
@@ -335,12 +335,12 @@ const estimate = text => text.length * 6;
 
 /**
  * The gutter beside the sheet: temperature labels at whole tenths, the row names of the ledger.
- * `compact` is the narrow phone gutter: labels sit closer to the plot, the cycle day row uses
- * its short name and long row names end in an ellipsis.
+ * `compact` is the narrow phone gutter: labels sit closer to the plot and the cycle day row uses
+ * its short name. In any gutter a row name wider than the gutter ends in an ellipsis.
  */
 export function gutterMarkup(geometry, layout, width, { compact = false, measure = estimate } = {}) {
   const x = width - (compact ? 4 : 10);
-  const name = text => (compact ? fitLabel(text, x - 2, measure) : text);
+  const name = text => fitLabel(text, x - 2, measure);
   const parts = [`<text class="dc-unit" x="${x}" y="${geometry.top - 10}" text-anchor="end">°C</text>`];
   for (let row = 0; row < geometry.slots; row += 1) {
     const temp = Math.round((geometry.range.max - row * 0.05) * 100) / 100;

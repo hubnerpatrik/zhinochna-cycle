@@ -1359,27 +1359,3 @@ html.screen-back::view-transition-new(root) { animation-name: screen-in-left; }
 /* The sheet itself takes focus when it opens so screen readers start inside it; it is not a control, so it draws no ring. */
 .modal-card:focus { outline: none; }
 
-/* Device preferences under My Profile: the Variant D preview switch. */
-.profile-preferences {
-  display: grid;
-  gap: 8px;
-  margin-top: 16px;
-  padding: 16px 24px 20px;
-}
-
-.variant-switch {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.variant-switch input {
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
-  accent-color: var(--action);
-}
-

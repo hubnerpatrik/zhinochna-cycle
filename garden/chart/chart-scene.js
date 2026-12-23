@@ -35,6 +35,8 @@ export const ZOOM_LEVELS = Object.freeze([1, 1.5, 2, 3, 4]);
 const GUTTER = 150;
 const GUTTER_TABLET = 112;
 const GUTTER_PHONE = 84;
+// Row name sizes in styles/spring/chart.css (.dc-row-name), used to measure names that must fit the gutter.
+const LABEL_PX = 13;
 const COMPACT_LABEL_PX = 11;
 const PLOT_TOP = 30;
 const MIN_COLUMN = 14;
@@ -181,7 +183,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     gutter.classList.toggle('is-compact', compact);
     gutter.setAttribute('width', String(gutterPx));
     gutter.setAttribute('height', String(Math.ceil(height)));
-    gutter.innerHTML = gutterMarkup(geometry, layout, gutterPx, compact ? { compact, measure: measureLabel } : {});
+    gutter.innerHTML = gutterMarkup(geometry, layout, gutterPx, { compact, measure: text => measureLabel(text, compact ? COMPACT_LABEL_PX : LABEL_PX) });
     root.classList.toggle('is-zoomed', geometry.width > scroll.clientWidth + 1);
     root.dataset.tool = tool ?? '';
     drawHeading();
@@ -192,11 +194,11 @@ export function createChartScene({ document = globalThis.document, parent, getHo
 
   let labelContext = null;
   /** The width of a compact gutter label in the page's body face (see .dc-gutter.is-compact). */
-  function measureLabel(text) {
+  function measureLabel(text, px) {
     labelContext ??= document.createElement('canvas').getContext?.('2d') ?? null;
-    if (!labelContext) return text.length * 6;
+    if (!labelContext) return text.length * px * 0.55;
     const family = view.getComputedStyle(root).getPropertyValue('--d-font-body').trim() || 'serif';
-    labelContext.font = `${COMPACT_LABEL_PX}px ${family}`;
+    labelContext.font = `${px}px ${family}`;
     return labelContext.measureText(text).width;
   }
 
