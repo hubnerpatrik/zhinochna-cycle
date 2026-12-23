@@ -255,6 +255,13 @@ async function submit(action, values) {
       show("verify-email", "If verification is needed, a new code will arrive in your email shortly.");
     }
   } catch (error) {
+    if (action === "reset-password" && error?.code === "INVALID_TOKEN") {
+      // A used or expired link cannot work again: offer a new one, as for a missing token.
+      resetToken = "";
+      history.replaceState(null, "", "/#/forgot-password");
+      show("forgot-password", authErrorMessage(error), true);
+      return;
+    }
     if (isEmailUnverified(error)) history.replaceState(null, "", "/#/verify-email");
     show(isEmailUnverified(error) ? "verify-email" : action, authErrorMessage(error), true, authErrorFields(error));
   }
