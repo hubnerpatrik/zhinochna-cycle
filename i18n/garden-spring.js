@@ -24,11 +24,8 @@ export const gardenSpringMessages = {
   'Choose file…': ['Vybrat soubor…', 'Vybrať súbor…', 'Вибрати файл…'],
   // Spoken labels of petals and month flowers (screen readers).
   'cycle day': ['den cyklu', 'deň cyklu', 'день циклу'],
-  'mucus noted': ['zaznamenaný hlen', 'zaznamenaný hlien', 'слиз записано'],
-  'cervix noted': ['zaznamenaný čípek', 'zaznamenaný krčok', 'шийку записано'],
   'marked as fertile day': ['označeno jako plodný den', 'označené ako plodný deň', 'позначено як фертильний день'],
   'intercourse': ['styk', 'styk', 'статевий акт'],
-  'note': ['poznámka', 'poznámka', 'нотатка'],
   'Pause garden motion': ['Pozastavit pohyb zahrady', 'Pozastaviť pohyb záhrady', 'Призупинити рух саду'],
   'Resume garden motion': ['Obnovit pohyb zahrady', 'Obnoviť pohyb záhrady', 'Відновити рух саду'],
   'Back (Esc)': ['Zpět (Esc)', 'Späť (Esc)', 'Назад (Esc)'],
@@ -43,11 +40,9 @@ export const gardenSpringMessages = {
   // Legend labels (title screen and month scene).
   'period': ['menstruace', 'menštruácia', 'менструація'],
   'spotting': ['špinění', 'špinenie', 'кровомазання'],
-  'fertile (marked by hand)': ['plodný (označeno ručně)', 'plodný (označené ručne)', 'плідний (позначено вручну)'],
-  'temperature': ['teplota', 'teplota', 'температура'],
-  'peak': ['vrchol', 'vrchol', 'пік'],
   'no record': ['bez záznamu', 'bez záznamu', 'без запису'],
   'future day': ['budoucí den', 'budúci deň', 'майбутній день'],
+  'Future day': ['Budoucí den', 'Budúci deň', 'Майбутній день'],
 
   // Backdrop notes.
   'CIRCLE OF SPRING': ['KRUH JARA', 'KRUH JARI', 'КОЛО ВЕСНИ'],
