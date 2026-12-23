@@ -143,8 +143,6 @@ export const gardenSpringMessages = {
   'Sediment': ['Usazenina', 'Usadenina', 'Осад'],
   'Colour': ['Barva', 'Farba', 'Колір'],
   'Other colour': ['Jiná barva', 'Iná farba', 'Інший колір'],
-  'Marked by hand': ['Označeno ručně', 'Označené ručne', 'Позначено вручну'],
-  'Fertile day (marked by me)': ['Plodný den (označeno mnou)', 'Plodný deň (označené mnou)', 'Плідний день (позначено мною)'],
   'Peak day': ['Den vrcholu', 'Deň vrcholu', 'День піку'],
   'Reopen this map?': ['Znovu otevřít tuto mapu?', 'Znovu otvoriť túto mapu?', 'Відкрити цю карту знову?'],
   'The map is closed. Reopening makes it your active map again.': ['Mapa je uzavřená. Opětovným otevřením se znovu stane vaší aktivní mapou.', 'Mapa je uzavretá. Opätovným otvorením sa znova stane vašou aktívnou mapou.', 'Карту закрито. Якщо відкрити її знову, вона знову стане вашою активною картою.'],

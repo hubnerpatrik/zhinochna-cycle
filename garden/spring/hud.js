@@ -2,7 +2,8 @@
 // ─────────────────────────────────────────────
 // A slim bar over the garden stage: Back, the identity plate with "you are here" crumbs and,
 // top right, the language menu and Settings (Patrik, 2026-12-21). Also holds the skip link and
-// the settings sheet (garden motion, "Classic view") that Settings opens.
+// the settings sheet (garden motion, import and export) that Settings opens. The look is switched
+// by the Classic view button in the HUD, not from Settings (Patrik, 2026-12-23).
 // Port of the HUD in the prototype app-shell.tsx (routing / Toaster plumbing is not part of it).
 //
 // createHud(ctx, props) → { el, update({ scene, mapName, openMonth, openDay, ambientPaused }) }
@@ -33,11 +34,6 @@ const ICONS = {
   settings: [
     ['path', { d: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z' }],
     ['circle', { cx: 12, cy: 12, r: 3 }],
-  ],
-  // lucide "calendar": the classic view is the calendar grid
-  calendar: [
-    ['path', { d: 'M8 2v4' }], ['path', { d: 'M16 2v4' }],
-    ['rect', { width: 18, height: 18, x: 3, y: 4, rx: 2 }], ['path', { d: 'M3 10h18' }],
   ],
   // lucide "log-out"
   // lucide "arrow-left-right": switch between the two looks
@@ -262,9 +258,6 @@ function createSettingsSheet(ctx, parent, getPaused) {
     data.label.replaceChildren(svg('share', 'gs-hud-icon'), t('Import & export'));
     data.button.addEventListener('click', () => { close(); ctx.onData(); });
   }
-  const classic = menuItem();
-  classic.label.replaceChildren(svg('calendar', 'gs-hud-icon'), t('Classic view'));
-  classic.button.addEventListener('click', () => { close(); ctx.onClassic(); });
   // The signed-in email (the classic header with it sits under the stage); Sign out is its own HUD tag.
   const accountLine = el('p', 'gs-sheet-text gs-settings-account', dialog);
   const actions = el('div', 'gs-sheet-actions gs-settings-actions', dialog);

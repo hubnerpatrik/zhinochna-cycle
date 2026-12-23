@@ -2,8 +2,8 @@
 // ─────────────────────────────────────────────
 // Replaces the browser's native time dropdown (blue system list) with the garden's own look:
 // the value sits on the row's ink hairline; a click opens a paper card with two columns,
-// hours and minutes; the chosen number sits on the garden's teal swathe, the pointer draws the
-// ink hairline under a number (garden/spring/underline.js, the drop-downs' choice list). Keyboard: arrows move inside a
+// hours and minutes; the chosen number sits on the garden's teal swathe, the pointer draws it
+// faded under a number (garden/spring/underline.js, the drop-downs' choice list). Keyboard: arrows move inside a
 // column, Tab goes to the next one, Enter or Esc closes, Home/End jump. Mouse: one click per
 // column. The card floats on the stage (fixed, under the field) so no later row can cover it;
 // it follows the field when the page scrolls and closes once the field scrolls away. It never owns data: `onChange("HH:MM" | "")` reports every pick.

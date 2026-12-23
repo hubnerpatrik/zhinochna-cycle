@@ -161,8 +161,8 @@
 
 .gs-day-row { position: relative; min-width: 0; min-height: 4rem; padding: 0.625rem 0 0.625rem 232px; }
 .gs-day-row--compact { min-height: 0; padding: 0.75rem 0 0.875rem; }
-/* The row's underline covers the row and its rule: the slim swathe sits behind the label, the
-   hairline lights the rule at the row's foot from end to end. */
+/* The row's underline covers the row and its rule: the slim swathe sits behind the label (faded on
+   hover), and when the row is chosen the hairline lights the rule at its foot from end to end. */
 .gs-day-row-brush { top: 0; right: -28px; bottom: 0; left: -12px; --ul-paint-left: calc(12px - 2.5rem); --ul-paint-top: 5px; --ul-paint-w: 252px; --ul-paint-h: 54px; }
 .gs-day-row--compact .gs-day-row-brush { --ul-paint-left: calc(12px - 1.5rem); --ul-paint-top: 0px; --ul-paint-w: min(70%, 300px); --ul-paint-h: 46px; }
 /* The temperature label is taller (4rem): its slab and marker follow the label's centre. */
@@ -416,7 +416,7 @@ label.gs-day-label { user-select: none; }
   font-family: var(--g-font-display); font-size: 22px; font-variant-numeric: tabular-nums; color: var(--g-ink-soft);
   transition: color 120ms ease-out;
 }
-/* The chosen number sits on the teal swathe, the pointer draws the ink hairline under a number
+/* The chosen number sits on the teal swathe, the pointer draws it faded under a number
    (garden/spring/underline.js); the digits stay upright and ink. */
 .gs-time-ul { left: 0.125rem; right: 0.125rem; top: -6px; bottom: -6px; z-index: -1; }
 .gs-time-ul.gs-ul { --ul-line-y: calc(50% + 0.5em); --ul-line-left: 18%; --ul-shine-w: 64%; }

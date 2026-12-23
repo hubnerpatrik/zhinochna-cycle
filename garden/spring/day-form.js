@@ -267,15 +267,12 @@ export function createDayForm(env) {
   addStatic(s4, createChoice(env, { legend: 'Height', field: 'cervixHeight', options: HEIGHT, clearable: true, seed: 2 }));
   sections.push(s4);
 
-  /* V Marked by hand (the BBT, mucus and cervix markers are set on the chart) */
-  const s5 = createSection(env, { numeral: 'V', title: 'Marked by hand' });
-  addStatic(s5, createSwitchRow(env, { label: 'Jump control of STM', field: 'isPeak', seed: 0 }));
-  addStatic(s5, createSwitchRow(env, { label: 'Fertile day (marked by me)', field: 'isFertile', seed: 2 }));
-  sections.push(s5);
+  /* Hand-set marks (STM jump control, fertile days) and the BBT, mucus and cervix markers are set on
+     the chart only (Markers, Fertile range), never on the day page (Patrik, 2026-12-23). */
 
-  /* VI Other */
-  const s6 = createSection(env, { numeral: 'VI', title: 'Other' });
-  addStatic(s6, createSwitchRow(env, { label: 'Sex', field: 'sex', seed: 1 }));
+  /* V Other */
+  const s5 = createSection(env, { numeral: 'V', title: 'Other' });
+  addStatic(s5, createSwitchRow(env, { label: 'Sex', field: 'sex', seed: 1 }));
   const noteRow = createRow(env, 2);
   const noteId = nextId('gs-day-note');
   const noteCountId = nextId('gs-day-note-count');
@@ -283,15 +280,15 @@ export function createDayForm(env) {
   const noteCount = h('p', 'gs-day-note-count', { id: noteCountId });
   note.addEventListener('input', () => env.set('other', note.value.slice(0, NOTE_MAX)));
   noteRow.add(h('label', labelClass(env.compact), { for: noteId }, t('Additional symptoms')), note, noteCount);
-  s6.el.append(noteRow.el);
-  s6.rows.push(noteRow.el);
+  s5.el.append(noteRow.el);
+  s5.rows.push(noteRow.el);
   synced.push({
     sync(draft) {
       if (note.value !== draft.other) note.value = draft.other;
       noteCount.textContent = `${draft.other.length}/${NOTE_MAX}`;
     },
   });
-  sections.push(s6);
+  sections.push(s5);
 
   /* Conditional follow-up rows: mounted at the end of their section, sliding in when they appear. */
   const conditional = [

@@ -12,8 +12,8 @@
 //   option  – choice lists and menus in dialogs (drop-downs, language, time picker, Settings):
 //             swathe with the snow line through it, ink past its tail
 //   label   – small caps labels (weekday, Open petal): compact swathe with spatter, no hairline
-// States, switched by classes: off – nothing; hover – the ink hairline only, drawn in from the
-// left; on – the swathe drawn in, then the hairline shooting on past the tail.
+// States, switched by classes: off – nothing; hover – the swathe drawn in from the left, faded (a
+// soft brush stroke, no hairline); on – the full swathe, then the hairline shooting on past the tail.
 // Shapes are baked once (torn edges in the path, no live SVG filters) and stretched to the box;
 // motion is transform/opacity only (styles/spring/underline.css).
 
@@ -239,7 +239,7 @@ export function createUnderline(props = {}) {
 // Lists, menus and pickers in the garden's dialogs bind an underline to the item's own state:
 //   choice – a list of values (drop-downs, language, time picker): the chosen one (aria-selected,
 //            aria-pressed or aria-checked) sits on the swathe; the pointer or the keyboard cursor
-//            only draws the ink hairline in (Metaphor: the cursor rides over a list, the chosen
+//            gets the faded swathe (Metaphor: the cursor rides over a list, the chosen
 //            entry keeps its paint).
 //   cursor – a menu of actions (Settings, the chart's tools): no value to keep, so the item under
 //            the pointer or the keyboard focus gets the swathe, as on the title menu.
