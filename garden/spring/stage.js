@@ -27,8 +27,11 @@ import { createSceneWipe } from './scene-wipe.js';
 import { createHud } from './hud.js';
 import { createProfileDialog } from './profile-dialog.js';
 import { createDataSheet } from './data-sheet.js';
-import { RECORDS_CHANGED, activeMapId, createGardenMap, readMaps, renameGardenMap } from './records.js';
-import { openMapSheet } from './map-dialogs.js';
+import {
+  RECORDS_CHANGED, activeMapId, closeGardenMap, createGardenMap, deleteGardenMap, readMaps,
+  renameGardenMap, reopenGardenMap, restoreGardenMap,
+} from './records.js';
+import { openMapMenu, openMapSheet } from './map-dialogs.js';
 import { confirmDialog, showToast } from './day-dialogs.js';
 import { createSyncNote } from './sync-note.js';
 import { installSelectMenus } from './select-menu.js';
@@ -68,10 +71,11 @@ function slot(parent) {
 /**
  * Mounts the garden stage into `root`. Returns { el, nav, refresh(), suspend(), resume(), destroy() }.
  * onOpenMap(mapId) makes a map the active one the way the app does (route + store), synchronously.
+ * onLeaveMap() moves the app off a map that was closed or deleted here (route to My Maps).
  */
 export function createSpringStage({
   root = document.body, readEntries, onClassic, onLanguage, initialNav = null,
-  mapFiles = null, getMap = () => null, onOpenMap = () => {}, account = () => null,
+  mapFiles = null, getMap = () => null, onOpenMap = () => {}, onLeaveMap = () => {}, account = () => null,
 } = {}) {
   let maps = readMaps();
   let mapId = activeMapId();
@@ -183,6 +187,61 @@ export function createSpringStage({
     showToast(stage, 'Map renamed ✓');
   }
 
+  /** The open map's menu (month panel "Edit"): Rename, Close or Delete. */
+  async function editMap() {
+    const map = maps.find(m => m.id === mapId);
+    if (!map) return;
+    const action = await openMapMenu({ name: mapName(map) });
+    if (action === 'rename') await renameMap();
+    else if (action === 'close') closeMap(map.id);
+    else if (action === 'delete') deleteMap(map.id);
+  }
+
+  /** Back to the garden line, where the map's flower (or its neighbour) has the focus. */
+  function leaveMap(focusKey) {
+    onLeaveMap?.();
+    refresh();
+    nav.setFocusMap(focusKey);
+  }
+
+  const UNDO_MS = 10000; // as the classic undo toast: long enough to notice and change your mind
+  const saveFailed = () => showToast(stage, 'Changes could not be saved. Please try again.', { error: true });
+
+  // Closing and deleting are not confirmed up front (classic My Maps deletes the same way):
+  // each is done at once and undone from its toast. A closed map stays in the line, tagged Closed.
+  function closeMap(id) {
+    if (!closeGardenMap(id)) { saveFailed(); return; }
+    leaveMap(id);
+    showToast(stage, 'Map closed', {
+      duration: UNDO_MS,
+      action: { label: 'Undo', onClick: () => {
+        if (!reopenGardenMap(id)) { saveFailed(); return; }
+        onOpenMap?.(id);
+        refresh();
+        showToast(stage, 'Map reopened ✓');
+      } },
+    });
+  }
+
+  function deleteMap(id) {
+    const keys = maps.map(m => m.id);
+    const at = keys.indexOf(id);
+    const snapshot = deleteGardenMap(id);
+    if (!snapshot) { saveFailed(); return; }
+    // The flower before it takes the focus; the first map hands it to the next one, the last to the plus.
+    leaveMap(keys[at - 1] ?? keys[at + 1] ?? ADD_MAP_KEY);
+    showToast(stage, 'Map deleted', {
+      duration: UNDO_MS,
+      action: { label: 'Undo', onClick: () => {
+        if (!restoreGardenMap(snapshot)) { saveFailed(); return; }
+        if (activeMapId() === id) onOpenMap?.(id);
+        refresh();
+        nav.setFocusMap(id);
+        showToast(stage, 'Map restored ✓');
+      } },
+    });
+  }
+
   // ── petal → page ──
   // The petal stays on the flower (Patrik, 2026-12-21): the page pins its own copy to the card.
   function openDayPage(dateKey, returnTo = null) {
@@ -273,7 +332,7 @@ export function createSpringStage({
       mapName: map ? mapName(map) : '',
       monthKey: bloomMonth,
       onShiftMonth: delta => nav.shiftMonth(delta),
-      onRename: () => void renameMap(),
+      onEditMap: () => void editMap(),
       focusDay: s.focusDay,
       dimmed: s.scene === 'day',
       onFocusDay: d => nav.setFocusDay(d),
