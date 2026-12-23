@@ -152,4 +152,7 @@ export const gardenSpringMessages = {
   'Delete map': ['Smazat mapu', 'Vymazať mapu', 'Видалити карту'],
   'Map closed': ['Mapa uzavřena', 'Mapa uzavretá', 'Карту закрито'],
   'Map reopened ✓': ['Mapa znovu otevřena ✓', 'Mapa znovu otvorená ✓', 'Карту знову відкрито ✓'],
+  'Now': ['Teď', 'Teraz', 'Зараз'],
+  'Lower by 0.05 °C': ['Snížit o 0,05 °C', 'Znížiť o 0,05 °C', 'Знизити на 0,05 °C'],
+  'Raise by 0.05 °C': ['Zvýšit o 0,05 °C', 'Zvýšiť o 0,05 °C', 'Підвищити на 0,05 °C'],
 };

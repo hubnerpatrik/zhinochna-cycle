@@ -1,11 +1,12 @@
 // garden/spring/time-picker.js — the day page's "Measured at" field: a painted hour/minute picker.
 // ─────────────────────────────────────────────
 // Replaces the browser's native time dropdown (blue system list) with the garden's own look:
-// the value sits on the row's ink hairline; a click opens a paper card with two columns,
+// the value is typed straight into the row's ink line ("715" or "7:15" → 07:15, read on Enter or
+// when the field is left); the clock button opens a paper card with two columns,
 // hours and minutes; the chosen number sits on the garden's teal swathe, the pointer draws it
 // faded under a number (garden/spring/underline.js, the drop-downs' choice list). Keyboard: arrows move inside a
 // column, Tab goes to the next one, Enter or Esc closes, Home/End jump. Mouse: one click per
-// column. The card floats on the stage (fixed, under the field) so no later row can cover it;
+// column. "Now" fills in the current time. Alt+↓ in the field opens the card. The card floats on the stage (fixed, under the field) so no later row can cover it;
 // it follows the field when the page scrolls and closes once the field scrolls away. It never owns data: `onChange("HH:MM" | "")` reports every pick.
 //
 //   createTimePicker({ id, label, onChange }) → { el, set(value) }
@@ -25,6 +26,23 @@ const pad = n => String(n).padStart(2, '0');
 export function parseTime(value) {
   const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(value ?? ''));
   return match ? { hour: Number(match[1]), minute: Number(match[2]) } : null;
+}
+
+/**
+ * A time typed by hand, read loosely: "7", "715", "0715", "7:15", "7.15" and "7 15" all work.
+ * Returns "HH:MM", "" for an empty field, or null when it is not a time.
+ */
+export function readTypedTime(text) {
+  const raw = String(text ?? '').trim();
+  if (!raw) return '';
+  let hour;
+  let minute;
+  const split = /^(\d{1,2})\s*[:.,\s]\s*(\d{1,2})$/.exec(raw);
+  if (split) [hour, minute] = [split[1], split[2]];
+  else if (/^\d{1,4}$/.test(raw)) [hour, minute] = raw.length <= 2 ? [raw, '0'] : [raw.slice(0, -2), raw.slice(-2)];
+  else return null;
+  const time = { hour: Number(hour), minute: Number(minute) };
+  return time.hour <= 23 && time.minute <= 59 ? formatTime(time) : null;
 }
 
 /** { hour, minute } → "HH:MM". */
@@ -90,14 +108,17 @@ function createColumn({ label, values, onPick, onClose }) {
 
 export function createTimePicker({ id, label, onChange }) {
   const el = h('div', 'gs-time');
-  const valueEl = h('span', 'gs-time-value');
-  const trigger = h('button', 'gs-day-line-input gs-day-time-input gs-time-trigger g-focus', {
-    type: 'button', id, 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
-  }, [valueEl, icon('clock', 'gs-time-icon')]);
+  const field = h('div', 'gs-day-line-input gs-day-time-input gs-time-field');
+  const input = h('input', 'gs-time-text', {
+    id, type: 'text', inputmode: 'numeric', autocomplete: 'off', spellcheck: 'false', maxlength: '5', placeholder: '--:--',
+  });
   const panelId = nextId('gs-time-panel');
-  trigger.setAttribute('aria-controls', panelId);
+  const trigger = h('button', 'gs-time-trigger g-focus', {
+    type: 'button', 'aria-label': t('Choose time'), 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': panelId,
+  }, icon('clock', 'gs-time-icon'));
   const panel = h('div', 'gs-time-panel', { id: panelId, role: 'dialog', 'aria-label': label, hidden: true });
-  el.append(trigger);
+  field.append(input, trigger);
+  el.append(field);
   const inside = node => el.contains(node) || panel.contains(node);
 
   let value = '';
@@ -118,9 +139,41 @@ export function createTimePicker({ id, label, onChange }) {
   const sep = h('span', 'gs-time-sep', { 'aria-hidden': 'true' }, ':');
   // The label sits in a span so the slab can shear while the caps stay upright.
   const clear = h('button', 'gs-time-btn g-focus', { type: 'button' }, h('span', null, undefined, t('Clear')));
+  const now = h('button', 'gs-time-btn g-focus', { type: 'button' }, h('span', null, undefined, t('Now')));
   const done = h('button', 'gs-time-btn gs-time-btn--ink g-focus', { type: 'button' }, h('span', null, undefined, t('Done')));
   const columns = h('div', 'gs-time-cols', undefined, [hours.el, sep, minutes.el]);
-  panel.append(columns, h('div', 'gs-time-foot', undefined, [clear, done]));
+  panel.append(columns, h('div', 'gs-time-foot', undefined, [clear, now, done]));
+
+  /** Takes a new value from typing or "Now", reports it and moves the open card's columns. */
+  function commit(next) {
+    if (next === value) { render(); return; }
+    value = next;
+    render();
+    const time = parseTime(value);
+    if (open) { hours.show(time?.hour ?? null, { smooth: true }); minutes.show(time?.minute ?? null, { smooth: true }); }
+    onChange(value);
+  }
+  now.addEventListener('click', () => {
+    const date = new Date();
+    commit(formatTime({ hour: date.getHours(), minute: date.getMinutes() }));
+    close(true);
+  });
+  // Typing: a value that is not a time is marked while typing and put back when the field is left.
+  input.addEventListener('input', () => input.classList.toggle('is-invalid', readTypedTime(input.value) === null));
+  input.addEventListener('change', () => {
+    const typed = readTypedTime(input.value);
+    commit(typed === null ? value : typed);
+  });
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const typed = readTypedTime(input.value);
+      commit(typed === null ? value : typed);
+    } else if (event.key === 'ArrowDown' && event.altKey) {
+      event.preventDefault();
+      openPanel();
+    }
+  });
 
   clear.addEventListener('click', () => {
     value = '';
@@ -131,15 +184,15 @@ export function createTimePicker({ id, label, onChange }) {
   done.addEventListener('click', () => close(true));
 
   function render() {
-    valueEl.textContent = value || '--:--';
-    valueEl.classList.toggle('is-empty', !value);
+    input.value = value;
+    input.classList.remove('is-invalid');
     clear.disabled = !value;
   }
 
   // The page scrolled under the card (not a column inside it): the card would drift, so close.
   function onScroll(event) {
     if (event?.target instanceof Node && panel.contains(event.target)) return;
-    const box = trigger.getBoundingClientRect();
+    const box = field.getBoundingClientRect();
     if (box.bottom < 0 || box.top > window.innerHeight) { close(false); return; }
     position();
   }
@@ -152,11 +205,21 @@ export function createTimePicker({ id, label, onChange }) {
 
   /** Under the field, or above it when there is no room below. */
   function position() {
-    const box = trigger.getBoundingClientRect();
+    const box = field.getBoundingClientRect();
     const left = Math.max(8, Math.min(box.left, window.innerWidth - panel.offsetWidth - 8));
     const below = box.bottom + 6;
     const height = panel.offsetHeight;
     place(left, below + height > window.innerHeight - 8 ? Math.max(8, box.top - 6 - height) : below);
+  }
+
+  /** Scrolls the day page so the card fits under the field instead of covering the heading above it. */
+  function makeRoomBelow() {
+    const scroller = el.closest('[data-day-scroll]');
+    if (!scroller) return;
+    const box = field.getBoundingClientRect();
+    const need = box.bottom + 6 + panel.offsetHeight - (window.innerHeight - 8);
+    const room = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+    if (need > 0 && room > 0) scroller.scrollTop += Math.min(need, room);
   }
 
   function openPanel() {
@@ -164,6 +227,7 @@ export function createTimePicker({ id, label, onChange }) {
     open = true;
     (el.closest('.gs-stage') ?? document.body).append(panel);
     panel.hidden = false;
+    makeRoomBelow();
     position();
 
     trigger.setAttribute('aria-expanded', 'true');

@@ -16,7 +16,7 @@ import {
   createBrushStroke, createCompassLines, createPaintBlot, createSkewTag,
 } from './atl.js';
 import { addDays, dateLabel, longDateLabel, monthKeyOf, MONTHS_NOMINATIVE, parseDateKey, todayKey, weekdayIndex, WEEKDAYS } from './dates.js';
-import { buildEntry, draftKey, isEmptyEntry, parseTemp, toDraft } from './day-draft.js';
+import { buildEntry, draftKey, isEmptyEntry, lastTempBefore, parseTemp, toDraft } from './day-draft.js';
 import { confirmDialog, showToast } from './day-dialogs.js';
 import { h, icon, nextId, svg } from './day-dom.js';
 import { createDayForm, holdClosed, slideIn } from './day-form.js';
@@ -375,6 +375,7 @@ export function createDayParchment(ctx, initialProps) {
     v.form = createDayForm({
       compact, getDraft: () => state.draft, set: setField,
       usualTime: () => store.getActiveMapProfile?.().usualMeasurementTime,
+      lastTemp: () => lastTempBefore(state.props.entries, state.props.dateKey),
     });
     v.form.sync(state.draft);
     const scroll = h('div', `gs-day-scroll ${compact ? 'gs-day-pad--compact' : 'gs-day-pad'}`, { 'data-day-scroll': '' });

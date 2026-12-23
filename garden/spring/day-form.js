@@ -1,8 +1,8 @@
-// garden/spring/day-form.js — the day page's form: six sections of settings rows.
+// garden/spring/day-form.js — the day page's form: five sections of settings rows.
 // ─────────────────────────────────────────────
-// Row = label on the left, controls on the right, a hairline under it; the hairline of the row under
-// the pointer lights in ink, the row holding focus also gets a teal swathe behind its label and a ▶
-// marker (garden/spring/underline.js). Native controls in the prototype's look:
+// Row = label on the left, controls on the right, a hairline under it; the row under the pointer
+// gets a faded teal swathe behind its label, the row holding focus the full swathe, its hairline lit
+// in ink and a ▶ marker (garden/spring/underline.js). Native controls in the prototype's look:
 // <select>, checkbox, aria-pressed toggle buttons, the Yes/No switch, the painted time picker. The form never owns the
 // data: it reads the draft on sync() and reports edits through env.set(field, value).
 
@@ -10,10 +10,11 @@ import { t } from '../../i18n.js';
 import { createSkewTag } from './atl.js';
 import { createUnderline, underlineState } from './underline.js';
 import { getTimeAdjustment } from '../../core.js';
-import { NOTE_MAX, bleedingForIntensity, parseTemp } from './day-draft.js';
+import { NOTE_MAX, bleedingForIntensity, formatTempText, parseTemp, stepTemp } from './day-draft.js';
 import { h, nextId } from './day-dom.js';
 import { REDUCED, SPRING_SNAP, animateTo, prefersReducedMotion, setTo } from './motion.js';
 import { createTimePicker } from './time-picker.js';
+import { createWheelStepper } from '../../ui/wheel-step.js';
 
 const FACTOR_NONE = '__none';
 const FACTORS = [
@@ -199,9 +200,42 @@ export function createDayForm(env) {
   const bang = h('span', 'gs-day-temp-bang', { 'aria-hidden': 'true', hidden: true }, createSkewTag({ text: '!', tone: 'crimson' }).el);
   const tempError = h('p', 'gs-day-temp-error', { id: tempErrorId, hidden: true }, t('Temperature must be 34–43 °C, with at most two decimals.'));
   tempInput.addEventListener('input', () => env.set('temp', tempInput.value));
+  // Stepping: − / + by 0.05 °C, ↑/↓ by 0.01 (Shift: 0.1), the wheel over the focused field by 0.01.
+  // An empty field starts at the map's last reading, so a typical morning is one or two taps.
+  const stepBy = delta => {
+    const next = stepTemp(tempInput.value, delta, env.lastTemp?.());
+    tempInput.value = next;
+    env.set('temp', next);
+  };
+  const stepButton = (delta, glyph, label) => {
+    const button = h('button', 'gs-day-temp-step g-focus', { type: 'button', 'aria-label': t(label), 'aria-controls': tempId }, h('span', null, { 'aria-hidden': 'true' }, glyph));
+    button.addEventListener('click', () => stepBy(delta));
+    return button;
+  };
+  tempInput.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    stepBy((event.key === 'ArrowUp' ? 1 : -1) * (event.shiftKey ? 0.1 : 0.01));
+  });
+  const wheelStep = createWheelStepper();
+  tempInput.addEventListener('wheel', event => {
+    if (document.activeElement !== tempInput) return;
+    event.preventDefault();
+    const step = wheelStep(event.deltaY, event.deltaMode);
+    if (step) stepBy(step > 0 ? -0.01 : 0.01);
+  }, { passive: false });
+  // Leaving the field writes the value with two decimals ("36,7" → "36.70").
+  tempInput.addEventListener('change', () => {
+    const tidy = formatTempText(tempInput.value);
+    if (tidy !== tempInput.value) { tempInput.value = tidy; env.set('temp', tidy); }
+  });
   tempRow.add(
     h('label', labelClass(env.compact, true), { for: tempId }, t('Temperature (°C)')),
-    h('div', 'gs-day-temp', null, [tempInput, h('span', 'gs-day-temp-unit', { 'aria-hidden': 'true' }, '°C'), bang]),
+    h('div', 'gs-day-temp', null, [
+      tempInput, h('span', 'gs-day-temp-unit', { 'aria-hidden': 'true' }, '°C'),
+      h('span', 'gs-day-temp-steps', null, [stepButton(-0.05, '−', 'Lower by 0.05 °C'), stepButton(0.05, '+', 'Raise by 0.05 °C')]),
+      bang,
+    ]),
     tempError,
   );
   s1.el.append(tempRow.el);
