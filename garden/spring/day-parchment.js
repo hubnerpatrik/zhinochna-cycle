@@ -27,7 +27,7 @@ import {
   BACK_SPEED, EASE_OUT, EASE_WIPE, REDUCED, SPRING_PAPER, SPRING_SNAP, SPRING_STAMP,
   animateTo, drawPath, prefersReducedMotion, setPathLength, setTo, tween,
 } from './motion.js';
-import { TONE_COLORS } from './palette.js';
+import { PAPER_DEEP, TONE_COLORS } from './palette.js';
 import { clearEntry, readEntry, saveEntry } from './records.js';
 
 const PANEL_TOP = 124;
@@ -36,6 +36,8 @@ const TOAST_MS = 6000;
 // Gentle leave of the pinned specimen: slow start, soft landing (no snap).
 const EASE_PEEL = 'cubic-bezier(.45,0,.35,1)';
 const LEAVE_MS = 520;
+/** The pinned petal is paper like the flower's petals: the month colour stays off petals. */
+const PETAL_PAPER = PAPER_DEEP;
 
 /* ── Torn paper edge ──────────────────────────────────────────────────── */
 
@@ -532,16 +534,18 @@ export function createDayParchment(ctx, initialProps) {
     const slotSize = 56;
     if (!v.compact) placeSpecimen(v, viewport.height);
     const length = v.compact ? Math.hypot(slotSize, slotSize) * 0.9 : v.petalLength;
+    // The same marks as the day's petal on the flower: the classic legend and today.
     const marks = {
       blood: entry?.bleeding === 'menstruation',
       spot: entry?.bleeding === 'spotting',
-      temp: entry?.temp != null,
       fertile: entry?.isFertile === true,
-      peak: entry?.isPeak === true,
+      factor: Boolean(entry?.tempFactors),
+      sex: entry?.sex === true,
+      symptoms: Boolean(String(entry?.other ?? '').trim()),
       today: isToday,
     };
     if (!v.petal) {
-      v.petal = createRestingPetal({ color: tone.accent, length, marks });
+      v.petal = createRestingPetal({ color: PETAL_PAPER, length, marks });
       v.petalWrap = h('div', 'gs-day-petal-wrap', { 'aria-hidden': 'true' }, v.petal.el);
       v.petalHost.prepend(v.petalWrap);
       // Laid on the card once it has slid in, just before the tape presses it down.
@@ -550,7 +554,7 @@ export function createDayParchment(ctx, initialProps) {
         animateTo(v.petalWrap, { opacity: 1, y: 0, rotate: 0 }, SPRING_PAPER, { delay: 380 });
       }
     } else {
-      v.petal.update({ color: tone.accent, length, marks });
+      v.petal.update({ color: PETAL_PAPER, length, marks });
     }
 
     wheel.update({ dateKey, entries, viewport });

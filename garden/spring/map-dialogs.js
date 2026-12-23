@@ -94,11 +94,12 @@ const MAP_ACTIONS = Object.freeze([
 ]);
 
 /**
- * The open map's menu: the Settings row menu (hud.js) with Rename, Close and Delete.
- * Nothing here asks again: closing and deleting are undone from the toast that follows.
- * Resolves with the chosen action once the sheet is gone, or null (Cancel, Esc, outside click).
+ * A map's menu: the Settings row menu (hud.js) with Rename, Close and Delete (`actions` picks
+ * which, in that order). Nothing here asks again: closing and deleting are undone from the toast
+ * that follows. Resolves with the chosen action once the sheet is gone, or null (Cancel, Esc,
+ * outside click).
  */
-export function openMapMenu({ name = '' } = {}) {
+export function openMapMenu({ name = '', actions = ['rename', 'close', 'delete'] } = {}) {
   if (open) return Promise.resolve(null);
   open = true;
   return new Promise(resolve => {
@@ -106,7 +107,7 @@ export function openMapMenu({ name = '' } = {}) {
     const dialog = h('dialog', 'gs-sheet gs-settings gs-map-menu', { 'aria-labelledby': titleId });
     const title = h('h2', 'gs-sheet-title gs-map-menu-title', { id: titleId }, name || t('Map'));
     const menu = h('div', 'gs-settings-menu');
-    const items = MAP_ACTIONS.map(([value, label, glyph], seed) => {
+    const items = MAP_ACTIONS.filter(([value]) => actions.includes(value)).map(([value, label, glyph], seed) => {
       const button = h('button', 'g-focus gs-settings-item', { type: 'button' });
       button.append(h('span', 'gs-settings-btn-label', null, [icon(glyph, 'gs-hud-icon'), t(label)]));
       attachUnderline(button, { kind: 'option', color: 'var(--gs-sheet-accent, #da2149)', seed, className: 'gs-settings-ul' }, { mode: 'cursor' });

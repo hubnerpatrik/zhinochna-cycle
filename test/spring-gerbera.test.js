@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { budPetalPath, baseHatch, dropPath, starPath, petalNudge, shadowOffset, petalPaint, petalContentKey, petalPose } from "../garden/spring/gerbera.js";
+import { budPetalPath, baseHatch, dropPath, markShape, petalMarks, MARK_SLOTS, petalNudge, shadowOffset, petalPaint, petalContentKey, petalPose } from "../garden/spring/gerbera.js";
 import { rng, blotPath, roughBlot } from "../garden/spring/atl.js";
 
 test("bud petal path starts and ends at the hub radius and closes", () => {
@@ -13,9 +13,16 @@ test("base hatch has two rows of two strokes", () => {
   assert.equal(baseHatch(5, 18).split("M").length - 1, 4);
 });
 
-test("drop and star outlines are centred on y", () => {
+test("drop and legend mark outlines are centred on y", () => {
   assert.ok(dropPath(-80).startsWith("M 0 -83.6 "));
-  assert.equal(starPath(-50, 4).split(" ").slice(0, 3).join(" "), "M 0 -54");
+  for (const kind of ["factor", "sex", "symptoms"]) assert.ok(markShape(kind, -50, 4).startsWith("M 0 -5"), kind);
+});
+
+test("a petal carries only the classic legend marks, each in its own slot", () => {
+  assert.deepEqual(petalMarks({ hasFactors: true, sex: true, hasNote: true, temp: 36.5, isPeak: true, hasMucus: true }), ["factor", "sex", "symptoms"]);
+  assert.deepEqual(petalMarks({ temp: 36.5, isPeak: true, hasCervix: true }), [], "temperature, peak and cervix are not drawn on petals");
+  const slots = Object.values(MARK_SLOTS);
+  assert.equal(new Set(slots).size, slots.length, "the shape's place tells the mark too, not only its colour");
 });
 
 test("neighbours of the peeled petal give way", () => {
@@ -41,7 +48,9 @@ test("petal paint: future petals are dashed and unfilled, spotting is dotted", (
   const spot = petalPaint({ bleeding: "spotting" }, base);
   assert.equal(spot.dash, "0.1 3");
   assert.equal(spot.linecap, "round");
-  assert.equal(petalPaint({ hasRecord: true }, base).fill, "url(#rec-u)");
+  const recorded = petalPaint({ hasRecord: true }, base);
+  assert.equal(recorded.fill, "#fffdf8", "a recorded petal takes no month tint");
+  assert.ok(recorded.strokeOpacity > petalPaint({}, base).strokeOpacity, "its solid outline sets it apart from an empty day");
 });
 
 test("prototype rng is deterministic and in [0, 1)", () => {
@@ -64,14 +73,16 @@ test("blot paths are stable per seed with nine drops and a flung spray", () => {
 });
 
 test("petal content key changes only with what the petal draws", () => {
-  const p = { dateKey: "2026-12-03", bleeding: "", hasRecord: true, temp: 36.5, isPeak: false, isFertile: false, isFuture: false, isToday: false };
+  const p = { dateKey: "2026-12-03", bleeding: "", hasRecord: true, hasFactors: true, sex: false, hasNote: false, isFertile: false, isFuture: false, isToday: false };
   const ctx = { count: 31, bud: false, marks: true, w: 5, L: 60, r0: 18, detail: true, uid: "u" };
   const key = (q, isActive, angle, c = ctx) => petalContentKey(q, { ...c, i: 2, isActive, angle });
   assert.equal(key(p, false, 10), key({ ...p }, false, 10));
   assert.equal(key(p, false, 10), key(p, false, 40), "an inactive petal ignores its angle");
   assert.notEqual(key(p, true, 10), key(p, true, 40), "the active petal's shadow follows its angle");
   assert.notEqual(key(p, false, 10), key(p, true, 10));
-  assert.notEqual(key(p, false, 10), key({ ...p, temp: null }, false, 10));
+  assert.notEqual(key(p, false, 10), key({ ...p, hasFactors: false }, false, 10));
+  assert.notEqual(key(p, false, 10), key({ ...p, sex: true }, false, 10));
+  assert.notEqual(key(p, false, 10), key({ ...p, hasNote: true }, false, 10));
   assert.notEqual(key(p, false, 10), key({ ...p, isToday: true }, false, 10));
   assert.notEqual(key(p, false, 10), key(p, false, 10, { ...ctx, L: 70 }));
 });

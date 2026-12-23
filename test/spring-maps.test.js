@@ -113,22 +113,27 @@ test('the garden line steps over maps and the plus at its end', () => {
   assert.equal(nav.get().focusMap, 'b', 'back returns to the map that was opened');
 });
 
-test('inside a map, months are browsed freely up to the current one', () => {
+test('inside a map the flower follows the day: no month switching, the days walk across months', () => {
   const nav = createNavStore({ today: () => TODAY, gardenKeys: () => ['a'] });
+  assert.equal(typeof nav.shiftMonth, 'undefined', 'a map flower has no month switch');
   nav.pluckMap('a', '2026-12');
   assert.equal(nav.get().focusDay, TODAY, 'the current month lifts today');
-  nav.shiftMonth(1);
+  nav.setFocusDay('2026-12-31');
+  nav.stepFocusDay(1);
   assert.equal(nav.get().openMonth, '2026-12', 'a month that has not started cannot be opened');
-  nav.setFocusDay('2026-12-15');
-  nav.shiftMonth(-1);
-  assert.equal(nav.get().openMonth, '2026-11');
-  assert.equal(nav.get().focusDay, '2026-11-15', 'the lifted day keeps its number');
-  nav.setFocusDay('2026-11-30');
-  for (let i = 0; i < 9; i += 1) nav.shiftMonth(-1);
-  assert.equal(nav.get().openMonth, '2026-02');
-  assert.equal(nav.get().focusDay, '2026-02-28', 'the day number is clamped to the month');
-  nav.shiftMonth(-14);
-  assert.equal(nav.get().openMonth, '2024-12', 'there is no lower bound');
+  assert.equal(nav.get().focusDay, '2026-12-31');
+  nav.setFocusDay('2026-12-02');
+  nav.stepFocusDay(-1);
+  assert.equal(nav.get().focusDay, '2026-12-01', 'inside the month only the petal moves');
+  assert.equal(nav.get().openMonth, '2026-12');
+  nav.stepFocusDay(-1);
+  assert.equal(nav.get().openMonth, '2026-11', 'past the first petal the flower turns to the month before');
+  assert.equal(nav.get().focusDay, '2026-11-30');
+  nav.stepFocusDay(1);
+  assert.equal(nav.get().openMonth, '2026-12', 'and past the last petal back to the next one');
+  assert.equal(nav.get().focusDay, '2026-12-01');
+  for (let i = 0; i < 400; i += 1) nav.stepFocusDay(-1);
+  assert.equal(nav.get().openMonth, '2025-10', 'there is no lower bound');
   nav.openDayPage('2024-12-01');
   nav.shiftOpenDay('2024-11-30');
   assert.equal(nav.get().openMonth, '2024-11', 'the day page walks into an earlier month');

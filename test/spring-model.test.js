@@ -31,10 +31,17 @@ test('a cycle starts on menstruation after a non-menstruation day, also across a
 });
 
 test('petals carry facts only, never predictions; empty and future days stay empty', () => {
-  const entries = { '2026-12-02': { temp: 36.42, isPeak: true }, '2026-12-03': { markers: { bbt: 'P' } } };
+  const entries = {
+    '2026-12-01': { bleeding: 'menstruation', tempFactors: 'illness', sex: true, other: 'headache', isFertile: true },
+    '2026-12-02': { temp: 36.42, isPeak: true, sensation: 'wet' },
+    '2026-12-03': { markers: { bbt: 'P' } },
+  };
   const petals = monthPetals('2026-12', entries, '2026-12-03');
   assert.equal(petals.length, 31);
-  assert.equal(petals[1].label, 'Wednesday 2 December 2026, temperature 36.42 °C, peak');
+  assert.equal(petals[0].label, 'Tuesday 1 December 2026, cycle day 1, period, marked as fertile day, Influence factors, intercourse, Additional symptoms',
+    'a petal says exactly what the classic legend shows');
+  assert.equal(petals[1].label, 'Wednesday 2 December 2026, cycle day 2', 'temperature, peak and mucus are not petal marks');
+  assert.equal(petals[1].hasRecord, true);
   assert.equal(petals[2].hasRecord, false, 'chart-only markers are not a garden record');
   assert.equal(petals[2].isToday, true);
   assert.equal(petals[3].isFuture, true);
@@ -42,9 +49,11 @@ test('petals carry facts only, never predictions; empty and future days stay emp
   assert.equal(hasRecord({ markers: {} }), false);
 });
 
-test('month info: tone cycle and recorded days', () => {
+test('month info: each calendar month has its own colour family, and recorded days', () => {
   const info = monthInfo('2026-12', { '2026-12-01': { temp: 36.5 } }, '2026-12-18');
-  assert.equal(info.tone, 'crimson');
+  assert.equal(info.tone, 'month-12');
+  assert.equal(monthInfo('2025-12', {}, '2026-12-18').tone, 'month-12', 'the same month keeps its colour every year');
+  assert.equal(monthInfo('2026-10', {}, '2026-12-18').tone, 'month-10');
   assert.equal(info.recordedDays, 1);
   assert.equal(info.isCurrent, true);
 });

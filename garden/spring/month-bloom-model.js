@@ -4,15 +4,10 @@
 // and the day facts listed in the panel. No DOM, so it runs under node --test. Every user-facing
 // word is passed through an optional `tr` function (the scene hands in t()).
 
-/** A loud second blot behind the hub, chosen to sit apart from the month's own petals. */
-export const COUNTER_BLOT = Object.freeze({
-  crimson: 'var(--g-teal)',
-  orange: 'var(--g-teal)',
-  mustard: 'var(--g-crimson)',
-  lime: 'var(--g-crimson)',
-  teal: 'var(--g-orange)',
-  sakura: 'var(--g-teal)',
-});
+import { TONE_COLORS } from './palette.js';
+
+/** The blot behind the hub: the month's second colour from its family (palette monthTones). */
+export const counterBlot = tone => TONE_COLORS[tone]?.second ?? 'var(--g-teal)';
 
 /** Radius of the construction circles around the hub, in petal lengths. */
 export const compassReach = compact => (compact ? 1.0 : 1.32);

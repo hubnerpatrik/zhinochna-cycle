@@ -8,8 +8,8 @@ import {
   MONTHS_NOMINATIVE, parseMonthKey, todayKey, weekdayIndex,
 } from './dates.js';
 import { getLanguage, getLocale, t } from '../../i18n.js';
+import { monthTone } from './palette.js';
 
-export const TONES = Object.freeze(['crimson', 'orange', 'mustard', 'lime', 'teal', 'sakura']);
 
 /** Repo-only fields (chart annotations) that do not make a day "recorded" in the garden. */
 const NON_RECORD_FIELDS = new Set(['markers', 'markerColor', 'crossedRows', 'crossedChartTemps']);
@@ -45,14 +45,12 @@ export function petalLabelParts(p) {
   } else if (!p.hasRecord) {
     parts.push(t('no record'));
   } else {
+    // The same things the petal draws: the classic calendar legend, nothing else.
     if (p.bleeding !== 'none' && BLEEDING_LABEL[p.bleeding]) parts.push(t(BLEEDING_LABEL[p.bleeding]));
-    if (p.temp != null) parts.push(`${t('temperature')} ${p.temp.toFixed(2)} °C`);
-    if (p.hasMucus) parts.push(t('mucus noted'));
-    if (p.hasCervix) parts.push(t('cervix noted'));
     if (p.isFertile) parts.push(t('marked as fertile day'));
-    if (p.isPeak) parts.push(t('peak'));
+    if (p.hasFactors) parts.push(t('Influence factors'));
     if (p.sex) parts.push(t('intercourse'));
-    if (p.hasNote) parts.push(t('note'));
+    if (p.hasNote) parts.push(t('Additional symptoms'));
   }
   return parts;
 }
@@ -79,7 +77,9 @@ export function monthPetals(monthKey, entries, today = todayKey()) {
       sex: e?.sex === true,
       hasMucus: Boolean(e && (e.sensation || e.consistency || e.color || e.stretch || e.visible || e.sediment)),
       hasCervix: Boolean(e && (e.cervixFirmness || e.cervixHeight || e.cervixOpenness)),
-      hasNote: Boolean(e?.other),
+      hasFactors: Boolean(e?.tempFactors),
+      // "Additional symptoms" in the classic legend (the day's free text).
+      hasNote: Boolean(String(e?.other ?? '').trim()),
       cycleDay: cycleDayOf(dateKey, starts),
     };
     return { ...base, label: petalLabel(base) };
@@ -101,7 +101,7 @@ export function monthInfo(monthKey, entries, today = todayKey()) {
     isCurrent: monthKey === current,
     isFuture: monthKey > current,
     recordedDays,
-    tone: TONES[(year * 12 + month) % TONES.length],
+    tone: monthTone(month),
   };
 }
 
@@ -147,6 +147,17 @@ export function mapDisplayMonth(entries, { isActive, today = todayKey() } = {}) 
   return last ? monthKeyOf(last) : current;
 }
 
+/**
+ * The month a map was founded in, which gives its flower in the garden line its colour: the month
+ * it was created, or for an import without a date its first record, else the month it shows.
+ */
+export function mapFoundingMonth(map, fallback) {
+  const created = String(map.createdAt ?? '');
+  if (/^\d{4}-\d{2}/.test(created)) return created.slice(0, 7);
+  const first = Object.keys(map.entries || {}).filter(key => hasRecord(map.entries[key])).sort()[0];
+  return first ? monthKeyOf(first) : fallback;
+}
+
 /** Facts about one map for its flower and caption; nothing is predicted or scored. */
 export function mapInfo(map, { activeMapId = null, today = todayKey() } = {}) {
   const entries = map.entries || {};
@@ -162,7 +173,7 @@ export function mapInfo(map, { activeMapId = null, today = todayKey() } = {}) {
     recordedDays: recorded.length,
     first: recorded[0] ?? null,
     last: recorded.at(-1) ?? null,
-    tone: monthInfo(monthKey, entries, today).tone,
+    tone: monthTone(parseMonthKey(mapFoundingMonth(map, monthKey)).month),
   };
 }
 
