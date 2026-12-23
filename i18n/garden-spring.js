@@ -149,4 +149,9 @@ export const gardenSpringMessages = {
   'Reopen this map?': ['Znovu otevřít tuto mapu?', 'Znovu otvoriť túto mapu?', 'Відкрити цю карту знову?'],
   'The map is closed. Reopening makes it your active map again.': ['Mapa je uzavřená. Opětovným otevřením se znovu stane vaší aktivní mapou.', 'Mapa je uzavretá. Opätovným otvorením sa znova stane vašou aktívnou mapou.', 'Карту закрито. Якщо відкрити її знову, вона знову стане вашою активною картою.'],
   'Signed in as': ['Přihlášeno jako', 'Prihlásené ako', 'Ви увійшли як'],
+  'Edit map': ['Upravit mapu', 'Upraviť mapu', 'Змінити карту'],
+  'Close map': ['Uzavřít mapu', 'Uzavrieť mapu', 'Закрити карту'],
+  'Delete map': ['Smazat mapu', 'Vymazať mapu', 'Видалити карту'],
+  'Map closed': ['Mapa uzavřena', 'Mapa uzavretá', 'Карту закрито'],
+  'Map reopened ✓': ['Mapa znovu otevřena ✓', 'Mapa znovu otvorená ✓', 'Карту знову відкрито ✓'],
 };

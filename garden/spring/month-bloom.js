@@ -3,10 +3,10 @@
 // A big half gerbera on the right (hub right, one petal per calendar day fanning left), focusable
 // petal twins laid over the drawn petals, and a white paper panel on the left with the lifted
 // day in huge Didone numerals.
-// The panel's head names the map (with Rename) and steps through its months (‹ month ›).
+// The panel's head names the map (with Edit: rename, close, delete) and steps through its months (‹ month ›).
 //   createMonthBloom(ctx, props) → { el, update(props), leave() }
 //   props = { mapId, mapName, monthKey, focusDay, dimmed, onFocusDay, onOpenDay, onOpenChart,
-//             onShiftMonth(delta), onRename, viewport, entries }
+//             onShiftMonth(delta), onEditMap, viewport, entries }
 // The shared flower element is claimed through ctx.layout.morph(mapLayoutId(mapId), layer).
 
 import { t } from '../../i18n.js';
@@ -362,16 +362,17 @@ function createDayPanel(initial) {
     paper.append(sheet, content);
     root.append(paint, paper);
 
-    // The map this flower belongs to, with Rename (Patrik: renaming lives in the flower's detail).
+    // The map this flower belongs to, with Edit (Patrik: the map's own actions live in the flower's
+    // detail). Edit opens the map's menu: Rename, Close, Delete.
     const mapRow = h('div', 'gs-month-map');
     const mapNameEl = h('span', 'gs-month-map-name');
-    const rename = h('button', 'g-focus gs-month-rename', { type: 'button' });
-    const renameLabel = h('span');
-    renameLabel.textContent = t('Rename');
-    rename.append(renameLabel);
-    rename.setAttribute('aria-label', t('Rename map'));
-    rename.addEventListener('click', () => s.onRename?.());
-    mapRow.append(mapNameEl, rename);
+    const edit = h('button', 'g-focus gs-month-rename', { type: 'button', 'aria-haspopup': 'dialog' });
+    const editLabel = h('span');
+    editLabel.textContent = t('Edit');
+    edit.append(editLabel);
+    edit.setAttribute('aria-label', t('Edit map'));
+    edit.addEventListener('click', () => s.onEditMap?.());
+    mapRow.append(mapNameEl, edit);
 
     // Header: year tag, ‹ month name ›, hairline.
     const header = h('div', 'gs-month-header');
@@ -705,7 +706,7 @@ export function createMonthBloom(ctx, initialProps) {
     const panelProps = {
       box, tone: info.tone, monthKey: props.monthKey, monthName: info.nameNominative, year: info.year, petals, current, currentIndex,
       mapName: props.mapName, canShiftForward: addMonths(props.monthKey, 1) <= monthKeyOf(todayKey()),
-      onShiftMonth: props.onShiftMonth, onRename: props.onRename,
+      onShiftMonth: props.onShiftMonth, onEditMap: props.onEditMap,
       entry: entries[current.dateKey], compact, height, dimmed, onFocusDay: props.onFocusDay, onOpenDay: props.onOpenDay,
       onOpenChart: props.onOpenChart,
     };

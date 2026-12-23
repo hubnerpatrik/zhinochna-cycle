@@ -74,8 +74,9 @@ export function clearEntry(key) {
 }
 
 // ── maps ──────────────────────────────────────────────────────────────────
-// The garden line shows every map; creating and renaming go through the classic store
-// (store.createMap / store.renameMap: same validation, persistence and conflict model).
+// The garden line shows every map; creating, renaming, closing and deleting go through the
+// classic store (store.createMap / renameMap / closeActiveMap / deleteMap: same validation,
+// persistence and conflict model).
 
 /** Id of the map the app has open (the garden's records belong to it). */
 export const activeMapId = () => store.getActiveMapId() ?? null;
@@ -120,6 +121,48 @@ export function createGardenMap(name, settings) {
 export function renameGardenMap(mapId, name) {
   try {
     return store.renameMap(mapId, name);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Closes the map the garden has open (store.closeActiveMap: saved first, then no longer active).
+ * Its records stay; Undo or opening its flower reopens it. Returns true on success.
+ */
+export function closeGardenMap(mapId) {
+  if (!mapId || store.getActiveMapId() !== mapId) return false;
+  try {
+    return Boolean(store.closeActiveMap());
+  } catch {
+    return false;
+  }
+}
+
+/** Reopens a map as the active one (classic My Maps' "Reopen"). Returns true on success. */
+export function reopenGardenMap(mapId) {
+  try {
+    return store.setActiveMapId(mapId);
+  } catch {
+    return false;
+  }
+}
+
+/** Deletes a map. Returns the snapshot that restoreGardenMap() brings it back from, or null. */
+export function deleteGardenMap(mapId) {
+  const snapshot = store.snapshotMap(mapId);
+  if (!snapshot) return null;
+  try {
+    return store.deleteMap(mapId) ? snapshot : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Puts a deleted map back (Undo). Returns true on success. */
+export function restoreGardenMap(snapshot) {
+  try {
+    return store.restoreMap(snapshot);
   } catch {
     return false;
   }

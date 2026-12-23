@@ -47,12 +47,15 @@ export function startGarden({ document = globalThis.document } = {}) {
   // Opening a map (another flower, a new map, an import's "Open map") goes through the router,
   // like My Maps' "Open", so history and the URL follow it; the stage then refreshes itself.
   const openMap = mapId => host?.navigate({ screen: 'active-map', params: new URLSearchParams({ map: mapId }) }, { replace: true });
+  // A map closed or deleted in the garden leaves the active-map route for My Maps (= the garden line).
+  const leaveMap = () => host?.navigate('my-maps', { replace: true });
 
   const build = (initialNav = null) => createSpringStage({
     root: document.body, readEntries, initialNav,
     mapFiles: host?.mapFiles ?? null,
     getMap: () => store.getMap(store.getActiveMapId()),
     onOpenMap: openMap,
+    onLeaveMap: leaveMap,
     onClassic: button => switchLook(() => setUiVariant('classic'), { from: button }),
     onLanguage: code => setLanguage(code),
     account: currentAccount,
