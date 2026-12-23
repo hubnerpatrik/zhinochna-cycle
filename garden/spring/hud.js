@@ -18,65 +18,12 @@ import { attachUnderline } from './underline.js';
 import { lookSwitchMarkup } from '../../ui/look-switch.js';
 import { currentRelease } from '../../release-notes.js';
 import { createReleaseSheet } from './release-sheet.js';
+import { gardenIcon } from './icons.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-// lucide icon bodies (24 × 24, stroke 2, round caps and joins)
-const ICONS = {
-  'arrow-left': [['path', { d: 'm12 19-7-7 7-7' }], ['path', { d: 'M19 12H5' }]],
-  pause: [
-    ['rect', { x: 14, y: 3, width: 5, height: 18, rx: 1 }],
-    ['rect', { x: 5, y: 3, width: 5, height: 18, rx: 1 }],
-  ],
-  'chevron-down': [['path', { d: 'm6 9 6 6 6-6' }]],
-  // lucide "share": the tray with an arrow out (Patrik's pick for import & export)
-  share: [
-    ['path', { d: 'M12 2v13' }], ['path', { d: 'm16 6-4-4-4 4' }],
-    ['path', { d: 'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8' }],
-  ],
-  settings: [
-    ['path', { d: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z' }],
-    ['circle', { cx: 12, cy: 12, r: 3 }],
-  ],
-  // lucide "calendar": the classic view is the calendar grid
-  calendar: [
-    ['path', { d: 'M8 2v4' }], ['path', { d: 'M16 2v4' }],
-    ['rect', { width: 18, height: 18, x: 3, y: 4, rx: 2 }], ['path', { d: 'M3 10h18' }],
-  ],
-  // lucide "log-out"
-  // lucide "arrow-left-right": switch between the two looks
-  'arrow-left-right': [['path', { d: 'M8 3 4 7l4 4' }], ['path', { d: 'M4 7h16' }], ['path', { d: 'm16 21 4-4-4-4' }], ['path', { d: 'M20 17H4' }]],
-  'log-out': [['path', { d: 'm16 17 5-5-5-5' }], ['path', { d: 'M21 12H9' }], ['path', { d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4' }]],
-  // lucide "sparkles": what is new
-  sparkle: [
-    ['path', { d: 'M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z' }],
-    ['path', { d: 'M20 3v4' }], ['path', { d: 'M22 5h-4' }],
-  ],
-  // lucide "scroll-text": the changelog
-  scroll: [
-    ['path', { d: 'M15 12h-5' }], ['path', { d: 'M15 8h-5' }], ['path', { d: 'M19 17V5a2 2 0 0 0-2-2H4' }],
-    ['path', { d: 'M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3' }],
-  ],
-  play: [['path', { d: 'M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z' }]],
-};
-
-function svg(name, className) {
-  const node = document.createElementNS(SVG_NS, 'svg');
-  node.setAttribute('viewBox', '0 0 24 24');
-  node.setAttribute('fill', 'none');
-  node.setAttribute('stroke', 'currentColor');
-  node.setAttribute('stroke-width', '2');
-  node.setAttribute('stroke-linecap', 'round');
-  node.setAttribute('stroke-linejoin', 'round');
-  node.setAttribute('aria-hidden', 'true');
-  node.setAttribute('class', className);
-  for (const [tag, attrs] of ICONS[name]) {
-    const child = document.createElementNS(SVG_NS, tag);
-    for (const [key, value] of Object.entries(attrs)) child.setAttribute(key, String(value));
-    node.append(child);
-  }
-  return node;
-}
+/** A HUD glyph from the garden's own Metaphor-style set (icons.js). */
+const svg = (name, className) => gardenIcon(name, className);
 
 function el(tag, className, parent) {
   const node = document.createElement(tag);
