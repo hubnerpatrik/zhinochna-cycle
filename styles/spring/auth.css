@@ -450,3 +450,17 @@ html.ga-handed-over #garden-stage :is(.gs-title-numeral, .gs-title-counters) { t
   html.ga-handover #garden-stage :is(.gs-title-menu, .gs-title-heading-wrap, .gs-title-numeral, .gs-title-counters) { transform: none; }
   html.ga-handed-over #garden-stage :is(.gs-title-menu, .gs-title-heading-wrap, .gs-title-numeral, .gs-title-counters) { transition: opacity 200ms ease-out; }
 }
+
+/* Up to 719 px: Classic view keeps only its flower (as on phones in the garden HUD), so it no longer covers the
+   CYCLE GARDEN title; the label stays for screen readers. */
+@media (max-width: 719px) {
+  html.theme-d .auth-shell .auth-language > .look-switch { padding: 0 7px; }
+  html.theme-d .auth-shell .auth-language > .look-switch .look-switch-label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
+/* The smallest phones: a tighter row keeps the flower clear of GARDEN's last letter. */
+@media (max-width: 359px) {
+  html.theme-d .auth-shell .auth-language { gap: 6px; }
+  html.theme-d .auth-shell .auth-language > .look-switch { padding: 0 4px; }
+}
