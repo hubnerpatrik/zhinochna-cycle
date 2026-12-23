@@ -9,11 +9,15 @@
 // ctx = { nav, onClassic, onLanguage, onData } — Back dispatches window "garden:back"; the sheet's
 // motion button calls ctx.nav.toggleAmbient(); onData opens "Import & export" (Patrik, 2026-12-22:
 // a quiet share tag in the garden scene and a row in Settings).
+// Since 2026-12-23 "Classic view" stays in every scene and a "What's new" tag opens the release
+// notes (release-sheet.js); Settings links them and the changelog too (Patrik's release notes).
 
 import { getLanguage, languages, t } from '../../i18n.js';
 import { dayOfMonthLabel, monthLabel } from './dates.js';
 import { attachUnderline } from './underline.js';
 import { lookSwitchMarkup } from '../../ui/look-switch.js';
+import { currentRelease } from '../../release-notes.js';
+import { createReleaseSheet } from './release-sheet.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -43,6 +47,16 @@ const ICONS = {
   // lucide "arrow-left-right": switch between the two looks
   'arrow-left-right': [['path', { d: 'M8 3 4 7l4 4' }], ['path', { d: 'M4 7h16' }], ['path', { d: 'm16 21 4-4-4-4' }], ['path', { d: 'M20 17H4' }]],
   'log-out': [['path', { d: 'm16 17 5-5-5-5' }], ['path', { d: 'M21 12H9' }], ['path', { d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4' }]],
+  // lucide "sparkles": what is new
+  sparkle: [
+    ['path', { d: 'M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z' }],
+    ['path', { d: 'M20 3v4' }], ['path', { d: 'M22 5h-4' }],
+  ],
+  // lucide "scroll-text": the changelog
+  scroll: [
+    ['path', { d: 'M15 12h-5' }], ['path', { d: 'M15 8h-5' }], ['path', { d: 'M19 17V5a2 2 0 0 0-2-2H4' }],
+    ['path', { d: 'M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3' }],
+  ],
   play: [['path', { d: 'M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z' }]],
 };
 
@@ -83,6 +97,19 @@ function hudButton(parent) {
   button.type = 'button';
   const label = span('gs-hud-button-label', undefined, button);
   return { button, label };
+}
+
+/**
+ * Which optional tags the HUD shows in a scene. The way back to the classic look is in every scene
+ * (Patrik: the switch everywhere); What's new sits on the title screen (the garden's Home) and,
+ * while a release is unread, everywhere; import & export only in the garden scene.
+ */
+export function hudTagVisibility(scene, { releaseUnread = false } = {}) {
+  return {
+    classic: true,
+    news: scene === 'title' || releaseUnread,
+    data: scene === 'garden',
+  };
 }
 
 // ── crumbs ──────────────────────────────────────────────────────────────────
@@ -237,7 +264,7 @@ function createLanguageMenu(ctx, header, group) {
 
 // ── settings sheet (the Settings button; replaces the Account popover) ──
 
-function createSettingsSheet(ctx, parent, getPaused) {
+function createSettingsSheet(ctx, parent, getPaused, onNews) {
   const dialog = el('dialog', 'gs-sheet gs-settings', parent);
   dialog.setAttribute('aria-labelledby', 'gs-settings-title');
   const heading = el('h2', 'gs-sheet-title', dialog);
@@ -265,6 +292,17 @@ function createSettingsSheet(ctx, parent, getPaused) {
   const classic = menuItem();
   classic.label.replaceChildren(svg('calendar', 'gs-hud-icon'), t('Classic view'));
   classic.button.addEventListener('click', () => { close(); ctx.onClassic(); });
+  const news = menuItem();
+  news.label.replaceChildren(svg('sparkle', 'gs-hud-icon'), t("What's new"));
+  news.button.addEventListener('click', () => { close(); onNews(); });
+  // The changelog is a page on GitHub: a link that looks like the other rows.
+  const changelog = el('a', 'g-focus gs-settings-item', menu);
+  changelog.href = currentRelease.changelogUrl;
+  changelog.target = '_blank';
+  changelog.rel = 'noopener noreferrer';
+  const changelogLabel = span('gs-settings-btn-label', undefined, changelog);
+  changelogLabel.replaceChildren(svg('scroll', 'gs-hud-icon'), t('Changelog'));
+  attachUnderline(changelog, { kind: 'option', color: 'var(--gs-sheet-accent, #da2149)', seed: seed++, className: 'gs-settings-ul' }, { mode: 'cursor' });
   // The signed-in email (the classic header with it sits under the stage); Sign out is its own HUD tag.
   const accountLine = el('p', 'gs-sheet-text gs-settings-account', dialog);
   const actions = el('div', 'gs-sheet-actions gs-settings-actions', dialog);
@@ -365,6 +403,18 @@ export function createHud(ctx, props) {
     data.button.addEventListener('click', () => ctx.onData());
     dataButton = data.button;
   }
+  // What's new: a tag with the garden's crimson mark while the release is unread.
+  const releaseSheet = createReleaseSheet(root, { onChange: () => update({}) });
+  const openNews = () => releaseSheet.open();
+  const news = hudButton(group);
+  news.label.append(svg('sparkle', 'gs-hud-icon gs-hud-icon--small'));
+  span('gs-hud-wide-only', t("What's new"), news.label);
+  span('gs-sr-only gs-hud-sr-narrow', t("What's new"), news.label);
+  span('gs-hud-news-mark', undefined, news.button).setAttribute('aria-hidden', 'true');
+  news.button.classList.add('gs-hud-news');
+  news.button.setAttribute('aria-haspopup', 'dialog');
+  news.button.addEventListener('click', openNews);
+  const newsButton = news.button;
   createLanguageMenu(ctx, header, group);
   const settings = hudButton(group);
   settings.label.append(svg('settings', 'gs-hud-icon gs-hud-icon--small'));
@@ -385,7 +435,7 @@ export function createHud(ctx, props) {
 
   let backButton = null;
   let last = {};
-  const settingsSheet = createSettingsSheet(ctx, root, () => last.ambientPaused);
+  const settingsSheet = createSettingsSheet(ctx, root, () => last.ambientPaused, openNews);
   settings.button.addEventListener('click', () => settingsSheet.open());
 
   function update(next) {
@@ -406,8 +456,13 @@ export function createHud(ctx, props) {
       backButton = null;
     }
 
-    if (dataButton) dataButton.hidden = scene !== 'garden';
-    if (classicButton) classicButton.hidden = scene !== 'title';
+    const releaseUnread = releaseSheet.isUnread();
+    const shown = hudTagVisibility(scene, { releaseUnread });
+    if (dataButton) dataButton.hidden = !shown.data;
+    if (classicButton) classicButton.hidden = !shown.classic;
+    newsButton.hidden = !shown.news;
+    newsButton.classList.toggle('is-unread', releaseUnread);
+    newsButton.title = releaseUnread ? `${t("What's new")} · ${t('New version')}` : t("What's new");
     renderCrumbs(crumbHost, state);
     last = state;
     settingsSheet.syncMotion();

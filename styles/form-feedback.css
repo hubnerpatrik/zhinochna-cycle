@@ -21,6 +21,11 @@ input.field-invalid, select.field-invalid, textarea.field-invalid {
 .release-notes-dialog h2 { margin: 6px 0; }
 .release-notes-dialog ul { padding-left: 24px; }
 .release-notes-dialog li { margin: 16px 0; line-height: 1.55; }
+.release-notes-dialog .release-links { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; }
+/* The release picture with the way to the new look laid over its lower edge. */
+.release-figure { position: relative; margin: 18px 0 4px; }
+.release-image { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-alt); }
+.release-look-switch { position: absolute; left: 14px; bottom: 14px; }
 .menu-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; color: var(--muted); font-size: 0.8125rem; }
 .menu-changelog { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--action-hover); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 560px), (max-height: 500px) and (pointer: coarse) {

@@ -34,6 +34,25 @@ export function lookSwitchMarkup(target, { label = null } = {}) {
     toNew ? NEW_LOOK_MARK : CLASSIC_MARK}<span class="look-switch-label"${label === null ? ' data-i18n' : ''}>${escapeText(text)}</span></button>`;
 }
 
+/**
+ * The classic header's "New look" button, so every classic screen has the way to the new look
+ * (Patrik: the switch everywhere). Home hides it while its own hero button is on screen
+ * (styles/look-switch.css). onSwitch(button) changes the look; onPreload() warms the garden's code.
+ */
+export function setupHeaderLookSwitch(app, { onSwitch, onPreload = () => {} } = {}) {
+  const bar = app?.querySelector('.account-bar');
+  if (!bar || bar.querySelector('.header-look-switch')) return null;
+  const holder = app.ownerDocument.createElement('span');
+  holder.className = 'header-look-switch';
+  holder.innerHTML = lookSwitchMarkup('d');
+  bar.prepend(holder);
+  const button = holder.firstElementChild;
+  button.addEventListener('pointerenter', onPreload, { once: true });
+  button.addEventListener('focus', onPreload, { once: true });
+  button.addEventListener('click', () => onSwitch?.(button));
+  return button;
+}
+
 const escapeText = text => String(text).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 
 /** The circle's centre (the pressed button) and the radius that reaches the farthest corner. */
