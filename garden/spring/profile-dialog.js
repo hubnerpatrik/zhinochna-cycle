@@ -16,6 +16,7 @@ import { getLanguage, languages, t } from '../../i18n.js';
 import { escapeHtml } from '../../views/view-utils.js';
 import { store } from '../../store.js';
 import { renderProfileScreen } from '../../views/profile.js';
+import { withAccountName } from '../../auth/account-name.js';
 import { showToast } from './day-dialogs.js';
 
 export function createProfileDialog(host) {
@@ -127,7 +128,7 @@ export function createProfileDialog(host) {
         title: 'Profile Setup',
         subtitle: 'Create your profile to get started.',
         submitLabel: 'Save and continue',
-        profile: { ...store.getProfile(), ...typed },
+        profile: { ...withAccountName(store.getProfile()), ...typed },
       });
     },
     draft,

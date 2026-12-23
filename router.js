@@ -4,6 +4,7 @@ import { store } from "./store.js";
 import { t } from "./i18n.js";
 import { renderMenuView } from "./views/menu.js";
 import { renderProfileScreen } from "./views/profile.js";
+import { withAccountName } from "./auth/account-name.js";
 import { renderMyMapsView } from "./views/my-maps.js";
 import { openMapDialog } from "./ui/map-dialog.js";
 import { showActionMessage } from "./ui/toast.js";
@@ -158,7 +159,7 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
         renderProfileScreen(root, {
           title: "Profile Setup",
           subtitle: "Create your profile to get started.",
-          profile: store.getProfile(),
+          profile: withAccountName(store.getProfile()),
           submitLabel: "Save and continue",
           onSave: profile => {
             if (!runStoreAction(() => store.saveProfile(profile)).ok) return;

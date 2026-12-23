@@ -13,6 +13,7 @@ import { initializeFieldErrors } from './ui/field-errors.js';
 import { currentUiVariant, setUiVariant, startUiVariant } from "./ui-variant.js";
 import { switchLook } from "./ui/look-switch.js";
 import { provideAccount } from "./ui/variant-bridge.js";
+import { rememberAccountName } from "./auth/account-name.js";
 import { createStoreGate, gatedLoad } from "./auth/store-gate.js";
 
 const MAX_TIMER_DELAY_MS = 2_147_483_647;
@@ -154,6 +155,7 @@ async function enter(session, epoch = sessionEpoch) {
   if (activeUserId && activeUserId !== user.id) { restartSession(); return; }
   if (!activeUserId) {
     useAccountStorage(user.id);
+    rememberAccountName(user.name);
     if (cloudUserId && cloudUserId !== user.id) { restartSession(); return; }
     if (!cloudReady) {
       cloudUserId = user.id;
