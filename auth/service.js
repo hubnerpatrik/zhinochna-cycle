@@ -4,6 +4,10 @@ const HTTP_TOO_MANY_REQUESTS = 429;
 const INVALID_CREDENTIAL_CODES = ['INVALID_EMAIL_OR_PASSWORD', 'INVALID_PASSWORD', 'invalid_credentials'];
 const INVALID_OTP_CODES = ['INVALID_OTP', 'OTP_EXPIRED'];
 const INVALID_OTP_MESSAGES = ['Invalid OTP', 'OTP expired'];
+// The Neon SDK normalizes PASSWORD_TOO_SHORT/LONG to weak_password; the form already caps the length.
+const WEAK_PASSWORD_CODES = ['PASSWORD_TOO_SHORT', 'weak_password'];
+// It also turns INVALID_TOKEN into the generic bad_jwt, so only the reset call can tell what it means.
+const INVALID_RESET_TOKEN_CODES = ['INVALID_TOKEN', 'TOKEN_EXPIRED', 'bad_jwt'];
 
 const isInvalidOtp = error => INVALID_OTP_CODES.includes(error?.code) || INVALID_OTP_MESSAGES.includes(error?.message);
 
@@ -37,7 +41,7 @@ export function authErrorMessage(error) {
   if (isEmailUnverified(error)) return "Verify your email before signing in.";
   if (INVALID_CREDENTIAL_CODES.includes(error?.code)) return "The email or password is incorrect.";
   if (["INVALID_TOKEN", "TOKEN_EXPIRED"].includes(error?.code)) return "This link is invalid or expired. Request a new one.";
-  if (error?.code === "PASSWORD_TOO_SHORT") return "Use at least 8 characters for your password.";
+  if (WEAK_PASSWORD_CODES.includes(error?.code)) return "Use at least 8 characters for your password.";
   // Do not display raw provider responses, credentials, or user enumeration errors.
   return "The request could not be completed. Check your connection and try again.";
 }
@@ -48,7 +52,7 @@ export function isEmailUnverified(error) {
 
 export function authErrorFields(error) {
   if (INVALID_CREDENTIAL_CODES.includes(error?.code)) return ['email', 'password'];
-  if (error?.code === 'PASSWORD_TOO_SHORT') return ['password'];
+  if (WEAK_PASSWORD_CODES.includes(error?.code)) return ['password'];
   if (isInvalidOtp(error)) return ['otp'];
   return [];
 }
@@ -84,7 +88,13 @@ export function createAuthService(client, origin) {
     signUp: ({ name, email, password }) => unwrap(client.signUp.email({ name, email, password, callbackURL })),
     signOut: () => unwrap(client.signOut()),
     requestReset: email => unwrap(client.requestPasswordReset({ email, redirectTo })),
-    resetPassword: (token, newPassword) => unwrap(client.resetPassword({ token, newPassword })),
+    resetPassword: async (token, newPassword) => {
+      try { return await unwrap(client.resetPassword({ token, newPassword })); }
+      catch (error) {
+        if (INVALID_RESET_TOKEN_CODES.includes(error?.code)) throw Object.assign(new Error("Invalid reset token"), { code: "INVALID_TOKEN" });
+        throw error;
+      }
+    },
     requestVerificationCode: email => unwrap(client.emailOtp.sendVerificationOtp({ email, type: "email-verification" })),
     verifyEmailCode: async (email, otp) => {
       const result = await unwrap(client.emailOtp.verifyEmail({ email, otp }));
