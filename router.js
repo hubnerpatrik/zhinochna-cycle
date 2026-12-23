@@ -180,7 +180,6 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
           subtitle: "Manage your name, consultant and profile photo.",
           profile: store.getProfile(),
           submitLabel: "Save profile",
-          preferences: { variant: currentUiVariant(), onVariantChange: setUiVariant },
           onSave: profile => {
             if (!runStoreAction(() => store.saveProfile(profile)).ok) return;
             showMessage?.("Profile saved ✓");

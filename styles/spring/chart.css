@@ -294,7 +294,8 @@
 .gs-chart-host .dc-chart {
   display: flex;
   align-items: flex-start;
-  margin: 14px 0 0 -92px;
+  /* The gutter's empty left part tucks into the page padding; its labels stay on the page. */
+  margin: 14px 0 0 -50px;
 }
 
 .gs-chart-host .dc-gutter {

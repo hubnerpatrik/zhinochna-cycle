@@ -3,8 +3,8 @@
 // The browser's own drop-down (blue system highlight, system font) breaks the garden's paper look.
 // Each <select> under the garden (stage, garden sheets and the classic editors opened over it)
 // gets a trigger button and a paper listbox in the time picker's look; the chosen option sits on
-// the garden's teal swathe, the option under the pointer or the arrow keys gets an ink hairline
-// drawn in under its words. The native <select> stays in the DOM, hidden, as the only source of truth:
+// the garden's teal swathe, the option under the pointer or the arrow keys gets the same swathe,
+// faded. The native <select> stays in the DOM, hidden, as the only source of truth:
 // forms, labels, names and every `select.value = …` keep working, and a pick sets its value and
 // fires the usual input/change events.
 //
@@ -121,7 +121,8 @@ export function enhanceSelect(select) {
   select.tabIndex = -1;
   select.setAttribute('aria-hidden', 'true');
   select.before(wrap);
-  wrap.append(select, trigger, list);
+  // The trigger comes first: a wrapping <label> activates its first control.
+  wrap.append(trigger, select, list);
 
   let active = -1;
   let underlines = [];
