@@ -25,6 +25,7 @@ import { createDayParchment } from './day-parchment.js';
 import { createChartPage } from './chart-page.js';
 import { createSceneWipe } from './scene-wipe.js';
 import { createHud } from './hud.js';
+import { createTips } from './tips.js';
 import { createProfileDialog } from './profile-dialog.js';
 import { createDataSheet } from './data-sheet.js';
 import {
@@ -93,7 +94,17 @@ export function createSpringStage({
   // Import & export needs the app's map files; without them (no host yet) the HUD leaves it out.
   let dataSheet = null;
   const onData = mapFiles ? () => dataSheet?.open() : null;
-  const ctx = { nav, layout, onClassic, onLanguage: changeLanguage, onData, account };
+  // First-run tips: a card the first time each scene opens; Settings hides or restarts them.
+  let tips = null;
+  const tipsControl = {
+    enabled: () => tips?.enabled() ?? false,
+    toggle() {
+      const on = !tips.enabled();
+      tips.setEnabled(on);
+      if (on) tips.sceneChanged(nav.get().scene);
+    },
+  };
+  const ctx = { nav, layout, onClassic, onLanguage: changeLanguage, onData, account, tips: tipsControl };
 
   const stage = document.createElement('main');
   stage.id = 'garden-stage';
@@ -122,6 +133,7 @@ export function createSpringStage({
   const syncNote = createSyncNote();
   stage.append(syncNote.el);
   const profile = createProfileDialog(stage);
+  tips = createTips(stage);
   if (mapFiles) dataSheet = createDataSheet(stage, { mapFiles, getMap, onOpenMap });
   // Every <select> in the garden and its dialogs opens a painted list, not the system drop-down.
   const uninstallSelects = installSelectMenus(document);
@@ -373,6 +385,7 @@ export function createSpringStage({
     if (s.scene !== prev.scene) {
       wipe(prev.scene, s.scene);
       focusScene(s.scene);
+      tips.sceneChanged(s.scene);
     }
   });
 
@@ -514,6 +527,7 @@ export function createSpringStage({
 
   render();
   focusScene(nav.get().scene);
+  tips.sceneChanged(nav.get().scene);
 
   return {
     el: stage,
@@ -555,6 +569,7 @@ export function createSpringStage({
       clearTimeout(focusTimer);
       listen(false);
       syncNote.destroy();
+      tips.destroy();
       uninstallSelects();
       uninstallTimePickers();
       stage.remove();

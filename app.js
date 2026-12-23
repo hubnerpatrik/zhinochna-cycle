@@ -2,6 +2,8 @@ import { setText } from './i18n.js';
 import { setChartWidth } from './ui/layout-classes.js';
 import { initializeFieldErrors } from './ui/field-errors.js';
 import { setupReleaseNotes } from './ui/release-notes.js';
+import { setupHeaderLookSwitch, switchLook } from './ui/look-switch.js';
+import { preloadUiVariant, setUiVariant } from './ui-variant.js';
 import { notifyShell, provideShellHost, shellCoversStage } from './ui/variant-bridge.js';
 // Application bootstrap and top-level active-map rendering.
 
@@ -222,5 +224,8 @@ export function startApplication(auth) {
   bindNavigation();
   configureModalNavigation(router);
   router.start();
-  setupReleaseNotes(getElementById('trackerApp'));
+  // The way to the new look on every classic screen: the header, and the release notes' picture.
+  const toNewLook = button => switchLook(() => setUiVariant('d'), { from: button });
+  setupHeaderLookSwitch(getElementById('trackerApp'), { onSwitch: toNewLook, onPreload: preloadUiVariant });
+  setupReleaseNotes(getElementById('trackerApp'), { onNewLook: toNewLook });
 }

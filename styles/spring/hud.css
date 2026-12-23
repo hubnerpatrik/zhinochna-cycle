@@ -217,7 +217,40 @@
 .gs-settings-account { margin: 16px 0 0; overflow-wrap: anywhere; }
 .gs-settings-account[hidden], .gs-settings .gs-sheet-btn[hidden] { display: none; }
 /* Import & export: the share tag shows in the garden scene only. */
-.gs-hud-button.gs-hud-data[hidden], .gs-hud-button.gs-hud-signout[hidden] { display: none; }
+.gs-hud-button.gs-hud-data[hidden], .gs-hud-button.gs-hud-signout[hidden], .gs-hud-button.gs-hud-news[hidden] { display: none; }
+/* What's new: its word from 1440 px only (the crumbs need the room below); an unread release puts a crimson diamond on the tag's
+   corner (the crumbs' diamond), not a badge with a number. */
+.gs-hud-news { position: relative; white-space: nowrap; }
+@media (max-width: 1439px) {
+  .gs-hud-news .gs-hud-wide-only { display: none; }
+  .gs-hud-news .gs-hud-sr-narrow { display: block; }
+}
+.gs-hud-news-mark {
+  position: absolute; top: -5px; right: -5px; width: 10px; height: 10px;
+  border: 1px solid var(--g-ink); background: var(--g-crimson); transform: skewX(12deg) rotate(45deg);
+  opacity: 0; scale: 0.4; transition: opacity 160ms ease-out, scale 160ms ease-out; pointer-events: none;
+}
+.gs-hud-news.is-unread .gs-hud-news-mark { opacity: 1; scale: 1; }
+/* What's new sheet: a wider sheet for the release picture. */
+.gs-sheet.gs-release { width: min(560px, calc(100vw - 16px)); }
+.gs-release-version { margin-bottom: 4px; }
+.gs-release-figure {
+  margin: 0 0 16px; border: 1px solid var(--gs-sheet-ink); box-shadow: 4px 4px 0 var(--gs-sheet-accent);
+  background: color-mix(in oklab, var(--gs-sheet-ink) 8%, var(--gs-sheet-bg)); aspect-ratio: 8 / 5; overflow: hidden;
+}
+.gs-release-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gs-release-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.gs-release-list li { position: relative; padding-left: 20px; font-size: 15px; line-height: 1.45; }
+.gs-release-list li::before {
+  content: ""; position: absolute; left: 2px; top: 0.55em; width: 7px; height: 7px; background: var(--gs-sheet-accent); transform: rotate(45deg);
+}
+.gs-release-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 18px 0 0; font-size: 14px; }
+.gs-release-link {
+  color: var(--gs-sheet-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+}
+@media (hover: hover) { .gs-release-link:hover { color: var(--gs-sheet-accent); } }
+/* The changelog row is a link dressed as a Settings row. */
+a.gs-settings-item { text-decoration: none; }
 .gs-data-section + .gs-data-section {
   margin-top: 20px; padding-top: 16px; border-top: 1px dashed color-mix(in oklab, var(--gs-sheet-ink) 35%, transparent);
 }

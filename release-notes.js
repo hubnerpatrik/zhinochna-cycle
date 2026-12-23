@@ -2,10 +2,19 @@
 export const currentRelease = {
   version: '0.20.2',
   githubUrl: 'https://github.com/hubnerpatrik/zhinochna-cycle/releases',
+  // The full list of changes, linked from What's new in both looks.
+  changelogUrl: 'https://github.com/hubnerpatrik/zhinochna-cycle/blob/main/CHANGELOG.md',
+  // A picture of the release, shown at the top of What's new (public/release/, keep it small).
+  image: {
+    src: '/release/new-look.webp',
+    width: 1200,
+    height: 750,
+    alt: 'The new look: a garden with one flower for each map',
+  },
   changes: [
-    "Saving to the cloud no longer reports a false conflict that blocked editing, and adjusted temperatures are right around midnight.",
-    "Feedback reports load reliably; resolving a report deletes its screenshots and keeps the text.",
-    "Corrected Czech, Slovak and Ukrainian texts, day counts like 1 den or 3 dny, and no more white strip beside open dialogs.",
+    "Cycle Garden, a new look: each map is a flower and each petal is one day. Try it with the New look button; Classic view brings you back at any time.",
+    "In the garden you record a day right on its petal, and the temperature chart shows one whole cycle.",
+    "Both looks share the same maps, records and exports, so you can switch whenever you like.",
   ],
 };
 export const RELEASE_SEEN_KEY = 'cycle-release-notes-seen';

@@ -97,6 +97,19 @@
 .auth-language { align-items: center; gap: 12px; }
 .auth-language > .look-switch { margin-right: auto; }
 
+/* Classic header (every classic screen): a smaller plate before What's new; phones keep only the
+   flower. Home shows its own, bigger button in the hero, so the header's one steps aside there. */
+.header-look-switch { display: inline-flex; flex: 0 0 auto; }
+.header-look-switch .look-switch.look-switch--new { min-height: 36px; padding: 0 18px 2px 14px; gap: 8px; font-size: 1rem; }
+.header-look-switch .look-switch.look-switch--new .look-switch-mark { width: 20px; height: 20px; }
+@media (max-width: 560px) {
+  .header-look-switch .look-switch.look-switch--new { padding: 0 14px 2px 12px; }
+  .header-look-switch .look-switch-label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
+body:has(.home-look-switch) .header-look-switch { display: none; }
+
 /* ── The switch: the other look opens in a circle from the button ─────────── */
 /* ui/look-switch.js animates the circle on the new picture; the old one stays still beneath it. */
 html.look-switching::view-transition-old(root),
