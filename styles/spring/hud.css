@@ -218,10 +218,10 @@
 .gs-settings-account[hidden], .gs-settings .gs-sheet-btn[hidden] { display: none; }
 /* Import & export: the share tag shows in the garden scene only. */
 .gs-hud-button.gs-hud-data[hidden], .gs-hud-button.gs-hud-signout[hidden], .gs-hud-button.gs-hud-news[hidden] { display: none; }
-/* What's new: its word on wide screens only; an unread release puts a crimson diamond on the tag's
+/* What's new: its word from 1440 px only (the crumbs need the room below); an unread release puts a crimson diamond on the tag's
    corner (the crumbs' diamond), not a badge with a number. */
-.gs-hud-news { position: relative; }
-@media (max-width: 1279px) {
+.gs-hud-news { position: relative; white-space: nowrap; }
+@media (max-width: 1439px) {
   .gs-hud-news .gs-hud-wide-only { display: none; }
   .gs-hud-news .gs-hud-sr-narrow { display: block; }
 }

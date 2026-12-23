@@ -1,0 +1,42 @@
+/* styles/spring/tips.css — first-run tips (garden/spring/tips.js): a paper card in the lower right
+   corner (a strip along the bottom on phones) that blocks nothing; the sheet's paper and ink. */
+.gs-tip {
+  position: fixed; right: 24px; bottom: 24px; z-index: 60; box-sizing: border-box;
+  width: min(360px, calc(100vw - 16px)); padding: 16px 18px 16px;
+  border: 1px solid var(--gs-sheet-ink); background: var(--gs-paper-tex), var(--gs-sheet-bg); color: var(--gs-sheet-ink);
+  box-shadow: 5px 5px 0 var(--gs-sheet-accent), var(--gs-sheet-shadow);
+  font-family: var(--gs-sheet-text); pointer-events: auto;
+}
+.gs-tip *, .gs-tip *::before, .gs-tip *::after { box-sizing: border-box; }
+.gs-tip[data-state="open"] { animation: gs-tip-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.gs-tip[data-state="closed"] { animation: gs-tip-out 150ms ease-in both; pointer-events: none; }
+/* The kicker sits on a small crimson slab, like the title menu's caption tags. */
+.gs-tip-kicker {
+  display: inline-block; margin: 0 0 8px; padding: 3px 10px 2px; transform: skewX(-12deg);
+  background: var(--gs-sheet-accent); color: var(--gs-sheet-bg);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
+}
+.gs-tip-title {
+  margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--gs-sheet-ink);
+  font-family: var(--gs-sheet-display); font-size: 22px; font-weight: 400; line-height: 1.1; letter-spacing: -0.01em;
+}
+.gs-tip-text { margin: 0; min-height: 3em; font-size: 15px; line-height: 1.45; }
+.gs-tip-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.gs-tip-skip {
+  min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--gs-sheet-soft); cursor: pointer;
+  font: inherit; font-size: 14px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+}
+@media (hover: hover) { .gs-tip-skip:hover { color: var(--gs-sheet-accent); } }
+/* Wide screens: the card keeps off each scene's controls: the chart's tool dock (top right,
+   beside the title), and the day sheet (lower left, where only the month flower sits). */
+@media (min-width: 600px) {
+  .gs-stage[data-scene="chart"] .gs-tip { top: 76px; bottom: auto; }
+  .gs-stage[data-scene="day"] .gs-tip { left: 24px; right: auto; }
+}
+@media (max-width: 599px) {
+  .gs-tip { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 14px 14px 12px; }
+  .gs-tip-title { font-size: 20px; }
+}
+@keyframes gs-tip-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes gs-tip-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .gs-tip[data-state] { animation-duration: 1ms; } }

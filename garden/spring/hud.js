@@ -239,6 +239,15 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
   const classic = menuItem();
   classic.label.replaceChildren(svg('calendar', 'gs-hud-icon'), t('Classic view'));
   classic.button.addEventListener('click', () => { close(); ctx.onClassic(); });
+  // First-run tips (tips.js): hide them, or show them again from the start.
+  const tipsItem = ctx.tips ? menuItem() : null;
+  const syncTips = () => {
+    if (!tipsItem) return;
+    const tipsOn = ctx.tips.enabled();
+    tipsItem.button.setAttribute('aria-pressed', String(tipsOn));
+    tipsItem.label.replaceChildren(svg('bubble', 'gs-hud-icon'), t(tipsOn ? 'Hide tips' : 'Show tips'));
+  };
+  tipsItem?.button.addEventListener('click', () => { ctx.tips.toggle(); syncTips(); });
   const news = menuItem();
   news.label.replaceChildren(svg('sparkle', 'gs-hud-icon'), t("What's new"));
   news.button.addEventListener('click', () => { close(); onNews(); });
@@ -297,6 +306,7 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
       if (dialog.open && dialog.dataset.state === 'open') return;
       syncMotion();
       syncAccount();
+      syncTips();
       dialog.dataset.state = 'open';
       if (!dialog.open) dialog.showModal();
       motion.button.focus();

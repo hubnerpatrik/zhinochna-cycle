@@ -11,6 +11,7 @@ import { observationCardMessages } from './observation-card.js';
 import { variantDMessages } from './variant-d.js';
 import { gardenSpringMessages } from './garden-spring.js';
 import { chartDMessages } from './chart-d.js';
+import { gardenTipsMessages } from './garden-tips.js';
 
 export const messages = {
   ...exportMessages,
@@ -25,6 +26,7 @@ export const messages = {
   ...variantDMessages,
   ...gardenSpringMessages,
   ...chartDMessages,
+  ...gardenTipsMessages,
   'Create your profile to get started.': ['Začni vytvořením profilu.', 'Začni vytvorením profilu.', 'Створіть профіль, щоб почати.'],
   'Language': ['Jazyk', 'Jazyk', 'Мова'],
   'More actions': ['Další akce', 'Ďalšie akcie', 'Інші дії'],
