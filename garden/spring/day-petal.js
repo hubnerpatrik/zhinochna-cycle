@@ -1,20 +1,26 @@
 // garden/spring/day-petal.js — the resting petal and the specimen pieces of the day page.
 // ─────────────────────────────────────────────
 // RestingPetal: the same shape, size, colouring and −18° tilt as the petal in flight, so the
-// hand-off is seamless; then the day's marks (as on the flower) are inked onto it.
+// hand-off is seamless; then the day's marks (as on the flower: the classic legend and today)
+// are inked onto it.
 
 import { SPRING_SNAP, REDUCED, EASE_OUT, animateTo, prefersReducedMotion, setTo, tween } from './motion.js';
 import { DATA_COLORS, INK, SNOW } from './palette.js';
 import { h, nextId, svg } from './day-dom.js';
+import { MARK_SLOTS, markShape } from './gerbera.js';
 
 const PETAL_D = 'M 0 -2 C 11 -30, 12 -78, 8 -96 L 3 -100 L 0 -97 L -3 -100 L -8 -96 C -12 -78, -11 -30, 0 -2 Z';
 
 const drop = y => `M 0 ${y - 7} C 4 ${y - 2}, 4.8 ${y + 1.2}, 0 ${y + 4} C -4.8 ${y + 1.2}, -4 ${y - 2}, 0 ${y - 7} Z`;
-const star = (y, r) => `M 0 ${y - r} L ${r * 0.26} ${y - r * 0.26} L ${r} ${y} L ${r * 0.26} ${y + r * 0.26} L 0 ${y + r} L ${-r * 0.26} ${y + r * 0.26} L ${-r} ${y} L ${-r * 0.26} ${y - r * 0.26} Z`;
 
 /** Order in which marks sit in the drawing (later ones paint over earlier ones). */
 const WASH_KEYS = ['blood', 'fertile', 'spot'];
-const INK_KEYS = ['drop', 'temp', 'peak', 'today'];
+const INK_KEYS = ['drop', 'factor', 'sex', 'symptoms', 'today'];
+const MARK_FILL = Object.freeze({ factor: DATA_COLORS.factor, sex: DATA_COLORS.sex, symptoms: DATA_COLORS.symptoms });
+/** A legend mark in its slot along the petal (the flower's own shapes, gerbera markShape). */
+const legendMark = kind => strokeAttrs(svg('path', { d: markShape(kind, -100 * MARK_SLOTS[kind], 4.6), fill: MARK_FILL[kind] }), {
+  stroke: SNOW, 'stroke-width': '1.2', 'stroke-linejoin': 'round', 'paint-order': 'stroke', 'vector-effect': 'non-scaling-stroke',
+});
 
 function linearGradient(id, stops) {
   const gradient = svg('linearGradient', { id, x1: '0', y1: '1', x2: '0', y2: '0' });
@@ -35,7 +41,7 @@ function strokeAttrs(node, attrs) {
   return node;
 }
 
-/** Marks as { blood, spot, temp, fertile, peak, today } booleans. */
+/** Marks as { blood, spot, fertile, factor, sex, symptoms, today } booleans. */
 export function createRestingPetal({ color, length, marks }) {
   const uid = nextId('gs-petal');
   const reduced = prefersReducedMotion();
@@ -66,13 +72,9 @@ export function createRestingPetal({ color, length, marks }) {
       stroke: DATA_COLORS.spotting, 'stroke-width': '2.6', 'stroke-dasharray': '0.1 6', 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke',
     }),
     drop: () => svg('path', { d: drop(-80), fill: SNOW, 'vector-effect': 'non-scaling-stroke' }),
-    temp: () => svg('g', null, [
-      strokeAttrs(svg('circle', { cx: '0', cy: '-62', r: '4.4', fill: 'none' }), { stroke: SNOW, 'stroke-width': '3.6', 'vector-effect': 'non-scaling-stroke' }),
-      strokeAttrs(svg('circle', { cx: '0', cy: '-62', r: '4.4', fill: 'none' }), { stroke: DATA_COLORS.temp, 'stroke-width': '2', 'vector-effect': 'non-scaling-stroke' }),
-    ]),
-    peak: () => strokeAttrs(svg('path', { d: star(-44, 7), fill: DATA_COLORS.peak }), {
-      stroke: SNOW, 'stroke-width': '1.2', 'stroke-linejoin': 'round', 'paint-order': 'stroke', 'vector-effect': 'non-scaling-stroke',
-    }),
+    factor: () => legendMark('factor'),
+    sex: () => legendMark('sex'),
+    symptoms: () => legendMark('symptoms'),
     today: () => svg('g', null, [
       strokeAttrs(svg('circle', { cx: '0', cy: '-109', r: '3.2', fill: SNOW }), { stroke: INK, 'stroke-width': '1.4', 'vector-effect': 'non-scaling-stroke' }),
       svg('circle', { cx: '0', cy: '-109', r: '1.2', fill: INK }),
@@ -83,7 +85,7 @@ export function createRestingPetal({ color, length, marks }) {
   function wantedKeys(m) {
     return {
       blood: m.blood, fertile: m.fertile, spot: m.spot,
-      drop: m.blood || m.spot, temp: m.temp, peak: m.peak, today: m.today,
+      drop: m.blood || m.spot, factor: m.factor, sex: m.sex, symptoms: m.symptoms, today: m.today,
     };
   }
 

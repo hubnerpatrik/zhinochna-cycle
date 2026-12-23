@@ -2,8 +2,8 @@
 // ─────────────────────────────────────────────
 // The title menu's PROFILE opens it (Patrik, 2026-12-21). It reuses the classic profile editor
 // (views/profile.js: name, consultant, photo) and the classic save path (store.saveProfile),
-// restyled as a paper sheet (gs-sheet, styles/spring/sheet.css + hud.css). The new-look switch is left out: the
-// garden's Settings already offers "Classic view".
+// restyled as a paper sheet (gs-sheet, styles/spring/sheet.css + hud.css). The look is switched by the
+// look-switch buttons (ui/look-switch.js), not from the profile.
 //
 // The same sheet welcomes a new user (openSetup): the classic first profile setup, with its
 // title and "Save and continue", over the garden's title screen. The router keeps every route on

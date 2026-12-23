@@ -1,19 +1,22 @@
 // garden/spring/gerbera.js — the one flower drawing (ported 1:1 from the prototype gerbera.tsx).
 // ─────────────────────────────────────────────
 // An ink illustration on paper. One ray petal per calendar day; petal fill and marks come only
-// from recorded data. The month's tone colours the hub emblem and tints recorded petals.
+// from recorded data. The month's tone colours only the hub emblem: petals carry no month colour.
 // Decorative SVG: interactive twins live in the scenes.
 //
-// Petal states (colour is never the only cue):
-//   recorded day              solid ink outline + soft month tint
+// A petal carries exactly the classic calendar legend (Patrik, 2026-12-23), plus today at its tip.
+// Each mark has its own shape and its own place along the petal, so colour is never the only cue:
 //   menstruation              solid crimson fill + white drop near the tip
 //   spotting                  dotted crimson outline + hollow crimson drop
-//   fertile (marked by hand)  teal diagonal hatching
-//   temperature recorded      small dark-mustard ring near the tip
-//   peak (marked by hand)     ink four-point star
-//   empty past day            paper fill, lighter ink outline
-//   future day                dashed ink outline, no fill
+//   fertile                   teal diagonal hatching
+//   influence factors         amber triangle (outer slot)
+//   sex                       teal diamond (middle slot)
+//   additional symptoms       violet dot (inner slot)
 //   today                     ink double ring beyond the tip
+// The petal's outline tells the day's state, which is no mark:
+//   recorded day              paper fill, solid ink outline
+//   empty past day            paler paper, lighter ink outline
+//   future day                dashed ink outline, no fill
 //   active (peeled)           lifted, heavier outline, hard offset ink shadow
 // A bud (future month) is closed petals in the month tint, held by green sepals.
 //
@@ -72,11 +75,6 @@ export function dropPath(y) {
   return `M 0 ${y - 3.6} C 2 ${y - 1}, 2.4 ${y + 0.6}, 0 ${y + 2} C -2.4 ${y + 0.6}, -2 ${y - 1}, 0 ${y - 3.6} Z`;
 }
 
-/** Four-point peak star outline centred at height y. */
-export function starPath(y, s) {
-  return `M 0 ${y - s} L ${s * 0.26} ${y - s * 0.26} L ${s} ${y} L ${s * 0.26} ${y + s * 0.26} L 0 ${y + s} L ${-s * 0.26} ${y + s * 0.26} L ${-s} ${y} L ${-s * 0.26} ${y - s * 0.26} Z`;
-}
-
 /** Degrees a petal is pushed aside by the peeled petal (neighbours give way). */
 export function petalNudge(i, activeIndex) {
   if (activeIndex < 0 || i === activeIndex) return 0;
@@ -108,7 +106,7 @@ export function petalPaint(p, { i, count, isActive, bud, marks, uid }) {
   const blood = !bud && p.bleeding === 'menstruation';
   const spot = !bud && p.bleeding === 'spotting';
   const recorded = !bud && Boolean(p.hasRecord);
-  const fill = bud ? `url(#bud-${uid})` : future ? 'none' : blood ? `url(#blood-${uid})` : recorded ? `url(#rec-${uid})` : SNOW;
+  const fill = bud ? `url(#bud-${uid})` : future ? 'none' : blood ? `url(#blood-${uid})` : SNOW;
   const fillOpacity = bud || recorded || blood ? 1 : future ? 0 : 0.6;
   const budEdge = bud && (i === 0 || i === count - 1);
   const strokeOpacity = isActive || spot || recorded || blood || budEdge ? 1 : bud ? 0.18 : future ? 0.45 : 0.58;
@@ -128,7 +126,7 @@ export function petalPaint(p, { i, count, isActive, bud, marks, uid }) {
 export function petalContentKey(p, { i, count, isActive, angle, bud, marks, w, L, r0, detail, uid }) {
   const paint = petalPaint(p, { i, count, isActive, bud, marks, uid });
   return [
-    p.dateKey, isActive ? angle : '', bud, w, L, r0, detail, p.isFertile, p.isFuture, p.temp, p.isPeak, p.isToday,
+    p.dateKey, isActive ? angle : '', bud, w, L, r0, detail, p.isFertile, p.isFuture, p.hasFactors, p.sex, p.hasNote, p.isToday,
     paint.fill, paint.fillOpacity, paint.stroke, paint.strokeOpacity, paint.strokeWidth, paint.dash, paint.linecap,
     paint.blood, paint.spot, paint.recorded, paint.future,
   ].join('|');
@@ -159,19 +157,28 @@ function dropEl(y, hollow) {
   });
 }
 
-function tempRingEl(y, r) {
-  const g = svg('g');
-  g.append(
-    svg('circle', { cx: 0, cy: y, r, fill: 'none', stroke: SNOW, 'stroke-width': 2.6, ...NE }),
-    svg('circle', { cx: 0, cy: y, r, fill: 'none', stroke: DATA_COLORS.temp, 'stroke-width': 1.4, ...NE }),
-  );
-  return g;
+/** Where each legend mark sits along a petal (fractions of its length from the hub). */
+export const MARK_SLOTS = Object.freeze({ factor: 0.64, sex: 0.5, symptoms: 0.36 });
+
+/** One small legend mark (triangle, diamond or dot) centred at height y, snow-edged for red petals. */
+export function markShape(kind, y, s) {
+  if (kind === 'factor') return `M 0 ${y - s} L ${s * 0.95} ${y + s * 0.7} L ${-s * 0.95} ${y + s * 0.7} Z`;
+  if (kind === 'sex') return `M 0 ${y - s} L ${s * 0.8} ${y} L 0 ${y + s} L ${-s * 0.8} ${y} Z`;
+  const r = s * 0.72;
+  return `M 0 ${y - r} A ${r} ${r} 0 1 1 0 ${y + r} A ${r} ${r} 0 1 1 0 ${y - r} Z`;
 }
 
-function starEl(y, size) {
+const MARK_COLOR = Object.freeze({ factor: DATA_COLORS.factor, sex: DATA_COLORS.sex, symptoms: DATA_COLORS.symptoms });
+
+/** The legend marks a petal carries, in slot order. */
+export function petalMarks(p) {
+  return [p.hasFactors && 'factor', p.sex && 'sex', p.hasNote && 'symptoms'].filter(Boolean);
+}
+
+function markEl(kind, L, w) {
   return svg('path', {
-    d: starPath(y, size),
-    fill: DATA_COLORS.peak,
+    d: markShape(kind, -L * MARK_SLOTS[kind], Math.min(3.4, Math.max(1.8, w * 0.8))),
+    fill: MARK_COLOR[kind],
     stroke: SNOW,
     'stroke-width': 0.8,
     'stroke-linejoin': 'round',
@@ -227,7 +234,6 @@ export function createGerbera(props = {}) {
     defs.replaceChildren(
       pattern,
       gradient(`blood-${uid}`, [stop('0%', DATA_COLORS.menstruation), stop('62%', DATA_COLORS.menstruation), stop('100%', DATA_COLORS.menstruationLight)]),
-      gradient(`rec-${uid}`, [stop('0%', colors.tint), stop('68%', colors.tint), stop('100%', SNOW)]),
       gradient(`bud-${uid}`, [stop('0%', colors.accent), stop('70%', colors.tint), stop('100%', SNOW)]),
     );
   }
@@ -301,8 +307,7 @@ export function createGerbera(props = {}) {
       );
     }
     if (detail && (blood || spot)) content.push(dropEl(-L * 0.8, spot));
-    if (detail && p.temp != null) content.push(tempRingEl(-L * 0.64, Math.min(2.5, w * 0.55)));
-    if (detail && p.isPeak) content.push(starEl(-L * 0.5, Math.min(4.4, w * 1.05)));
+    if (detail && !future) for (const kind of petalMarks(p)) content.push(markEl(kind, L, w));
     if (p.isToday && !bud) {
       const g = svg('g');
       g.append(

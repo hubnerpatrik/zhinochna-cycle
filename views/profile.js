@@ -3,22 +3,6 @@ import { makeSheetDialog } from '../ui/sheet-dialog.js';
 import { prepareProfilePhoto, isStoredProfilePhoto } from '../profile-photo.js';
 import { setText } from '../i18n.js';
 
-// Device preferences under My Profile: the new-look switch.
-function preferencesMarkup({ variant }) {
-  return `
-        <section class="screen-card profile-preferences" aria-label="New look" data-i18n-aria-label="New look">
-          <label class="variant-switch">
-            <input type="checkbox" role="switch" id="uiVariantSwitch"${variant === 'd' ? ' checked' : ''}>
-            <span data-i18n>New look</span>
-          </label>
-          <p class="field-hint" data-i18n>Applies to this device only.</p>
-        </section>`;
-}
-
-function bindPreferences(container, { onVariantChange }) {
-  container.querySelector('#uiVariantSwitch')?.addEventListener('change', event => onVariantChange?.(event.target.checked ? 'd' : 'classic'));
-}
-
 // The profile holds account identity only; measurement settings are stored with each map.
 function readProfile(container) {
   return {
@@ -33,7 +17,6 @@ export function renderProfileScreen(container, {
   profile,
   submitLabel,
   onSave,
-  preferences = null,
 }) {
   let photo = isStoredProfilePhoto(profile.photo) ? profile.photo : '';
   let photoGeneration = 0;
@@ -87,14 +70,12 @@ export function renderProfileScreen(container, {
             </aside>
           </div>
         </form>
-        ${preferences ? preferencesMarkup(preferences) : ''}
       </div>
     </section>
   `;
 
   const form = container.querySelector("#profileScreenForm");
   if (!form) return;
-  if (preferences) bindPreferences(container, preferences);
   const photoImage = container.querySelector('.profile-photo-image');
   const placeholder = container.querySelector('.profile-photo-placeholder svg');
   const removePhoto = container.querySelector('#profilePhotoRemove');

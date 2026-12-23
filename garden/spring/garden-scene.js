@@ -9,7 +9,12 @@
 // scale; only the hit target is sized from JS.
 //
 //   createGardenScene(ctx, props) → { el, update(props), leave() → Promise }
-//   props: { maps, activeMapId, focusKey, pluckedKey, dimmed, onFocus, onOpen, onAdd, viewport }
+//   props: { maps, activeMapId, focusKey, pluckedKey, dimmed, onFocus, onOpen, onAdd, onEditMap, viewport }
+//
+// A map's own menu (Rename, Close, Delete) hangs on its flower as a small "Edit" bubble (Patrik,
+// 2026-12-23): on desktop it shows while the pointer is on the flower or the flower has the
+// keyboard, and stays a moment so the pointer can reach it; on a phone, which has no hover, it
+// stays on the centred flower.
 
 import { getLocale, t } from '../../i18n.js';
 import { escapeHtml } from '../../views/view-utils.js';
@@ -218,9 +223,30 @@ export function createGardenScene(ctx, initialProps) {
   const stalks = new Map();
   const heads = new Map();
   let hoverCap = null; // { key, el }
+  let menuBubble = null; // { key, el, button }
+  let menuKey = null; // flower whose Edit bubble is shown (desktop)
+  let menuHideTimer = 0;
+  /** ms the bubble waits after the pointer leaves, so it can travel from the flower to the bubble. */
+  const MENU_GRACE = 320;
   let caption = null; // { key, el, brush, span, ... }
   let rail = null;
   let plate = null;
+
+  function holdMenu(key) {
+    clearTimeout(menuHideTimer);
+    if (menuKey === key) return;
+    menuKey = key;
+    render();
+  }
+  function releaseMenu(key) {
+    clearTimeout(menuHideTimer);
+    menuHideTimer = setTimeout(() => {
+      if (gone || menuKey !== key) return;
+      if (menuBubble?.el.matches(':hover, :focus-within')) return;
+      menuKey = null;
+      render();
+    }, MENU_GRACE);
+  }
 
   function preview(key, on) {
     const next = on ? key : st.hoverKey === key ? null : st.hoverKey;
@@ -429,13 +455,14 @@ export function createGardenScene(ctx, initialProps) {
     button.type = 'button';
     button.dataset.gardenKey = m;
     button.addEventListener('click', () => handleClick(head.flower));
-    button.addEventListener('pointerenter', () => preview(m, true));
-    button.addEventListener('pointerleave', () => preview(m, false));
+    button.addEventListener('pointerenter', () => { preview(m, true); holdMenu(m); });
+    button.addEventListener('pointerleave', () => { preview(m, false); releaseMenu(m); });
     button.addEventListener('focus', () => {
       preview(m, true);
+      holdMenu(m);
       if (m !== props.focusKey && button.matches(':focus-visible')) props.onFocus?.(m);
     });
-    button.addEventListener('blur', () => preview(m, false));
+    button.addEventListener('blur', () => { preview(m, false); releaseMenu(m); });
     wrapper.append(box, button);
     headsHost.append(wrapper);
     const head = {
@@ -592,6 +619,43 @@ export function createGardenScene(ctx, initialProps) {
     }
     hoverCap.el.style.left = `${g.node.x + g.lean}px`;
     hoverCap.el.style.top = `${g.node.y - g.stemH - g.size * 0.62 - 34}px`;
+  }
+
+  // ── map menu bubble ──
+  function updateMenuBubble(r, item) {
+    const key = item ? item.flower.key : null;
+    if (menuBubble && menuBubble.key !== key) {
+      const old = menuBubble;
+      menuBubble = null;
+      old.button.disabled = true;
+      done(animateTo(old.el, { opacity: 0 }, r.reduce ? REDUCED : tween(120, DEFAULT_EASE))).then(() => old.el.remove());
+    }
+    if (!item) return;
+    const { flower, g } = item;
+    if (!menuBubble) {
+      const button = h('button', 'g-focus gs-garden-menu', [createSkewTag({ text: t('Edit'), tone: 'ink' }).el]);
+      button.type = 'button';
+      button.setAttribute('aria-haspopup', 'dialog');
+      button.addEventListener('click', () => props.onEditMap?.(key));
+      const el = h('div', 'gs-garden-menuwrap', [button]);
+      el.addEventListener('pointerenter', () => holdMenu(key));
+      el.addEventListener('pointerleave', () => releaseMenu(key));
+      el.addEventListener('focusin', () => holdMenu(key));
+      el.addEventListener('focusout', () => releaseMenu(key));
+      menuBubble = { key, el, button };
+      hoverHost.append(el);
+      if (r.reduce) setTo(el, { opacity: 0 });
+      else setTo(el, { opacity: 0, y: 6, skewX: -10 });
+      animateTo(el, { opacity: 1, y: 0, skewX: 0 }, r.reduce ? REDUCED : SPRING_SNAP);
+    }
+    menuBubble.button.setAttribute('aria-label', `${t('Edit map')}: ${flowerName(flower)}`);
+    // Upper right of the drawn flower, inside its hit area, so the pointer never crosses a gap.
+    const target = headBox(g, r.vp, false, 1);
+    const reach = g.size * (r.compact ? 0.3 : 0.27);
+    const x = Math.min(r.vp.width - 70, target.left + target.width / 2 + reach);
+    const y = Math.max(64, target.top + target.height / 2 - reach);
+    menuBubble.el.style.left = `${f1(x)}px`;
+    menuBubble.el.style.top = `${f1(y)}px`;
   }
 
   // ── focus caption ──
@@ -899,6 +963,10 @@ export function createGardenScene(ctx, initialProps) {
     // captions
     const hoveredItem = st.hoverKey && st.hoverKey !== props.focusKey ? items.find(i => i.flower.key === st.hoverKey) : undefined;
     updateHoverCaption(r, hoveredItem && !props.dimmed ? hoveredItem : null);
+    // The Edit bubble: the hovered or keyboard-held map on desktop, the centred map on a phone.
+    const bubbleKey = props.dimmed || st.entering ? null : compact ? focused?.key : menuKey;
+    const bubbleItem = bubbleKey && bubbleKey !== ADD_MAP_KEY ? items.find(i => i.flower.key === bubbleKey) : undefined;
+    updateMenuBubble(r, bubbleItem ?? null);
 
     const nameLen = focused ? Math.max(4, flowerName(focused).length) * 0.9 : 8;
     const nameSize = compact ? Math.min(50, (W * 0.76) / nameLen) : Math.min(106, (W * 0.56) / nameLen);
@@ -949,6 +1017,8 @@ export function createGardenScene(ctx, initialProps) {
       jobs.push(done(animateTo(root, { opacity: 0 }, fade, { delay: reduce ? 0 : 0.24 * BACK_SPEED * 1000 })));
       heads.forEach(head => jobs.push(exitHead(head, toTitle, r)));
       if (hoverCap) hoverCap.el.remove();
+      clearTimeout(menuHideTimer);
+      if (menuBubble) menuBubble.el.remove();
       return Promise.all(jobs).then(() => {});
     },
   };

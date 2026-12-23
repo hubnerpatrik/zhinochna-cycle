@@ -7,7 +7,7 @@
 // it would unmount, like AnimatePresence.
 
 import { t } from '../../i18n.js';
-import { addDays, daysInMonth, monthKeyOf, todayKey } from './dates.js';
+import { daysInMonth, monthKeyOf, todayKey } from './dates.js';
 import { ADD_MAP_KEY, mapInfo, mapName, monthInfo } from './garden-model.js';
 import { bloomLayout } from './geometry.js';
 import { MENU_ACCENTS, TONE_COLORS } from './palette.js';
@@ -189,35 +189,44 @@ export function createSpringStage({
     showToast(stage, 'Map created ✓');
   }
 
-  async function renameMap() {
-    const map = maps.find(m => m.id === mapId);
+  const UNDO_MS = 10000; // as the classic undo toast: long enough to notice and change your mind
+  const saveFailed = () => showToast(stage, 'Changes could not be saved. Please try again.', { error: true });
+
+  async function renameMapById(id) {
+    const map = maps.find(m => m.id === id);
     if (!map) return;
     const result = await openMapSheet({ mode: 'rename', name: map.name });
     if (!result) return;
-    if (!renameGardenMap(map.id, result.name)) { showToast(stage, 'Changes could not be saved. Please try again.', { error: true }); return; }
+    if (!renameGardenMap(map.id, result.name)) { saveFailed(); return; }
     refresh();
     showToast(stage, 'Map renamed ✓');
   }
 
-  /** The open map's menu (month panel "Edit"): Rename, Close or Delete. */
-  async function editMap() {
-    const map = maps.find(m => m.id === mapId);
+  /**
+   * A map's menu: from the month panel's "Edit" (the open map) or from the bubble over a flower in
+   * the garden (any map). Rename and Delete fit every map; Close only the active one, because
+   * closing is what the app does to its active map (a closed map reopens when its flower is opened).
+   */
+  async function editMap(id = mapId) {
+    const map = maps.find(m => m.id === id);
     if (!map) return;
-    const action = await openMapMenu({ name: mapName(map) });
-    if (action === 'rename') await renameMap();
+    const actions = id === mapId && map.status !== 'closed' ? ['rename', 'close', 'delete'] : ['rename', 'delete'];
+    const action = await openMapMenu({ name: mapName(map), actions });
+    if (action === 'rename') await renameMapById(map.id);
     else if (action === 'close') closeMap(map.id);
     else if (action === 'delete') deleteMap(map.id);
   }
 
-  /** Back to the garden line, where the map's flower (or its neighbour) has the focus. */
-  function leaveMap(focusKey) {
-    onLeaveMap?.();
+  /**
+   * Back to the garden line, where the map's flower (or its neighbour) has the focus. The app leaves
+   * the map's route only when the map that went was the active one.
+   */
+  function leaveMap(focusKey, wasActive = true) {
+    if (wasActive) onLeaveMap?.();
     refresh();
     nav.setFocusMap(focusKey);
   }
 
-  const UNDO_MS = 10000; // as the classic undo toast: long enough to notice and change your mind
-  const saveFailed = () => showToast(stage, 'Changes could not be saved. Please try again.', { error: true });
 
   // Closing and deleting are not confirmed up front (classic My Maps deletes the same way):
   // each is done at once and undone from its toast. A closed map stays in the line, tagged Closed.
@@ -238,10 +247,11 @@ export function createSpringStage({
   function deleteMap(id) {
     const keys = maps.map(m => m.id);
     const at = keys.indexOf(id);
+    const wasActive = id === mapId;
     const snapshot = deleteGardenMap(id);
     if (!snapshot) { saveFailed(); return; }
     // The flower before it takes the focus; the first map hands it to the next one, the last to the plus.
-    leaveMap(keys[at - 1] ?? keys[at + 1] ?? ADD_MAP_KEY);
+    leaveMap(keys[at - 1] ?? keys[at + 1] ?? ADD_MAP_KEY, wasActive);
     showToast(stage, 'Map deleted', {
       duration: UNDO_MS,
       action: { label: 'Undo', onClick: () => {
@@ -330,6 +340,7 @@ export function createSpringStage({
       onFocus: key => nav.setFocusMap(key),
       onOpen: id => void openMap(id),
       onAdd: () => void addMap(),
+      onEditMap: id => void editMap(id),
     });
     title.sync(s.scene === 'title', props => createTitleScreen(ctx, props), {
       ...common,
@@ -343,7 +354,7 @@ export function createSpringStage({
       mapId,
       mapName: map ? mapName(map) : '',
       monthKey: bloomMonth,
-      onShiftMonth: delta => nav.shiftMonth(delta),
+      onStepDay: delta => nav.stepFocusDay(delta),
       onEditMap: () => void editMap(),
       focusDay: s.focusDay,
       dimmed: s.scene === 'day',
@@ -388,18 +399,10 @@ export function createSpringStage({
   }
 
   // ── stepping ──
-  function stepDay(delta) {
-    const { focusDay, openMonth } = nav.get();
-    if (!openMonth) return;
-    const next = addDays(focusDay ?? `${openMonth}-01`, delta);
-    if (monthKeyOf(next) !== openMonth) return;
-    nav.setFocusDay(next);
-  }
-
   function step(delta) {
     const scene = nav.get().scene;
     if (scene === 'garden') nav.focusMapBy(delta);
-    else if (scene === 'month') stepDay(delta);
+    else if (scene === 'month') nav.stepFocusDay(delta);
   }
 
   function moveTitleFocus(delta) {

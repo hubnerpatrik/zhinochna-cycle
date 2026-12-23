@@ -2,7 +2,8 @@
 // ─────────────────────────────────────────────
 // A slim bar over the garden stage: Back, the identity plate with "you are here" crumbs and,
 // top right, the language menu and Settings (Patrik, 2026-12-21). Also holds the skip link and
-// the settings sheet (garden motion, "Classic view") that Settings opens.
+// the settings sheet (garden motion, import and export) that Settings opens. The look is switched
+// by the Classic view button in the HUD, not from Settings (Patrik, 2026-12-23).
 // Port of the HUD in the prototype app-shell.tsx (routing / Toaster plumbing is not part of it).
 //
 // createHud(ctx, props) → { el, update({ scene, mapName, openMonth, openDay, ambientPaused }) }
@@ -236,9 +237,6 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
     data.label.replaceChildren(svg('share', 'gs-hud-icon'), t('Import & export'));
     data.button.addEventListener('click', () => { close(); ctx.onData(); });
   }
-  const classic = menuItem();
-  classic.label.replaceChildren(svg('calendar', 'gs-hud-icon'), t('Classic view'));
-  classic.button.addEventListener('click', () => { close(); ctx.onClassic(); });
   // First-run tips (tips.js): hide them, or show them again from the start.
   const tipsItem = ctx.tips ? menuItem() : null;
   const syncTips = () => {

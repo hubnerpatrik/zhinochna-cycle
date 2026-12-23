@@ -11,5 +11,4 @@ export const variantDMessages = {
   "Open the petal": ["Otevřít lístek","Otvoriť lístok","Відкрити пелюстку"],
   "This month": ["Tento měsíc","Tento mesiac","Цей місяць"],
   "Saved": ["Uloženo","Uložené","Збережено"],
-  "Applies to this device only.": ["Platí jen pro toto zařízení.", "Platí len pre toto zariadenie.", "Діє лише на цьому пристрої."],
 };

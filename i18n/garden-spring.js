@@ -24,11 +24,8 @@ export const gardenSpringMessages = {
   'Choose file…': ['Vybrat soubor…', 'Vybrať súbor…', 'Вибрати файл…'],
   // Spoken labels of petals and month flowers (screen readers).
   'cycle day': ['den cyklu', 'deň cyklu', 'день циклу'],
-  'mucus noted': ['zaznamenaný hlen', 'zaznamenaný hlien', 'слиз записано'],
-  'cervix noted': ['zaznamenaný čípek', 'zaznamenaný krčok', 'шийку записано'],
   'marked as fertile day': ['označeno jako plodný den', 'označené ako plodný deň', 'позначено як фертильний день'],
   'intercourse': ['styk', 'styk', 'статевий акт'],
-  'note': ['poznámka', 'poznámka', 'нотатка'],
   'Pause garden motion': ['Pozastavit pohyb zahrady', 'Pozastaviť pohyb záhrady', 'Призупинити рух саду'],
   'Resume garden motion': ['Obnovit pohyb zahrady', 'Obnoviť pohyb záhrady', 'Відновити рух саду'],
   'Back (Esc)': ['Zpět (Esc)', 'Späť (Esc)', 'Назад (Esc)'],
@@ -43,11 +40,9 @@ export const gardenSpringMessages = {
   // Legend labels (title screen and month scene).
   'period': ['menstruace', 'menštruácia', 'менструація'],
   'spotting': ['špinění', 'špinenie', 'кровомазання'],
-  'fertile (marked by hand)': ['plodný (označeno ručně)', 'plodný (označené ručne)', 'плідний (позначено вручну)'],
-  'temperature': ['teplota', 'teplota', 'температура'],
-  'peak': ['vrchol', 'vrchol', 'пік'],
   'no record': ['bez záznamu', 'bez záznamu', 'без запису'],
   'future day': ['budoucí den', 'budúci deň', 'майбутній день'],
+  'Future day': ['Budoucí den', 'Budúci deň', 'Майбутній день'],
 
   // Backdrop notes.
   'CIRCLE OF SPRING': ['KRUH JARA', 'KRUH JARI', 'КОЛО ВЕСНИ'],
@@ -143,8 +138,6 @@ export const gardenSpringMessages = {
   'Sediment': ['Usazenina', 'Usadenina', 'Осад'],
   'Colour': ['Barva', 'Farba', 'Колір'],
   'Other colour': ['Jiná barva', 'Iná farba', 'Інший колір'],
-  'Marked by hand': ['Označeno ručně', 'Označené ručne', 'Позначено вручну'],
-  'Fertile day (marked by me)': ['Plodný den (označeno mnou)', 'Plodný deň (označené mnou)', 'Плідний день (позначено мною)'],
   'Peak day': ['Den vrcholu', 'Deň vrcholu', 'День піку'],
   'Reopen this map?': ['Znovu otevřít tuto mapu?', 'Znovu otvoriť túto mapu?', 'Відкрити цю карту знову?'],
   'The map is closed. Reopening makes it your active map again.': ['Mapa je uzavřená. Opětovným otevřením se znovu stane vaší aktivní mapou.', 'Mapa je uzavretá. Opätovným otvorením sa znova stane vašou aktívnou mapou.', 'Карту закрито. Якщо відкрити її знову, вона знову стане вашою активною картою.'],
@@ -154,4 +147,7 @@ export const gardenSpringMessages = {
   'Delete map': ['Smazat mapu', 'Vymazať mapu', 'Видалити карту'],
   'Map closed': ['Mapa uzavřena', 'Mapa uzavretá', 'Карту закрито'],
   'Map reopened ✓': ['Mapa znovu otevřena ✓', 'Mapa znovu otvorená ✓', 'Карту знову відкрито ✓'],
+  'Now': ['Teď', 'Teraz', 'Зараз'],
+  'Lower by 0.05 °C': ['Snížit o 0,05 °C', 'Znížiť o 0,05 °C', 'Знизити на 0,05 °C'],
+  'Raise by 0.05 °C': ['Zvýšit o 0,05 °C', 'Zvýšiť o 0,05 °C', 'Підвищити на 0,05 °C'],
 };

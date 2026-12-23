@@ -1,8 +1,9 @@
 /* styles/spring/select.css — the garden's painted drop-down (garden/spring/select-menu.js).
    The hidden native <select> keeps the value; the trigger takes the field's place and look. */
 .gs-select { position: relative; display: block; min-width: 0; }
+/* Hidden for every input: no click, tap, focus or key reaches it, so the system list never opens. */
 .gs-select-native {
-  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none;
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; visibility: hidden;
 }
 .gs-select > .gs-select-trigger {
   display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; min-width: 0; min-height: 44px;
@@ -37,8 +38,8 @@
   font-size: 16px; line-height: 1.2; color: var(--gs-sheet-ink);
 }
 /* The garden underline (garden/spring/underline.js): the chosen value sits on the teal swathe with
-   the snow line through it, the option under the pointer or the arrow keys gets the ink hairline
-   alone, drawn in just under its words. It stays inside the list (no overshoot here). */
+   the snow line through it, the option under the pointer or the arrow keys gets the same swathe,
+   faded. It stays inside the list (no overshoot here). */
 .gs-select-underline { left: 0.125rem; right: 0.25rem; top: -6px; bottom: -6px; z-index: -1; }
 .gs-select-underline.gs-ul { --ul-line-y: calc(50% + 0.4em); --ul-line-left: 1.5rem; --ul-shine-w: 70%; }
 /* The chosen value carries the same ▶ as the day page's chosen cells. */
