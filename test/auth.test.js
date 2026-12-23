@@ -135,3 +135,17 @@ test("password reset callbacks distinguish missing and expired tokens", () => {
   assert.deepEqual(readAuthCallback("https://app.example/?auth=reset-password&error=INVALID_TOKEN"), { reset: true, token: "", error: true });
   assert.equal(readAuthCallback("https://app.example/#/menu").reset, false);
 });
+
+test("an used or expired reset link says so instead of blaming the connection", async () => {
+  // The Neon SDK normalizes Better Auth INVALID_TOKEN to the generic bad_jwt code.
+  const auth = createAuthService({
+    resetPassword: async () => ({ error: { code: "bad_jwt", status: 401, message: "Invalid or expired session token" } }),
+  }, "https://app.example");
+  await assert.rejects(auth.resetPassword("used-token", "example-password"),
+    error => authErrorMessage(error) === "This link is invalid or expired. Request a new one.");
+});
+
+test("the SDK's normalized weak-password code asks for a longer password", () => {
+  assert.equal(authErrorMessage({ code: "weak_password", status: 400 }), "Use at least 8 characters for your password.");
+  assert.equal(authErrorMessage({ code: "bad_jwt", status: 401 }), "The request could not be completed. Check your connection and try again.");
+});
