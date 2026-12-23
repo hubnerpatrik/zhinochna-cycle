@@ -1,24 +1,19 @@
 // garden/spring/nav-store.js — where the visitor is on the one continuous canvas.
 // ─────────────────────────────────────────────
 //   title → garden (line of map flowers + a plus) → month (plucked map, petals = days of one
-//   month; months are browsed inside the map) → day (page).
+//   month) → day (page). A map's flower is not flipped through months (Patrik, 2026-12-23): it
+//   shows the month of the day you are on, so walking past the first or last petal carries the
+//   flower into the neighbouring month, as the day page and the chart already do.
 //   The temperature chart is a side page of the month: chart → back → month. It shows one cycle;
 //   stepping to another cycle moves the flower behind it to the month that cycle fills most.
 //   A day opened from the chart returns to the chart: chart → day → back → chart.
 // Back always walks one level up; the scenes play their entrance in reverse.
 // A tiny observable store (the prototype used zustand): get(), set(patch), subscribe(fn).
 
-import { addMonths, daysInMonth, monthKeyOf, todayKey } from './dates.js';
+import { addDays, monthKeyOf, todayKey } from './dates.js';
 
 /** The parts of a nav state worth keeping when the stage is rebuilt (e.g. a language change). */
 const KEPT = ['scene', 'focusMap', 'openMap', 'openMonth', 'focusDay', 'openDay', 'dayReturn', 'chartCycle', 'ambientPaused'];
-
-/** The same day number in `monthKey`, clamped to its length and to today. */
-function sameDayIn(monthKey, dateKey, today) {
-  const day = Math.min(Number(dateKey?.slice(8)) || 1, daysInMonth(monthKey));
-  const key = `${monthKey}-${String(day).padStart(2, '0')}`;
-  return key > today ? today : key;
-}
 
 /**
  * gardenKeys() lists the garden line (map ids, then the plus), so focus steps stay on it.
@@ -87,12 +82,16 @@ export function createNavStore({ today = todayKey, gardenKeys = () => [], initia
       set({ scene: 'month', direction: 1, focusMap: mapId, openMap: mapId, openMonth: month, focusDay, openDay: null });
     },
 
-    /** Steps the open flower to a neighbouring month; months that have not started stay shut. */
-    shiftMonth(delta) {
+    /**
+     * Walks the highlighted day by `delta` days; past the month's first or last petal the flower
+     * follows into that month. Months that have not started stay shut.
+     */
+    stepFocusDay(delta) {
       if (!state.openMonth) return;
-      const month = addMonths(state.openMonth, delta);
-      if (month > currentMonth() || month === state.openMonth) return;
-      set({ openMonth: month, focusDay: sameDayIn(month, state.focusDay, today()) });
+      const from = state.focusDay && monthKeyOf(state.focusDay) === state.openMonth ? state.focusDay : `${state.openMonth}-01`;
+      const next = addDays(from, delta);
+      if (monthKeyOf(next) > currentMonth()) return;
+      set({ focusDay: next, openMonth: monthKeyOf(next) });
     },
 
     setFocusDay: dateKey => set({ focusDay: dateKey }),

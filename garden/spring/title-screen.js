@@ -26,6 +26,7 @@ import {
 } from './motion.js';
 import { MENU_ACCENTS, SNOW, TONE_COLORS } from './palette.js';
 import { createUnderline } from './underline.js';
+import { counterBlot } from './month-bloom-model.js';
 
 const MENU = [
   { key: 'enter', word: 'GARDEN', name: 'Enter the garden', caption: 'your maps', accent: MENU_ACCENTS[0], size: 1, indent: 0, hollow: false },
@@ -34,7 +35,6 @@ const MENU = [
 ];
 
 /** Blot colour behind the logo: always a hue that is not the flower's own. */
-const PARTNER = { crimson: 'teal', orange: 'teal', mustard: 'crimson', lime: 'crimson', teal: 'crimson', sakura: 'teal' };
 
 /** The big splash behind the menu words: teal sets off every word's own stroke (crimson, orange, lime). */
 const MENU_SPLASH = 'teal';
@@ -432,7 +432,7 @@ export function createTitleScreen(ctx, initialProps) {
     const key = state.tone;
     if (partner.dataset.tone === key) return;
     partner.dataset.tone = key;
-    partner.replaceChildren(createPaintBlot({ color: TONE_COLORS[PARTNER[key]].accent, variant: 2, className: 'gs-title-fill' }).el);
+    partner.replaceChildren(createPaintBlot({ color: counterBlot(key), variant: 2, className: 'gs-title-fill' }).el);
   }
 
   function renderCounters() {
