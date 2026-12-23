@@ -15,5 +15,6 @@ test('auth errors mark relevant inputs; connectivity, session and rate errors do
   assert.deepEqual(authErrorFields({ code: 'INVALID_EMAIL_OR_PASSWORD' }), ['email', 'password']);
   assert.deepEqual(authErrorFields({ code: 'OTP_EXPIRED' }), ['otp']);
   assert.deepEqual(authErrorFields({ code: 'PASSWORD_TOO_SHORT' }), ['password']);
+  assert.deepEqual(authErrorFields({ code: 'weak_password' }), ['password']);
   for (const error of [{ status: 429 }, { code: 'SESSION_NOT_AVAILABLE' }, { message: 'Network error' }]) assert.deepEqual(authErrorFields(error), []);
 });
