@@ -72,27 +72,6 @@
   background: url("./textures/sheet.webp") center / 100% 100% no-repeat;
 }
 
-.gs-chart-host .dc-band {
-  position: absolute;
-  top: -15%;
-  right: -14%;
-  width: 40%;
-  height: 135%;
-  background: url("./textures/ink.webp") 0 0 / 420px 420px, var(--d-field-rose);
-  opacity: 0.55;
-  transform: skewX(-17deg);
-}
-
-.gs-chart-host .dc-band-line {
-  position: absolute;
-  top: -15%;
-  right: 21%;
-  width: 1px;
-  height: 135%;
-  background: var(--d-rose);
-  opacity: 0.35;
-  transform: skewX(-17deg);
-}
 
 .gs-chart-host .dc-scene::after {
   content: "";
