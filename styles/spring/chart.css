@@ -78,7 +78,7 @@
   right: -14%;
   width: 40%;
   height: 135%;
-  background: url("./textures/paint.webp") 0 0 / 420px 420px, var(--d-field-rose);
+  background: url("./textures/ink.webp") 0 0 / 420px 420px, var(--d-field-rose);
   opacity: 0.55;
   transform: skewX(-17deg);
 }
