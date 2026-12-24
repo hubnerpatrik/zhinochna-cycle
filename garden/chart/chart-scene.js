@@ -78,7 +78,7 @@ const TOOLS = [
 ];
 
 const SCENE_MARKUP = `
-  <div class="dc-ground" aria-hidden="true"><i class="dc-band"></i><i class="dc-band-line"></i></div>
+  <div class="dc-ground" aria-hidden="true"></div>
   <div class="dc-page">
     <header class="dc-head">
       <div class="dc-heading">
