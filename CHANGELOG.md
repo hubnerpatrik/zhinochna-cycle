@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): with no maps yet, the title flower no longer vanishes or pops in when you go between the title screen and the empty garden: on the way in it winds down and fades, on the way back it unfurls again.
 - Variant D (`?ui=d`): the black ink bars (section headings on the day page and in the chart, the chart toolbar, ink buttons and tags) no longer show pale scratch-like streaks. They are now a deep ink wash: faint dark dry-brush drags and a soft mottle in the ink itself, as on painted game menus.
 - Variant D (`?ui=d`): the chart no longer has the pale slanted band (and its thin line) over its right side.
 - Variant D (`?ui=d`): a forgotten day can be written from the chart. Any empty day of a cycle opens its day page (Open the petal / Edit Day), and the first cycle of a map has "+ Earlier day" next to its title, which opens the day before the map's first day (30 November for a map that starts in December); Back returns to the chart. A day opened this way is stored only once something is saved into it. The month flower stays one month.
