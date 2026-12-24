@@ -23,7 +23,7 @@ export const GARDEN_TIPS = Object.freeze({
   garden: {
     title: 'Your garden',
     steps: [
-      'Each flower is one of your maps. Click a flower to open it.',
+      'Each flower is one of your maps. Click a flower to open it; the months under its name open another month.',
       'Edit by a flower renames, closes or deletes the map; the + flower starts a new one.',
       'The top bar has import & export, What\'s new, the language and the way back to Classic view.',
     ],

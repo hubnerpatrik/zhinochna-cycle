@@ -4,7 +4,7 @@
 // card. Picking another petal opens that day (through the page's unsaved-edits guard). Only on
 // desktops wide enough to leave the left side empty (day-wheel-model.js decides where and if).
 //
-// createDayWheel({ onPick }) → { el, update({ dateKey, entries, viewport }), leave(transition) → Promise }
+// createDayWheel({ onPick }) → { el, update({ dateKey, entries, viewport, hubTone }), leave(transition) → Promise }
 
 import { t } from '../../i18n.js';
 import { longDateLabel, monthKeyOf, monthLabel } from './dates.js';
@@ -97,7 +97,7 @@ export function createDayWheel({ onPick }) {
     for (const [key, b] of twins) if (!seen.has(key)) { b.remove(); twins.delete(key); }
   }
 
-  function update({ dateKey, entries, viewport }) {
+  function update({ dateKey, entries, viewport, hubTone }) {
     if (state.left) return;
     const box = wheelBox(viewport.width, viewport.height, viewport.compact);
     el.hidden = !box;
@@ -117,7 +117,7 @@ export function createDayWheel({ onPick }) {
     twinsHost.setAttribute('aria-label', `${monthLabel(monthKey)}, ${t('days')}`);
     if (!state.hover || state.hover === dateKey) caption.textContent = '';
 
-    const gProps = { petals: state.petals, tone: state.tone, activeDay: dateKey, hoverDay: state.hover !== dateKey ? state.hover : null };
+    const gProps = { petals: state.petals, tone: hubTone ?? state.tone, activeDay: dateKey, hoverDay: state.hover !== dateKey ? state.hover : null };
     if (!gerbera) {
       gerbera = createGerbera({ ...gProps, mode: 'full', marks: true, unfurlStagger: false, className: 'gs-day-wheel-flower' });
       turner.prepend(gerbera.el);

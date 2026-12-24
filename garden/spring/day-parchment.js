@@ -559,7 +559,7 @@ export function createDayParchment(ctx, initialProps) {
       v.petal.update({ color: PETAL_PAPER, length, marks });
     }
 
-    wheel.update({ dateKey, entries, viewport });
+    wheel.update({ dateKey, entries, viewport, hubTone: state.props.hubTone });
 
     /* Form and save bar. */
     v.form.sync(state.draft);

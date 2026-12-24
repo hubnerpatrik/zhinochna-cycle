@@ -8,7 +8,7 @@
 
 import { t } from '../../i18n.js';
 import { daysInMonth, monthKeyOf, todayKey } from './dates.js';
-import { ADD_MAP_KEY, mapInfo, mapName, monthInfo } from './garden-model.js';
+import { ADD_MAP_KEY, mapInfo, mapName, monthInfo, paintTone } from './garden-model.js';
 import { bloomLayout } from './geometry.js';
 import { MENU_ACCENTS, TONE_COLORS } from './palette.js';
 import { prefersReducedMotion } from './motion.js';
@@ -154,10 +154,11 @@ export function createSpringStage({
 
   // ── maps ──
   /**
-   * Plucks a map's flower on the month its garden head shows; another map becomes the active one.
+   * Plucks a map's flower on `month` (one of its caption's months) or the month its garden head
+   * shows; another map becomes the active one.
    * A closed map is reopened only after the visitor says so (classic My Maps labels it "Reopen").
    */
-  async function openMap(id) {
+  async function openMap(id, month = null) {
     const map = maps.find(m => m.id === id);
     if (!map) return;
     if (map.status === 'closed' && id !== mapId) {
@@ -168,7 +169,7 @@ export function createSpringStage({
       });
       if (!reopen) return;
     }
-    const { monthKey } = mapInfo(map, { activeMapId: mapId });
+    const monthKey = month ?? mapInfo(map, { activeMapId: mapId }).monthKey;
     if (id !== mapId) {
       onOpenMap?.(id);
       refresh();
@@ -321,7 +322,9 @@ export function createSpringStage({
   // ── render: mount, update or unmount each scene ──
   function render() {
     const s = nav.get();
-    const common = { viewport, entries };
+    const activeMap = maps.find(m => m.id === mapId);
+    // A flower's heart wears its map's founding month; the paint round it wears today's month.
+    const common = { viewport, entries, hubTone: activeMap ? mapInfo(activeMap, { activeMapId: mapId }).hubTone : paintTone() };
     const bloomMonth = s.scene === 'month' || s.scene === 'day' ? s.openMonth : null;
     stage.dataset.ambient = s.ambientPaused ? 'paused' : 'running';
     stage.dataset.scene = s.scene;
@@ -338,7 +341,7 @@ export function createSpringStage({
       pluckedKey,
       dimmed: s.scene === 'month' || s.scene === 'day' || s.scene === 'chart',
       onFocus: key => nav.setFocusMap(key),
-      onOpen: id => void openMap(id),
+      onOpen: (id, month) => void openMap(id, month),
       onAdd: () => void addMap(),
       onEditMap: id => void editMap(id),
     });

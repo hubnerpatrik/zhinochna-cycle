@@ -6,7 +6,7 @@
 // The panel's head names the map (with Edit: rename, close, delete) and the month shown. The month
 // is no control: a flower is one month, and Previous / Next day stop at its first and last petal.
 //   createMonthBloom(ctx, props) → { el, update(props), leave() }
-//   props = { mapId, mapName, monthKey, focusDay, dimmed, onFocusDay, onOpenDay, onOpenChart,
+//   props = { mapId, mapName, hubTone, monthKey, focusDay, dimmed, onFocusDay, onOpenDay, onOpenChart,
 //             onStepDay(delta), onEditMap, viewport, entries }
 // The shared flower element is claimed through ctx.layout.morph(mapLayoutId(mapId), layer).
 
@@ -724,7 +724,7 @@ export function createMonthBloom(ctx, initialProps) {
 
     // The flower and its rotation.
     setBox(flowerBox, layout.hx - layout.S / 2, layout.hy - layout.S / 2, layout.S, layout.S);
-    const gProps = { petals, tone: info.tone, mode, activeDay: focusDay };
+    const gProps = { petals, tone: props.hubTone ?? info.tone, mode, activeDay: focusDay };
     if (!gerbera) {
       gerbera = createGerbera({ ...gProps, marks: true, unfurlStagger: true, className: 'gs-month-fill' });
       rotator.append(gerbera.el);

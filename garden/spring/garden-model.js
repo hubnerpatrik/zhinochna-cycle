@@ -86,6 +86,13 @@ export function monthPetals(monthKey, entries, today = todayKey()) {
   });
 }
 
+/**
+ * Tone of the paint in every scene (blots, swathes, the month panel, labels): the calendar month
+ * of the day the app is opened on, so on 24 December everything is painted in December's colours.
+ * A flower's heart wears its map's founding month instead (mapInfo().hubTone).
+ */
+export const paintTone = (today = todayKey()) => monthTone(parseMonthKey(monthKeyOf(today)).month);
+
 export function monthInfo(monthKey, entries, today = todayKey()) {
   const { year, month } = parseMonthKey(monthKey);
   const prefix = `${monthKey}-`;
@@ -101,7 +108,7 @@ export function monthInfo(monthKey, entries, today = todayKey()) {
     isCurrent: monthKey === current,
     isFuture: monthKey > current,
     recordedDays,
-    tone: monthTone(month),
+    tone: paintTone(today),
   };
 }
 
@@ -148,7 +155,18 @@ export function mapDisplayMonth(entries, { isActive, today = todayKey() } = {}) 
 }
 
 /**
- * The month a map was founded in, which gives its flower in the garden line its colour: the month
+ * The months a map's flower can open on, oldest first: every month with a record up to today, and
+ * for the active map (or a map without records) the current month too. The garden caption lists
+ * them, so another month is chosen before the flower opens; an open flower stays one month.
+ */
+export function mapMonths(entries, { isActive = false, today = todayKey() } = {}) {
+  const months = new Set(Object.keys(entries).filter(key => key <= today && hasRecord(entries[key])).map(monthKeyOf));
+  if (isActive || months.size === 0) months.add(monthKeyOf(today));
+  return [...months].sort();
+}
+
+/**
+ * The month a map was founded in, which gives its flower's heart its colour: the month
  * it was created, or for an import without a date its first record, else the month it shows.
  */
 export function mapFoundingMonth(map, fallback) {
@@ -170,10 +188,12 @@ export function mapInfo(map, { activeMapId = null, today = todayKey() } = {}) {
     isActive,
     isClosed: map.status === 'closed',
     monthKey,
+    months: mapMonths(entries, { isActive, today }),
     recordedDays: recorded.length,
     first: recorded[0] ?? null,
     last: recorded.at(-1) ?? null,
-    tone: monthTone(parseMonthKey(mapFoundingMonth(map, monthKey)).month),
+    hubTone: monthTone(parseMonthKey(mapFoundingMonth(map, monthKey)).month),
+    tone: paintTone(today),
   };
 }
 

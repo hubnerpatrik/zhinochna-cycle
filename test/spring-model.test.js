@@ -49,11 +49,11 @@ test('petals carry facts only, never predictions; empty and future days stay emp
   assert.equal(hasRecord({ markers: {} }), false);
 });
 
-test('month info: each calendar month has its own colour family, and recorded days', () => {
+test('month info: the paint wears the colour of today\'s month, and recorded days', () => {
   const info = monthInfo('2026-12', { '2026-12-01': { temp: 36.5 } }, '2026-12-18');
   assert.equal(info.tone, 'month-12');
-  assert.equal(monthInfo('2025-12', {}, '2026-12-18').tone, 'month-12', 'the same month keeps its colour every year');
-  assert.equal(monthInfo('2026-10', {}, '2026-12-18').tone, 'month-10');
+  assert.equal(monthInfo('2026-10', {}, '2026-12-18').tone, 'month-12', 'an earlier month is painted in today\'s colour');
+  assert.equal(monthInfo('2026-10', {}, '2027-03-02').tone, 'month-3', 'the colour follows the date the app is opened on');
   assert.equal(info.recordedDays, 1);
   assert.equal(info.isCurrent, true);
 });
