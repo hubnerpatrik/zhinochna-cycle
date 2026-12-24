@@ -26,7 +26,7 @@ import { showMessage } from '../../ui/toast.js';
 import { interfaceIcon } from '../../ui/interface-icons.js';
 import { saveActiveMap } from '../../active-map/bindings.js';
 import { dayFacts } from './chart-facts.js';
-import { cycleRuns, cycleForMonth, cycleMonth, cycleColumns, monthColumns, cycleNumber, temperatureRange, rangeValues } from './chart-model.js';
+import { cycleRuns, pickRun, earlierDay, cycleMonth, cycleColumns, monthColumns, cycleNumber, temperatureRange, rangeValues } from './chart-model.js';
 import { createGeometry, coverlineTarget, grabOffset, dragValues, placeValues, pointAt } from './chart-geometry.js';
 import { sheetMarkup, gutterMarkup, coverMarkup, formatTemp } from './chart-draw.js';
 import { attachUnderline } from '../spring/underline.js';
@@ -87,6 +87,7 @@ const SCENE_MARKUP = `
         <h1 class="dc-title dc-stg"></h1>
         <p class="dc-sub dc-stg"></p>
         <p class="dc-cycles dc-stg">
+          <button type="button" class="dc-cycle-step dc-earlier" data-earlier="1" hidden></button>
           <button type="button" class="dc-cycle-step" data-cycle="-1"></button>
           <button type="button" class="dc-cycle-step" data-cycle="1"></button>
         </p>
@@ -156,7 +157,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     const all = buildColumns();
     starts = model.starts;
     runs = cycleRuns(all, starts);
-    run = cycle ? runs.findLast(item => item.key <= cycle) ?? runs[0] ?? null : cycleForMonth(runs, month);
+    run = pickRun(runs, cycle, month);
     columns = run ? cycleColumns(all, runs, run, model) : monthColumns(month, model);
   }
 
@@ -225,7 +226,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       const first = columns[0].key;
       const last = columns[run.end - run.start].key;
       const dates = new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'long', year: 'numeric' }).formatRange(dateOf(first), dateOf(last));
-      $('.dc-sub').textContent = `${dates} · ${t(`${run.end - run.start + 1} days`)}`;
+      $('.dc-sub').textContent = `${dates} · ${t(`${run.end - run.start + 1} ${run.end === run.start ? 'day' : 'days'}`)}`;
     } else $('.dc-sub').textContent = '';
     const index = runs.indexOf(run);
     for (const button of root.querySelectorAll('.dc-cycle-step')) {
@@ -237,6 +238,16 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       button.innerHTML = delta < 0 ? `<span aria-hidden="true">‹</span> ${escapeHtml(name)}` : `${escapeHtml(name)} <span aria-hidden="true">›</span>`;
       button.setAttribute('aria-label', `${t(delta < 0 ? 'Previous cycle' : 'Next cycle')}: ${name}`);
     }
+    // The first cycle has nothing before it: a forgotten day before the map opens from here.
+    const earlier = $('.dc-earlier');
+    const before = run === runs[0] ? earlierDay(runs) : null;
+    earlier.hidden = !before;
+    if (before) {
+      const date = new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'long' }).format(dateOf(before));
+      earlier.innerHTML = `<span aria-hidden="true">+</span> ${escapeHtml(t('Earlier day'))}`;
+      earlier.setAttribute('aria-label', `${t('Earlier day')}: ${date}`);
+      earlier.title = date;
+    }
     sheet.setAttribute('aria-label', `${t('Temperature chart')} · ${title}`);
     scroll.setAttribute('aria-label', t('Cycle chart'));
   }
@@ -245,6 +256,17 @@ export function createChartScene({ document = globalThis.document, parent, getHo
   function stepCycle(delta) {
     const neighbour = run ? runs[runs.indexOf(run) + delta] : null;
     if (neighbour) onCycle(neighbour.key, { follow: true, month: cycleMonth(neighbour) });
+  }
+
+  /**
+   * Opens the day before the map's first day. The chart notes that day as its cycle, so coming
+   * back shows the first run, and the day too once something was written into it.
+   */
+  function openEarlierDay() {
+    const key = earlierDay(runs);
+    if (!key || tool) return;
+    onCycle(key, { follow: false });
+    getHost()?.navigate?.(key);
   }
 
   function readDay(key) {
@@ -628,8 +650,9 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     const control = event.target.closest?.('button, a');
     if (!control || !root.contains(control)) return;
     if (control.classList.contains('dc-back')) { event.preventDefault(); onUp(); return; }
-    const { tool: toolId, act, zoom, day, foot, cycle: step } = control.dataset;
+    const { tool: toolId, act, zoom, day, foot, cycle: step, earlier } = control.dataset;
     if (step) stepCycle(Number(step));
+    else if (earlier) openEarlierDay();
     else if (toolId) startTool(toolId);
     else if (act) dockAction(act);
     else if (zoom) zoomTo(level + Number(zoom));
@@ -685,7 +708,8 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       draw();
       if (changed) scroll.scrollLeft = 0;
       // The month picked a cycle: note it, so a day opened from here comes back to the same one.
-      if (run && run.key !== wanted) queueMicrotask(() => onCycle(run.key, { follow: false }));
+      // A day before the map (see openEarlierDay) stays noted: once written it opens its own run.
+      if (run && run.key !== wanted && !(wanted && wanted < run.key)) queueMicrotask(() => onCycle(run.key, { follow: false }));
     },
     /** Leaves the scene: an open tool is cancelled. */
     hide() {

@@ -5,6 +5,7 @@ export const chartDMessages = {
   'cycle': ['cyklus', 'cyklus', 'цикл'],
   // The chart title for days recorded before the first cycle start.
   'Before the first cycle': ['Před prvním cyklem', 'Pred prvým cyklom', 'До першого циклу'],
+  'Earlier day': ['Dřívější den', 'Skorší deň', 'Раніший день'],
   'Previous cycle': ['Předchozí cyklus', 'Predchádzajúci cyklus', 'Попередній цикл'],
   'Next cycle': ['Další cyklus', 'Ďalší cyklus', 'Наступний цикл'],
   // Before a temperature: "upraveno 36,60 °C".
