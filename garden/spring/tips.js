@@ -33,7 +33,7 @@ export const GARDEN_TIPS = Object.freeze({
     steps: [
       'The flower is one month of the map: each petal is one day, numbered by the day of the cycle.',
       'The marks on a petal are your own records, as in the classic legend: menstruation, spotting, fertile day, influence factors, sex and additional symptoms. The ring at a petal\'s tip is today.',
-      'Click a petal to record that day. The wheel or the arrow keys walk the days, past the last petal into the next or previous month; the small buds at the flower\'s ends are the neighbouring months\' days. Graph opens the temperature chart.',
+      'Click a petal to record that day. The wheel or the arrow keys walk the days, past the last petal into the next or previous month; the dated ink tags at the flower\'s ends are the neighbouring months\' days. Graph opens the temperature chart.',
     ],
   },
   day: {

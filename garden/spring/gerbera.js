@@ -209,14 +209,17 @@ function viewBoxStyle(el, transform, extra = {}) {
 // ── the flower ─────────────────────────────────────────────────────────────
 
 /**
- * createGerbera({ petals, tone, mode, activeDay, hoverDay, detachedDay, marks, unfurlStagger, className, style })
+ * createGerbera({ petals, tone, mode, activeDay, hoverDay, detachedDay, marks, unfurlStagger, swing, className, style })
+ * swing = { ms, stagger, reverse } times the petals' turn (default 760 ms, 14 ms a petal from the top;
+ *   reverse = the bottom petal first). fan = 'top' | 'bottom' stacks every petal on the fan's first or
+ *   last petal (a month switch folds the fan down and opens the next from the top); fade hides them.
  * hoverDay only raises a petal (no redraw), so pointer hover stays cheap.
  *   → { el: <svg>, update(partialProps) }
  */
 export function createGerbera(props = {}) {
   const state = {
     petals: [], tone: 'crimson', mode: 'full', activeDay: null, hoverDay: null, detachedDay: null,
-    marks: true, unfurlStagger: true, className: undefined, style: undefined, ...props,
+    marks: true, unfurlStagger: true, swing: null, fan: null, fade: false, className: undefined, style: undefined, ...props,
   };
   const uid = `g${++nextId}`;
 
@@ -252,7 +255,8 @@ export function createGerbera(props = {}) {
 
   function renderPetal(p, i, ctx) {
     const { count, activeIndex, bud, marks, colors, w, L, r0, d, hatch, detail } = ctx;
-    const angle = petalAngle(i, count, state.mode) + petalNudge(i, activeIndex);
+    const angle = state.fan ? petalAngle(state.fan === 'top' ? 0 : count - 1, count, state.mode)
+      : petalAngle(i, count, state.mode) + petalNudge(i, activeIndex);
     const isActive = i === activeIndex;
     const { lift, scale } = petalPose(isActive, p.dateKey === state.hoverDay);
     const hidden = p.dateKey === state.detachedDay;
@@ -263,7 +267,7 @@ export function createGerbera(props = {}) {
     const { rotateG, liftG } = node;
 
     viewBoxStyle(rotateG, `rotate(${angle}deg)`, {
-      transition: `transform 760ms ${ROTATE_EASE} ${state.unfurlStagger ? i * 14 : 0}ms`,
+      transition: `transform ${state.swing?.ms ?? 760}ms ${ROTATE_EASE} ${state.unfurlStagger ? (state.swing?.reverse ? count - 1 - i : i) * (state.swing?.stagger ?? 14) : 0}ms`,
     });
     viewBoxStyle(liftG, `translateY(${-lift}px) scale(${scale})`, {
       transition: `transform 240ms ${LIFT_EASE}, opacity 160ms linear`,
@@ -397,6 +401,7 @@ export function createGerbera(props = {}) {
     }
     const ordered = petals.map((p, i) => renderPetal(p, i, ctx));
     if (ordered.some((node, i) => petalHost.children[i] !== node)) petalHost.replaceChildren(...ordered);
+    setStyles(petalHost, { opacity: state.fade ? '0' : '1', transition: `opacity ${state.fade ? 180 : 140}ms linear` });
 
     if (frameChanged) {
       renderHub(ctx);

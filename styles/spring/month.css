@@ -23,20 +23,27 @@
 .gs-month-twin.is-future { cursor: default; }
 .gs-month-twin.is-off { pointer-events: none; }
 
-/* One bud of each neighbouring month past the fan's ends (the classic calendar's grey days),
-   with an upright ink tag naming the day and the way: a click turns the flower to that month.
-   The button is a zero-size anchor at the bud; the bud and the tag hang from it. */
+/* One mark for each neighbouring month past the fan's ends (the classic calendar's grey days):
+   an ink diamond with an arrowhead and an upright ink tag naming the day; a click turns the
+   flower to that month. The button is a zero-size anchor; the mark and the tag hang from it. */
 .gs-month-bud {
   position: absolute; width: 0; height: 0; padding: 0; background: transparent; overflow: visible;
   pointer-events: auto; cursor: pointer;
 }
 .gs-month-bud.is-off { pointer-events: none; opacity: 0; }
-.gs-month-bud-shape {
-  position: absolute; left: 0; top: 0; width: 26px; height: 44px;
-  border: 1.6px solid var(--g-ink); border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
-  background: repeating-linear-gradient(135deg, var(--g-snow) 0 4px, color-mix(in srgb, var(--g-ink) 14%, var(--g-snow)) 4px 5px);
-  box-shadow: 2px 2px 0 var(--g-crimson);
+.gs-month-bud-mark {
+  position: absolute; left: 0; top: 0; width: 30px; height: 30px; translate: -50% -50%;
+  display: grid; place-items: center; color: var(--g-snow);
 }
+/* The diamond behind the glyph: the rail's ink diamond, with the crimson offset of the tags. */
+.gs-month-bud-mark::before {
+  content: ''; position: absolute; inset: 4px; rotate: 45deg;
+  background: var(--g-ink); box-shadow: 3px 3px 0 var(--g-crimson);
+  transition: background-color 160ms ease-out;
+}
+.gs-month-bud.is-tag-only .gs-month-bud-mark { display: none; }
+.gs-month-bud-glyph { position: relative; width: 14px; height: 14px; }
+@media (hover: hover) { .gs-month-bud:hover .gs-month-bud-mark::before { background: var(--g-crimson); box-shadow: 3px 3px 0 var(--g-ink); } }
 .gs-month-bud-tag {
   position: absolute; left: 0; top: 0; padding: 3px 9px; white-space: nowrap;
   font-family: var(--g-font-text); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
