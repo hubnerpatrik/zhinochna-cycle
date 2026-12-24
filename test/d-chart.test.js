@@ -285,3 +285,19 @@ test('cancelling a coverline tool that changed nothing writes nothing to the sto
   assert.match(chart, /const changed = JSON\.stringify\(store\.coverlines\) !== JSON\.stringify\(coverDraft\)/);
   assert.match(chart, /if \(changed\) persist\(\)/);
 });
+
+test('a forgotten day before the map: the chart offers the day before its first day and keeps showing it', async () => {
+  const { earlierDay, pickRun } = await import('../garden/chart/chart-model.js');
+  const columns = keysFrom('2026-12-01', '2026-12-20').map((key, index) => ({ key, index }));
+  const runs = cycleRuns(columns, ['2026-12-01', '2026-12-10']);
+  assert.equal(earlierDay(runs), '2026-11-30', 'the day before the first recorded day, across the month edge');
+  assert.equal(earlierDay([]), null, 'an empty map shows its whole month instead');
+  // Before the day is written, the chart asked for 30 November stays on the first run.
+  assert.equal(pickRun(runs, '2026-11-30', '2026-12'), runs[0]);
+  // Once written, 30 November opens a run of its own ("before the first cycle") and is shown.
+  const added = cycleRuns(keysFrom('2026-11-30', '2026-12-20').map((key, index) => ({ key, index })), ['2026-12-01', '2026-12-10']);
+  assert.equal(pickRun(added, '2026-11-30', '2026-12').key, '2026-11-30');
+  assert.equal(pickRun(added, '2026-12-10', '2026-12').key, '2026-12-10');
+  assert.equal(pickRun(added, null, '2026-12').key, '2026-12-10', 'without a cycle the month picks the run filling most of it');
+  assert.equal(pickRun([], '2026-11-30', '2026-12'), null);
+});
