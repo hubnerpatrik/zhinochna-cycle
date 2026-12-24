@@ -1,0 +1,28 @@
+/* styles/spring/dark-chart.css — the chart page in dark mode (Patrik, 2026-12-24: "yes" to a dark
+   chart background). Layout, light mode and the classic chart are unchanged: the page takes the
+   stage's night tokens (dark.css) and here only the hues that were dark-on-paper get a lighter step,
+   so the line, marks and labels keep their contrast on the night. */
+html[data-garden-theme="dark"] .gs-chart-host {
+  --d-wine: #ff5a7a;
+  --d-teal-text: #5fd0d4;
+  --d-adjusted: #5fd0d4;
+  --d-data-mark-edge: #5fd0d4;
+  --d-data-bleeding-edge: #ff5a7a;
+  --d-blush: color-mix(in srgb, var(--g-crimson) 38%, var(--g-night));
+  --d-mint: color-mix(in srgb, var(--g-teal) 34%, var(--g-night));
+  --d-data-mark: color-mix(in srgb, var(--g-teal) 45%, var(--g-night));
+  --d-field-rose: color-mix(in srgb, var(--g-teal) 22%, var(--g-night));
+}
+
+/* Headings would take the classic app's ink from <body>: they follow the page instead. */
+html[data-garden-theme="dark"] .gs-chart-host :is(h1, h2, h3) { color: inherit; }
+
+/* The night wall behind the grid, not the dialog paper (whose pale patches read as grey blots). */
+html[data-garden-theme="dark"] .gs-chart-host .dc-ground::after { background: url("./textures/night.webp") center / cover no-repeat; opacity: 0.7; }
+
+/* The dock stays an ink strip with snow words, as by day (the swap would make it a pale strip). */
+html[data-garden-theme="dark"] .gs-chart-host .dc-dock {
+  background: url("./textures/ink.webp") 0 0 / 240px 240px, #0a090d;
+  color: var(--g-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g-ink) 22%, transparent);
+}
