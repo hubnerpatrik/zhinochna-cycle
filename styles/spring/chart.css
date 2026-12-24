@@ -464,7 +464,7 @@
   max-width: calc(100vw - 80px);
   min-height: 52px;
   padding: 6px 30px 6px 26px;
-  background: url("./textures/paint.webp") 0 0 / 240px 240px, var(--d-ink);
+  background: url("./textures/ink.webp") 0 0 / 240px 240px, var(--d-ink);
   color: var(--d-paper-hi);
   clip-path: polygon(1.2% 0, 100% 4%, 98.8% 100%, 0 94%);
   transform: translateX(-50%);

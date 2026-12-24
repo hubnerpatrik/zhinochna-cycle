@@ -105,6 +105,32 @@ def paint_tile(size=512):
     return rgba(ink, snow)
 
 
+def ink_tile(size=512):
+    """Ink slab body (bars, ink buttons, chart dock): long, low-contrast dry-brush drags and a soft
+    mottle, slightly lighter than the ink. Tonal only, no pale streaks (Patrik 2026-12-24: the
+    pale scratch streaks of paint.webp looked odd on the black bars). Own seed: re-baking it
+    leaves the other textures unchanged."""
+    r = np.random.default_rng(20261224)
+
+    def power_noise(beta, stretch):
+        fy = np.fft.fftfreq(size)[:, None]
+        fx = np.fft.fftfreq(size)[None, :] * stretch
+        f = np.sqrt(fx ** 2 + fy ** 2)
+        f[0, 0] = 1
+        spectrum = (r.standard_normal((size, size)) + 1j * r.standard_normal((size, size))) / f ** beta
+        spectrum[0, 0] = 0
+        n = np.real(np.fft.ifft2(spectrum))
+        return (n - n.mean()) / n.std()
+
+    drags = power_noise(1.4, 6.0)  # stretched along x: brush drags
+    mottle = power_noise(1.8, 1.0)
+    alpha = np.clip((drags - 0.2) * 26, 0, 48) + np.clip(mottle * 10 + 8, 0, 20)
+    img = np.zeros((size, size, 4), np.uint8)
+    img[..., :3] = (70, 60, 68)
+    img[..., 3] = np.clip(alpha, 0, 255).astype(np.uint8)
+    return Image.fromarray(img, 'RGBA')
+
+
 def grit_tile(size=512):
     """Paper grit for panels and the meadow: speckle, fibres, scuffs; plain alpha, no blend mode."""
     mott = tile_noise(size, 40, 40)
@@ -187,6 +213,7 @@ def sheet_paper(w=1200, h=900):
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     paint_tile().save(os.path.join(OUT, 'paint.webp'), 'WEBP', quality=80, method=6)
+    ink_tile().save(os.path.join(OUT, 'ink.webp'), 'WEBP', quality=90, method=6)
     grit_tile().save(os.path.join(OUT, 'grit.webp'), 'WEBP', quality=80, method=6)
     grunge_sheet().save(os.path.join(OUT, 'grunge.webp'), 'WEBP', quality=72, method=6)
     sheet_paper().save(os.path.join(OUT, 'sheet.webp'), 'WEBP', quality=76, method=6)
