@@ -281,6 +281,8 @@ export function createGerbera(props = {}) {
     }
     content.push(svg('path', {
       d: shape,
+      // Theme hooks (styles/spring/dark.css): future and unrecorded petals are drawn for paper.
+      class: paint.future ? 'gs-petal-face is-future' : !bud && !paint.recorded && !paint.blood ? 'gs-petal-face is-blank' : 'gs-petal-face',
       'data-petal-anchor': p.dateKey,
       fill: paint.fill,
       'fill-opacity': paint.fillOpacity,

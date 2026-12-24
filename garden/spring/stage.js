@@ -108,9 +108,17 @@ export function createSpringStage({
   // Dark or light look (theme.js), a device preference shared with the sign-in look.
   const themePref = themePreference();
   applyGardenTheme(themePref.get());
+  // The HUD tag and the Settings row both switch it, so each follows the other's change.
+  const themeListeners = new Set();
   const theme = {
     get: () => themePref.get(),
-    toggle() { const next = themePref.toggle(); applyGardenTheme(next); return next; },
+    toggle() {
+      const next = themePref.toggle();
+      applyGardenTheme(next);
+      themeListeners.forEach(listener => listener(next));
+      return next;
+    },
+    subscribe(listener) { themeListeners.add(listener); return () => themeListeners.delete(listener); },
   };
   const ctx = { nav, layout, onClassic, onLanguage: changeLanguage, onData, account, tips: tipsControl, theme };
 

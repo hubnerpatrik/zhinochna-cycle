@@ -20,7 +20,7 @@ html[data-garden-theme="dark"] .gs-stage {
 
 /* Paper panels keep the day's tokens. */
 html[data-garden-theme="dark"] :is(
-  .gs-hud-button, .gs-hud-plate, .gs-hud-langs, .gs-month-sheet, .gs-day-paper, .gs-day-form, .gs-day-card,
+  .gs-hud-button, .gs-hud-plate, .gs-hud-langs, .gs-month-sheet, .gs-month-panel-paper, .gs-day-paper, .gs-day-sheet, .gs-day-form, .gs-day-card,
   .gs-chart-host, .gs-select-list, .gs-time-panel, .gs-atl-plate
 ) {
   --g-paper: #f6f2e9;
@@ -49,3 +49,9 @@ html[data-garden-theme="dark"] .gs-bd-grain { opacity: 0.5; }
 html[data-garden-theme="dark"] .gs-stage .g-halo {
   text-shadow: 0 0 2px rgb(18 16 22 / 0.95), 0 0 16px rgb(18 16 22 / 0.85);
 }
+
+/* Every gerbera sits on the wall (garden, title, month, day page): its paper-drawn petals
+   (gerbera.js paints them as attributes; CSS wins) turn night-ready. An unrecorded day is a soft
+   bone white instead of a muddy grey, a future day keeps its dashed outline, drawn in snow. */
+html[data-garden-theme="dark"] .gs-stage .gs-petal-face.is-blank { fill: #d9d2c4; fill-opacity: 1; }
+html[data-garden-theme="dark"] .gs-stage .gs-petal-face.is-future { stroke: #f4efe4; stroke-opacity: 0.6; }

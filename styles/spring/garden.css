@@ -31,6 +31,13 @@
 .gs-garden-hair { stroke: var(--g-ink); }
 .gs-garden-svgtext { font-family: var(--g-font-text); }
 .gs-garden-svgdisplay { font-family: var(--g-font-display); text-transform: uppercase; }
+/* Node marks on the strand (drawn as markup in updateMark; colours from the tokens). */
+.gs-garden-markring { stroke: var(--g-ink); }
+.gs-garden-node { stroke: var(--g-ink); }
+.gs-garden-node:not([fill]) { fill: var(--g-ink); }
+.gs-garden-node--add { fill: var(--g-snow); }
+.gs-garden-nodename { fill: var(--g-ink-soft); }
+.gs-garden-nodename.is-near { fill: var(--g-ink); }
 
 .gs-garden-stalk { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .gs-garden-stalksway { position: absolute; left: 0; top: 0; transform-origin: 0 0; }

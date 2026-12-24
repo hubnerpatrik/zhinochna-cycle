@@ -381,14 +381,16 @@ export function createDayParchment(ctx, initialProps) {
     });
     v.form.sync(state.draft);
     const scroll = h('div', `gs-day-scroll ${compact ? 'gs-day-pad--compact' : 'gs-day-pad'}`, { 'data-day-scroll': '' });
-    v.form.sections.forEach(section => {
+    // The sections land one after another, 60 ms apart (Metaphor's lists build row by row while the
+    // screen settles); their rows follow the bar at 30 ms, so the last row lands when it did before.
+    const sectionStart = 180 + index * 50 - 10;
+    v.form.sections.forEach((section, n) => {
       scroll.append(section.el);
-      const base = 180 + index * 50;
-      index += 1;
+      const base = sectionStart + n * 60;
       const rows = [...section.el.querySelectorAll(':scope > .gs-day-row')];
       if (reduce) { fade(section.bar); rows.forEach(fade); return; }
       reveal(section.bar, { opacity: 0, x: -48, skewX: -14 }, { opacity: 1, x: 0, skewX: 0 }, SPRING_SNAP, base);
-      rows.forEach((row, i) => reveal(row, { opacity: 0, x: -28 }, { opacity: 1, x: 0 }, SPRING_SNAP, base + (i + 1) * 40));
+      rows.forEach((row, i) => reveal(row, { opacity: 0, x: -28 }, { opacity: 1, x: 0 }, SPRING_SNAP, base + (i + 1) * 30));
     });
 
     const foot = h('div', `gs-day-foot${compact ? ' gs-day-foot--compact' : ''}`);

@@ -1,1 +1,104 @@
-/* styles/spring/dark-title.css — dark look, title part (see dark.css for the shared tokens). */
+/* styles/spring/dark-title.css — dark look, title part (see dark.css for the shared tokens):
+   the title screen, the top bar (HUD) and the first-run tip card.
+   On the stage the ink/snow tokens are swapped, so words that must stay white (Metaphor's main
+   menu: flat white display words, black ones only on a light swathe) use literal colours here. */
+
+html[data-garden-theme="dark"] .gs-title {
+  --gt-white: #fffdf8;
+  --gt-black: #0e0c12;
+}
+
+/* ── title menu: white words on the night, like the game's main menu ───────────────────────── */
+html[data-garden-theme="dark"] .gs-title-word:not(.is-lit) .gs-title-wordtext {
+  color: var(--gt-white);
+  -webkit-text-stroke: 0.018em var(--gt-black);
+  text-shadow: 0.03em 0.03em 0 var(--gt-black);
+}
+html[data-garden-theme="dark"] .gs-title-word.is-lit[data-accent="snow"] .gs-title-wordtext {
+  color: var(--gt-white); -webkit-text-stroke: 0; text-shadow: 0.03em 0.03em 0 var(--gt-black);
+}
+html[data-garden-theme="dark"] .gs-title-word.is-lit[data-accent="ink"] .gs-title-wordtext {
+  color: var(--gt-black); -webkit-text-stroke: 0; text-shadow: none;
+}
+/* The caption under the lit word: the game's black tag with white caps ("TAKE INVENTORY"),
+   with a snow hairline so it still reads where it hangs over the night. */
+html[data-garden-theme="dark"] .gs-title-caption .gs-atl-tag--ink {
+  background: var(--gt-black); color: var(--gt-white);
+  box-shadow: 0 0 0 1px rgb(255 253 248 / 0.6);
+}
+
+/* ── today's numeral: one bold white numeral on the night (the game's big "02") ────────────── */
+html[data-garden-theme="dark"] .gs-title-daynumeral.g-hollow {
+  color: var(--gt-white);
+  -webkit-text-stroke: 0;
+  text-shadow: 0.02em 0.02em 0 var(--gt-black);
+}
+/* The vertical month name: the night's crimson, bright enough to read beside the numeral. */
+html[data-garden-theme="dark"] .gs-title-monthname { color: var(--g-crimson); }
+
+/* The small heading badge on the diagonal: a snow ring on the night. */
+html[data-garden-theme="dark"] .gs-title-badge { border-color: rgb(244 239 228 / 0.7); }
+
+/* ── HUD ──────────────────────────────────────────────────────────────────────────────────────
+   Back and the identity plate stay paper tags (the game's white hint plates), their hard
+   shadow crimson since ink vanishes on the night. The utilities on the right are night tags:
+   ink with a snow hairline and snow words; under the pointer they turn to paper on crimson.
+   The theme tag wears the look it leads to, so at night it stays a paper tag. */
+html[data-garden-theme="dark"] .gs-hud > .gs-hud-contents .gs-hud-button,
+html[data-garden-theme="dark"] .gs-hud-plate { box-shadow: 3px 3px 0 var(--g-crimson-deep); }
+html[data-garden-theme="dark"] .gs-hud-group .gs-hud-button:not(.gs-hud-theme) {
+  --g-ink: #f4efe4;
+  --g-ink-soft: #b9b2bd;
+  --g-snow: #121016;
+  border-color: rgb(244 239 228 / 0.7);
+  background-color: rgb(18 16 22 / 0.86);
+  background-image: none;
+  box-shadow: none;
+  color-scheme: dark;
+}
+@media (hover: hover) {
+  html[data-garden-theme="dark"] .gs-hud-group .gs-hud-button:not(.gs-hud-theme):hover {
+    border-color: #f4efe4; background-color: #fffdf8; color: #17131c; box-shadow: 3px 3px 0 var(--g-crimson);
+  }
+}
+html[data-garden-theme="dark"] .gs-hud-group .gs-hud-button:not(.gs-hud-theme)[aria-expanded="true"],
+html[data-garden-theme="dark"] .gs-hud-group .gs-hud-button:not(.gs-hud-theme)[aria-pressed="true"] {
+  border-color: #f4efe4; background-color: #fffdf8; color: #17131c; box-shadow: 3px 3px 0 var(--g-crimson);
+}
+html[data-garden-theme="dark"] .gs-hud-group .gs-hud-theme { box-shadow: none; }
+html[data-garden-theme="dark"] .gs-hud-news-mark { border-color: #121016; }
+
+/* The language list: a night panel like the dark sheets (dark-sheets.css), snow words. */
+html[data-garden-theme="dark"] .gs-hud-popover {
+  --gs-sheet-bg: #121016;
+  --gs-sheet-ink: #f4efe4;
+  --gs-sheet-soft: #b9b2bd;
+  --gs-sheet-shadow: 6px 6px 0 #0b3c44;
+  border-color: rgb(244 239 228 / 0.4);
+  background: #121016;
+  color-scheme: dark;
+}
+html[data-garden-theme="dark"] .gs-hud-popover .gs-hud-langs {
+  --g-ink: #f4efe4;
+  --g-ink-soft: #b9b2bd;
+  --g-snow: #fffdf8;
+  --g-paper: #121016;
+  color-scheme: dark;
+}
+html[data-garden-theme="dark"] .gs-hud-popover .gs-ul { --ul-snow: #fffdf8; --ul-ink: #f4efe4; }
+
+/* ── first-run tip: a night card like the game's tutorial pages, snow words, crimson plate ─── */
+html[data-garden-theme="dark"] .gs-tip {
+  --gs-sheet-bg: #121016;
+  --gs-sheet-ink: #f4efe4;
+  --gs-sheet-soft: #b9b2bd;
+  --gs-sheet-accent: #da2149;
+  --gs-ink-tex: linear-gradient(transparent, transparent);
+  border-color: rgb(244 239 228 / 0.5);
+  border-left: 3px solid #f4efe4;
+  background: linear-gradient(rgb(18 16 22 / 0.9), rgb(18 16 22 / 0.9)), url("./textures/night.webp") center / cover no-repeat, #121016;
+  box-shadow: 5px 5px 0 var(--g-crimson), 0 10px 40px rgb(0 0 0 / 0.55);
+  color-scheme: dark;
+}
+html[data-garden-theme="dark"] .gs-tip-title { border-bottom-color: rgb(244 239 228 / 0.55); }
+html[data-garden-theme="dark"] .gs-tip-kicker { color: #fffdf8; }

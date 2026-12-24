@@ -252,6 +252,94 @@ def night_wall(w=1600, h=1000):
     return rgba(ink * (1 - marks), snow)
 
 
+def night_mass(w=1400, h=1000):
+    """Alpha mask of one big scraped paint mass (white, alpha only), coloured in CSS with mask-image:
+    palette-knife strokes of thin and loaded paint, dark scrapes that let the black wall through,
+    and a ragged, dragged edge. Own seed: baking it leaves the other textures unchanged."""
+    r = np.random.default_rng(20261226)
+
+    def noise(size, sx, sy):
+        n = r.standard_normal((size, size))
+        fy = np.fft.fftfreq(size)[:, None]
+        fx = np.fft.fftfreq(size)[None, :]
+        k = np.exp(-2 * (math.pi ** 2) * ((fx * sx) ** 2 + (fy * sy) ** 2))
+        out = np.real(np.fft.ifft2(np.fft.fft2(n) * k))
+        return (out - out.mean()) / (out.std() + 1e-9)
+
+    def grab(n):
+        return np.asarray(Image.fromarray(((np.clip(n, -3, 3) + 3) / 6 * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), np.float32) / 255 * 6 - 3
+
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    # envelope: an ellipse, its rim broken up by coarse noise and dragged along a -24 degree diagonal
+    nx, ny = (xx - w / 2) / (w * 0.5), (yy - h / 2) / (h * 0.5)
+    ang = math.radians(-24)
+    u = nx * math.cos(ang) - ny * math.sin(ang)
+    v = nx * math.sin(ang) + ny * math.cos(ang)
+    dist = np.hypot(u / 1.0, v / 0.78)
+    coarse = grab(0.7 * noise(1024, 60, 60) + 0.35 * noise(1024, 14, 14))
+    drag_tile = noise(1024, 90, 2.5)
+    drag = Image.fromarray(((np.clip(drag_tile, -3, 3) + 3) / 6 * 255).astype(np.uint8)).resize((w * 2, w * 2), Image.BICUBIC)
+    drag = drag.rotate(24, resample=Image.BICUBIC).crop((w - w // 2, w - h // 2, w - w // 2 + w, w - h // 2 + h))
+    drag = np.asarray(drag, np.float32) / 255 * 6 - 3
+    edge_field = dist + coarse * 0.16 + drag * 0.07
+    env = smooth_step(0.965, 0.94, edge_field)
+    # body: palette-knife strokes, each a slanted quad of one value
+    body = Image.new('L', (w, h), 0)
+    d = ImageDraw.Draw(body)
+    for _ in range(900):
+        cx, cy = r.uniform(0, w), r.uniform(0, h)
+        a = math.radians(r.normal(-24, 28) if r.random() < 0.75 else r.uniform(0, 180))
+        ln = r.uniform(40, 260) * (1.6 if r.random() < 0.15 else 1)
+        wd = r.uniform(10, 70)
+        ca, sa = math.cos(a), math.sin(a)
+        px, py = -sa, ca
+        skew = r.uniform(-0.4, 0.4) * wd
+        pts = [
+            (cx - ca * ln / 2 - px * wd / 2, cy - sa * ln / 2 - py * wd / 2),
+            (cx + ca * ln / 2 - px * wd / 2 + ca * skew, cy + sa * ln / 2 - py * wd / 2 + sa * skew),
+            (cx + ca * ln / 2 + px * wd / 2, cy + sa * ln / 2 + py * wd / 2),
+            (cx - ca * ln / 2 + px * wd / 2 + ca * skew, cy - sa * ln / 2 + py * wd / 2 + sa * skew),
+        ]
+        d.polygon(pts, fill=int(r.choice([60, 150, 185, 210, 235, 255], p=[0.14, 0.14, 0.2, 0.2, 0.17, 0.15])))
+    body = np.asarray(body.filter(ImageFilter.GaussianBlur(1.1)), np.float32) / 255
+    base = 0.55 + 0.25 * smooth_step(-1, 1, grab(noise(1024, 30, 30)))
+    paint = np.where(body > 0, body, base)
+    # streaks inside the strokes: bristle drag
+    streak = grab(noise(1024, 40, 1.2))
+    streak_img = Image.fromarray(((np.clip(streak, -3, 3) + 3) / 6 * 255).astype(np.uint8)).rotate(24, resample=Image.BICUBIC, expand=False)
+    st = np.asarray(streak_img, np.float32) / 255 * 6 - 3
+    paint = paint * (1 - 0.25 * smooth_step(0.8, 1.6, st)) + 0.12 * smooth_step(1.4, 2.0, -st)
+    # scrapes: dark gouges where the knife lifted the paint off
+    sc = Image.new('L', (w, h), 0)
+    ds = ImageDraw.Draw(sc)
+    for _ in range(110):
+        cx, cy = r.uniform(0, w), r.uniform(0, h)
+        a = math.radians(r.normal(-24, 35))
+        ln = r.uniform(10, 120)
+        pts = [(cx + math.cos(a) * ln * t + r.normal(0, 1.2), cy + math.sin(a) * ln * t + r.normal(0, 1.2)) for t in np.linspace(0, 1, 6)]
+        ds.line(pts, fill=int(r.uniform(120, 220)), width=int(r.uniform(1, 4)))
+    sc = np.asarray(sc, np.float32) / 255
+    hn = Image.fromarray(((np.clip(noise(1024, 26, 3), -3, 3) + 3) / 6 * 255).astype(np.uint8)).rotate(24, resample=Image.BICUBIC).resize((w, h), Image.BICUBIC)
+    holes = smooth_step(1.75, 1.95, np.asarray(hn, np.float32) / 255 * 6 - 3)
+    paint = paint * (1 - 0.85 * sc) * (1 - 0.9 * holes)
+    # chips and flecks just outside the rim
+    fl = Image.new('L', (w, h), 0)
+    df = ImageDraw.Draw(fl)
+    for _ in range(160):
+        t = r.uniform(0, 2 * math.pi)
+        rr = r.uniform(0.9, 1.12)
+        x = w / 2 + math.cos(t) * rr * w * 0.5 * 0.95
+        y = h / 2 + math.sin(t) * rr * h * 0.5 * 0.78
+        s = r.uniform(1, 5) if r.random() < 0.9 else r.uniform(6, 14)
+        df.ellipse((x - s, y - s, x + s, y + s), fill=int(r.uniform(140, 255)))
+    fl = np.asarray(fl, np.float32) / 255 * (1 - env)
+    alpha = np.clip(paint * env + fl, 0, 1)
+    img = np.zeros((h, w, 4), np.uint8)
+    img[..., :3] = 255
+    img[..., 3] = (alpha * 255).astype(np.uint8)
+    return Image.fromarray(img, 'RGBA')
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     paint_tile().save(os.path.join(OUT, 'paint.webp'), 'WEBP', quality=80, method=6)
@@ -260,5 +348,6 @@ if __name__ == '__main__':
     grunge_sheet().save(os.path.join(OUT, 'grunge.webp'), 'WEBP', quality=72, method=6)
     sheet_paper().save(os.path.join(OUT, 'sheet.webp'), 'WEBP', quality=76, method=6)
     night_wall(1200, 750).save(os.path.join(OUT, 'night.webp'), 'WEBP', quality=58, method=6)
+    night_mass(1200, 860).save(os.path.join(OUT, 'mass.webp'), 'WEBP', quality=70, method=6)
     for f in sorted(os.listdir(OUT)):
         print(f, os.path.getsize(os.path.join(OUT, f)))

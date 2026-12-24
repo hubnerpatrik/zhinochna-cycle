@@ -213,7 +213,7 @@ function createLanguageMenu(ctx, header, group) {
 // ── settings sheet (the Settings button; replaces the Account popover) ──
 
 function createSettingsSheet(ctx, parent, getPaused, onNews) {
-  const dialog = el('dialog', 'gs-sheet gs-settings', parent);
+  const dialog = el('dialog', 'gs-sheet gs-sheet--staged gs-settings', parent);
   dialog.setAttribute('aria-labelledby', 'gs-settings-title');
   const heading = el('h2', 'gs-sheet-title', dialog);
   heading.id = 'gs-settings-title';
@@ -232,6 +232,14 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
   };
   const motion = menuItem();
   motion.button.addEventListener('click', () => { ctx.nav.toggleAmbient(); syncMotion(); });
+  // Dark or light look (theme.js): the row names the look it leads to, like the HUD's tag.
+  const lookItem = ctx.theme ? menuItem() : null;
+  const syncLook = () => {
+    if (!lookItem) return;
+    const next = ctx.theme.get() === 'dark' ? 'light' : 'dark';
+    lookItem.label.replaceChildren(svg(next === 'dark' ? 'moon' : 'sun', 'gs-hud-icon'), t(next === 'dark' ? 'Dark look' : 'Light look'));
+  };
+  lookItem?.button.addEventListener('click', () => { ctx.theme.toggle(); syncLook(); });
   if (ctx.onData) {
     const data = menuItem();
     data.label.replaceChildren(svg('share', 'gs-hud-icon'), t('Import & export'));
@@ -305,6 +313,7 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
       syncMotion();
       syncAccount();
       syncTips();
+      syncLook();
       dialog.dataset.state = 'open';
       if (!dialog.open) dialog.showModal();
       motion.button.focus();
@@ -383,7 +392,8 @@ export function createHud(ctx, props) {
   if (ctx.theme) {
     themeButton = hudButton(group);
     themeButton.button.classList.add('gs-hud-theme');
-    themeButton.button.addEventListener('click', () => { ctx.theme.toggle(); syncTheme(); });
+    themeButton.button.addEventListener('click', () => ctx.theme.toggle());
+    ctx.theme.subscribe?.(syncTheme);
     syncTheme();
   }
   createLanguageMenu(ctx, header, group);

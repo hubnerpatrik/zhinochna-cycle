@@ -61,6 +61,8 @@
   position: relative; display: block; min-height: 44px; cursor: pointer; white-space: nowrap;
   padding: 0 0.1em; margin: 0; border: 0; background: transparent; text-align: left;
   font-family: var(--g-font-display); line-height: 0.84; letter-spacing: -0.02em;
+  /* The press punch (title-screen.js) swells the word from the same pivot as the lit pose. */
+  transform-origin: 30% 60%;
 }
 /* The focused word is the lit one (brush stroke + caption, focus follows the pointer in the menu):
    no rectangular ring around a tilted word on top of it. Forced colours keep the ring. */
@@ -81,15 +83,16 @@
   transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 .gs-title-word .gs-title-wordtext:not(.g-hollow) { color: var(--g-ink); }
-/* Resting words on the splash: paper letters with an ink edge and a hard ink shadow. */
+/* Resting words on the splash: paper letters with a thin ink edge and a short ink shadow
+   (Metaphor's menu words are nearly flat; a heavier keyline closed the Didone hairlines). */
 .gs-title-word:not(.is-lit) .gs-title-wordtext {
   color: var(--g-snow);
-  -webkit-text-stroke: 0.03em var(--g-ink);
+  -webkit-text-stroke: 0.02em var(--g-ink);
   paint-order: stroke fill;
-  text-shadow: 0.05em 0.05em 0 var(--g-ink);
+  text-shadow: 0.03em 0.03em 0 var(--g-ink);
 }
-.gs-title-word.is-lit[data-accent="snow"] .gs-title-wordtext { color: var(--g-snow); text-shadow: 0.045em 0.045em 0 var(--g-ink); }
-.gs-title-word.is-lit[data-accent="ink"] .gs-title-wordtext { color: var(--g-ink); text-shadow: 0.04em 0.04em 0 var(--g-snow); }
+.gs-title-word.is-lit[data-accent="snow"] .gs-title-wordtext { color: var(--g-snow); text-shadow: 0.03em 0.03em 0 var(--g-ink); }
+.gs-title-word.is-lit[data-accent="ink"] .gs-title-wordtext { color: var(--g-ink); text-shadow: 0.025em 0.025em 0 var(--g-snow); }
 .gs-title-caption {
   position: absolute; right: 0.06em; top: 86%; z-index: 10; pointer-events: none;
   font-size: 15px; line-height: 1.4;

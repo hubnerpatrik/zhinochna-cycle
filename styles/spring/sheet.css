@@ -11,7 +11,8 @@
   --gs-sheet-ink: #17131c;
   --gs-sheet-soft: #4b4553;
   --gs-sheet-accent: #da2149;
-  --gs-sheet-veil: rgb(23 19 28 / 0.35);
+  /* Deep enough to drop the scene back (Metaphor dims to near black behind a dialog; audit 2026-12-24). */
+  --gs-sheet-veil: rgb(23 19 28 / 0.66);
   --gs-sheet-shadow: 4px 4px 0 #17131c;
   /* Hover wash on paper (the teal of the garden time picker). */
   --gs-sheet-hover: rgb(30 159 164 / 0.22);
@@ -25,8 +26,8 @@
   --gs-paper-tex: url("./textures/sheet.webp") center / 100% 100% no-repeat;
   --gs-grit-tex: url("./textures/grit.webp") 0 0 / 384px 384px;
   --gs-ink-tex: url("./textures/ink.webp") 0 0 / 240px 240px;
-  /* Grit only: the wall's pale scraped patches read as white clouds under the dark veil. */
-  --gs-veil-tex: url("./textures/grit.webp") 0 0 / 384px 384px;
+  /* A plain veil: grit's pale scuffs, stretched over the whole screen, read as falling rain. */
+  --gs-veil-tex: none;
 }
 
 .gs-sheet {
@@ -45,13 +46,14 @@
    so a two-line question never leaves one word alone. */
 .gs-sheet-title {
   margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--gs-sheet-ink);
-  font-family: var(--gs-sheet-display); font-size: 28px; font-weight: 400; line-height: 1.05;
+  font-family: var(--gs-sheet-display); font-size: clamp(30px, 8.4vw, 40px); font-weight: 400; line-height: 1.05;
   letter-spacing: -0.02em; color: var(--gs-sheet-ink); text-wrap: balance;
 }
 .gs-sheet-text { margin: 0 0 16px; font-size: 15px; line-height: 1.45; color: var(--gs-sheet-soft); }
+/* Labels read as the game's row captions: sentence case, bold, hardly tracked (audit 2026-12-24). */
 .gs-sheet-label {
-  margin: 0 0 8px; font-family: var(--gs-sheet-text); font-size: 11px; font-weight: 700; letter-spacing: 0.22em;
-  text-transform: uppercase; color: var(--gs-sheet-soft);
+  margin: 0 0 8px; font-family: var(--gs-sheet-text); font-size: 14px; font-weight: 700; letter-spacing: 0.02em;
+  text-transform: none; color: var(--gs-sheet-soft);
 }
 .gs-sheet-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 
@@ -82,7 +84,7 @@
 .gs-map-field, .gs-map-sheet .modal-section { display: grid; gap: 6px; margin: 0 0 16px; }
 .gs-map-field .gs-sheet-label { margin: 0; }
 .gs-map-sheet .input-label {
-  font-family: var(--gs-sheet-text); font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
+  font-family: var(--gs-sheet-text); font-size: 14px; font-weight: 700; letter-spacing: 0.02em; text-transform: none;
   color: var(--gs-sheet-soft);
 }
 .gs-map-sheet .map-settings-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 16px; align-items: end; }
@@ -93,3 +95,99 @@
 .gs-map-sheet .gs-map-name { font-size: 20px; }
 .gs-map-sheet input:focus, .gs-map-sheet select:focus { outline: none; border-bottom-width: 2px; border-bottom-color: var(--gs-sheet-accent); }
 .gs-map-sheet:has(.time-picker-panel:not([hidden])) { overflow: visible; }
+
+/* ── staging (Metaphor's System / Settings screens; audit 2026-12-24) ──────────────────────────
+   Short menu sheets (Settings, Import & export, a map's menu, Rename map) carry .gs-sheet--staged:
+   the title is a big display word that breaks the sheet's top edge on an ink slab, running out past
+   the left edge, and the brush cursor of a menu row overshoots the sheet's left edge the same way.
+   Only where the window is tall enough to show the whole sheet: the sheet then needs no scrolling,
+   so it can let the title and the cursor out (overflow visible). Lower windows keep the plain sheet. */
+.gs-sheet { --gs-stage-out: 28px; --gs-pad-x: 24px; }
+@media (max-width: 420px) { .gs-sheet { --gs-stage-out: 12px; --gs-pad-x: 18px; } }
+@media (min-height: 560px) {
+  .gs-sheet.gs-sheet--staged {
+    overflow: visible; width: min(460px, calc(100vw - 2 * var(--gs-stage-out) - 16px));
+    max-height: none; padding: 22px var(--gs-pad-x) 24px;
+    /* An inner hairline, the frame of the day page's specimen card. */
+    outline: 1px solid color-mix(in oklab, var(--gs-sheet-ink) 18%, transparent); outline-offset: -7px;
+  }
+  .gs-sheet.gs-sheet--staged > .gs-sheet-title, .gs-sheet.gs-sheet--staged > form > .gs-sheet-title {
+    position: relative; width: fit-content; max-width: calc(100% + var(--gs-stage-out) + var(--gs-pad-x));
+    margin: calc(-22px - 0.62em) 0 22px calc(-1 * (var(--gs-stage-out) + var(--gs-pad-x)));
+    padding: 0.1em 0.62em 0.12em calc(var(--gs-stage-out) + var(--gs-pad-x));
+    border: 0; background: var(--gs-ink-tex), var(--gs-sheet-ink); color: var(--gs-sheet-bg);
+    font-size: clamp(32px, 9vw, 52px); line-height: 1; letter-spacing: 0;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 0.32em) 100%, 0 100%);
+  }
+  /* A short crimson rule under the slab, as under the sign-in's lit title. */
+  .gs-sheet.gs-sheet--staged > .gs-sheet-title::after, .gs-sheet.gs-sheet--staged > form > .gs-sheet-title::after {
+    content: ""; position: absolute; left: 0; bottom: 0; width: calc(var(--gs-stage-out) + var(--gs-pad-x) + 1.2em); height: 4px;
+    background: var(--gs-sheet-accent);
+  }
+  /* The cursor of a menu row starts outside the sheet and runs to its right edge. */
+  .gs-sheet.gs-sheet--staged .gs-settings-ul {
+    left: calc(-1 * (var(--gs-stage-out) + var(--gs-pad-x)) - 4px); right: calc(-1 * var(--gs-pad-x) + 2px);
+  }
+  .gs-sheet.gs-sheet--staged .gs-settings-ul.gs-ul { --ul-line-left: calc(var(--gs-stage-out) + var(--gs-pad-x) + 4px); }
+}
+
+/* Menu rows: large Title-case words on hairlines (Metaphor's System list), one step bigger than before. */
+.gs-sheet.gs-settings .gs-settings-item { min-height: 58px; padding: 10px 12px 10px 4px; font-size: 23px; line-height: 1.15; }
+.gs-sheet.gs-settings .gs-settings-item .gs-hud-icon { width: 20px; height: 20px; }
+.gs-sheet.gs-settings .gs-settings-btn-label { gap: 14px; }
+@media (max-width: 420px) {
+  .gs-sheet.gs-settings .gs-settings-item { min-height: 54px; font-size: 20px; }
+}
+
+/* Rows come in one after another (~40 ms apart) behind the sheet's own entrance: title, each menu
+   row, then the rest. Opacity and translate only, and only on the way in (fill backwards, so the
+   buttons' own hover translate is theirs again once the row has landed). */
+@keyframes gs-row-in { from { opacity: 0; translate: -14px 0; } to { opacity: 1; translate: 0 0; } }
+.gs-sheet[open]:not([data-state="closed"]) > :not(.gs-settings-menu, form),
+.gs-sheet[open]:not([data-state="closed"]) > form > *,
+.gs-sheet[open]:not([data-state="closed"]) > .gs-settings-menu > * {
+  animation: gs-row-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(60ms + var(--gs-i, 0) * 40ms) backwards;
+}
+.gs-sheet > :nth-child(2), .gs-sheet > form > :nth-child(2), .gs-sheet > .gs-settings-menu > :nth-child(1) { --gs-i: 1; }
+.gs-sheet > :nth-child(3), .gs-sheet > form > :nth-child(3), .gs-sheet > .gs-settings-menu > :nth-child(2) { --gs-i: 2; }
+.gs-sheet > :nth-child(4), .gs-sheet > form > :nth-child(4), .gs-sheet > .gs-settings-menu > :nth-child(3) { --gs-i: 3; }
+.gs-sheet > :nth-child(5), .gs-sheet > form > :nth-child(5), .gs-sheet > .gs-settings-menu > :nth-child(4) { --gs-i: 4; }
+.gs-sheet > :nth-child(n + 6), .gs-sheet > form > :nth-child(n + 6), .gs-sheet > .gs-settings-menu > :nth-child(5) { --gs-i: 5; }
+.gs-sheet > .gs-settings-menu > :nth-child(6) { --gs-i: 6; }
+.gs-sheet > .gs-settings-menu > :nth-child(n + 7) { --gs-i: 7; }
+.gs-sheet.gs-settings > :is(.gs-settings-account, .gs-sheet-actions) { --gs-i: 8; }
+@media (prefers-reduced-motion: reduce) {
+  .gs-sheet[open] > *, .gs-sheet[open] > form > *, .gs-sheet[open] > .gs-settings-menu > * { animation: none !important; }
+}
+
+/* Buttons speak like the game's confirm words: display small caps, larger, hardly tracked. */
+.gs-sheet .gs-sheet-btn {
+  padding: 0 20px; font-family: var(--gs-sheet-display); font-size: 19px; font-weight: 400; letter-spacing: 0.02em;
+  font-variant-caps: small-caps; text-transform: capitalize;
+}
+
+/* Import & export: the map's name as a big display line, the notes one step larger. */
+.gs-sheet.gs-data .gs-data-map { font-size: 30px; margin-bottom: 16px; color: var(--gs-sheet-ink); }
+.gs-sheet.gs-data .gs-data-note { font-size: 15px; }
+@media (min-height: 560px) {
+  .gs-sheet.gs-sheet--staged.gs-data { width: min(540px, calc(100vw - 2 * var(--gs-stage-out) - 16px)); }
+  .gs-sheet.gs-sheet--staged.gs-data > .gs-sheet-title { font-size: clamp(30px, 8.6vw, 52px); }
+  /* Settings is the one screen whose word may be huge (Metaphor's SETTINGS). */
+  .gs-sheet.gs-sheet--staged.gs-settings:not(.gs-map-menu) > .gs-sheet-title { font-size: clamp(38px, 11vw, 62px); }
+}
+
+/* My Profile (classic editor in the sheet, hud.css): the same title size and row captions as every sheet. */
+.gs-sheet.gs-profile .screen-hero h2 { font-family: var(--gs-sheet-display); font-size: clamp(30px, 8.4vw, 40px); color: var(--gs-sheet-ink); }
+.gs-sheet.gs-profile .screen-hero p { font-size: 15px; color: var(--gs-sheet-soft); }
+.gs-sheet.gs-profile .input-label { font-size: 14px; letter-spacing: 0.02em; text-transform: none; color: var(--gs-sheet-soft); }
+.gs-sheet.gs-profile .field-hint { font-size: 14px; color: var(--gs-sheet-soft); }
+.gs-sheet.gs-profile .btn.gs-sheet-btn {
+  font-family: var(--gs-sheet-display); font-size: 19px; font-weight: 400; letter-spacing: 0.02em;
+  font-variant-caps: small-caps; text-transform: capitalize;
+}
+/* Close sits in the corner instead of floating: a float narrowed the whole editor beside it on phones. */
+.gs-sheet.gs-profile .gs-profile-dialog-close {
+  float: none; position: absolute; top: 18px; right: 22px; min-height: 40px; padding: 0 16px; font-size: 17px;
+}
+.gs-sheet.gs-profile .screen-hero { padding-right: 104px; }
+.gs-sheet.gs-profile:has(.gs-profile-dialog-close[hidden]) .screen-hero { padding-right: 0; }

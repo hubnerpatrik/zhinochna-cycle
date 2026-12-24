@@ -39,7 +39,7 @@ function sheetButton(parent, text, variant) {
 }
 
 export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
-  const dialog = el('dialog', 'gs-sheet gs-data', host);
+  const dialog = el('dialog', 'gs-sheet gs-sheet--staged gs-data', host);
   dialog.setAttribute('aria-labelledby', 'gs-data-title');
   el('h2', 'gs-sheet-title', dialog, t('Import & export')).id = 'gs-data-title';
 

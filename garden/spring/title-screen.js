@@ -319,7 +319,17 @@ export function createTitleScreen(ctx, initialProps) {
       if (lit) showCaption(); else exitCaption();
     }
 
-    button.addEventListener('click', () => actions[index]());
+    // Press reply: the word and its swathe punch out and back at once (~120 ms), before the
+    // scene's own exit starts; the transition keeps its length. Keyboard presses punch on click.
+    function punch() {
+      if (reduce || typeof button.animate !== 'function') return;
+      button.animate([{ scale: '1' }, { scale: '1.1', offset: 0.35 }, { scale: '1' }], { duration: 120, easing: 'ease-out' });
+    }
+    button.addEventListener('pointerdown', event => { if (event.button === 0) punch(); });
+    button.addEventListener('click', event => {
+      if (event.detail === 0) punch();
+      actions[index]();
+    });
     button.addEventListener('pointerenter', () => {
       if (button.disabled) return;
       select(index);
