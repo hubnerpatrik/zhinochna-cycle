@@ -423,8 +423,9 @@ export function createTitleScreen(ctx, initialProps) {
       setTo(ringInner, { rotate: -40 });
       animateTo(ringInner, { rotate: 0 }, tween(1400 * speed, EASE_OUT));
     }
-    // The logo intro is skipped when coming back.
-    if (!back) {
+    // Coming back, the garden's head usually flies in as the logo; without one (an empty
+    // garden, or a map the garden does not show) the logo plays its own intro instead of popping in.
+    if (!back || !layout.has(mapLayoutId(props.mapId))) {
       if (reduce) {
         setTo(logoAnim, { opacity: 0 });
         animateTo(logoAnim, { opacity: 1 }, REDUCED);
@@ -435,6 +436,19 @@ export function createTitleScreen(ctx, initialProps) {
     }
     enterFade(headingInner, 0.5, { x: -24 });
     enterFade(counters, 0.55, { x: 80 });
+  }
+
+  /**
+   * The logo normally stays for the garden head to fly out of. When nothing claims it (an empty
+   * garden has only the "+"), it winds down the way it unfurled instead of vanishing with the
+   * screen. The garden mounts first and claims the flower in a microtask, so check after it.
+   */
+  function logoLeave() {
+    return new Promise(resolve => queueMicrotask(resolve)).then(() => {
+      if (!flowerId || !layout.owns(flowerId, logoLayer)) return undefined;
+      if (reduce) return finishedOf(animateTo(logoAnim, { opacity: 0 }, REDUCED));
+      return finishedOf(animateTo(logoAnim, { opacity: 0, scale: 0.6, rotate: -24 }, tween(560, EASE_WIPE)));
+    });
   }
 
   // ── content that follows props ──
@@ -536,6 +550,7 @@ export function createTitleScreen(ctx, initialProps) {
         ? animateTo(partner, { opacity: 0 }, REDUCED)
         : animateTo(partner, { opacity: 0, scale: 1.15 }, tween(280, EASE_WIPE))));
       jobs.push(...words.map(w => w.leave()));
+      jobs.push(logoLeave());
       return Promise.all(jobs).then(() => {
         // Another owner has usually claimed the id already; release only drops our own claim.
         if (flowerId) layout.release(flowerId, logoLayer);
