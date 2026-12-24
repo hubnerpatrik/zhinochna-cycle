@@ -13,7 +13,7 @@
 //             onFocusDay, onOpenDay, onOpenChart, onStepDay(delta), onEditMap, viewport, entries }
 // The shared flower element is claimed through ctx.layout.morph(mapLayoutId(mapId), layer).
 
-import { t } from '../../i18n.js';
+import { getLocale, t } from '../../i18n.js';
 import { WEEKDAYS, addDays, longDateLabel, monthKeyOf, todayKey } from './dates.js';
 import { isBeforeMap, mapLayoutId, monthInfo, monthPetals, neighbourBuds } from './garden-model.js';
 import { bloomLayout, bloomPoint, petalAngle } from './geometry.js';
@@ -671,46 +671,55 @@ export function createMonthBloom(ctx, initialProps) {
   }
 
   // ── neighbour buds ──
-  const BUD_GAP = 4.5; // degrees from the end petal to the first bud
-  const BUD_STEP = 3.8; // degrees between buds
-  const buds = new Map(); // dateKey → button
+  const BUD_GAP = 5; // degrees from the end petal to its bud (the stem leaves just past the last petal)
+  const buds = new Map(); // dateKey → { el, shape, tag }
   /**
-   * Small closed buds past petal 1 (the previous month's last days) and past the last petal (the
-   * next month's first days), on the fan's own spacing. Only a click or Enter turns the flower to
-   * one: hover leaves the month alone, so a passing pointer never flips the flower.
+   * One closed bud past petal 1 (the previous month's last day) and one past the last petal (the
+   * next month's first day), each with an ink tag naming that day and pointing the way (Patrik:
+   * one each way, clearly marked). Only a click or Enter turns the flower: hover leaves the month
+   * alone, so a passing pointer never flips the flower.
    */
   function syncBuds(layout, dimmed) {
-    const { before, after } = props.walk ? neighbourBuds(props.monthKey, props.walk, 2) : { before: [], after: [] };
+    const { before, after } = props.walk ? neighbourBuds(props.monthKey, props.walk, 1) : { before: [], after: [] };
     const count = petals.length;
     const step = 172 / Math.max(1, count - 1);
     const placed = [
-      ...before.map((dateKey, i) => ({ dateKey, slot: i - before.length })),
-      ...after.map((dateKey, i) => ({ dateKey, slot: count + i })),
+      ...before.map(dateKey => ({ dateKey, dir: -1, angle: -4 + BUD_GAP })),
+      ...after.map(dateKey => ({ dateKey, dir: 1, angle: -4 - (count - 1) * step - BUD_GAP })),
     ];
+    const short = new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'short' });
     const seen = new Set();
-    for (const { dateKey, slot } of placed) {
+    for (const { dateKey, dir, angle: base } of placed) {
       seen.add(dateKey);
       let b = buds.get(dateKey);
       if (!b) {
-        b = h('button', 'g-focus gs-month-bud', { type: 'button', 'data-bud': dateKey, 'aria-label': `${longDateLabel(dateKey)}, ${t(slot < 0 ? 'previous month' : 'next month')}` });
-        b.append(h('span', 'gs-month-bud-shape', { 'aria-hidden': 'true' }));
-        b.addEventListener('click', () => props.onFocusDay(dateKey));
+        const el = h('button', `g-focus gs-month-bud ${dir < 0 ? 'is-prev' : 'is-next'}`, { type: 'button', 'data-bud': dateKey, 'aria-label': `${longDateLabel(dateKey)}, ${t(dir < 0 ? 'previous month' : 'next month')}` });
+        const shape = h('span', 'gs-month-bud-shape', { 'aria-hidden': 'true' });
+        const tag = h('span', 'gs-month-bud-tag', { 'aria-hidden': 'true' });
+        const [y, m, d] = dateKey.split('-').map(Number);
+        const label = short.format(new Date(y, m - 1, d));
+        tag.textContent = dir < 0 ? `‹ ${label}` : `${label} ›`;
+        el.append(shape, tag);
+        el.addEventListener('click', () => props.onFocusDay(dateKey));
+        b = { el, shape, tag };
         buds.set(dateKey, b);
       }
-      // petalAngle's half fan, continued past its ends at a tighter spacing (the stem leaves the
-      // hub just past the last petal); buds sit by the petal tips.
-      const off = slot < 0 ? slot + 1 : slot - count;
-      const edge = slot < 0 ? 0 : count - 1;
-      const angle = -4 - edge * step - (slot < 0 ? -1 : 1) * (BUD_GAP + Math.abs(off) * BUD_STEP) + layout.turn;
-      const c = bloomPoint(layout, angle, 80);
-      const size = Math.max(24, Math.min(34, BUD_STEP * Math.PI / 180 * 80 * layout.k));
-      b.classList.toggle('is-off', dimmed);
-      b.tabIndex = dimmed ? -1 : 0;
-      // Like the petal twins, the box's long side runs along the petal's direction.
-      Object.assign(b.style, { left: px(c.x - size / 2), top: px(c.y - size * 0.8), width: px(size), height: px(size * 1.6), transform: `rotate(${angle}deg)` });
-      if (!b.parentNode) twinsHost.append(b);
+      const angle = base + layout.turn;
+      // The button is an anchor at the bud: the bud turns with the fan, its tag stays upright
+      // just beyond the petal tips.
+      const c = bloomPoint(layout, angle, 78);
+      // The tag kept inside the stage, clear of the top bar and the bottom edge.
+      const far = bloomPoint(layout, angle, 94);
+      const { width: vw, height: vh } = props.viewport;
+      const out = { x: Math.min(vw - 60, Math.max(60, far.x)), y: Math.min(vh - 24, Math.max(84, far.y)) };
+      b.el.classList.toggle('is-off', dimmed);
+      b.el.tabIndex = dimmed ? -1 : 0;
+      Object.assign(b.el.style, { left: px(c.x), top: px(c.y) });
+      b.shape.style.transform = `translate(-50%, -50%) rotate(${angle}deg)`;
+      b.tag.style.transform = `translate(calc(${(out.x - c.x).toFixed(1)}px - 50%), calc(${(out.y - c.y).toFixed(1)}px - 50%))`;
+      if (!b.el.parentNode) twinsHost.append(b.el);
     }
-    for (const [key, b] of buds) if (!seen.has(key)) { b.remove(); buds.delete(key); }
+    for (const [key, b] of buds) if (!seen.has(key)) { b.el.remove(); buds.delete(key); }
   }
 
   function followFocus() {

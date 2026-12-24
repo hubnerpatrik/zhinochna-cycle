@@ -23,20 +23,28 @@
 .gs-month-twin.is-future { cursor: default; }
 .gs-month-twin.is-off { pointer-events: none; }
 
-/* Buds of the neighbouring months past the fan's ends (the classic calendar's grey days):
-   small closed paper buds; a click turns the flower to that month. */
+/* One bud of each neighbouring month past the fan's ends (the classic calendar's grey days),
+   with an upright ink tag naming the day and the way: a click turns the flower to that month.
+   The button is a zero-size anchor at the bud; the bud and the tag hang from it. */
 .gs-month-bud {
-  position: absolute; display: grid; place-items: center; background: transparent;
-  transform-origin: 50% 50%; pointer-events: auto; cursor: pointer;
+  position: absolute; width: 0; height: 0; padding: 0; background: transparent; overflow: visible;
+  pointer-events: auto; cursor: pointer;
 }
 .gs-month-bud.is-off { pointer-events: none; opacity: 0; }
 .gs-month-bud-shape {
-  width: 46%; height: 78%; border: 1.4px solid var(--g-ink); border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
-  background: var(--g-snow); box-shadow: 2px 2px 0 color-mix(in srgb, var(--g-ink) 18%, transparent);
-  transition: scale 160ms ease-out, background-color 160ms ease-out;
+  position: absolute; left: 0; top: 0; width: 26px; height: 44px;
+  border: 1.6px solid var(--g-ink); border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+  background: repeating-linear-gradient(135deg, var(--g-snow) 0 4px, color-mix(in srgb, var(--g-ink) 14%, var(--g-snow)) 4px 5px);
+  box-shadow: 2px 2px 0 var(--g-crimson);
 }
-@media (hover: hover) { .gs-month-bud:hover .gs-month-bud-shape { scale: 1.15; background: var(--g-paper); } }
-.gs-month-bud:focus-visible .gs-month-bud-shape { scale: 1.15; outline: 2px solid var(--g-ink); outline-offset: 2px; }
+.gs-month-bud-tag {
+  position: absolute; left: 0; top: 0; padding: 3px 9px; white-space: nowrap;
+  font-family: var(--g-font-text); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--g-snow); background: var(--g-ink); box-shadow: 3px 3px 0 var(--g-crimson);
+  transition: box-shadow 160ms ease-out, background-color 160ms ease-out;
+}
+@media (hover: hover) { .gs-month-bud:hover .gs-month-bud-tag { background: var(--g-crimson); box-shadow: 3px 3px 0 var(--g-ink); } }
+.gs-month-bud:focus-visible .gs-month-bud-tag { outline: 2px solid var(--g-ink); outline-offset: 3px; }
 
 /* A month before the map's first month: there, but faded until something is recorded in it. */
 .is-before-map .gs-month-flowerbox > .gs-month-fill { opacity: 0.7; }
