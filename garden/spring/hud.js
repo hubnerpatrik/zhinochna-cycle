@@ -370,6 +370,22 @@ export function createHud(ctx, props) {
   news.button.setAttribute('aria-haspopup', 'dialog');
   news.button.addEventListener('click', openNews);
   const newsButton = news.button;
+  // Dark and light look (theme.js): an icon tag wearing the look it leads to.
+  let themeButton = null;
+  const syncTheme = () => {
+    if (!themeButton) return;
+    const next = ctx.theme.get() === 'dark' ? 'light' : 'dark';
+    const label = t(next === 'dark' ? 'Dark look' : 'Light look');
+    themeButton.button.title = label;
+    themeButton.button.setAttribute('aria-label', label);
+    themeButton.label.replaceChildren(svg(next === 'dark' ? 'moon' : 'sun', 'gs-hud-icon gs-hud-icon--small'));
+  };
+  if (ctx.theme) {
+    themeButton = hudButton(group);
+    themeButton.button.classList.add('gs-hud-theme');
+    themeButton.button.addEventListener('click', () => { ctx.theme.toggle(); syncTheme(); });
+    syncTheme();
+  }
   createLanguageMenu(ctx, header, group);
   const settings = hudButton(group);
   settings.label.append(svg('settings', 'gs-hud-icon gs-hud-icon--small'));

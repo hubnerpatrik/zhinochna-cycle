@@ -52,6 +52,9 @@ export const GARDEN_ICONS = Object.freeze({
     poly([[2.5, 2.5], [12.5, 2.5], [12, 5.3], [5.4, 5.3], [5.4, 18.7], [12, 18.7], [12.5, 21.5], [2.5, 21.5]]),
     poly([[22.5, 12], [15.5, 5.5], [15.5, 9.6], [8.5, 10.6], [8.5, 13.4], [15.5, 14.4], [15.5, 18.5]]),
   ],
+  // Look switch (theme.js): a sickle moon leads to the dark look, a sharp-rayed sun to the light one.
+  moon: ['M15.5 2.2A10 10 0 1 0 21.8 16.2A8.2 8.2 0 0 1 15.5 2.2Z'],
+  sun: [star(12, 12, 12, 11.8, 7.6) + ring(12, 12, 5.4), ring(12, 12, 3.6)],
   // Garden motion: two slanted bars; resume: a blade with a notched back.
   pause: [poly([[6, 3], [10.8, 3], [9.2, 21], [4.4, 21]]), poly([[15.2, 3], [20, 3], [18.4, 21], [13.6, 21]])],
   play: [poly([[5.5, 2.5], [21.5, 12], [5.5, 21.5], [8.6, 12]])],

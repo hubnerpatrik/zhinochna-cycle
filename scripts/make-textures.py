@@ -210,6 +210,48 @@ def sheet_paper(w=1200, h=900):
     return rgba(ink, np.clip(snow + scuff * 0.6, 0, 0.8) * (1 - spa))
 
 
+def night_wall(w=1600, h=1000):
+    """The dark look's wall (Patrik 2026-12-24, Metaphor's night): the black stage shows through,
+    worn with pale scraped patches and dry-brush drags on a -24 degree diagonal, deeper ink stains,
+    and pale spatter in the corners. Stretched over the meadow like grunge.webp. Own seed: baking
+    it leaves the other textures unchanged."""
+    r = np.random.default_rng(20261225)
+    side = max(w, h)
+
+    def noise(size, sx, sy):
+        n = r.standard_normal((size, size))
+        fy = np.fft.fftfreq(size)[:, None]
+        fx = np.fft.fftfreq(size)[None, :]
+        k = np.exp(-2 * (math.pi ** 2) * ((fx * sx) ** 2 + (fy * sy) ** 2))
+        out = np.real(np.fft.ifft2(np.fft.fft2(n) * k))
+        return (out - out.mean()) / (out.std() + 1e-9)
+
+    def grab(n):
+        return np.asarray(Image.fromarray(((np.clip(n, -3, 3) + 3) / 6 * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), np.float32) / 255 * 6 - 3
+
+    fbm = grab(0.6 * noise(1024, 80, 80) + 0.3 * noise(1024, 16, 16) + 0.15 * noise(1024, 3, 3))
+    yy, xx = np.mgrid[0:h, 0:w]
+    edge = np.clip(np.hypot((xx - w / 2) / (w / 2), (yy - h / 2) / (h / 2)) - 0.4, 0, None)
+    # scraped plaster: soft pale clouds, stronger towards the edges, with crisp chips inside
+    snow = smooth_step(0.5, 1.6, fbm + edge * 0.8) * 0.10
+    chips = grab(noise(1024, 1.3, 1.3))
+    snow += smooth_step(2.35, 2.5, chips) * smooth_step(0.0, 0.8, fbm + edge) * 0.30
+    # dry-brush drags on the menu's diagonal
+    drag_tile = noise(1024, 170, 3)
+    drag = Image.fromarray((smooth_step(1.35, 1.6, drag_tile) * 255).astype(np.uint8)).resize((side * 2, side * 2), Image.BICUBIC)
+    drag = drag.rotate(24, resample=Image.BICUBIC).crop((side - w // 2, side - h // 2, side - w // 2 + w, side - h // 2 + h))
+    dr = np.asarray(drag, np.float32) / 255
+    snow += dr * smooth_step(-0.4, 0.6, fbm) * 0.11
+    ink = smooth_step(-0.6, -1.4, fbm) * 0.55
+    img = Image.new('L', (w, h), 0)
+    d = ImageDraw.Draw(img)
+    for cx, cy, n in ((0.985, 0.5, 160), (0.95, 0.93, 240), (0.03, 0.96, 180), (0.58, 0.015, 80)):
+        spatter(d, side, cx * w, cy * h, n, side * 0.07, 5, 255)
+    marks = np.asarray(img, np.float32) / 255
+    snow = np.clip(snow + marks * 0.32, 0, 0.6)
+    return rgba(ink * (1 - marks), snow)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     paint_tile().save(os.path.join(OUT, 'paint.webp'), 'WEBP', quality=80, method=6)
@@ -217,5 +259,6 @@ if __name__ == '__main__':
     grit_tile().save(os.path.join(OUT, 'grit.webp'), 'WEBP', quality=80, method=6)
     grunge_sheet().save(os.path.join(OUT, 'grunge.webp'), 'WEBP', quality=72, method=6)
     sheet_paper().save(os.path.join(OUT, 'sheet.webp'), 'WEBP', quality=76, method=6)
+    night_wall(1200, 750).save(os.path.join(OUT, 'night.webp'), 'WEBP', quality=58, method=6)
     for f in sorted(os.listdir(OUT)):
         print(f, os.path.getsize(os.path.join(OUT, f)))
