@@ -237,7 +237,7 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
   const syncLook = () => {
     if (!lookItem) return;
     const next = ctx.theme.get() === 'dark' ? 'light' : 'dark';
-    lookItem.label.replaceChildren(svg(next === 'dark' ? 'moon' : 'sun', 'gs-hud-icon'), t(next === 'dark' ? 'Dark look' : 'Light look'));
+    lookItem.label.replaceChildren(svg(next === 'dark' ? 'moon' : 'sun', 'gs-hud-icon'), t(next === 'dark' ? 'Dark mode' : 'Light mode'));
   };
   lookItem?.button.addEventListener('click', () => { ctx.theme.toggle(); syncLook(); });
   if (ctx.onData) {
@@ -384,7 +384,7 @@ export function createHud(ctx, props) {
   const syncTheme = () => {
     if (!themeButton) return;
     const next = ctx.theme.get() === 'dark' ? 'light' : 'dark';
-    const label = t(next === 'dark' ? 'Dark look' : 'Light look');
+    const label = t(next === 'dark' ? 'Dark mode' : 'Light mode');
     themeButton.button.title = label;
     themeButton.button.setAttribute('aria-label', label);
     themeButton.label.replaceChildren(svg(next === 'dark' ? 'moon' : 'sun', 'gs-hud-icon gs-hud-icon--small'));

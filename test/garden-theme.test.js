@@ -38,7 +38,7 @@ test('the theme is a data attribute on the root, so the sign-in look and the sta
 });
 
 test('the switch is translated and only garden styles read the attribute', () => {
-  for (const text of ['Dark look', 'Light look']) assert.equal(messages[text]?.filter(Boolean).length, 3, text);
+  for (const text of ['Dark mode', 'Light mode']) assert.equal(messages[text]?.filter(Boolean).length, 3, text);
   assert.doesNotMatch(src('styles/index.css'), /data-garden-theme/);
   assert.match(src('styles/spring/index.css'), /dark\.css/);
 });

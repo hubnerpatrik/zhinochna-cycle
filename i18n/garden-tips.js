@@ -2,8 +2,8 @@
 export const gardenTipsMessages = {
   'Tip': ['Tip', 'Tip', 'Порада'],
   // The garden's look switch (garden/spring/theme.js): the label names the look it leads to.
-  'Dark look': ['Tmavý vzhled', 'Tmavý vzhľad', 'Темний вигляд'],
-  'Light look': ['Světlý vzhled', 'Svetlý vzhľad', 'Світлий вигляд'],
+  'Dark mode': ['Tmavý režim', 'Tmavý režim', 'Темний режим'],
+  'Light mode': ['Světlý režim', 'Svetlý režim', 'Світлий режим'],
   'Next tip': ['Další tip', 'Ďalší tip', 'Наступна порада'],
   'Got it': ['Rozumím', 'Rozumiem', 'Зрозуміло'],
   'Skip tips': ['Přeskočit tipy', 'Preskočiť tipy', 'Пропустити поради'],
