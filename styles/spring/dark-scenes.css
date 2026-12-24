@@ -1,0 +1,22 @@
+/* styles/spring/dark-scenes.css — dark look, scenes part (see dark.css for the shared tokens).
+   Month scene and day page: Metaphor's calendar keeps its day detail on a white card over the dark
+   screen (black bars, ink type), so the month panel and the day page stay paper here as well, and
+   everything around them (flower, rings, specimen tag, small month flower) sits on the night. */
+
+/* The panels' words live beside the paper layer, not inside it, so they take the paper tokens too.
+   Without this the ink flips to snow on the paper and the date, rows and bars turn invisible. */
+html[data-garden-theme="dark"] :is(.gs-month-panel-paper, .gs-day-sheet, .gs-day-tag) {
+  --g-paper: #f6f2e9;
+  --g-paper-deep: #ebe3d3;
+  --g-sky: #d8eaee;
+  --g-ink: #17131c;
+  --g-ink-soft: #4b4553;
+  --g-snow: #fffdf8;
+  color-scheme: light;
+}
+
+/* The paper's hard offset shadow is ink on the night, so it vanishes; a deeper black edge keeps the
+   sheet lifted off the wall the way the game's cards are. */
+html[data-garden-theme="dark"] .gs-day-paper-shadow { background: rgb(0 0 0 / 0.55); }
+html[data-garden-theme="dark"] .gs-day-card { box-shadow: 10px 12px 0 rgb(0 0 0 / 0.5); }
+

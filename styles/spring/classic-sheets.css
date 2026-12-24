@@ -33,7 +33,7 @@ html.d-active .cycle-summary-dialog h2,
 html.d-active .profile-details-dialog h2,
 html.d-active #mapDialogTitle,
 html.d-active #profilePhotoTitle {
-  font-family: var(--gs-sheet-display); font-size: 28px; font-weight: 400; line-height: 1.05; letter-spacing: -0.02em;
+  font-family: var(--gs-sheet-display); font-size: clamp(28px, 7.6vw, 36px); font-weight: 400; line-height: 1.05; letter-spacing: -0.02em;
   color: var(--gs-sheet-ink);
 }
 html.d-active .modal-card h3,
@@ -42,7 +42,7 @@ html.d-active .modal-card .section-title,
 html.d-active .modal-card .input-label,
 html.d-active .map-dialog label > span,
 html.d-active .cycle-summary-field > span {
-  font-family: var(--gs-sheet-text); font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
+  font-family: var(--gs-sheet-text); font-size: 14px; font-weight: 700; letter-spacing: 0.02em; text-transform: none;
   color: var(--gs-sheet-soft);
 }
 html.d-active .modal-card p,
@@ -82,8 +82,8 @@ html.d-active .map-dialog .btn,
 html.d-active .cycle-summary-dialog .btn,
 html.d-active .profile-details-dialog .btn {
   min-height: 44px; border: 1px solid var(--gs-sheet-ink); border-radius: 0; background: var(--gs-sheet-bg);
-  color: var(--gs-sheet-ink); box-shadow: 3px 3px 0 var(--gs-sheet-ink); font-family: var(--gs-sheet-text);
-  font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--gs-sheet-ink); box-shadow: 3px 3px 0 var(--gs-sheet-ink); font-family: var(--gs-sheet-display);
+  font-size: 18px; font-weight: 400; letter-spacing: 0.02em; font-variant-caps: small-caps; text-transform: capitalize;
 }
 html.d-active .modal-card .btn.primary,
 html.d-active .map-dialog button[type="submit"],

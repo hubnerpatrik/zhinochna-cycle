@@ -1,0 +1,41 @@
+/* styles/spring/dark-garden.css — dark look, garden part (see dark.css for the shared tokens):
+   the shared backdrop world (spring-backdrop.js) and the garden line (garden-scene.js).
+   Metaphor's painted night: big teal and crimson masses scraped over the black wall, loud blots,
+   and only a few strong white lines. Line work drawn with --g-ink turns white on its own; the
+   rules here fix what must not simply invert (cut-out greenery, snow petals, the flower's
+   unrecorded and future petals). */
+
+/* ── backdrop: the painted masses ─────────────────────────────────────── */
+html[data-garden-theme="dark"] .gs-bd-mass-paint { opacity: 1; }
+html[data-garden-theme="dark"] .gs-bd-mass--teal .gs-bd-mass-paint {
+  background: linear-gradient(160deg,
+    color-mix(in oklab, var(--g-teal) 62%, var(--g-teal-deep)) 0%,
+    color-mix(in oklab, var(--g-teal-deep) 78%, #000) 100%);
+}
+html[data-garden-theme="dark"] .gs-bd-mass--crimson .gs-bd-mass-paint {
+  opacity: 1;
+  background: linear-gradient(200deg,
+    color-mix(in oklab, var(--g-crimson-deep) 88%, #000) 0%,
+    color-mix(in oklab, var(--g-crimson-deep) 55%, #000) 100%);
+}
+
+/* The one ring and the one diagonal: crisp white accents on the black. */
+html[data-garden-theme="dark"] .gs-bd-compass--a { color: color-mix(in oklab, var(--g-ink) 70%, transparent); }
+html[data-garden-theme="dark"] .gs-bd-hairline { stroke-opacity: 0.6; }
+
+/* Wind streaks: both kinds are pale light on the night (the snow token is dark here). */
+html[data-garden-theme="dark"] .gs-bd-streak--snow { background: linear-gradient(90deg, transparent, #fffdf8 30%, #fffdf8 70%, transparent); }
+
+/* Sakura and snow petals keep their day colours and lose the white outline: cut paper on black. */
+html[data-garden-theme="dark"] .gs-bd-petal-body { stroke: var(--g-paper-deep); }
+html[data-garden-theme="dark"] .gs-bd-petal-body--snow { fill: #fffdf8; }
+
+/* Grass: cut-out silhouettes, black outlines and black blades (not white ones) over the blots. */
+html[data-garden-theme="dark"] .gs-bd-blade { stroke: var(--g-paper-deep); }
+html[data-garden-theme="dark"] .gs-bd-blade--ink { fill: var(--g-paper-deep); stroke: var(--g-paper-deep); }
+html[data-garden-theme="dark"] .gs-bd-grass-line { background-color: color-mix(in oklab, var(--g-ink) 45%, transparent); }
+
+/* ── garden line ──────────────────────────────────────────────────────── */
+/* Leaves and stubs: flat colour with a black cut edge, like the grass. */
+html[data-garden-theme="dark"] .gs-garden :is(.gs-garden-leaf, .gs-garden-stub) { stroke: var(--g-paper-deep); stroke-opacity: 1; }
+

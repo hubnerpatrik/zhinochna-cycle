@@ -25,7 +25,7 @@ import {
   BACK_SPEED, EASE_OUT, EASE_WIPE, REDUCED, SPRING_DRIFT, SPRING_SNAP,
   animateTo, prefersReducedMotion, setTo, tween,
 } from './motion.js';
-import { INK, INK_SOFT, SNOW, TONE_COLORS } from './palette.js';
+import { INK, SNOW, TONE_COLORS } from './palette.js';
 import { createCounterPlate, createSkewTag } from './atl.js';
 import { createUnderline } from './underline.js';
 import { createGerbera } from './gerbera.js';
@@ -299,12 +299,14 @@ export function createGardenScene(ctx, initialProps) {
     const rot = `rotate(${-r.L.angleDeg})`;
     let html = '';
     if (tIdx === 0) {
-      html += `<circle r="18" fill="none" stroke="${INK}" stroke-width="0.8"/>`;
-      html += `<circle r="26" fill="none" stroke="${INK}" stroke-width="0.6" stroke-dasharray="1.5 4"/>`;
+      html += '<circle class="gs-garden-markring" r="18" fill="none" stroke-width="0.8"/>';
+      html += '<circle class="gs-garden-markring" r="26" fill="none" stroke-width="0.6" stroke-dasharray="1.5 4"/>';
     }
-    html += `<path d="M 0 ${-rad} L ${rad} 0 L 0 ${rad} L ${-rad} 0 Z" fill="${isAdd ? SNOW : tIdx === 0 ? tone.accent : INK}" stroke="${INK}" stroke-width="${isAdd || tIdx === 0 ? 1.2 : 0}"${isAdd ? ' stroke-dasharray="2 2"' : ''}/>`;
+    // Ink and snow come from the theme tokens (classes), so the marks flip with the dark look.
+    const nodeClass = isAdd ? 'gs-garden-node gs-garden-node--add' : tIdx === 0 ? 'gs-garden-node gs-garden-node--focus' : 'gs-garden-node';
+    html += `<path class="${nodeClass}" d="M 0 ${-rad} L ${rad} 0 L 0 ${rad} L ${-rad} 0 Z"${tIdx === 0 && !isAdd ? ` fill="${tone.accent}"` : ''} stroke-width="${isAdd || tIdx === 0 ? 1.2 : 0}"${isAdd ? ' stroke-dasharray="2 2"' : ''}/>`;
     if (showName) {
-      html += `<text transform="${rot}" x="${before ? -12 : 10}" y="${before ? -9 : fontSize + 8}" text-anchor="${before ? 'end' : 'start'}" fill="${near || hovered ? INK : INK_SOFT}" font-size="${fontSize}" class="gs-garden-svgdisplay">${escapeHtml(flowerName(flower))}</text>`;
+      html += `<text transform="${rot}" x="${before ? -12 : 10}" y="${before ? -9 : fontSize + 8}" text-anchor="${before ? 'end' : 'start'}" font-size="${fontSize}" class="gs-garden-svgdisplay gs-garden-nodename${near || hovered ? ' is-near' : ''}">${escapeHtml(flowerName(flower))}</text>`;
     }
     if (changed(mark.el, 'html', html)) mark.el.innerHTML = html;
 

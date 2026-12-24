@@ -225,9 +225,10 @@ html.theme-d .auth-shell .auth-description { margin: 0; }
 html.theme-d .auth-shell .auth-note { margin: 18px 0 0; padding-top: 12px; border-top: 1px dashed rgb(23 19 28 / 0.35); font-size: 13px; }
 
 html.theme-d .auth-shell .auth-form { gap: 16px; margin-top: 20px; }
+/* Field captions as the game's row captions: sentence case, bold, hardly tracked (audit 2026-12-24). */
 html.theme-d .auth-shell .auth-field,
 html.theme-d .auth-shell .auth-field > label {
-  font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--a-ink);
+  font-size: 14px; font-weight: 700; letter-spacing: 0.02em; text-transform: none; color: var(--a-ink);
 }
 html.theme-d .auth-shell .auth-field > span:not(.password-input)::before,
 html.theme-d .auth-shell .auth-field > label::before {
@@ -291,8 +292,8 @@ html.theme-d .auth-shell .field-error { color: var(--a-crimson); font-weight: 70
 html.theme-d .auth-shell .auth-links { gap: 4px 20px; margin-top: 20px; }
 html.theme-d .auth-shell .auth-link {
   display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 0;
-  color: var(--a-ink); font-family: var(--a-text); font-size: 12px; font-weight: 700;
-  letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none;
+  color: var(--a-ink); font-family: var(--a-text); font-size: 15px; font-weight: 700;
+  letter-spacing: 0.01em; text-transform: none; text-decoration: none;
 }
 html.theme-d .auth-shell .auth-link { position: relative; isolation: isolate; }
 html.theme-d .auth-shell .auth-link::before {
@@ -464,3 +465,62 @@ html.ga-handed-over #garden-stage :is(.gs-title-numeral, .gs-title-counters) { t
   html.theme-d .auth-shell .auth-language { gap: 6px; }
   html.theme-d .auth-shell .auth-language > .look-switch { padding: 0 4px; }
 }
+
+/* ── the dark look (html[data-garden-theme="dark"], garden/spring/theme.js; mountAuthLook applies the
+   saved look) ── Metaphor's title screen at night: a black painted wall, the stacked title in flat
+   snow, the gerbera and its astrolabe drawn in snow line, the crimson swath and the paint blots as
+   loud as by day. The form is a night plate with a snow rule on its left, the submit a snow plate on
+   crimson. Ink and snow swap, so every line and word drawn with them follows; the few places that
+   must stay snow on crimson set it again. */
+html.theme-d[data-garden-theme="dark"] body.auth-locked,
+html.theme-d[data-garden-theme="dark"] .ga-exit {
+  --a-paper: #121016;
+  --a-snow: #121016;
+  --a-ink: #f4efe4;
+  --a-soft: #b9b2bd;
+  --a-white: #fffdf8;
+}
+html.theme-d[data-garden-theme="dark"] body.auth-locked,
+html.theme-d[data-garden-theme="dark"] .ga-exit-scene {
+  background:
+    url("./textures/night.webp") center / cover no-repeat,
+    radial-gradient(ellipse 70% 80% at 18% 0%, rgb(11 60 68 / 0.55), transparent 70%),
+    radial-gradient(ellipse 60% 70% at 100% 100%, rgb(122 16 40 / 0.4), transparent 70%),
+    #121016;
+  background-attachment: fixed;
+}
+html.theme-d[data-garden-theme="dark"] .auth-shell { color-scheme: dark; }
+/* The hairlines and rings read a little stronger on the night. */
+html.theme-d[data-garden-theme="dark"] .ga-hair line { stroke-opacity: 0.2; }
+html.theme-d[data-garden-theme="dark"] .ga-petal,
+html.theme-d[data-garden-theme="dark"] .ga-disc { stroke-width: 1.5px; }
+/* The title: flat snow letters, no keyline or offset shadow (the game's title is flat white);
+   the lead word stays hollow, drawn in snow. */
+html.theme-d[data-garden-theme="dark"] .ga-title { color: var(--a-white); -webkit-text-stroke: 0; }
+html.theme-d[data-garden-theme="dark"] .ga-title-word { text-shadow: none; }
+html.theme-d[data-garden-theme="dark"] .ga-title-word.is-lead { color: transparent; -webkit-text-stroke: 1.5px var(--a-white); }
+html.theme-d[data-garden-theme="dark"] .ga-swath .ga-swath-streaks { fill: var(--a-white); }
+
+/* The plate: night, a faint snow edge, the snow rule on the left and a deep-teal plate behind,
+   the crimson backing as by day. */
+html.theme-d[data-garden-theme="dark"] .auth-shell .auth-card::after {
+  background: linear-gradient(rgb(18 16 22 / 0.9), rgb(18 16 22 / 0.9)), url("./textures/night.webp") center / cover, #121016;
+  border: 1px solid rgb(244 239 228 / 0.3); border-left: 3px solid var(--a-ink); box-shadow: 9px 9px 0 #0b3c44;
+}
+html.theme-d[data-garden-theme="dark"] .auth-shell .auth-card h1 { color: var(--a-white); text-shadow: 0.05em 0.05em 0 #060508; }
+html.theme-d[data-garden-theme="dark"] .auth-shell .auth-brand { color: #17131c; border-color: #17131c; box-shadow: 3px 3px 0 #060508; }
+html.theme-d[data-garden-theme="dark"] .auth-shell .auth-note { border-top-color: rgb(244 239 228 / 0.3); }
+html.theme-d[data-garden-theme="dark"] .auth-shell .auth-field input { background: rgb(244 239 228 / 0.07); }
+html.theme-d[data-garden-theme="dark"] .auth-shell .auth-field input:focus-visible { background: rgb(30 159 164 / 0.22); }
+html.theme-d[data-garden-theme="dark"] .auth-shell .auth-form[aria-busy="true"] input:disabled { -webkit-text-fill-color: var(--a-ink); }
+html.theme-d[data-garden-theme="dark"] .auth-shell .auth-feedback[data-error="true"]:not(:empty) { color: var(--a-white); box-shadow: 3px 3px 0 #060508; }
+html.theme-d[data-garden-theme="dark"] .auth-shell .field-error { color: #ff6f8c; }
+@media (hover: hover) {
+  html.theme-d[data-garden-theme="dark"] .auth-shell .auth-link:hover { color: var(--a-white); }
+  html.theme-d[data-garden-theme="dark"] .auth-shell .auth-link:hover::before { border-left-color: var(--a-white); }
+}
+html.theme-d[data-garden-theme="dark"] .auth-shell .language-picker-trigger,
+html.theme-d[data-garden-theme="dark"] .auth-shell .language-picker-menu { box-shadow: 3px 3px 0 #0b3c44; color: var(--a-ink); }
+html.theme-d[data-garden-theme="dark"] .auth-shell .language-picker-menu button { color: var(--a-ink); }
+/* "Checking your session…": a snow slab with night letters. */
+html.theme-d[data-garden-theme="dark"] .auth-shell > p { background: var(--a-ink); color: #121016; }

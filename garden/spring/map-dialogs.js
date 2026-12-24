@@ -30,7 +30,7 @@ export function openMapSheet({ mode = 'create', name = '' } = {}) {
   const creating = mode === 'create';
   return new Promise(resolve => {
     const titleId = nextId('gs-map-title');
-    const dialog = h('dialog', 'gs-sheet gs-map-sheet', { 'aria-labelledby': titleId });
+    const dialog = h('dialog', `gs-sheet${creating ? '' : ' gs-sheet--staged'} gs-map-sheet`, { 'aria-labelledby': titleId });
     const form = h('form', 'gs-map-form', { novalidate: '' });
     const field = h('label', 'gs-map-field');
     const input = h('input', 'gs-map-name', { name: 'mapName', type: 'text', required: '', maxlength: String(MAP_NAME_MAX_LENGTH), autocomplete: 'off' });
@@ -104,7 +104,7 @@ export function openMapMenu({ name = '', actions = ['rename', 'close', 'delete']
   open = true;
   return new Promise(resolve => {
     const titleId = nextId('gs-map-menu-title');
-    const dialog = h('dialog', 'gs-sheet gs-settings gs-map-menu', { 'aria-labelledby': titleId });
+    const dialog = h('dialog', 'gs-sheet gs-sheet--staged gs-settings gs-map-menu', { 'aria-labelledby': titleId });
     const title = h('h2', 'gs-sheet-title gs-map-menu-title', { id: titleId }, name || t('Map'));
     const menu = h('div', 'gs-settings-menu');
     const items = MAP_ACTIONS.filter(([value]) => actions.includes(value)).map(([value, label, glyph], seed) => {

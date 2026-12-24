@@ -28,6 +28,15 @@ function star(cx, cy, tips, outer, inner, turn = 0) {
 /** A circle as a path (two arcs), so it can cut a hole in the same path. */
 const ring = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
 
+/** Separate blade rays round a centre (a sun's): each a thin wedge from r0 out to its tip at r1. */
+function rays(cx, cy, count, r0, r1, half) {
+  return Array.from({ length: count }, (_, i) => {
+    const a = (i * 2 * Math.PI) / count - Math.PI / 2;
+    const [ux, uy, nx, ny] = [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a)];
+    return poly([[cx + ux * r0 + nx * half, cy + uy * r0 + ny * half], [cx + ux * r1, cy + uy * r1], [cx + ux * r0 - nx * half, cy + uy * r0 - ny * half]]);
+  });
+}
+
 /** The crossed blades of the close glyph, scaled round (12, 12). */
 function blades(scale = 1) {
   const s = ([x, y]) => [12 + (x - 12) * scale, 12 + (y - 12) * scale];
@@ -52,6 +61,9 @@ export const GARDEN_ICONS = Object.freeze({
     poly([[2.5, 2.5], [12.5, 2.5], [12, 5.3], [5.4, 5.3], [5.4, 18.7], [12, 18.7], [12.5, 21.5], [2.5, 21.5]]),
     poly([[22.5, 12], [15.5, 5.5], [15.5, 9.6], [8.5, 10.6], [8.5, 13.4], [15.5, 14.4], [15.5, 18.5]]),
   ],
+  // Look switch (theme.js): a sickle moon leads to the dark look, a sharp-rayed sun to the light one.
+  moon: ['M15.5 2.2A10 10 0 1 0 21.8 16.2A8.2 8.2 0 0 1 15.5 2.2Z'],
+  sun: [ring(12, 12, 4.4), ...rays(12, 12, 8, 6.6, 11.8, 1.5)],
   // Garden motion: two slanted bars; resume: a blade with a notched back.
   pause: [poly([[6, 3], [10.8, 3], [9.2, 21], [4.4, 21]]), poly([[15.2, 3], [20, 3], [18.4, 21], [13.6, 21]])],
   play: [poly([[5.5, 2.5], [21.5, 12], [5.5, 21.5], [8.6, 12]])],

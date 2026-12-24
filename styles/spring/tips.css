@@ -37,6 +37,18 @@
   .gs-tip { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 14px 14px 12px; }
   .gs-tip-title { font-size: 20px; }
 }
+/* Phones: a compact strip (about 140 px, was a quarter of the screen) so the scene stays in view:
+   the kicker sits beside the title, no rule under it, two short lines, one row of actions. */
+@media (max-width: 430px) {
+  .gs-tip {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px;
+    padding: 10px 12px 4px; box-shadow: 4px 4px 0 var(--gs-sheet-accent), var(--gs-sheet-shadow);
+  }
+  .gs-tip-kicker { margin: 0; padding: 2px 8px 1px; font-size: 10px; letter-spacing: 0.16em; white-space: nowrap; }
+  .gs-tip-title { margin: 0; padding: 0; border: 0; overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+  .gs-tip-text { grid-column: 1 / -1; margin-top: 6px; min-height: 0; font-size: 14px; line-height: 1.38; }
+  .gs-tip-actions { grid-column: 1 / -1; margin-top: 2px; }
+}
 @keyframes gs-tip-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes gs-tip-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .gs-tip[data-state] { animation-duration: 1ms; } }

@@ -69,6 +69,19 @@
   }
 }
 .gs-hud-button:active { translate: 0 1px; box-shadow: 1px 1px 0 var(--g-ink); }
+/* The utilities on the right rest lighter (hairline, no hard shadow) so Back and the identity
+   plate lead, as in the game where a screen carries almost no chrome; they take the full plate
+   look under the pointer or while their menu is open. The Classic view pill keeps its own look. */
+.gs-hud-group .gs-hud-button { border-color: color-mix(in oklab, var(--g-ink) 55%, transparent); box-shadow: none; }
+.gs-hud-group .gs-hud-button[aria-expanded="true"] {
+  border-color: var(--g-ink); background-color: var(--g-ink); color: var(--g-snow); box-shadow: 3px 3px 0 var(--g-crimson);
+}
+@media (hover: hover) {
+  .gs-hud-group .gs-hud-button:hover { border-color: var(--g-ink); }
+}
+.gs-hud-group .gs-hud-button:active { box-shadow: none; }
+/* The theme tag wears the look it leads to: by day it is a night tag (dark-title.css keeps it paper at night). */
+html:not([data-garden-theme="dark"]) .gs-hud-group .gs-hud-theme { border-color: var(--g-ink); background-color: var(--g-ink); color: var(--g-snow); }
 .gs-hud-button:disabled { opacity: 0.45; }
 .gs-hud-button[aria-pressed="true"] { background-color: var(--g-ink); color: var(--g-snow); }
 .gs-hud-button-label { display: inline-flex; align-items: center; gap: 8px; transform: skewX(12deg); }
@@ -370,3 +383,6 @@ a.gs-settings-item { text-decoration: none; }
   .gs-profile .profile-photo-control, .gs-profile .profile-photo-placeholder { width: 96px; height: auto; }
   .gs-profile .profile-photo-placeholder { height: 96px; }
 }
+
+/* The narrowest phones can't fit every tag: the look switch stays in Settings there. */
+@media (max-width: 370px) { .gs-hud-button.gs-hud-theme { display: none; } }
