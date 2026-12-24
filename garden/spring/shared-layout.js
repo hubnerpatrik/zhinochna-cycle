@@ -69,6 +69,9 @@ export function createSharedLayout() {
       layer.style.visibility = '';
     },
 
+    /** True while `layer` is the shown owner of `id` (no other scene has claimed it). */
+    owns: (id, layer) => owners.get(id) === layer,
+
     /** Forgets `layer` when its scene removes it. */
     release(id, layer) {
       if (owners.get(id) === layer) owners.delete(id);

@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): with no maps yet, the title flower no longer vanishes or pops in when you go between the title screen and the empty garden: on the way in it winds down and fades, on the way back it unfurls again.
 - The first profile setup starts with the name typed when the account was created (both looks); it can still be changed before saving. Variant D (`?ui=d`): on the sign-in screens below 720 px the Classic view switch shows only its flower, so it no longer covers the CYCLE GARDEN title.
 - Variant D (`?ui=d`): first-run tips. The first time each scene opens (title screen, garden, month, day, chart) a small paper card explains its controls in up to three short tips (Next tip / Got it, Skip tips). It blocks nothing, never covers an open dialog and keeps off the scene's own controls. Settings hides the tips or shows them again from the start. Seen tips are remembered on this device only, not in the account.
 - Variant D (`?ui=d`): the garden draws its own icons in the manner of a game's painted menus instead of generic line icons: solid ink glyphs with sharp tips and blade-like tapers (Back is a wedge arrow, the chevrons are arrowheads, Settings is the astrolabe's compass star, Pause has slanted bars), used in the top bar, Settings, the map menu, the day page, the time picker and the error toast.
