@@ -13,6 +13,8 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): the black ink bars (section headings on the day page and in the chart, the chart toolbar, ink buttons and tags) no longer show pale scratch-like streaks. They are now a deep ink wash: faint dark dry-brush drags and a soft mottle in the ink itself, as on painted game menus.
+- Variant D (`?ui=d`): the chart no longer has the pale slanted band (and its thin line) over its right side.
 - Variant D (`?ui=d`): a forgotten day can be written from the chart. Any empty day of a cycle opens its day page (Open the petal / Edit Day), and the first cycle of a map has "+ Earlier day" next to its title, which opens the day before the map's first day (30 November for a map that starts in December); Back returns to the chart. A day opened this way is stored only once something is saved into it. The month flower stays one month.
 - The first profile setup starts with the name typed when the account was created (both looks); it can still be changed before saving. Variant D (`?ui=d`): on the sign-in screens below 720 px the Classic view switch shows only its flower, so it no longer covers the CYCLE GARDEN title.
 - Variant D (`?ui=d`): first-run tips. The first time each scene opens (title screen, garden, month, day, chart) a small paper card explains its controls in up to three short tips (Next tip / Got it, Skip tips). It blocks nothing, never covers an open dialog and keeps off the scene's own controls. Settings hides the tips or shows them again from the start. Seen tips are remembered on this device only, not in the account.

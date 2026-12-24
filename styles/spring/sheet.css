@@ -24,7 +24,7 @@
      and grit over the veil. Plain images: no filter or blend mode per frame. */
   --gs-paper-tex: url("./textures/sheet.webp") center / 100% 100% no-repeat;
   --gs-grit-tex: url("./textures/grit.webp") 0 0 / 384px 384px;
-  --gs-ink-tex: url("./textures/paint.webp") 0 0 / 240px 240px;
+  --gs-ink-tex: url("./textures/ink.webp") 0 0 / 240px 240px;
   /* Grit only: the wall's pale scraped patches read as white clouds under the dark veil. */
   --gs-veil-tex: url("./textures/grit.webp") 0 0 / 384px 384px;
 }

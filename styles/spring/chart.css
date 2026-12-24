@@ -72,27 +72,6 @@
   background: url("./textures/sheet.webp") center / 100% 100% no-repeat;
 }
 
-.gs-chart-host .dc-band {
-  position: absolute;
-  top: -15%;
-  right: -14%;
-  width: 40%;
-  height: 135%;
-  background: url("./textures/paint.webp") 0 0 / 420px 420px, var(--d-field-rose);
-  opacity: 0.55;
-  transform: skewX(-17deg);
-}
-
-.gs-chart-host .dc-band-line {
-  position: absolute;
-  top: -15%;
-  right: 21%;
-  width: 1px;
-  height: 135%;
-  background: var(--d-rose);
-  opacity: 0.35;
-  transform: skewX(-17deg);
-}
 
 .gs-chart-host .dc-scene::after {
   content: "";
@@ -464,7 +443,7 @@
   max-width: calc(100vw - 80px);
   min-height: 52px;
   padding: 6px 30px 6px 26px;
-  background: url("./textures/paint.webp") 0 0 / 240px 240px, var(--d-ink);
+  background: url("./textures/ink.webp") 0 0 / 240px 240px, var(--d-ink);
   color: var(--d-paper-hi);
   clip-path: polygon(1.2% 0, 100% 4%, 98.8% 100%, 0 94%);
   transform: translateX(-50%);
