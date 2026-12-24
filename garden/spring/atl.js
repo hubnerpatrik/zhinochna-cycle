@@ -555,9 +555,9 @@ export function createCompassLines(props = {}) {
     applyStyle(el, state.style);
     const g = svgEl('g', { fill: 'none', stroke: 'currentColor' });
     g.append(
-      svgEl('circle', { cx: 200, cy: 200, r: 196, 'stroke-width': '0.8' }),
-      svgEl('circle', { cx: 200, cy: 200, r: 150, 'stroke-width': '0.5', 'stroke-dasharray': '2 5' }),
-      svgEl('circle', { cx: 200, cy: 200, r: 62, 'stroke-width': '0.6' }),
+      svgEl('circle', { cx: 200, cy: 200, r: 196, 'stroke-width': '0.8' }, 'gs-atl-compass-rim'),
+      svgEl('circle', { cx: 200, cy: 200, r: 150, 'stroke-width': '0.5', 'stroke-dasharray': '2 5' }, 'gs-atl-compass-fine'),
+      svgEl('circle', { cx: 200, cy: 200, r: 62, 'stroke-width': '0.6' }, 'gs-atl-compass-hub'),
     );
     for (const a of COMPASS_TICKS) {
       const long = a % 30 === 0;
@@ -572,9 +572,9 @@ export function createCompassLines(props = {}) {
       }));
     }
     g.append(
-      svgEl('path', { d: 'M-60 200 H460 M200 -60 V460', 'stroke-width': '0.45' }),
-      svgEl('path', { d: 'M40 360 L 360 40', 'stroke-width': '0.6' }),
-      svgEl('path', { d: 'M60 330 A 190 190 0 0 1 330 70', 'stroke-width': '0.5', 'stroke-dasharray': '1 4' }),
+      svgEl('path', { d: 'M-60 200 H460 M200 -60 V460', 'stroke-width': '0.45' }, 'gs-atl-compass-cross'),
+      svgEl('path', { d: 'M40 360 L 360 40', 'stroke-width': '0.6' }, 'gs-atl-compass-cross'),
+      svgEl('path', { d: 'M60 330 A 190 190 0 0 1 330 70', 'stroke-width': '0.5', 'stroke-dasharray': '1 4' }, 'gs-atl-compass-fine'),
     );
     el.replaceChildren(g);
     if (state.label) {

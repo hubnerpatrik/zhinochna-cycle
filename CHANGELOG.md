@@ -13,6 +13,8 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): Dark mode and Light mode. Dark (the default) is a black painted wall with deep teal and crimson masses, white type and the same loud paint and paper cards, like a game's night menus; light is the same composition on warm paper. A moon/sun tag in the top bar and a row in Settings switch it (on the narrowest phones only Settings), and the sign-in screen follows the choice, remembered on this device. The chart and the classic look are unchanged.
+- Variant D (`?ui=d`): polish in both looks. Bigger, calmer type on the month panel, the day page and in dialogs (sentence case instead of tiny letter-spaced capitals); Settings, Import & export and the map dialogs have a big title over the sheet's edge, a darker veil and a cursor stroke that runs past the edge, and their rows come in one after another; the day page's sections do too. The title menu answers a click at once with a short punch. The tip card is compact on phones. The month dial turns very slowly (stops with Pause garden motion). The backdrop has fewer, bolder ornaments: one compass ring, one diagonal.
 - Variant D (`?ui=d`): with no maps yet, the title flower no longer vanishes or pops in when you go between the title screen and the empty garden: on the way in it winds down and fades, on the way back it unfurls again.
 - Variant D (`?ui=d`): the black ink bars (section headings on the day page and in the chart, the chart toolbar, ink buttons and tags) no longer show pale scratch-like streaks. They are now a deep ink wash: faint dark dry-brush drags and a soft mottle in the ink itself, as on painted game menus.
 - Variant D (`?ui=d`): the chart no longer has the pale slanted band (and its thin line) over its right side.

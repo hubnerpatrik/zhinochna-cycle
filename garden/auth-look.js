@@ -531,10 +531,23 @@ function arm(event) {
   shellScroll = document.getElementById('authRoot')?.scrollTop ?? 0;
 }
 
+// The same key, values and default as garden/spring/theme.js (THEME_STORAGE_KEY, GARDEN_THEMES).
+// Read here instead of imported: this stage may import nothing but the translations
+// (test/ui-variant.test.js), so it never pulls a garden module in before an account is open.
+const THEME_KEY = 'cycle-garden-theme';
+function applySavedTheme() {
+  let saved = null;
+  try { saved = globalThis.localStorage?.getItem(THEME_KEY); } catch { /* Blocked storage: the default look. */ }
+  document.documentElement.dataset.gardenTheme = saved === 'light' ? 'light' : 'dark';
+}
+
 /** `arrive: false` skips the first slam: the look switch opens the screen in its own circle. */
 export function mountAuthLook({ arrive = true } = {}) {
   if (mounted || !document.body) return;
   mounted = true;
+  // The garden's dark or light look is a device preference (garden/spring/theme.js); the sign-in
+  // wears it too, before the garden chunk (which applies it on its own mount) has loaded.
+  applySavedTheme();
   const look = build();
   document.body.prepend(look);
   // The first arrival is the full slam; later screen changes (sign-in ↔ create account) only snap the sheet.

@@ -1,8 +1,10 @@
 // garden/spring/spring-backdrop.js — "Jarní vánek": the bright spring world behind every scene.
 // ─────────────────────────────────────────────
-// Warm paper, a pale sky wash, huge torn paint blots at the edges that re-arrange per scene,
-// Renaissance construction lines, sakura petals and wind streaks drifting left → right, and
-// a swaying grass band. Purely decorative. Ambient loops are the shared .g-* CSS classes (the
+// Warm paper, a pale sky wash, two big scraped paint masses (teal and crimson, baked texture
+// styles/spring/textures/mass.webp; the dark look's black wall shows between them), huge torn
+// paint blots at the edges that re-arrange per scene, one bold construction ring and one long
+// diagonal (few, strong ornaments like Metaphor's screens), sakura petals and wind streaks
+// drifting left → right, and a swaying grass band. Purely decorative. Ambient loops are the shared .g-* CSS classes (the
 // stage pauses them, reduced motion disables them); scene changes animate transforms/opacity only.
 // Port of the prototype spring-backdrop.tsx.
 
@@ -93,40 +95,68 @@ export const BLOT_POSES = {
   },
 };
 
+// ── paint masses ───────────────────────────────────────────────────────────
+// Two big scraped masses under the blots (Metaphor's painted screens: teal bleeding in from one
+// side, crimson from the other, black between). One baked mask, coloured in CSS; a scene change
+// only moves the fixed-size boxes. size = box width as a fraction of max(viewport width, height).
+
+const MASS_SLOTS = [
+  { id: 'teal', size: 1.05 },
+  { id: 'crimson', size: 0.95 },
+];
+
+export const MASS_POSES = {
+  // Teal behind the menu diagonal, crimson behind the big date and the flower.
+  title: {
+    teal: { cx: 0.2, cy: 0.42, s: 1, r: -14, o: 1 },
+    crimson: { cx: 1.0, cy: 0.12, s: 0.9, r: 192, o: 1 },
+  },
+  // Teal over the maps' header, crimson where the strand ends; black along the strand between.
+  // (On a phone the crimson sinks lower, so the map name and its Active map tag stay on black.)
+  garden: {
+    teal: { cx: 0.1, cy: 0.12, s: 0.95, r: -10, o: 1 },
+    crimson: { cx: 1.0, cy: 0.8, s: 0.95, r: 168, o: 1, compact: { cx: 0.85, cy: 1.08 } },
+  },
+  // Crimson behind the hub on the right, teal answering from the bottom left.
+  month: {
+    teal: { cx: 0.16, cy: 1.02, s: 0.8, r: 8, o: 1 },
+    crimson: { cx: 1.04, cy: 0.36, s: 1, r: 200, o: 1 },
+  },
+  // The page covers the middle; the masses only frame it.
+  day: {
+    teal: { cx: -0.06, cy: 0.06, s: 0.8, r: -10, o: 0.8 },
+    crimson: { cx: 1.06, cy: 0.98, s: 0.8, r: 168, o: 0.8 },
+  },
+};
+
 // ── line work ──────────────────────────────────────────────────────────────
+// Fewer, bolder ornaments (audit 2026-12-24): one strong ring, and only where the scene has none
+// of its own (the title, month and day bring their own compass), plus one long diagonal (the
+// garden's strand is its diagonal, so the hairline steps back there).
 
 export const COMPASS_POSES = {
-  title: [
-    { cx: 0.74, cy: 0.42, size: 0.56, r: 0, o: 1 },
-    { cx: 0.1, cy: 0.18, size: 0.24, r: 30, o: 1 },
-  ],
-  garden: [
-    { cx: 0.86, cy: 0.26, size: 0.42, r: 40, o: 1 },
-    { cx: 0.08, cy: 0.36, size: 0.3, r: -20, o: 1 },
-  ],
-  month: [
-    { cx: 0.82, cy: 0.54, size: 0.6, r: 15, o: 1 },
-    { cx: 0.16, cy: 0.86, size: 0.22, r: 60, o: 1 },
-  ],
-  day: [
-    { cx: 0.5, cy: 0.5, size: 0.7, r: -10, o: 0.55 },
-    { cx: 0.16, cy: 0.86, size: 0.22, r: 60, o: 0 },
-  ],
+  title: [{ cx: 0.74, cy: 0.42, size: 0.56, r: 0, o: 0 }],
+  garden: [{ cx: 0.44, cy: 0.45, size: 0.5, r: 40, o: 1 }],
+  month: [{ cx: 0.82, cy: 0.54, size: 0.6, r: 15, o: 0 }],
+  day: [{ cx: 0.5, cy: 0.5, size: 0.7, r: -10, o: 0 }],
 };
 
 const HAIRLINE_SHIFT = {
   title: { x: 0, o: 1 },
-  garden: { x: -0.04, o: 1 },
+  garden: { x: -0.04, o: 0 },
   month: { x: 0.05, o: 0.9 },
   day: { x: 0, o: 0.55 },
 };
 
 const NOTES = {
-  title: ['CYCLE GARDEN', 'SPRING · BREEZE', 'I'],
-  garden: ['GARDEN · OF MAPS', 'SPRING · BREEZE', 'II'],
-  month: ['UNUM PETALUM · UNUS DIES', 'LIGHT WIND', 'III'],
-  day: ['THE PAGE', 'SPRING', 'IV'],
+  title: 'CYCLE GARDEN',
+  garden: 'GARDEN · OF MAPS',
+  month: 'UNUM PETALUM · UNUS DIES',
+  day: 'THE PAGE',
 };
+
+/** Height / width of the baked mass texture (scripts/make-textures.py night_mass, 1200 × 860). */
+const MASS_ASPECT = 860 / 1200;
 
 const GRASS_SHIFT = { title: 0, garden: 0, month: 0.25, day: 0.55 };
 
@@ -154,10 +184,10 @@ const PETALS = (() => {
 
 const STREAKS = (() => {
   const rnd = seeded(5150);
-  return Array.from({ length: 7 }, (_, i) => {
+  return Array.from({ length: 3 }, (_, i) => {
     const dur = 6 + rnd() * 5;
     return {
-      top: 8 + i * 12 + rnd() * 7,
+      top: 14 + i * 26 + rnd() * 9,
       width: 16 + rnd() * 18,
       snow: i % 3 === 2,
       dur,
@@ -204,6 +234,7 @@ function buildPetalShape(snow) {
   const svg = svgEl('svg', { viewBox: '-10 -10 20 20', class: 'gs-bd-petal-svg', 'aria-hidden': 'true', focusable: 'false' });
   svgEl('path', {
     d: 'M0 9 C -6.5 4, -6.5 -4.5, -2 -8.4 L 0 -6.4 L 2 -8.4 C 6.5 -4.5, 6.5 4, 0 9 Z',
+    class: snow ? 'gs-bd-petal-body gs-bd-petal-body--snow' : 'gs-bd-petal-body',
     fill: snow ? 'var(--g-snow)' : 'var(--g-sakura)',
     stroke: 'var(--g-ink)',
     'stroke-width': '0.7',
@@ -252,12 +283,19 @@ function createBlotField() {
   };
 }
 
-/** The two construction-circle boxes (fixed size per instance, so a scene change is a pure transform). */
+/** The construction-circle box (fixed size, so a scene change is a pure transform). */
 function createCompassField(parent) {
-  return [0, 1].map(i => {
-    const box = el('div', i === 0 ? 'gs-bd-compass gs-bd-compass--a' : 'gs-bd-compass gs-bd-compass--b', parent);
-    const lines = createCompassLines({ label: i === 0 ? t('CIRCLE OF SPRING') : undefined, className: 'gs-bd-compass-lines' });
-    box.append(lines.el);
+  const box = el('div', 'gs-bd-compass gs-bd-compass--a', parent);
+  const lines = createCompassLines({ label: t('CIRCLE OF SPRING'), className: 'gs-bd-compass-lines' });
+  box.append(lines.el);
+  return [box];
+}
+
+/** The two paint masses (fixed-size boxes; a scene change is a pure transform). */
+function createMassField(parent) {
+  return MASS_SLOTS.map(slot => {
+    const box = el('div', `gs-bd-mass gs-bd-mass--${slot.id}`, parent);
+    el('div', 'gs-bd-mass-paint', box);
     return box;
   });
 }
@@ -269,15 +307,10 @@ function fadeOutAndRemove(node, transition) {
 }
 
 function buildNotes(scene, year) {
-  const notes = NOTES[scene];
   const layer = el('div', 'gs-bd-notes');
   const left = el('span', 'gs-bd-note gs-bd-note--left', layer);
   el('span', 'gs-bd-diamond', left);
-  left.append(`${t(notes[0])} · ${year}`);
-  el('span', 'gs-bd-note gs-bd-note--diag', layer).textContent = t(notes[1]);
-  const right = el('span', 'gs-bd-note gs-bd-note--right', layer);
-  right.append(`N° ${t(notes[2])}`);
-  el('span', 'gs-bd-diamond gs-bd-diamond--hollow', right);
+  left.append(`${t(NOTES[scene])} · ${year}`);
   return layer;
 }
 
@@ -323,6 +356,7 @@ function buildTuft(tuft, parent) {
   }, wrap);
   for (const b of tuft.blades) {
     svgEl('path', {
+      class: b.ink ? 'gs-bd-blade gs-bd-blade--ink' : 'gs-bd-blade',
       d: b.d,
       fill: b.ink ? 'var(--g-ink)' : b.fill,
       stroke: 'var(--g-ink)',
@@ -362,18 +396,8 @@ function buildHairlines(parent) {
     focusable: 'false',
   }, parent);
   const g = svgEl('g', { fill: 'none', stroke: 'currentColor' }, svg);
-  const lines = [
-    { d: 'M-10 86 L 110 6', o: '0.22', w: '0.8' },
-    { d: 'M-10 100 L 92 -10', o: '0.12', w: '0.6' },
-    { d: 'M18 110 L 110 30', o: '0.16', w: '0.6' },
-    { d: 'M-10 22 L 110 64', o: '0.1', w: '0.6', dash: '2 6' },
-    { d: 'M0 74 H 100', o: '0.08', w: '0.6' },
-  ];
-  for (const line of lines) {
-    const attrs = { d: line.d, 'stroke-opacity': line.o, 'stroke-width': line.w, 'vector-effect': 'non-scaling-stroke' };
-    if (line.dash) attrs['stroke-dasharray'] = line.dash;
-    svgEl('path', attrs, g);
-  }
+  // One long, confident diagonal across the frame (it used to be five faint ones).
+  svgEl('path', { class: 'gs-bd-hairline', d: 'M-10 86 L 110 6', 'vector-effect': 'non-scaling-stroke' }, g);
   return svg;
 }
 
@@ -391,6 +415,7 @@ export function createSpringBackdrop(props) {
 
   const sky = el('div', 'gs-bd-sky', root);
   el('div', 'gs-bd-vignette', root);
+  const masses = createMassField(el('div', 'gs-bd-masshost', root));
   const hairlines = buildHairlines(root);
   const fieldHost = el('div', 'gs-bd-fieldhost', root);
   // Scuffed, painted-wall texture over the paint fields (one baked image, plain alpha).
@@ -441,10 +466,26 @@ export function createSpringBackdrop(props) {
     fadeOutAndRemove(previous.el, REDUCED);
   }
 
+  function placeMasses(next, vp, reduce, initial) {
+    const vmax = Math.max(vp.width, vp.height);
+    MASS_SLOTS.forEach((slot, i) => {
+      const pose = MASS_POSES[next][slot.id];
+      const p = vp.compact && pose.compact ? { ...pose, ...pose.compact } : pose;
+      const w = slot.size * vmax;
+      const h = w * MASS_ASPECT;
+      const box = masses[i];
+      box.style.width = `${w}px`;
+      box.style.height = `${h}px`;
+      const target = { x: p.cx * vp.width - w / 2, y: p.cy * vp.height - h / 2, scale: p.s, rotate: p.r, opacity: p.o };
+      if (initial || reduce) setTo(box, target);
+      else animateTo(box, target, tween(800, EASE_OUT), { delay: i * 40 });
+    });
+  }
+
   function placeCompasses(next, vp, reduce, initial) {
     const vmax = Math.max(vp.width, vp.height);
     COMPASS_POSES[next].forEach((p, i) => {
-      const base = (i === 0 ? 0.6 : 0.3) * vmax;
+      const base = 0.6 * vmax;
       const box = compasses[i];
       box.style.width = `${base}px`;
       box.style.height = `${base}px`;
@@ -502,6 +543,7 @@ export function createSpringBackdrop(props) {
       else animateTo(grass, grassTarget, tween(700, EASE_OUT));
     }
 
+    placeMasses(nextScene, vp, reduce, initial);
     placeBlots(nextScene, vp, reduce, initial);
     placeCompasses(nextScene, vp, reduce, initial);
     placeNotes(nextScene, compact, reduce, initial);

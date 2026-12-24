@@ -6,6 +6,7 @@
 // A scene is created when the prototype would mount it and leaves (its exit motion) when
 // it would unmount, like AnimatePresence.
 
+import { themePreference, applyGardenTheme } from './theme.js';
 import { t } from '../../i18n.js';
 import { daysInMonth, monthKeyOf, todayKey } from './dates.js';
 import { ADD_MAP_KEY, mapInfo, mapName, monthInfo } from './garden-model.js';
@@ -104,7 +105,22 @@ export function createSpringStage({
       if (on) tips.sceneChanged(nav.get().scene);
     },
   };
-  const ctx = { nav, layout, onClassic, onLanguage: changeLanguage, onData, account, tips: tipsControl };
+  // Dark or light look (theme.js), a device preference shared with the sign-in look.
+  const themePref = themePreference();
+  applyGardenTheme(themePref.get());
+  // The HUD tag and the Settings row both switch it, so each follows the other's change.
+  const themeListeners = new Set();
+  const theme = {
+    get: () => themePref.get(),
+    toggle() {
+      const next = themePref.toggle();
+      applyGardenTheme(next);
+      themeListeners.forEach(listener => listener(next));
+      return next;
+    },
+    subscribe(listener) { themeListeners.add(listener); return () => themeListeners.delete(listener); },
+  };
+  const ctx = { nav, layout, onClassic, onLanguage: changeLanguage, onData, account, tips: tipsControl, theme };
 
   const stage = document.createElement('main');
   stage.id = 'garden-stage';

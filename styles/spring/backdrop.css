@@ -30,17 +30,35 @@
   height: 100%;
   color: var(--g-ink);
 }
+.gs-bd-hairline { stroke-opacity: 0.42; stroke-width: 1.1; }
+
+/* Paint masses: one baked scraped-paint mask (textures/mass.webp), coloured here. By day they
+   are a pale wash that echoes the night's structure; dark.css-side rules (dark-garden.css) make
+   them the deep teal and crimson of Metaphor's painted screens. */
+.gs-bd-masshost { position: absolute; inset: 0; }
+.gs-bd-mass { position: absolute; left: 0; top: 0; }
+.gs-bd-mass-paint {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: url("./textures/mass.webp") center / 100% 100% no-repeat;
+  mask: url("./textures/mass.webp") center / 100% 100% no-repeat;
+  opacity: 0.2;
+}
+.gs-bd-mass--teal .gs-bd-mass-paint { background: linear-gradient(160deg, var(--g-teal) 0%, var(--g-teal-deep) 100%); }
+.gs-bd-mass--crimson .gs-bd-mass-paint { background: linear-gradient(200deg, var(--g-crimson) 0%, var(--g-crimson-deep) 100%); opacity: 0.14; }
 
 /* paint fields */
 .gs-bd-fieldhost, .gs-bd-field, .gs-bd-noteshost { position: absolute; inset: 0; }
 .gs-bd-blot { position: absolute; left: 0; top: 0; }
 .gs-bd-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-/* construction circles */
+/* The one construction ring: a confident rim, ticks and cross, no faint dashed rings. */
 .gs-bd-compass { position: absolute; left: 0; top: 0; }
-.gs-bd-compass--a { color: color-mix(in oklab, var(--g-ink) 20%, transparent); }
-.gs-bd-compass--b { color: color-mix(in oklab, var(--g-ink) 25%, transparent); }
+.gs-bd-compass--a { color: color-mix(in oklab, var(--g-ink) 55%, transparent); }
 .gs-bd-compass-lines { inset: 0; width: 100%; height: 100%; }
+.gs-bd-compass .gs-atl-compass-rim { stroke-width: 1.6; }
+.gs-bd-compass .gs-atl-compass-fine { display: none; }
+.gs-bd-compass .gs-atl-compass-cross { stroke-opacity: 0.6; }
 
 /* tiny tracked-caps annotations (desktop only) */
 .gs-bd-notes {
@@ -65,23 +83,7 @@
   top: 62%;
   transform: rotate(-90deg);
 }
-.gs-bd-note--diag {
-  transform-origin: right;
-  right: 36px;
-  bottom: calc(var(--gs-bd-grass-h) + 34px);
-  transform: rotate(-33.7deg);
-}
-.gs-bd-note--right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-  right: 14px;
-  top: 34%;
-  writing-mode: vertical-rl;
-}
 .gs-bd-diamond { width: 6px; height: 6px; transform: rotate(45deg); background-color: currentColor; }
-.gs-bd-diamond--hollow { background-color: transparent; border: 1px solid currentColor; }
 
 /* wind streaks, gliding slightly downhill with the breeze */
 .gs-bd-streaks { position: absolute; inset: -10%; transform: rotate(7deg); }
