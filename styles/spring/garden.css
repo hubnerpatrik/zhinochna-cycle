@@ -96,31 +96,6 @@
   text-transform: uppercase; letter-spacing: 0.2em; color: var(--g-ink);
 }
 .gs-garden-caprule { height: 1px; min-width: 4rem; flex: 1 1 0%; background: color-mix(in srgb, var(--g-ink) 60%, transparent); }
-/* The map's months under its caption: pick one before the flower opens (an open flower is one month).
-   On phones the row scrolls sideways, newest month in view. */
-.gs-garden-capmonths {
-  margin-top: 4px; padding: 4px 8px 6px 4px; display: flex; align-items: center; gap: 2px; pointer-events: auto;
-  width: max-content; max-width: min(46rem, calc(100vw - 36px)); overflow-x: auto; scrollbar-width: none;
-  /* A wash of paper keeps the small words readable over the grass and the line. */
-  background: color-mix(in srgb, var(--g-paper) 78%, transparent);
-}
-/* Scrolled to the newest month: the cut-off start fades out instead of ending in half a word. */
-.gs-garden-capmonths.is-cut { mask-image: linear-gradient(to right, transparent 0, #000 28px); }
-.gs-garden-capmonths::-webkit-scrollbar { display: none; }
-.gs-garden-capmonths[hidden] { display: none; }
-.gs-garden-capyear {
-  flex-shrink: 0; margin: 0 6px 0 10px; font-family: var(--g-font-text); font-size: 10px; font-weight: 700;
-  letter-spacing: 0.14em; color: var(--g-ink-soft);
-}
-.gs-garden-capyear:first-child { margin-left: 4px; }
-.gs-garden-capmonth {
-  flex-shrink: 0; min-width: 44px; min-height: 36px; padding: 0 8px; cursor: pointer;
-  font-family: var(--g-font-text); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em;
-  color: var(--g-ink-soft); text-decoration: underline 2px transparent; text-underline-offset: 5px;
-  transition: color 140ms ease-out, text-decoration-color 140ms ease-out;
-}
-@media (hover: hover) { .gs-garden-capmonth:not(.is-on):hover { color: var(--g-ink); text-decoration-color: var(--g-crimson); } }
-.gs-garden-capmonth.is-on { color: var(--g-snow); background: var(--g-ink); box-shadow: 3px 3px 0 var(--g-crimson); }
 
 /* Month timeline under the header (desktop). */
 .gs-garden-rail {

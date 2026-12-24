@@ -154,11 +154,10 @@ export function createSpringStage({
 
   // ── maps ──
   /**
-   * Plucks a map's flower on `month` (one of its caption's months) or the month its garden head
-   * shows; another map becomes the active one.
+   * Plucks a map's flower on the month its garden head shows; another map becomes the active one.
    * A closed map is reopened only after the visitor says so (classic My Maps labels it "Reopen").
    */
-  async function openMap(id, month = null) {
+  async function openMap(id) {
     const map = maps.find(m => m.id === id);
     if (!map) return;
     if (map.status === 'closed' && id !== mapId) {
@@ -169,7 +168,7 @@ export function createSpringStage({
       });
       if (!reopen) return;
     }
-    const monthKey = month ?? mapInfo(map, { activeMapId: mapId }).monthKey;
+    const { monthKey } = mapInfo(map, { activeMapId: mapId });
     if (id !== mapId) {
       onOpenMap?.(id);
       refresh();
@@ -341,7 +340,7 @@ export function createSpringStage({
       pluckedKey,
       dimmed: s.scene === 'month' || s.scene === 'day' || s.scene === 'chart',
       onFocus: key => nav.setFocusMap(key),
-      onOpen: (id, month) => void openMap(id, month),
+      onOpen: id => void openMap(id),
       onAdd: () => void addMap(),
       onEditMap: id => void editMap(id),
     });

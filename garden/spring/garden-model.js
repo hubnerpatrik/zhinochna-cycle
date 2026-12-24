@@ -155,17 +155,6 @@ export function mapDisplayMonth(entries, { isActive, today = todayKey() } = {}) 
 }
 
 /**
- * The months a map's flower can open on, oldest first: every month with a record up to today, and
- * for the active map (or a map without records) the current month too. The garden caption lists
- * them, so another month is chosen before the flower opens; an open flower stays one month.
- */
-export function mapMonths(entries, { isActive = false, today = todayKey() } = {}) {
-  const months = new Set(Object.keys(entries).filter(key => key <= today && hasRecord(entries[key])).map(monthKeyOf));
-  if (isActive || months.size === 0) months.add(monthKeyOf(today));
-  return [...months].sort();
-}
-
-/**
  * The month a map was founded in, which gives its flower's heart its colour: the month
  * it was created, or for an import without a date its first record, else the month it shows.
  */
@@ -188,7 +177,6 @@ export function mapInfo(map, { activeMapId = null, today = todayKey() } = {}) {
     isActive,
     isClosed: map.status === 'closed',
     monthKey,
-    months: mapMonths(entries, { isActive, today }),
     recordedDays: recorded.length,
     first: recorded[0] ?? null,
     last: recorded.at(-1) ?? null,

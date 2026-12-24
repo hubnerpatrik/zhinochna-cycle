@@ -9,7 +9,7 @@
 // scale; only the hit target is sized from JS.
 //
 //   createGardenScene(ctx, props) → { el, update(props), leave() → Promise }
-//   props: { maps, activeMapId, focusKey, pluckedKey, dimmed, onFocus, onOpen(mapId, monthKey?), onAdd, onEditMap, viewport }
+//   props: { maps, activeMapId, focusKey, pluckedKey, dimmed, onFocus, onOpen, onAdd, onEditMap, viewport }
 //
 // A map's own menu (Rename, Close, Delete) hangs on its flower as a small "Edit" bubble (Patrik,
 // 2026-12-23): on desktop it shows while the pointer is on the flower or the flower has the
@@ -156,9 +156,6 @@ const periodOf = info => formatMonthPeriod(info.first, info.last, getLocale());
 /** The plus at the end of the line (createPlus), hidden while a map is open, never plucked. */
 const ADD_FLOWER = Object.freeze({ key: ADD_MAP_KEY, isAdd: true, seed: 5, petals: null, info: Object.freeze({ tone: 'teal', hubTone: 'teal', isActive: false }) });
 
-/** Fades the start of a month row that is scrolled past its first month. */
-const markCut = row => row.classList.toggle('is-cut', row.scrollLeft > 2);
-
 /** Resolves once `el` is in the document (the stage appends it right after creation). */
 function afterMount(el, fn, tries = 10) {
   queueMicrotask(() => {
@@ -213,8 +210,8 @@ export function createGardenScene(ctx, initialProps) {
 
   const headsHost = h('div', 'gs-garden-heads');
   const hoverHost = h('div', 'gs-garden-hosts');
-  // The caption repeats the focused flower's label for the eye; only its month list is for every reader.
   const captionHost = h('div', 'gs-garden-caption');
+  captionHost.setAttribute('aria-hidden', 'true');
   const captionShift = h('div', 'gs-garden-captionshift');
   captionHost.append(captionShift);
   const live = h('span', 'gs-sr-only');
@@ -676,11 +673,7 @@ export function createGardenScene(ctx, initialProps) {
     const diamond = h('span', 'gs-garden-capdiamond');
     const days = h('span', 'gs-garden-capdays');
     line.append(diamond, days, h('span', 'gs-garden-caprule'));
-    for (const part of [tags, nameBox, line]) part.setAttribute('aria-hidden', 'true');
-    const months = h('nav', 'gs-garden-capmonths');
-    months.setAttribute('aria-label', t('Months of the map'));
-    months.addEventListener('scroll', () => markCut(months), { passive: true });
-    el.append(tags, nameBox, line, months);
+    el.append(tags, nameBox, line);
     captionShift.append(el);
     if (animate) {
       if (r.reduce) {
@@ -696,7 +689,7 @@ export function createGardenScene(ctx, initialProps) {
         animateTo(span, { scale: 1, rotate: 0 }, SPRING_SNAP, { delay: delay + 60 });
       }
     }
-    return { key: flower.key, el, tags, tagsSig: null, months, monthsSig: null, brush, span, days, stroke, diamond, nameBox };
+    return { key: flower.key, el, tags, tagsSig: null, brush, span, days, stroke, diamond, nameBox };
   }
 
   /** The caption's tags: the months the map has records in, Active map, Closed (none for the plus). */
@@ -713,46 +706,6 @@ export function createGardenScene(ctx, initialProps) {
     cap.tags.replaceChildren(...tags);
   }
 
-  /**
-   * The caption's months: every month the map can open on (mapMonths), the one its flower shows
-   * marked. A month is picked here, before the flower opens; an open flower stays one month.
-   */
-  function fillMonths(cap, flower) {
-    const { info } = flower;
-    const months = flower.isAdd ? [] : info.months;
-    const sig = `${months.join(',')}|${info.monthKey}|${getLocale()}`;
-    if (cap.monthsSig === sig) return;
-    cap.monthsSig = sig;
-    const short = new Intl.DateTimeFormat(getLocale(), { month: 'short', timeZone: 'UTC' });
-    const long = new Intl.DateTimeFormat(getLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
-    const nodes = [];
-    let year = null;
-    for (const monthKey of months) {
-      const [y, m] = monthKey.split('-').map(Number);
-      const date = new Date(Date.UTC(y, m - 1, 1));
-      if (y !== year) {
-        year = y;
-        const yearEl = h('span', 'gs-garden-capyear');
-        yearEl.setAttribute('aria-hidden', 'true');
-        yearEl.textContent = String(y);
-        nodes.push(yearEl);
-      }
-      const on = monthKey === info.monthKey;
-      const button = h('button', `g-focus gs-garden-capmonth${on ? ' is-on' : ''}`);
-      button.type = 'button';
-      button.setAttribute('aria-label', long.format(date));
-      if (on) button.setAttribute('aria-current', 'true');
-      button.textContent = short.format(date).replace(/\.$/, '');
-      button.addEventListener('click', event => {
-        event.stopPropagation();
-        props.onOpen?.(flower.key, monthKey);
-      });
-      nodes.push(button);
-    }
-    cap.months.hidden = nodes.length === 0;
-    cap.months.replaceChildren(...nodes);
-    if (!cap.months.hidden) requestAnimationFrame(() => { cap.months.scrollLeft = cap.months.scrollWidth; markCut(cap.months); });
-  }
 
   function exitCaption(cap, r) {
     const jobs = [];
@@ -782,7 +735,6 @@ export function createGardenScene(ctx, initialProps) {
     caption.span.style.color = tone.ink;
     caption.span.style.textShadow = `0.04em 0.045em 0 ${tone.ink === SNOW ? INK : SNOW}`;
     fillTags(caption, focused);
-    fillMonths(caption, focused);
     caption.span.textContent = flowerName(focused);
     caption.days.textContent = focused.isAdd ? t('Create map') : recordedDaysLabel(info.recordedDays);
   }
