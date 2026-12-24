@@ -4,15 +4,18 @@
 // petal twins laid over the drawn petals, and a white paper panel on the left with the lifted
 // day in huge Didone numerals.
 // The panel's head names the map (with Edit: rename, close, delete) and the month shown. The month
-// is no control: a flower is one month, and Previous / Next day stop at its first and last petal.
+// is no control: a flower is one month. Previous / Next day walk past its first or last petal into
+// the neighbouring month and the flower follows; small buds at the flower's ends show those
+// neighbouring days (picking one turns the flower to it), as the classic calendar's grey days do.
+// A month before the map's first month is marked "Before the map" until something is recorded.
 //   createMonthBloom(ctx, props) → { el, update(props), leave() }
-//   props = { mapId, mapName, hubTone, monthKey, focusDay, dimmed, onFocusDay, onOpenDay, onOpenChart,
-//             onStepDay(delta), onEditMap, viewport, entries }
+//   props = { mapId, mapName, hubTone, firstMonth, walk: { min, max }, monthKey, focusDay, dimmed,
+//             onFocusDay, onOpenDay, onOpenChart, onStepDay(delta), onEditMap, viewport, entries }
 // The shared flower element is claimed through ctx.layout.morph(mapLayoutId(mapId), layer).
 
 import { t } from '../../i18n.js';
-import { WEEKDAYS } from './dates.js';
-import { mapLayoutId, monthInfo, monthPetals } from './garden-model.js';
+import { WEEKDAYS, addDays, longDateLabel, monthKeyOf, todayKey } from './dates.js';
+import { isBeforeMap, mapLayoutId, monthInfo, monthPetals, neighbourBuds } from './garden-model.js';
 import { bloomLayout, bloomPoint, petalAngle } from './geometry.js';
 import {
   EASE_OUT, EASE_WIPE, REDUCED, SPRING_PLUCK, SPRING_SNAP,
@@ -396,7 +399,13 @@ function createDayPanel(initial) {
       chart.title = t('Coming soon');
     }
     chart.addEventListener('click', () => s.onOpenChart?.());
-    header.append(year.el, monthEl, h('span', 'gs-month-header-rule', { 'aria-hidden': 'true' }), chart);
+    // A month before the map's first month says so (on phones on its own line, under the header).
+    const before = s.beforeMap ? createSkewTag({ text: t('Before the map'), tone: 'paper', className: 'gs-month-before' }).el : null;
+    header.append(year.el, monthEl);
+    if (before && !compact) header.append(before);
+    header.append(h('span', 'gs-month-header-rule', { 'aria-hidden': 'true' }), chart);
+    const beforeRow = before && compact ? h('div', 'gs-month-before-row') : null;
+    if (beforeRow) beforeRow.append(before);
 
     const date = createDateBlock(compact);
     const scroller = h('div', 'gs-month-scroller');
@@ -420,7 +429,7 @@ function createDayPanel(initial) {
       li.append(createGlyph(l.kind, 'gs-month-glyph is-s'), label);
       legend.append(li);
     }
-    content.append(mapRow, header, date.el, scroller, actions, legend);
+    content.append(mapRow, header, ...(beforeRow ? [beforeRow] : []), date.el, scroller, actions, legend);
 
     parts = { paint, paper, content, header, mapName: mapNameEl, headerName: monthEl, yearTag: year, date, scroller, block: null, blockKey: null, open, openBrush: null, brushKey: null, prev, next, legend };
 
@@ -512,9 +521,10 @@ function createDayPanel(initial) {
       parts.open.prepend(parts.openBrush);
       parts.brushKey = brushKey;
     }
-    // A flower is one month: the steps stop at its first and last petal.
-    parts.prev.disabled = s.currentIndex <= 0;
-    parts.next.disabled = s.currentIndex >= s.petals.length - 1;
+    // The steps cross into the neighbouring month, as far as the walk goes (walkBounds).
+    const day = s.current.dateKey;
+    parts.prev.disabled = Boolean(s.walk) && addDays(day, -1) < s.walk.min;
+    parts.next.disabled = monthKeyOf(addDays(day, 1)) > monthKeyOf(todayKey());
 
     // Wipe in / out whenever the panel is dimmed or restored.
     if (lastDimmed !== s.dimmed) {
@@ -535,7 +545,7 @@ function createDayPanel(initial) {
 
   function update(next) {
     // Another month brings its own colour and year: the panel is rebuilt in place, without entrance.
-    const rebuilt = next.compact !== compact || !parts || next.monthKey !== s.monthKey;
+    const rebuilt = next.compact !== compact || !parts || next.monthKey !== s.monthKey || next.beforeMap !== s.beforeMap;
     s = next;
     if (rebuilt) { const was = Boolean(parts); compact = next.compact; build(was); }
     apply();
@@ -583,7 +593,7 @@ export function createMonthBloom(ctx, initialProps) {
   const stage = h('div', 'gs-month-stage');
   const blotBox = h('div', 'gs-month-box', { 'aria-hidden': 'true' });
   const compassBox = h('div', 'gs-month-box gs-month-compass', { 'aria-hidden': 'true' });
-  const flowerBox = h('div', 'gs-month-box');
+  const flowerBox = h('div', 'gs-month-box gs-month-flowerbox');
   const layer = h('div', 'gs-month-fill');
   const rotator = h('div', 'gs-month-fill');
   layer.append(rotator);
@@ -657,6 +667,50 @@ export function createMonthBloom(ctx, initialProps) {
       if (!b.parentNode) twinsHost.append(b);
     });
     for (const [key, b] of twins) if (!seen.has(key)) { b.remove(); twins.delete(key); }
+    syncBuds(layout, dimmed);
+  }
+
+  // ── neighbour buds ──
+  const BUD_GAP = 4.5; // degrees from the end petal to the first bud
+  const BUD_STEP = 3.8; // degrees between buds
+  const buds = new Map(); // dateKey → button
+  /**
+   * Small closed buds past petal 1 (the previous month's last days) and past the last petal (the
+   * next month's first days), on the fan's own spacing. Only a click or Enter turns the flower to
+   * one: hover leaves the month alone, so a passing pointer never flips the flower.
+   */
+  function syncBuds(layout, dimmed) {
+    const { before, after } = props.walk ? neighbourBuds(props.monthKey, props.walk, 2) : { before: [], after: [] };
+    const count = petals.length;
+    const step = 172 / Math.max(1, count - 1);
+    const placed = [
+      ...before.map((dateKey, i) => ({ dateKey, slot: i - before.length })),
+      ...after.map((dateKey, i) => ({ dateKey, slot: count + i })),
+    ];
+    const seen = new Set();
+    for (const { dateKey, slot } of placed) {
+      seen.add(dateKey);
+      let b = buds.get(dateKey);
+      if (!b) {
+        b = h('button', 'g-focus gs-month-bud', { type: 'button', 'data-bud': dateKey, 'aria-label': `${longDateLabel(dateKey)}, ${t(slot < 0 ? 'previous month' : 'next month')}` });
+        b.append(h('span', 'gs-month-bud-shape', { 'aria-hidden': 'true' }));
+        b.addEventListener('click', () => props.onFocusDay(dateKey));
+        buds.set(dateKey, b);
+      }
+      // petalAngle's half fan, continued past its ends at a tighter spacing (the stem leaves the
+      // hub just past the last petal); buds sit by the petal tips.
+      const off = slot < 0 ? slot + 1 : slot - count;
+      const edge = slot < 0 ? 0 : count - 1;
+      const angle = -4 - edge * step - (slot < 0 ? -1 : 1) * (BUD_GAP + Math.abs(off) * BUD_STEP) + layout.turn;
+      const c = bloomPoint(layout, angle, 80);
+      const size = Math.max(24, Math.min(34, BUD_STEP * Math.PI / 180 * 80 * layout.k));
+      b.classList.toggle('is-off', dimmed);
+      b.tabIndex = dimmed ? -1 : 0;
+      // Like the petal twins, the box's long side runs along the petal's direction.
+      Object.assign(b.style, { left: px(c.x - size / 2), top: px(c.y - size * 0.8), width: px(size), height: px(size * 1.6), transform: `rotate(${angle}deg)` });
+      if (!b.parentNode) twinsHost.append(b);
+    }
+    for (const [key, b] of buds) if (!seen.has(key)) { b.remove(); buds.delete(key); }
   }
 
   function followFocus() {
@@ -693,6 +747,7 @@ export function createMonthBloom(ctx, initialProps) {
     const focusIndex = focusDay ? petals.findIndex(p => p.dateKey === focusDay) : -1;
     const currentIndex = Math.max(0, focusIndex);
     const current = petals[currentIndex];
+    el.classList.toggle('is-before-map', isBeforeMap(props.monthKey, props.firstMonth));
     const label = `${t(info.nameNominative)} ${info.year}`;
     el.setAttribute('aria-label', `${label}, ${t('days')}`);
     srTitle.textContent = label;
@@ -700,7 +755,7 @@ export function createMonthBloom(ctx, initialProps) {
     // Day panel.
     const panelProps = {
       box, tone: info.tone, monthKey: props.monthKey, monthName: info.nameNominative, year: info.year, petals, current, currentIndex,
-      mapName: props.mapName,
+      mapName: props.mapName, walk: props.walk, beforeMap: isBeforeMap(props.monthKey, props.firstMonth),
       onStepDay: props.onStepDay, onEditMap: props.onEditMap,
       entry: entries[current.dateKey], compact, height, dimmed, onFocusDay: props.onFocusDay, onOpenDay: props.onOpenDay,
       onOpenChart: props.onOpenChart,

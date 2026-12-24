@@ -4,7 +4,7 @@
 // is not menstruation. Nothing here predicts or scores anything.
 
 import {
-  addDays, dayDifference, dayKeysOfMonth, daysInMonth, longDateLabel, monthKeyOf, monthLabel,
+  addDays, addMonths, dayDifference, dayKeysOfMonth, daysInMonth, longDateLabel, monthKeyOf, monthLabel,
   MONTHS_NOMINATIVE, parseMonthKey, todayKey, weekdayIndex,
 } from './dates.js';
 import { getLanguage, getLocale, t } from '../../i18n.js';
@@ -164,6 +164,44 @@ export function mapFoundingMonth(map, fallback) {
   const first = Object.keys(map.entries || {}).filter(key => hasRecord(map.entries[key])).sort()[0];
   return first ? monthKeyOf(first) : fallback;
 }
+
+/**
+ * The first month of a map: the earlier of the month it was founded in and its first record
+ * (an earlier day written later moves it back). Null for a map with neither.
+ */
+export function mapFirstMonth(map) {
+  const created = String(map?.createdAt ?? '');
+  const founded = /^\d{4}-\d{2}/.test(created) ? created.slice(0, 7) : null;
+  const entries = map?.entries || {};
+  const first = Object.keys(entries).filter(key => hasRecord(entries[key])).sort()[0];
+  const recorded = first ? monthKeyOf(first) : null;
+  return [founded, recorded].filter(Boolean).sort()[0] ?? null;
+}
+
+/**
+ * How far the flower and the day page may walk (Patrik, 2026-12-24): back to the 1st of the month
+ * before the map's first month (one empty month "before the map", where a record extends the
+ * map), forward to today.
+ */
+export function walkBounds(firstMonth, today = todayKey()) {
+  return { min: `${addMonths(firstMonth ?? monthKeyOf(today), -1)}-01`, max: today };
+}
+
+/**
+ * Buds at the open flower's ends: up to `count` nearest days (the flower shows two) of the previous month (before petal 1)
+ * and of the next month (after the last petal) that the walk may reach. They work like the
+ * neighbouring months' grey days in the classic calendar: picking one turns the flower to it.
+ */
+export function neighbourBuds(monthKey, { min, max }, count = 3) {
+  const first = `${monthKey}-01`;
+  const last = `${monthKey}-${String(daysInMonth(monthKey)).padStart(2, '0')}`;
+  const before = Array.from({ length: count }, (_, i) => addDays(first, i - count)).filter(key => key >= min);
+  const after = Array.from({ length: count }, (_, i) => addDays(last, i + 1)).filter(key => key <= max);
+  return { before, after };
+}
+
+/** True for a month before the map's first month: shown, but not part of the map until a record. */
+export const isBeforeMap = (monthKey, firstMonth) => Boolean(firstMonth) && monthKey < firstMonth;
 
 /** Facts about one map for its flower and caption; nothing is predicted or scored. */
 export function mapInfo(map, { activeMapId = null, today = todayKey() } = {}) {

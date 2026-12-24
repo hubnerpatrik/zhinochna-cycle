@@ -1,9 +1,10 @@
 // garden/spring/nav-store.js — where the visitor is on the one continuous canvas.
 // ─────────────────────────────────────────────
 //   title → garden (line of map flowers + a plus) → month (plucked map, petals = days of one
-//   month) → day (page). A flower is one calendar month (Patrik, 2026-12-23): stepping days, on
-//   the flower or on the day page, stops at its first and last petal. Other months of a map are
-//   reached through the chart, which steps whole cycles and moves the flower with them.
+//   month) → day (page). A flower is one calendar month; stepping days, on the flower or on the
+//   day page, walks past its first or last petal into the neighbouring month and the flower
+//   follows (Patrik, 2026-12-24, as the classic calendar). The walk ends at today and at the
+//   month before the map's first month (walkBounds), so an empty month never seems to be stored.
 //   The temperature chart is a side page of the month: chart → back → month. It shows one cycle;
 //   stepping to another cycle moves the flower behind it to the month that cycle fills most.
 //   A day opened from the chart returns to the chart: chart → day → back → chart.
@@ -11,14 +12,16 @@
 // A tiny observable store (the prototype used zustand): get(), set(patch), subscribe(fn).
 
 import { addDays, monthKeyOf, todayKey } from './dates.js';
+import { walkBounds } from './garden-model.js';
 
 /** The parts of a nav state worth keeping when the stage is rebuilt (e.g. a language change). */
 const KEPT = ['scene', 'focusMap', 'openMap', 'openMonth', 'focusDay', 'openDay', 'dayReturn', 'chartCycle', 'ambientPaused'];
 
 /**
  * gardenKeys() lists the garden line (map ids, then the plus), so focus steps stay on it.
+ * firstMonth() is the open map's first month (mapFirstMonth), which bounds the day walk.
  */
-export function createNavStore({ today = todayKey, gardenKeys = () => [], initial = null } = {}) {
+export function createNavStore({ today = todayKey, gardenKeys = () => [], firstMonth = () => null, initial = null } = {}) {
   let state = {
     scene: 'title',
     /** Key (map id or the plus) centred on the garden line. */
@@ -52,6 +55,8 @@ export function createNavStore({ today = todayKey, gardenKeys = () => [], initia
   }
   const subscribe = fn => { listeners.add(fn); return () => listeners.delete(fn); };
   const currentMonth = () => monthKeyOf(today());
+  /** A day the flower may show: not before walkBounds' first day, in a month that has started. */
+  const canWalkTo = dateKey => dateKey >= walkBounds(firstMonth(), today()).min && monthKeyOf(dateKey) <= currentMonth();
 
   const actions = {
     setDayGuard: guard => set({ dayGuard: guard }),
@@ -82,26 +87,27 @@ export function createNavStore({ today = todayKey, gardenKeys = () => [], initia
       set({ scene: 'month', direction: 1, focusMap: mapId, openMap: mapId, openMonth: month, focusDay, openDay: null });
     },
 
-    /** Walks the highlighted day by `delta` days inside the open month (its edges stop it). */
+    /** Walks the highlighted day by `delta` days; past the month's edge the flower follows. */
     stepFocusDay(delta) {
       if (!state.openMonth) return;
       const from = state.focusDay && monthKeyOf(state.focusDay) === state.openMonth ? state.focusDay : `${state.openMonth}-01`;
-      const next = addDays(from, delta);
-      if (monthKeyOf(next) !== state.openMonth) return;
-      set({ focusDay: next });
+      actions.setFocusDay(addDays(from, delta));
     },
 
-    setFocusDay: dateKey => set({ focusDay: dateKey }),
+    /** Highlights a day (a petal, or a bud of a neighbouring month, which turns the flower to it). */
+    setFocusDay(dateKey) {
+      if (!canWalkTo(dateKey)) return;
+      set({ focusDay: dateKey, openMonth: monthKeyOf(dateKey) });
+    },
 
     openDayPage(dateKey, returnTo = null) {
       if (dateKey > today()) return;
       set({ scene: 'day', direction: 1, openDay: dateKey, focusDay: dateKey, dayReturn: returnTo, openMonth: monthKeyOf(dateKey) });
     },
 
-    /** Move the open day page to another day of the same month (no future) without leaving the page. */
+    /** Move the open day page to another day (no future, not past walkBounds) without leaving the page. */
     shiftOpenDay(dateKey) {
-      if (dateKey > today()) return;
-      if (state.openDay && monthKeyOf(dateKey) !== monthKeyOf(state.openDay)) return;
+      if (dateKey > today() || !canWalkTo(dateKey)) return;
       set({ openDay: dateKey, focusDay: dateKey, openMonth: monthKeyOf(dateKey) });
     },
 

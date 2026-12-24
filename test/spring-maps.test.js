@@ -4,7 +4,7 @@ import { MemoryStorage } from './setup.js';
 globalThis.localStorage = new MemoryStorage();
 const { store } = await import('../store.js');
 const { readMaps, createGardenMap, renameGardenMap, closeGardenMap, reopenGardenMap, deleteGardenMap, restoreGardenMap } = await import('../garden/spring/records.js');
-const { ADD_MAP_KEY, mapFlowerLabel, mapFlowers, mapLayoutId } = await import('../garden/spring/garden-model.js');
+const { ADD_MAP_KEY, mapFlowerLabel, mapFlowers, mapLayoutId, walkBounds, neighbourBuds, isBeforeMap } = await import('../garden/spring/garden-model.js');
 const { createNavStore } = await import('../garden/spring/nav-store.js');
 
 const TODAY = '2026-12-18';
@@ -113,26 +113,52 @@ test('the garden line steps over maps and the plus at its end', () => {
   assert.equal(nav.get().focusMap, 'b', 'back returns to the map that was opened');
 });
 
-test('a flower is one month: stepping days stops at its first and last petal', () => {
-  const nav = createNavStore({ today: () => TODAY, gardenKeys: () => ['a'] });
+test('a flower follows the day into the neighbouring month, one month before the map at most', () => {
+  let first = '2026-12';
+  const nav = createNavStore({ today: () => TODAY, gardenKeys: () => ['a'], firstMonth: () => first });
   assert.equal(typeof nav.shiftMonth, 'undefined', 'a map flower has no month switch');
   nav.pluckMap('a', '2026-12');
   assert.equal(nav.get().focusDay, TODAY, 'the current month lifts today');
-  nav.setFocusDay('2026-12-02');
+  nav.setFocusDay('2026-12-01');
   nav.stepFocusDay(-1);
-  assert.equal(nav.get().focusDay, '2026-12-01');
+  assert.equal(nav.get().focusDay, '2026-11-30', 'Previous day on the 1st goes to the last day of the month before');
+  assert.equal(nav.get().openMonth, '2026-11', 'and the flower turns to that month');
+  nav.stepFocusDay(1);
+  assert.deepEqual([nav.get().focusDay, nav.get().openMonth], ['2026-12-01', '2026-12']);
+  nav.setFocusDay('2026-11-01');
   nav.stepFocusDay(-1);
-  assert.equal(nav.get().focusDay, '2026-12-01', 'Previous day on the 1st stays on the 1st');
-  assert.equal(nav.get().openMonth, '2026-12', 'the flower never turns to November');
+  assert.deepEqual([nav.get().focusDay, nav.get().openMonth], ['2026-11-01', '2026-11'], 'one empty month before the map, no further');
+  nav.setFocusDay('2026-10-31');
+  assert.equal(nav.get().focusDay, '2026-11-01', 'a bud past that edge is not offered either');
+  first = '2026-11';
+  nav.stepFocusDay(-1);
+  assert.deepEqual([nav.get().focusDay, nav.get().openMonth], ['2026-10-31', '2026-10'], 'a record in November moves the edge a month back');
+  nav.pluckMap('a', '2026-12');
   nav.setFocusDay('2026-12-31');
   nav.stepFocusDay(1);
-  assert.equal(nav.get().focusDay, '2026-12-31', 'Next day on the last petal stays there');
-  assert.equal(nav.get().openMonth, '2026-12');
+  assert.deepEqual([nav.get().focusDay, nav.get().openMonth], ['2026-12-31', '2026-12'], 'a month that has not started stays shut');
+  first = '2026-12';
   nav.openDayPage('2026-12-01');
   nav.shiftOpenDay('2026-11-30');
-  assert.equal(nav.get().openDay, '2026-12-01', 'the day page stays in the flower\'s month too');
-  nav.shiftOpenDay('2026-12-02');
-  assert.equal(nav.get().openDay, '2026-12-02');
+  assert.deepEqual([nav.get().openDay, nav.get().openMonth], ['2026-11-30', '2026-11'], 'the day page crosses the edge too');
+  nav.shiftOpenDay('2026-10-31');
+  assert.equal(nav.get().openDay, '2026-11-30', 'but not past the month before the map');
   nav.shiftOpenDay('2026-12-19');
-  assert.equal(nav.get().openDay, '2026-12-02', 'and never opens a future day');
+  assert.equal(nav.get().openDay, '2026-11-30', 'and never opens a future day');
+});
+
+test('walk bounds: from the month before the map\'s first month to today', () => {
+  assert.deepEqual(walkBounds('2026-12', TODAY), { min: '2026-11-01', max: TODAY });
+  assert.deepEqual(walkBounds(null, TODAY), { min: '2026-11-01', max: TODAY }, 'a map without a first month starts this month');
+});
+
+test('buds at the flower\'s ends: the neighbouring months\' nearest days inside the walk', () => {
+  const bounds = walkBounds('2026-11', TODAY);
+  assert.deepEqual(neighbourBuds('2026-11', bounds), { before: ['2026-10-29', '2026-10-30', '2026-10-31'], after: ['2026-12-01', '2026-12-02', '2026-12-03'] });
+  assert.deepEqual(neighbourBuds('2026-10', bounds).before, [], 'no bud before the month before the map');
+  assert.deepEqual(neighbourBuds('2026-12', bounds).after, [], 'no bud for a month that has not started');
+  assert.deepEqual(neighbourBuds('2026-12', walkBounds('2026-12', '2027-01-02')).after, ['2027-01-01', '2027-01-02'], 'and none for a future day');
+  assert.equal(isBeforeMap('2026-10', '2026-11'), true);
+  assert.equal(isBeforeMap('2026-11', '2026-11'), false);
+  assert.equal(isBeforeMap('2026-11', null), false);
 });

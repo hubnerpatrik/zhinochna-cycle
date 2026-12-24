@@ -8,7 +8,7 @@
 
 import { t } from '../../i18n.js';
 import { daysInMonth, monthKeyOf, todayKey } from './dates.js';
-import { ADD_MAP_KEY, mapInfo, mapName, monthInfo, paintTone } from './garden-model.js';
+import { ADD_MAP_KEY, mapFirstMonth, mapInfo, mapName, monthInfo, paintTone, walkBounds } from './garden-model.js';
 import { bloomLayout } from './geometry.js';
 import { MENU_ACCENTS, TONE_COLORS } from './palette.js';
 import { prefersReducedMotion } from './motion.js';
@@ -80,7 +80,8 @@ export function createSpringStage({
 } = {}) {
   let maps = readMaps();
   let mapId = activeMapId();
-  const nav = createNavStore({ initial: initialNav, gardenKeys: () => [...maps.map(m => m.id), ADD_MAP_KEY] });
+  const activeFirstMonth = () => { const map = maps.find(m => m.id === mapId); return map ? mapFirstMonth(map) : null; };
+  const nav = createNavStore({ initial: initialNav, gardenKeys: () => [...maps.map(m => m.id), ADD_MAP_KEY], firstMonth: activeFirstMonth });
   if (!nav.get().focusMap) nav.set({ focusMap: mapId });
   // Browser Back / the phone's back gesture walk the scenes (started and stopped with the keys).
   const navHistory = createNavHistory({ nav });
@@ -323,7 +324,9 @@ export function createSpringStage({
     const s = nav.get();
     const activeMap = maps.find(m => m.id === mapId);
     // A flower's heart wears its map's founding month; the paint round it wears today's month.
-    const common = { viewport, entries, hubTone: activeMap ? mapInfo(activeMap, { activeMapId: mapId }).hubTone : paintTone() };
+    const firstMonth = activeFirstMonth();
+    // walkBounds: how far Previous / Next day and the flower's buds may go (month before the map … today).
+    const common = { viewport, entries, firstMonth, walk: walkBounds(firstMonth), hubTone: activeMap ? mapInfo(activeMap, { activeMapId: mapId }).hubTone : paintTone() };
     const bloomMonth = s.scene === 'month' || s.scene === 'day' ? s.openMonth : null;
     stage.dataset.ambient = s.ambientPaused ? 'paused' : 'running';
     stage.dataset.scene = s.scene;
