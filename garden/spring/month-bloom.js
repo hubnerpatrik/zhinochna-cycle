@@ -4,14 +4,14 @@
 // petal twins laid over the drawn petals, and a white paper panel on the left with the lifted
 // day in huge Didone numerals.
 // The panel's head names the map (with Edit: rename, close, delete) and the month shown. The month
-// is no control: Previous / Next day walk past the month's edge and the flower follows the day.
+// is no control: a flower is one month, and Previous / Next day stop at its first and last petal.
 //   createMonthBloom(ctx, props) → { el, update(props), leave() }
 //   props = { mapId, mapName, monthKey, focusDay, dimmed, onFocusDay, onOpenDay, onOpenChart,
 //             onStepDay(delta), onEditMap, viewport, entries }
 // The shared flower element is claimed through ctx.layout.morph(mapLayoutId(mapId), layer).
 
 import { t } from '../../i18n.js';
-import { WEEKDAYS, addMonths, monthKeyOf, todayKey } from './dates.js';
+import { WEEKDAYS } from './dates.js';
 import { mapLayoutId, monthInfo, monthPetals } from './garden-model.js';
 import { bloomLayout, bloomPoint, petalAngle } from './geometry.js';
 import {
@@ -512,8 +512,9 @@ function createDayPanel(initial) {
       parts.open.prepend(parts.openBrush);
       parts.brushKey = brushKey;
     }
-    // Past the last petal the next month opens, unless it has not started yet.
-    parts.next.disabled = s.currentIndex >= s.petals.length - 1 && !s.canShiftForward;
+    // A flower is one month: the steps stop at its first and last petal.
+    parts.prev.disabled = s.currentIndex <= 0;
+    parts.next.disabled = s.currentIndex >= s.petals.length - 1;
 
     // Wipe in / out whenever the panel is dimmed or restored.
     if (lastDimmed !== s.dimmed) {
@@ -699,7 +700,7 @@ export function createMonthBloom(ctx, initialProps) {
     // Day panel.
     const panelProps = {
       box, tone: info.tone, monthKey: props.monthKey, monthName: info.nameNominative, year: info.year, petals, current, currentIndex,
-      mapName: props.mapName, canShiftForward: addMonths(props.monthKey, 1) <= monthKeyOf(todayKey()),
+      mapName: props.mapName,
       onStepDay: props.onStepDay, onEditMap: props.onEditMap,
       entry: entries[current.dateKey], compact, height, dimmed, onFocusDay: props.onFocusDay, onOpenDay: props.onOpenDay,
       onOpenChart: props.onOpenChart,

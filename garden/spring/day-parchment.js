@@ -525,7 +525,9 @@ export function createDayParchment(ctx, initialProps) {
       v.cycleKey = cycleDay;
       v.cycleSlot.replaceChildren(...(cycleDay != null ? [createSkewTag({ text: `${t('Cycle day')} ${cycleDay}`, tone: 'ink' }).el] : []));
     }
-    v.next.disabled = addDays(dateKey, 1) > today;
+    // A day page belongs to its month's flower: Previous / Next stop at the month's edges.
+    v.prev.disabled = monthKeyOf(addDays(dateKey, -1)) !== monthKeyOf(dateKey);
+    v.next.disabled = addDays(dateKey, 1) > today || monthKeyOf(addDays(dateKey, 1)) !== monthKeyOf(dateKey);
     v.blotA.update?.({ color: tone.accent });
     v.emblemBlot?.update?.({ color: tone.tint });
     if (v.tagNum) { v.tagNum.textContent = String(date.getDate()); v.tagWeek.textContent = t(weekday); }

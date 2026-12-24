@@ -1,9 +1,9 @@
 // garden/spring/nav-store.js — where the visitor is on the one continuous canvas.
 // ─────────────────────────────────────────────
 //   title → garden (line of map flowers + a plus) → month (plucked map, petals = days of one
-//   month) → day (page). A map's flower is not flipped through months (Patrik, 2026-12-23): it
-//   shows the month of the day you are on, so walking past the first or last petal carries the
-//   flower into the neighbouring month, as the day page and the chart already do.
+//   month) → day (page). A flower is one calendar month (Patrik, 2026-12-23): stepping days, on
+//   the flower or on the day page, stops at its first and last petal. Other months of a map are
+//   reached through the chart, which steps whole cycles and moves the flower with them.
 //   The temperature chart is a side page of the month: chart → back → month. It shows one cycle;
 //   stepping to another cycle moves the flower behind it to the month that cycle fills most.
 //   A day opened from the chart returns to the chart: chart → day → back → chart.
@@ -82,16 +82,13 @@ export function createNavStore({ today = todayKey, gardenKeys = () => [], initia
       set({ scene: 'month', direction: 1, focusMap: mapId, openMap: mapId, openMonth: month, focusDay, openDay: null });
     },
 
-    /**
-     * Walks the highlighted day by `delta` days; past the month's first or last petal the flower
-     * follows into that month. Months that have not started stay shut.
-     */
+    /** Walks the highlighted day by `delta` days inside the open month (its edges stop it). */
     stepFocusDay(delta) {
       if (!state.openMonth) return;
       const from = state.focusDay && monthKeyOf(state.focusDay) === state.openMonth ? state.focusDay : `${state.openMonth}-01`;
       const next = addDays(from, delta);
-      if (monthKeyOf(next) > currentMonth()) return;
-      set({ focusDay: next, openMonth: monthKeyOf(next) });
+      if (monthKeyOf(next) !== state.openMonth) return;
+      set({ focusDay: next });
     },
 
     setFocusDay: dateKey => set({ focusDay: dateKey }),
@@ -101,9 +98,10 @@ export function createNavStore({ today = todayKey, gardenKeys = () => [], initia
       set({ scene: 'day', direction: 1, openDay: dateKey, focusDay: dateKey, dayReturn: returnTo, openMonth: monthKeyOf(dateKey) });
     },
 
-    /** Move the open day page to a neighbouring day without leaving the page. */
+    /** Move the open day page to another day of the same month (no future) without leaving the page. */
     shiftOpenDay(dateKey) {
       if (dateKey > today()) return;
+      if (state.openDay && monthKeyOf(dateKey) !== monthKeyOf(state.openDay)) return;
       set({ openDay: dateKey, focusDay: dateKey, openMonth: monthKeyOf(dateKey) });
     },
 

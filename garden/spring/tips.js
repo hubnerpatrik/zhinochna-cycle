@@ -23,7 +23,7 @@ export const GARDEN_TIPS = Object.freeze({
   garden: {
     title: 'Your garden',
     steps: [
-      'Each flower is one of your maps. Click a flower to open its months.',
+      'Each flower is one of your maps. Click a flower to open it.',
       'Edit by a flower renames, closes or deletes the map; the + flower starts a new one.',
       'The top bar has import & export, What\'s new, the language and the way back to Classic view.',
     ],
@@ -33,14 +33,14 @@ export const GARDEN_TIPS = Object.freeze({
     steps: [
       'The flower is one month of the map: each petal is one day, numbered by the day of the cycle.',
       'The marks on a petal are your own records, as in the classic legend: menstruation, spotting, fertile day, influence factors, sex and additional symptoms. The ring at a petal\'s tip is today.',
-      'Click a petal to record that day. The wheel or the arrow keys turn the flower on into the next or previous month; Graph opens the temperature chart.',
+      'Click a petal to record that day. The wheel or the arrow keys move along the petals of this month; Graph opens the temperature chart, where the arrows step to the map\'s other cycles and months.',
     ],
   },
   day: {
     title: 'A day',
     steps: [
       'Fill in what you observed and press Save. Leaving with unsaved changes asks first.',
-      'Previous and Next move to the neighbouring days. BBT, mucus and cervix markers are set on the chart.',
+      'Previous and Next move to the neighbouring days of the month. BBT, mucus and cervix markers are set on the chart.',
     ],
   },
   chart: {

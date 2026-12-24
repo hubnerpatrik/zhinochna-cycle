@@ -113,30 +113,26 @@ test('the garden line steps over maps and the plus at its end', () => {
   assert.equal(nav.get().focusMap, 'b', 'back returns to the map that was opened');
 });
 
-test('inside a map the flower follows the day: no month switching, the days walk across months', () => {
+test('a flower is one month: stepping days stops at its first and last petal', () => {
   const nav = createNavStore({ today: () => TODAY, gardenKeys: () => ['a'] });
   assert.equal(typeof nav.shiftMonth, 'undefined', 'a map flower has no month switch');
   nav.pluckMap('a', '2026-12');
   assert.equal(nav.get().focusDay, TODAY, 'the current month lifts today');
-  nav.setFocusDay('2026-12-31');
-  nav.stepFocusDay(1);
-  assert.equal(nav.get().openMonth, '2026-12', 'a month that has not started cannot be opened');
-  assert.equal(nav.get().focusDay, '2026-12-31');
   nav.setFocusDay('2026-12-02');
   nav.stepFocusDay(-1);
-  assert.equal(nav.get().focusDay, '2026-12-01', 'inside the month only the petal moves');
-  assert.equal(nav.get().openMonth, '2026-12');
-  nav.stepFocusDay(-1);
-  assert.equal(nav.get().openMonth, '2026-11', 'past the first petal the flower turns to the month before');
-  assert.equal(nav.get().focusDay, '2026-11-30');
-  nav.stepFocusDay(1);
-  assert.equal(nav.get().openMonth, '2026-12', 'and past the last petal back to the next one');
   assert.equal(nav.get().focusDay, '2026-12-01');
-  for (let i = 0; i < 400; i += 1) nav.stepFocusDay(-1);
-  assert.equal(nav.get().openMonth, '2025-10', 'there is no lower bound');
-  nav.openDayPage('2024-12-01');
-  nav.shiftOpenDay('2024-11-30');
-  assert.equal(nav.get().openMonth, '2024-11', 'the day page walks into an earlier month');
+  nav.stepFocusDay(-1);
+  assert.equal(nav.get().focusDay, '2026-12-01', 'Previous day on the 1st stays on the 1st');
+  assert.equal(nav.get().openMonth, '2026-12', 'the flower never turns to November');
+  nav.setFocusDay('2026-12-31');
+  nav.stepFocusDay(1);
+  assert.equal(nav.get().focusDay, '2026-12-31', 'Next day on the last petal stays there');
+  assert.equal(nav.get().openMonth, '2026-12');
+  nav.openDayPage('2026-12-01');
+  nav.shiftOpenDay('2026-11-30');
+  assert.equal(nav.get().openDay, '2026-12-01', 'the day page stays in the flower\'s month too');
+  nav.shiftOpenDay('2026-12-02');
+  assert.equal(nav.get().openDay, '2026-12-02');
   nav.shiftOpenDay('2026-12-19');
-  assert.equal(nav.get().openDay, '2024-11-30', 'but not into the future');
+  assert.equal(nav.get().openDay, '2026-12-02', 'and never opens a future day');
 });
