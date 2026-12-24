@@ -527,9 +527,10 @@ export function createDayParchment(ctx, initialProps) {
       v.cycleKey = cycleDay;
       v.cycleSlot.replaceChildren(...(cycleDay != null ? [createSkewTag({ text: `${t('Cycle day')} ${cycleDay}`, tone: 'ink' }).el] : []));
     }
-    // A day page belongs to its month's flower: Previous / Next stop at the month's edges.
-    v.prev.disabled = monthKeyOf(addDays(dateKey, -1)) !== monthKeyOf(dateKey);
-    v.next.disabled = addDays(dateKey, 1) > today || monthKeyOf(addDays(dateKey, 1)) !== monthKeyOf(dateKey);
+    // Previous / Next cross into the neighbouring month, as far as the walk goes (walkBounds).
+    const walk = state.props.walk;
+    v.prev.disabled = Boolean(walk) && addDays(dateKey, -1) < walk.min;
+    v.next.disabled = addDays(dateKey, 1) > today;
     v.blotA.update?.({ color: tone.accent });
     v.emblemBlot?.update?.({ color: tone.tint });
     if (v.tagNum) { v.tagNum.textContent = String(date.getDate()); v.tagWeek.textContent = t(weekday); }
@@ -561,7 +562,7 @@ export function createDayParchment(ctx, initialProps) {
       v.petal.update({ color: PETAL_PAPER, length, marks });
     }
 
-    wheel.update({ dateKey, entries, viewport });
+    wheel.update({ dateKey, entries, viewport, hubTone: state.props.hubTone });
 
     /* Form and save bar. */
     v.form.sync(state.draft);

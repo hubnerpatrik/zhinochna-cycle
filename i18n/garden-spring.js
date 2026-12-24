@@ -56,6 +56,9 @@ export const gardenSpringMessages = {
   // Garden scene.
   'Garden of maps': ['Zahrada map', 'Záhrada máp', 'Сад карт'],
   'Map timeline': ['Časová osa map', 'Časová os máp', 'Часова лінія карт'],
+  'Before the map': ['Před mapou', 'Pred mapou', 'До карти'],
+  'previous month': ['předchozí měsíc', 'predchádzajúci mesiac', 'попередній місяць'],
+  'next month': ['další měsíc', 'ďalší mesiac', 'наступний місяць'],
   'Map': ['Mapa', 'Mapa', 'Карта'],
   'Rename': ['Přejmenovat', 'Premenovať', 'Перейменувати'],
   'Rename map': ['Přejmenovat mapu', 'Premenovať mapu', 'Перейменувати карту'],

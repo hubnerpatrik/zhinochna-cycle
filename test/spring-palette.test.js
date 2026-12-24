@@ -29,12 +29,14 @@ test('every calendar month has a readable colour family of its own', () => {
   assert.equal(accents.size, 12, 'no two months share their main colour');
 });
 
-test('a map flower wears the colour of the month it was founded in', () => {
+test('a map flower\'s heart wears the month it was founded in, its paint today\'s month', () => {
   const today = '2026-12-18';
   assert.equal(mapFoundingMonth({ createdAt: '2026-10-03T08:00:00.000Z', entries: {} }, '2026-12'), '2026-10');
   assert.equal(mapFoundingMonth({ entries: { '2024-03-09': { temp: 36.5 } } }, '2026-12'), '2024-03', 'an import without a date: its first record');
   assert.equal(mapFoundingMonth({ entries: {} }, '2026-12'), '2026-12');
   const info = mapInfo({ id: 'a', createdAt: '2026-10-03T08:00:00.000Z', entries: { '2026-12-01': { temp: 36.5 } } }, { activeMapId: 'a', today });
   assert.equal(info.monthKey, '2026-12', 'it still shows the current month');
-  assert.equal(info.tone, 'month-10', 'but keeps its founding colour');
+  assert.equal(info.hubTone, 'month-10', 'its heart keeps the founding colour');
+  assert.equal(info.tone, 'month-12', 'the paint round it follows today');
+  assert.equal(mapInfo({ id: 'b', createdAt: '2026-10-03T08:00:00.000Z', entries: {} }, { today: '2027-01-05' }).tone, 'month-1');
 });

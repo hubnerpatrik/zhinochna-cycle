@@ -6,7 +6,7 @@
 // numeral of today's day. The logo is the active map's shared element (mapLayoutId), so entering the
 // garden morphs it into its place on the garden line instead of fading it.
 //
-//   createTitleScreen(ctx, { onEnter, onToday, onProfile, viewport, entries }) → { el, update(props), leave() }
+//   createTitleScreen(ctx, { onEnter, onToday, onProfile, viewport, entries, hubTone }) → { el, update(props), leave() }
 //
 // Enter: everything plays from "hidden" to "shown" (coming back from the garden ×0.8, no logo
 // intro). Leave: letters scatter, a splash of the selected colour bursts behind the menu, the
@@ -152,6 +152,7 @@ export function createTitleScreen(ctx, initialProps) {
       month,
       petals,
       tone,
+      hubTone: props.hubTone ?? tone,
       recorded: petals.filter(p => p.hasRecord).length,
       cycleDay: cycleDayOf(today, cycleStarts(entries)),
       dayNumber: Number(today.slice(8)),
@@ -472,10 +473,10 @@ export function createTitleScreen(ctx, initialProps) {
 
   function renderLogo() {
     if (!gerbera) {
-      gerbera = createGerbera({ petals: state.petals, tone: state.tone, mode: 'full', marks: true, unfurlStagger: true, className: 'gs-title-fill' });
+      gerbera = createGerbera({ petals: state.petals, tone: state.hubTone, mode: 'full', marks: true, unfurlStagger: true, className: 'gs-title-fill' });
       logoSway.appendChild(gerbera.el);
     } else {
-      gerbera.update({ petals: state.petals, tone: state.tone });
+      gerbera.update({ petals: state.petals, tone: state.hubTone });
     }
     const id = mapLayoutId(props.mapId);
     if (id !== flowerId) {

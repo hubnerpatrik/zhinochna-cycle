@@ -23,6 +23,42 @@
 .gs-month-twin.is-future { cursor: default; }
 .gs-month-twin.is-off { pointer-events: none; }
 
+/* One mark for each neighbouring month past the fan's ends (the classic calendar's grey days):
+   an ink diamond with an arrowhead and an upright ink tag naming the day; a click turns the
+   flower to that month. The button is a zero-size anchor; the mark and the tag hang from it. */
+.gs-month-bud {
+  position: absolute; width: 0; height: 0; padding: 0; background: transparent; overflow: visible;
+  pointer-events: auto; cursor: pointer;
+}
+.gs-month-bud.is-off { pointer-events: none; opacity: 0; }
+.gs-month-bud-mark {
+  position: absolute; left: 0; top: 0; width: 30px; height: 30px; translate: -50% -50%;
+  display: grid; place-items: center; color: var(--g-snow);
+}
+/* The diamond behind the glyph: the rail's ink diamond, with the crimson offset of the tags. */
+.gs-month-bud-mark::before {
+  content: ''; position: absolute; inset: 4px; rotate: 45deg;
+  background: var(--g-ink); box-shadow: 3px 3px 0 var(--g-crimson);
+  transition: background-color 160ms ease-out;
+}
+.gs-month-bud.is-tag-only .gs-month-bud-mark { display: none; }
+.gs-month-bud-glyph { position: relative; width: 14px; height: 14px; }
+@media (hover: hover) { .gs-month-bud:hover .gs-month-bud-mark::before { background: var(--g-crimson); box-shadow: 3px 3px 0 var(--g-ink); } }
+.gs-month-bud-tag {
+  position: absolute; left: 0; top: 0; padding: 3px 9px; white-space: nowrap;
+  font-family: var(--g-font-text); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--g-snow); background: var(--g-ink); box-shadow: 3px 3px 0 var(--g-crimson);
+  transition: box-shadow 160ms ease-out, background-color 160ms ease-out;
+}
+@media (hover: hover) { .gs-month-bud:hover .gs-month-bud-tag { background: var(--g-crimson); box-shadow: 3px 3px 0 var(--g-ink); } }
+.gs-month-bud:focus-visible .gs-month-bud-tag { outline: 2px solid var(--g-ink); outline-offset: 3px; }
+
+/* A month before the map's first month: there, but faded until something is recorded in it. */
+.is-before-map .gs-month-flowerbox > .gs-month-fill { opacity: 0.7; }
+.gs-month-before { margin-left: 0.5rem; flex-shrink: 0; white-space: nowrap; }
+.gs-month-before-row { margin-top: 6px; }
+.gs-month-before-row .gs-month-before { margin-left: 0; }
+
 /* Day panel. */
 .gs-month-panel { position: absolute; pointer-events: none; }
 .gs-month-panel-paint, .gs-month-panel-paper, .gs-month-sheet { position: absolute; inset: 0; }

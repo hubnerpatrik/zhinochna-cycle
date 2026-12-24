@@ -154,7 +154,7 @@ const flowerName = flower => (flower.isAdd ? t('New map') : mapName(flower.info)
 /** "2026 March – April": the months a map has records in (empty for a map without records). */
 const periodOf = info => formatMonthPeriod(info.first, info.last, getLocale());
 /** The plus at the end of the line (createPlus), hidden while a map is open, never plucked. */
-const ADD_FLOWER = Object.freeze({ key: ADD_MAP_KEY, isAdd: true, seed: 5, petals: null, info: Object.freeze({ tone: 'teal', isActive: false }) });
+const ADD_FLOWER = Object.freeze({ key: ADD_MAP_KEY, isAdd: true, seed: 5, petals: null, info: Object.freeze({ tone: 'teal', hubTone: 'teal', isActive: false }) });
 
 /** Resolves once `el` is in the document (the stage appends it right after creation). */
 function afterMount(el, fn, tries = 10) {
@@ -292,7 +292,7 @@ export function createGardenScene(ctx, initialProps) {
     const { flower, t: tIdx, g } = item;
     const { info, isAdd } = flower;
     const rad = tIdx === 0 ? 7 : 3 + 2.5 * g.k;
-    const tone = TONE_COLORS[info.tone];
+    const tone = TONE_COLORS[info.hubTone];
     const near = Math.abs(tIdx) === 1;
     const { show: showName, fontSize, before } = labelSpec(item, r);
     const hovered = st.hoverKey === flower.key;
@@ -446,7 +446,7 @@ export function createGardenScene(ctx, initialProps) {
     const depth = h('div', 'gs-garden-headdepth');
     const sway = h('div', 'gs-garden-headsway');
     const gerbera = flower.isAdd ? null : createGerbera({
-      petals: flower.petals, tone: flower.info.tone, mode: isReturning ? 'half' : 'full',
+      petals: flower.petals, tone: flower.info.hubTone, mode: isReturning ? 'half' : 'full',
       marks: Math.abs(item.t) <= 1, className: 'gs-garden-gerbera',
     });
     sway.append(gerbera ? gerbera.el : createPlus());
@@ -534,9 +534,9 @@ export function createGardenScene(ctx, initialProps) {
     // flower drawing
     const mode = head.folded ? 'half' : 'full';
     const marksOn = Math.abs(tIdx) <= 1 && !props.dimmed;
-    const sig = `${mode}|${marksOn}|${info.tone}`;
+    const sig = `${mode}|${marksOn}|${info.hubTone}`;
     if (head.gerbera && (head.petalsRef !== flower.petals || head.gerberaSig !== sig)) {
-      if (!first) head.gerbera.update({ petals: flower.petals, tone: info.tone, mode, marks: marksOn });
+      if (!first) head.gerbera.update({ petals: flower.petals, tone: info.hubTone, mode, marks: marksOn });
       head.petalsRef = flower.petals;
       head.gerberaSig = sig;
     }
@@ -708,6 +708,7 @@ export function createGardenScene(ctx, initialProps) {
     cap.tags.replaceChildren(...tags);
   }
 
+
   function exitCaption(cap, r) {
     const jobs = [];
     if (r.reduce) {
@@ -784,7 +785,7 @@ export function createGardenScene(ctx, initialProps) {
         rail.buttons.set(m, b);
       }
       const on = m === props.focusKey;
-      const accent = TONE_COLORS[info.tone];
+      const accent = TONE_COLORS[info.hubTone];
       b.el.setAttribute('aria-label', flowerName(flower));
       setAttrs(b.el, { 'aria-current': on ? 'true' : null, tabindex: on ? '0' : '-1' });
       b.diamond.className = `gs-garden-raildiamond ${isAdd ? 'is-future' : on ? 'is-on' : 'is-off'}`;
