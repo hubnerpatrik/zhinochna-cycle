@@ -2,7 +2,7 @@
    Metaphor's night: the meadow becomes a black painted wall, the line work and every word that
    sits straight on it turn to snow, and the paint blots stay as loud as by day. Panels (day page,
    month card, HUD tags, sheets, tips) stay paper, like the game's white cards over a dark screen,
-   and the chart keeps its own paper look untouched.
+   and the chart page takes the night too (dark-chart.css lightens its dark-on-paper hues).
 
    How: on the stage the light tokens swap (ink ↔ snow, paper → night), then every paper panel
    sets them back. Anything drawn with the tokens follows without its own dark rule. */
@@ -21,7 +21,7 @@ html[data-garden-theme="dark"] .gs-stage {
 /* Paper panels keep the day's tokens. */
 html[data-garden-theme="dark"] :is(
   .gs-hud-button, .gs-hud-plate, .gs-hud-langs, .gs-month-sheet, .gs-month-panel-paper, .gs-day-paper, .gs-day-sheet, .gs-day-form, .gs-day-card,
-  .gs-chart-host, .gs-select-list, .gs-time-panel, .gs-atl-plate
+  .gs-select-list, .gs-time-panel, .gs-atl-plate
 ) {
   --g-paper: #f6f2e9;
   --g-paper-deep: #ebe3d3;
