@@ -75,6 +75,18 @@ export function cycleForMonth(runs, month) {
   return best ?? (runs[0].key > monthEnd(month) ? runs[0] : runs.at(-1));
 }
 
+/**
+ * The run shown: the one holding `cycle` (a run's first day, or any day before the first run,
+ * which shows the first run), else the one `month` opens. Null without runs.
+ */
+export function pickRun(runs, cycle, month) {
+  if (!cycle) return cycleForMonth(runs, month);
+  return runs.findLast(item => item.key <= cycle) ?? runs[0] ?? null;
+}
+
+/** The day before the map's first day: a forgotten day the chart can still open. Null on an empty map. */
+export const earlierDay = runs => (runs.length ? shiftKey(runs[0].key, -1) : null);
+
 /** The month ("YYYY-MM") `run` fills most, the earlier one on a tie: the flower behind its chart. */
 export function cycleMonth(run) {
   const counts = new Map();
