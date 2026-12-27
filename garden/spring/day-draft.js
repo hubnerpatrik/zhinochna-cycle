@@ -5,6 +5,8 @@
 // parseTemp() validates the temperature text. The fields match the classic day editor:
 // bleeding is chosen by its intensity. Chart markers stay on the chart (not part of the draft).
 
+import { MEASUREMENT_TEMPERATURE_RANGE } from '../../core.js';
+
 export const NOTE_MAX = 500;
 
 /** The bleeding kind an intensity stands for, as the classic Period editor stores it. */
@@ -44,9 +46,9 @@ export function toDraft(e) {
   };
 }
 
-// The range a reading may take (the garden's own, wider than classic's 36–43 on purpose).
-const TEMP_MIN = 34;
-const TEMP_MAX = 43;
+// The range a reading may take: the stored range, so storage, exports and the server accept it.
+const TEMP_MIN = MEASUREMENT_TEMPERATURE_RANGE.min;
+const TEMP_MAX = MEASUREMENT_TEMPERATURE_RANGE.max;
 const TEMP_START = 36.5;
 
 /** Accepts "36,5", "36.50", "36"; a null value means "not recorded". */

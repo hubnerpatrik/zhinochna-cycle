@@ -3,7 +3,7 @@
 // One module owns format choice, the embedded backup and import parsing,
 // so the router only confirms and downloads.
 
-import { backupFilename, parseMapBackup, serializeMapBackup } from './backup.js';
+import { backupFilename, parseAnyBackup, parseMapBackup, serializeMapBackup } from './backup.js';
 import { exportFilename, mapCsv, mapPdf, mapXlsx } from './map-export.js';
 import { PDF_BACKUP_END, PDF_BACKUP_START } from './pdf-document.js';
 
@@ -21,16 +21,20 @@ export const MAP_EXPORT_FORMATS = Object.freeze(['json', 'pdf', 'xlsx', 'csv']);
  * Builds one export file. Every format except CSV embeds the same backup, so
  * import restores the map exactly as it was exported.
  */
-export async function exportMap(map, format, { accountProfile = {}, active = false, exportedAt } = {}) {
+/**
+ * `cycleHistory` (buildCycleHistory over the account's maps) gives the PDF and Excel cycle
+ * summary the same numbers as the screen.
+ */
+export async function exportMap(map, format, { accountProfile = {}, active = false, exportedAt, cycleHistory = null } = {}) {
   const backup = () => serializeMapBackup(map, { accountProfile, active, exportedAt });
   switch (format) {
     case 'json':
       return { contents: backup(), mimeType: 'application/json', filename: backupFilename(new Date(), map.name) };
     case 'pdf':
-      return { contents: await mapPdf(map, backup()), mimeType: 'application/pdf', filename: exportFilename(map.name, 'pdf') };
+      return { contents: await mapPdf(map, backup(), { cycleHistory }), mimeType: 'application/pdf', filename: exportFilename(map.name, 'pdf') };
     case 'xlsx':
       return {
-        contents: mapXlsx(map, backup()),
+        contents: mapXlsx(map, backup(), { cycleHistory }),
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         filename: exportFilename(map.name, 'xlsx'),
       };
@@ -44,6 +48,11 @@ export async function exportMap(map, format, { accountProfile = {}, active = fal
 /** Reads a JSON, PDF or Excel export and returns its validated single-map backup state. */
 export async function readMapImport(file) {
   return parseMapBackup(await readImportText(file));
+}
+
+/** Reads an export or a whole-account backup → { kind: "account" | "map", state } (backup.js parseAnyBackup). */
+export async function readImportBackup(file) {
+  return parseAnyBackup(await readImportText(file));
 }
 
 /** The backup JSON embedded in an export file, before validation. */

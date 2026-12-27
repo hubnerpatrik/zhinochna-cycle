@@ -1,0 +1,188 @@
+// Browser smoke tests of the new look's critical flows (?ui=d), against the Vite dev server
+// with the local auth bypass and its seeded demo account. They drive the UI the way a person
+// does and check what was stored (the dev account's localStorage) and what is shown after a
+// reload, so they keep passing when the code behind a flow changes.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { startHarness } from './harness.js';
+
+const MAPS_KEY = 'cycle-development:maps';
+const ACTIVE_KEY = 'cycle-development:activeMapId';
+let harness;
+
+before(async () => { harness = await startHarness(); });
+after(async () => { await harness?.close(); });
+
+/** A fresh demo account in the new look, English, tips off, reduced motion (faster, same flows). */
+async function openGarden({ width = 1440, height = 900 } = {}) {
+  const context = await harness.browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', acceptDownloads: true });
+  await context.addInitScript(() => {
+    if (sessionStorage.getItem('e2e-seeded')) return;
+    sessionStorage.setItem('e2e-seeded', '1');
+    localStorage.setItem('cycle-app-language', 'en');
+    localStorage.setItem('cycle-garden-tips', JSON.stringify({ off: true, seen: [] }));
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(`${harness.base}/?ui=d`);
+  await page.locator('.gs-title-word').first().waitFor();
+  return { page, errors, close: () => context.close() };
+}
+
+const storedMaps = page => page.evaluate(key => JSON.parse(localStorage.getItem(key) || '{}'), MAPS_KEY);
+const activeMapId = page => page.evaluate(key => localStorage.getItem(key), ACTIVE_KEY);
+const todayKey = page => page.evaluate(() => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+});
+async function storedDay(page, key) {
+  const maps = await storedMaps(page);
+  return maps[await activeMapId(page)]?.entries?.[key];
+}
+
+async function openTodayPage(page) {
+  await page.getByRole('button', { name: "Today's petal" }).click();
+  await page.locator('.gs-month-open').click();
+  await page.locator('.gs-day-save').waitFor();
+}
+
+async function openMonth(page) {
+  await page.getByRole('button', { name: 'Enter the garden' }).click();
+  await page.locator('.gs-garden-hit').first().waitFor();
+  await page.locator('.gs-garden-hit').first().click();
+  await page.locator('.gs-month-rename').waitFor();
+}
+
+const toastAction = (page, label) => page.locator('.gs-toast, [role=status], [role=alert]').getByRole('button', { name: label });
+
+async function saveTemperature(page, value) {
+  const field = page.locator('.gs-day-temp-input');
+  await field.fill(value);
+  await page.locator('.gs-day-save').click();
+  await page.getByText('Day saved').first().waitFor();
+}
+
+test('a day saved in the garden is stored and still there after a reload', async () => {
+  const { page, errors, close } = await openGarden();
+  const key = await todayKey(page);
+  await openTodayPage(page);
+  await saveTemperature(page, '37.15');
+  assert.equal((await storedDay(page, key))?.temp, 37.15);
+
+  await page.reload();
+  await page.locator('.gs-title-word').first().waitFor();
+  await openTodayPage(page);
+  assert.equal(await page.locator('.gs-day-temp-input').inputValue(), '37.15');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('Undo after saving puts the day back as it was', async () => {
+  const { page, errors, close } = await openGarden();
+  const key = await todayKey(page);
+  const before = await storedDay(page, key);
+  await openTodayPage(page);
+  await saveTemperature(page, '37.25');
+  assert.equal((await storedDay(page, key))?.temp, 37.25);
+
+  await toastAction(page, 'Undo').click();
+  await page.waitForFunction(([k, mapsKey, activeKey, was]) => {
+    const maps = JSON.parse(localStorage.getItem(mapsKey) || '{}');
+    return maps[localStorage.getItem(activeKey)]?.entries?.[k]?.temp === was;
+  }, [key, MAPS_KEY, ACTIVE_KEY, before?.temp]);
+  assert.deepEqual(await storedDay(page, key), before);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('Clear day removes the observations after confirmation', async () => {
+  const { page, errors, close } = await openGarden();
+  const key = await todayKey(page);
+  await openTodayPage(page);
+  await saveTemperature(page, '37.35');
+
+  await page.getByRole('button', { name: 'Clear day' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Clear', exact: true }).click();
+  await page.getByText('Day cleared').first().waitFor();
+  assert.equal((await storedDay(page, key))?.temp, undefined);
+
+  await page.reload();
+  await page.locator('.gs-title-word').first().waitFor();
+  await openTodayPage(page);
+  assert.equal(await page.locator('.gs-day-temp-input').inputValue(), '');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('a map is closed from its menu and stays closed after a reload', async () => {
+  const { page, errors, close } = await openGarden();
+  const id = await activeMapId(page);
+  await openMonth(page);
+  await page.locator('.gs-month-rename').click();
+  await page.getByRole('menuitem', { name: 'Close map' }).or(page.getByRole('button', { name: 'Close map' })).click();
+  await page.getByText('Map closed').first().waitFor();
+  assert.equal((await storedMaps(page))[id]?.status, 'closed');
+
+  await page.reload();
+  await page.locator('.gs-title-word').first().waitFor();
+  assert.equal((await storedMaps(page))[id]?.status, 'closed');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('a deleted map is gone, and Undo brings it back with its days', async () => {
+  const { page, errors, close } = await openGarden();
+  const id = await activeMapId(page);
+  const days = Object.keys((await storedMaps(page))[id].entries).length;
+  await openMonth(page);
+  await page.locator('.gs-month-rename').click();
+  await page.getByRole('menuitem', { name: 'Delete map' }).or(page.getByRole('button', { name: 'Delete map' })).click();
+  await page.getByText('Map deleted').first().waitFor();
+  assert.equal((await storedMaps(page))[id], undefined);
+
+  await toastAction(page, 'Undo').click();
+  await page.getByText('Map restored ✓').first().waitFor();
+  assert.equal(Object.keys((await storedMaps(page))[id]?.entries ?? {}).length, days);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('a map exported as JSON imports back as a new map', async () => {
+  const { page, errors, close } = await openGarden();
+  const before = Object.keys(await storedMaps(page));
+  await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Import & export' }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'JSON' }).click()]);
+  const buffer = await readFile(await download.path());
+  assert.match(buffer.toString('utf8'), /"maps"/);
+
+  // The importer goes by the file's name and type, as a picked file has them.
+  await page.locator('.gs-data-file').setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/json', buffer });
+  await page.getByText(/imported ✓/).first().waitFor();
+  const after = Object.keys(await storedMaps(page));
+  assert.equal(after.length, before.length + 1);
+  const added = (await storedMaps(page))[after.find(key => !before.includes(key))];
+  const original = (await storedMaps(page))[before[0]];
+  assert.deepEqual(Object.keys(added.entries).sort(), Object.keys(original.entries).sort());
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('the look switches to classic and back without a reload or an error', async () => {
+  const { page, errors, close } = await openGarden();
+  const html = page.locator('html');
+  await page.locator('.gs-hud-classic').click();
+  await page.waitForFunction(() => !document.documentElement.classList.contains('d-active'));
+  await page.locator('#trackerApp').waitFor({ state: 'visible' });
+  assert.equal(await page.evaluate(() => localStorage.getItem('cycle-app-ui')), 'classic');
+
+  await page.locator('.look-switch--new:visible').first().click();
+  await page.waitForFunction(() => document.documentElement.classList.contains('d-active'));
+  await page.locator('.gs-title-word').first().waitFor();
+  assert.match(await html.getAttribute('class'), /theme-d/);
+  assert.equal(await page.evaluate(() => localStorage.getItem('cycle-app-ui')), 'd');
+  assert.deepEqual(errors, []);
+  await close();
+});

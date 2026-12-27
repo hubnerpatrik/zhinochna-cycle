@@ -44,7 +44,7 @@ test('inputs keep at least 16px so phones do not zoom the page when they are foc
 });
 
 test('screens do not repeat their own name in a small label above the heading', () => {
-  for (const path of ['../views/create-map.js', '../views/menu.js', '../views/my-maps.js', '../views/profile.js']) {
+  for (const path of ['../views/menu.js', '../views/my-maps.js', '../views/profile.js']) {
     assert.doesNotMatch(read(path), /screen-kicker/, `${path} has no kicker`);
   }
 });

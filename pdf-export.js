@@ -7,7 +7,8 @@ import { cycleModel } from './cycle-model.js';
 import { MILLISECONDS_PER_DAY } from './date-utils.js';
 import { templatePages } from './observation-template.js';
 import { serializeMapBackup } from './backup.js';
-import { calculateSummary } from './cycle-summary.js';
+import { formulaDay, mapCycleSummary } from './cycle-summary.js';
+import { visibleCoverline } from './coverline-model.js';
 import { drawFormChoices, drawTemplateLabels, formCodes } from './pdf-template-labels.js';
 import { FORM_ROWS, formDate, formMonth, formYear, isOtherMeasurementTime } from './pdf-form-rows.js';
 
@@ -23,7 +24,7 @@ const CHART_BOTTOM = 423;
 const FERTILE_ROW_Y = 834.3;
 const OTHER_TIME_STRIP = 30;
 
-export async function mapPdf(map, backup = serializeMapBackup(map)) {
+export async function mapPdf(map, backup = serializeMapBackup(map), { cycleHistory = null } = {}) {
   const image = new Image();
   image.src = new URL('./assets/observation-template.png', import.meta.url).href;
   await image.decode();
@@ -60,10 +61,10 @@ export async function mapPdf(map, backup = serializeMapBackup(map)) {
     write(profile.age, 574, 59.2, { max: 52 });
     write(map.name, 220.5, 872.5, { size: 7.5, max: 52 });
     write(profile.usualMeasurementTime, 460.5, 888.3, { max: 42 });
-    const manual = map.cycleSummaries?.[page.start] || {};
-    const summary = page.start ? calculateSummary(map.entries, page.start, manual) : {};
+    const { manual, result: summary } = mapCycleSummary(map, page.start, cycleHistory);
+    const formula = formulaDay(summary.lastInfertile);
     for (const [value, x, row] of [
-      [summary.max, 264.5, 0], [summary.min, 264.5, 1], [summary.lastInfertile, 264.5, 2], [summary.length, 264.5, 3],
+      [summary.max, 264.5, 0], [summary.min, 264.5, 1], [formula === 'None' ? t('None') : formula, 264.5, 2], [summary.length, 264.5, 3],
       [manual.firstMucus, 474.5, 0], [manual.qualityMucus, 474.5, 1], [manual.qualityDays, 474.5, 2], [manual.mucusPeak, 474.5, 3],
       [summary.bbtRise, 658.5, 0], [summary.mucusPlus4, 658.5, 1], [summary.cervixPlus4, 658.5, 2], [summary.bbtPhase, 593.5, 3], [summary.mucusPhase, 658.5, 3],
     ]) write(value, x, 913.6 + row * 13, { max: 38 });
@@ -113,7 +114,8 @@ export async function mapPdf(map, backup = serializeMapBackup(map)) {
     if (page.dates.length) {
       const anchor = (key, position) => GRID_LEFT + ((Date.parse(key + 'T00:00:00Z') - Date.parse(page.dates[0] + 'T00:00:00Z')) / MILLISECONDS_PER_DAY + ({ start: 0, center: .5, end: 1 }[position] ?? .5)) * step;
       ctx.save(); ctx.beginPath(); ctx.rect(GRID_LEFT, CHART_TOP, step * GRID_DAYS, CHART_BOTTOM - CHART_TOP); ctx.clip(); ctx.strokeStyle = '#9b542e'; ctx.lineWidth = 1;
-      for (const line of Object.values(map.coverlines || {})) {
+      // The coverline the chart shows; older per-cycle lines stay stored but hidden, as on screen.
+      for (const line of [visibleCoverline(map.coverlines)]) {
         if (Number.isFinite(line.horizontalTemp)) { ctx.beginPath(); ctx.moveTo(line.horizontalStartKey ? anchor(line.horizontalStartKey, line.horizontalStartPosition) : GRID_LEFT, tempY(line.horizontalTemp)); ctx.lineTo(line.horizontalEndKey ? anchor(line.horizontalEndKey, line.horizontalEndPosition) : GRID_RIGHT, tempY(line.horizontalTemp)); ctx.stroke(); }
         if (line.verticalKey) { const x = anchor(line.verticalKey, line.verticalPosition); ctx.beginPath(); ctx.moveTo(x, tempY(line.verticalTopTemp ?? 37.4)); ctx.lineTo(x, tempY(line.verticalBottomTemp ?? 36)); ctx.stroke(); }
       }

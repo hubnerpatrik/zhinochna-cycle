@@ -14,7 +14,7 @@ test('the chart read-out lists every observation the day editor records', () => 
     'Period · moderate', 'Clots',
     'Sensation: Wet', 'Slippery', 'Discharge', 'Consistency: Stretchy', 'Color: Other (pink)',
     'Firmness: Soft', 'Height: High', 'Openness: Open',
-    'BBT Marker 1', 'Mucus Marker P', 'Jump control of STM', 'Fertile',
+    'BBT Marker 1', 'Mucus Marker P', 'Jump control of STM', 'Fertile day',
     'Sex', 'Additional symptoms: headache',
   ]);
 });

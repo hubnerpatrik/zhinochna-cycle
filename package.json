@@ -13,10 +13,12 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test test/*.test.js",
+    "e2e": "node --test --test-concurrency=1 e2e/*.e2e.js",
     "lint": "node scripts/check-js.js",
     "check": "npm run lint && npm test && npm run build"
   },
   "devDependencies": {
+    "playwright": "1.63.0",
     "vite": "^8.0.12"
   },
   "dependencies": {

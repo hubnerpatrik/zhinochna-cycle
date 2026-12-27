@@ -38,7 +38,7 @@ export function dayFacts(entry = {}, column = {}) {
     if (value) facts.push(`${t(label)} ${value}`);
   }
   if (entry.isPeak === true) facts.push(t('Jump control of STM'));
-  if (column?.isFertile) facts.push(t('Fertile'));
+  if (column?.isFertile) facts.push(t('Fertile day'));
   if (entry.sex === true) facts.push(t('Sex'));
   if (entry.other?.trim()) facts.push(`${t('Additional symptoms')}: ${entry.other.trim()}`);
   return facts;

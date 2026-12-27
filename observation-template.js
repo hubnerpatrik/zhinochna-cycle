@@ -1,7 +1,7 @@
 import { MILLISECONDS_PER_DAY } from './date-utils.js';
 import { cycleStarts } from './cycle-model.js';
-import { t } from './i18n.js';
-import { TEMP_FACTORS } from './core.js';
+import { getLanguage, t } from './i18n.js';
+import { formCodes } from './pdf-template-labels.js';
 import { CERVIX_FIRMNESS_CODES } from './ui/observation-labels.js';
 
 export const TEMPLATE_DAYS = 43;
@@ -25,19 +25,26 @@ export function templatePages(map) {
 
 const bool = value => value == null ? '' : value ? '+' : '-';
 const initial = value => value ? t(value).slice(0, 1) : '';
+// The observation card's own codes (as the PDF writes them), built once per language.
+let cachedCodes = null;
+const codes = () => {
+  const language = getLanguage();
+  if (cachedCodes?.language !== language) cachedCodes = { language, ...formCodes() };
+  return cachedCodes;
+};
 export const TEMPLATE_ROWS = [
   ['Measurement time', 429, e => e.measurementTime || ''],
-  ['Influence factors', 440, e => initial(TEMP_FACTORS[e.tempFactors])],
+  ['Influence factors', 440, e => (e.tempFactors ? codes().factors[e.tempFactors] ?? '' : '')],
   ['Period', 487, e => e.bleeding === 'menstruation' ? 'X' : ''],
   ['Spotting', 498, e => e.bleeding === 'spotting' ? 'X' : ''],
   ['Clots', 509, e => bool(e.sediment)],
-  ['Sensation', 531, e => initial({ dry: 'Dry', moist: 'Moist', wet: 'Wet' }[e.sensation])],
+  ['Sensation', 531, e => codes().sensation[e.sensation] ?? ''],
   ['Slippery', 560, e => bool(e.stretch)],
   ['Discharge', 587, e => bool(e.visible)],
   ['Creamy', 611, e => e.consistency === 'creamy' ? 'X' : ''],
   ['Slightly stretchy', 634, e => e.consistency === 'slightlyStretchy' ? 'X' : ''],
   ['Stretchy', 657, e => e.consistency === 'stretchy' ? 'X' : ''],
-  ['Color', 681, e => e.color === 'whiteTranslucent' ? initial('White') + initial('Translucent') : initial({ white: 'White', translucent: 'Translucent', other: 'Other' }[e.color])],
+  ['Color', 681, e => e.color === 'whiteTranslucent' ? codes().color.white + codes().color.translucent : codes().color[e.color] ?? initial(e.color === 'other' ? 'Other' : '')],
   ['Other color', 700, e => e.colorOther ? '*' : ''],
   ['Mucus peak', 724, e => e.markers?.mucus?.value || (e.isPeak ? 'X' : '')],
   ['Firmness', 748, e => t(CERVIX_FIRMNESS_CODES[e.cervixFirmness])],

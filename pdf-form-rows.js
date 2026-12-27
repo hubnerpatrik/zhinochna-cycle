@@ -1,4 +1,5 @@
 import { getLocale } from './i18n.js';
+import { measurementTimeOffset } from './core.js';
 
 // How each day is entered on the reference observation card, following its filled-in sample:
 // crosses for present observations, the legend's letters for coded ones and +/- where the form asks for it.
@@ -7,15 +8,11 @@ import { getLocale } from './i18n.js';
 const OTHER_TIME_TOLERANCE_MINUTES = 30;
 const bool = value => value == null ? '' : value ? '+' : '-';
 const cross = present => present ? 'X' : '';
-const minutes = time => {
-  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(time ?? ''));
-  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
-};
 
-/** The form's "other measurement time": more than ±30 minutes from the map's usual time. */
+/** The form's "other measurement time": more than ±30 minutes from the map's usual time, across midnight too. */
 export function isOtherMeasurementTime(time, usualTime) {
-  const actual = minutes(time), usual = minutes(usualTime);
-  return actual != null && usual != null && Math.abs(actual - usual) > OTHER_TIME_TOLERANCE_MINUTES;
+  const offset = measurementTimeOffset(time, usualTime);
+  return offset != null && Math.abs(offset) > OTHER_TIME_TOLERANCE_MINUTES;
 }
 
 function colorCode(entry, codes) {

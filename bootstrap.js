@@ -3,7 +3,7 @@ import { initializeHelp } from './ui/help.js';
 import { configuredAuth } from "./auth/client.js";
 import { authErrorFields, authErrorMessage, isEmailUnverified, readAuthCallback, verifiedUser } from "./auth/service.js";
 import { configurePersistence, useAccountStorage } from "./storage/local-storage-adapter.js";
-import { CloudStorageAdapter, createCloudTransport } from "./storage/cloud-storage-adapter.js";
+import { CloudStorageAdapter, DATA_REPAIRED_EVENT, createCloudTransport } from "./storage/cloud-storage-adapter.js";
 import { setupCloudStatus } from "./views/cloud-status.js";
 import { renderAuthView } from "./views/auth.js";
 import { renderWelcomeView } from "./views/welcome.js";
@@ -84,9 +84,12 @@ if (!developmentAccess) {
   try { channel = new BroadcastChannel("cycle-account-session"); } catch { /* Focus checks still work. */ }
 }
 
-function concealApp() {
+// Hides the tracker. `keepDialogs` is for a brief cover (tab hidden, session recheck): open
+// dialogs stay open under it (styles/auth.css hides them while locked), so a half-written cycle
+// summary or a pending confirmation survives switching tabs. Showing a sign-in screen closes them.
+function concealApp({ keepDialogs = false } = {}) {
   concealFeedback();
-  document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+  if (!keepDialogs) document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
   if (!app.classList.contains("hidden")) mapModeBeforeLock = document.body.classList.contains("mobile-map-active");
   app.classList.add("hidden");
   app.inert = true;
@@ -159,7 +162,8 @@ async function enter(session, epoch = sessionEpoch) {
     if (cloudUserId && cloudUserId !== user.id) { restartSession(); return; }
     if (!cloudReady) {
       cloudUserId = user.id;
-      cloud = new CloudStorageAdapter({ userId: user.id, request: createCloudTransport(auth) });
+      // A token for another account (signed in from another tab) is never used: restart instead.
+      cloud = new CloudStorageAdapter({ userId: user.id, request: createCloudTransport(auth, fetch, { onAccountChanged: restartSession }) });
       setupCloudStatus(cloud);
       cloudReady = cloud.initialize().catch(error => { cloudReady = null; throw error; });
     }
@@ -178,6 +182,8 @@ async function enter(session, epoch = sessionEpoch) {
     // The garden shows the email and its own Sign out tag (the classic header sits under it).
     provideAccount({ email: user.email || "", signOut });
     startApplication(auth);
+    // Readings the cloud refuses were moved into day notes (storage/state-repair.js): say so.
+    cloud.setRepairListener(count => window.dispatchEvent(new CustomEvent(DATA_REPAIRED_EVENT, { detail: { count } })));
     if (FEEDBACK_ENABLED) setupFeedback({ auth, app });
     mapModeBeforeLock = document.body.classList.contains("mobile-map-active");
     document.getElementById("accountEmail").textContent = user.email || "";
@@ -185,7 +191,7 @@ async function enter(session, epoch = sessionEpoch) {
   }
   clearTimeout(expiryTimer);
   const untilExpiry = new Date(session.session.expiresAt).getTime() - Date.now();
-  expiryTimer = setTimeout(() => { concealApp(); void checkSession(); }, Math.min(untilExpiry, MAX_TIMER_DELAY_MS));
+  expiryTimer = setTimeout(() => { concealApp({ keepDialogs: true }); void checkSession(); }, Math.min(untilExpiry, MAX_TIMER_DELAY_MS));
   root.classList.add("hidden");
   document.body.classList.remove("auth-locked");
   document.body.classList.toggle("mobile-map-active", mapModeBeforeLock);
@@ -275,13 +281,17 @@ channel?.addEventListener("message", () => {
   else if (!["reset-password", "sign-up", "forgot-password"].includes(mode)) void checkSession();
 });
 document.addEventListener("visibilitychange", () => {
-  if (activeUserId && document.visibilityState === "hidden") concealApp();
-  else if (activeUserId && document.visibilityState === "visible") void checkSession();
+  if (activeUserId && document.visibilityState === "hidden") concealApp({ keepDialogs: true });
+  // Back on the tab: confirm the session, then pick up what another device saved meanwhile.
+  else if (activeUserId && document.visibilityState === "visible") {
+    void checkSession().then(() => { if (activeUserId && !signingOut) void cloud?.check(); });
+  }
 });
 window.addEventListener("pageshow", event => { if (event.persisted) restartSession(); });
 window.addEventListener("pagehide", () => { concealApp(); cloud?.stop(); });
 window.addEventListener("beforeunload", event => {
-  if (cloud?.hasPending() && !signingOut) { event.preventDefault(); event.returnValue = ""; }
+  // A stopped adapter (account changed, page leaving) keeps its queue on this device for later.
+  if (cloud?.hasPending() && !cloud.stopped && !signingOut) { event.preventDefault(); event.returnValue = ""; }
 });
 window.addEventListener("online", () => { if (activeUserId && !signingOut) void cloud?.check(); });
 setInterval(() => {
