@@ -117,3 +117,21 @@ test('short windows scroll the whole day page and month panel instead of squeezi
 test('phones hide the HUD tags that Settings also offers, so the row fits with Sign out (U7)', () => {
   assert.match(read('styles/spring/hud.css'), /@media \(max-width: 419px\) \{ \.gs-hud-button\.gs-hud-news, \.gs-hud-button\.gs-hud-data \{ display: none; \} \}/);
 });
+
+test('the classic hover hints skip garden controls unless they have a real description', () => {
+  assert.match(read('ui/help.js'), /if \(!description && element\.closest\?\.\("\[data-garden-stage\]"\)\) return;/);
+});
+
+test('the language list and the time card close when keyboard focus leaves them', () => {
+  assert.match(read('garden/spring/hud.js'), /popover\.addEventListener\('focusout'/);
+  const picker = read('garden/spring/time-picker.js');
+  assert.match(picker, /document\.addEventListener\('focusin', onFocusElsewhere, true\)/);
+  assert.match(picker, /document\.removeEventListener\('focusin', onFocusElsewhere, true\)/);
+});
+
+test('the sticky Save bar on short windows sits above the field labels (z-index 10)', () => {
+  const css = read('styles/spring/day.css');
+  const z = Number(css.match(/\.gs-day-foot \{ position: sticky; bottom: 0; z-index: (\d+);/)[1]);
+  assert.ok(z > 10, `foot z-index ${z} must cover labels`);
+  assert.ok(z < 60, 'and stay under the popovers');
+});

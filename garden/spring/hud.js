@@ -190,6 +190,11 @@ function createLanguageMenu(ctx, header, group) {
     if (popover.contains(event.target) || button.contains(event.target)) return;
     hide(false);
   }
+  // Tab out of the list closes it, as a click outside does (it stayed open over the next scene).
+  popover.addEventListener('focusout', event => {
+    const next = event.relatedTarget;
+    if (open && next && !popover.contains(next) && !button.contains(next)) hide(false);
+  });
 
   function onKey(event) {
     const chips = [...langs.querySelectorAll('.gs-hud-lang')];
