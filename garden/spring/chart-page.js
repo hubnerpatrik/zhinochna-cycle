@@ -53,7 +53,7 @@ export function createChartPage(ctx, props) {
     },
     /** Leaves: an open tool is cancelled; the garden redraws from what the chart saved. */
     leave() {
-      scene.hide();
+      scene.destroy();
       window.dispatchEvent(new Event(RECORDS_CHANGED));
       return Promise.resolve();
     },
