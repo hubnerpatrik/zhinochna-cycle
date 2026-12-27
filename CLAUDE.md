@@ -17,6 +17,7 @@ Cycle Tracker: browser app for symptothermal cycle observations (calendar + Canv
 ```bash
 npm run check   # lint (syntax check) + tests + vite build — run before every commit
 npm test        # node --test test/*.test.js
+npm run e2e     # browser smoke tests of the new look's critical flows (e2e/, Playwright + Vite dev server with demo data)
 node --test test/store.test.js                        # single test file
 node --test --test-name-pattern="conflict" test/*.test.js  # tests matching a name
 npm run dev     # Vite; set VITE_DEV_AUTH_BYPASS=true in .env.development.local for local UI without sign-in
@@ -27,7 +28,7 @@ npm run db:migrate
 ```
 
 Node ≥ 20.19 (`.nvmrc`). If `node` is not on PATH, say so instead of silently skipping checks.
-`npm run lint` (`scripts/check-js.js`) is only `node --check` over every `.js` file — there is no ESLint/Prettier. CI (`.github/workflows/ci.yml`) runs `npm run check` on pushes to `main` and on PRs.
+`npm run lint` (`scripts/check-js.js`) is only `node --check` over every `.js` file — there is no ESLint/Prettier. CI (`.github/workflows/ci.yml`) runs `npm run check` and `npm run e2e` on pushes to `main` and `develop` and on PRs.
 
 ## Architecture notes
 
@@ -38,6 +39,7 @@ Node ≥ 20.19 (`.nvmrc`). If `node` is not on PATH, say so instead of silently 
 - Auth: `bootstrap.js` owns the sign-in lifecycle (session checks, cloud setup) before calling `startApplication`; client logic is in `auth/`. `/api/auth/*` is rewritten (`vercel.json`) to `api/auth.js`, a proxy to Neon Auth. The dev auth bypass (`dev/local-preview.js`, isolated `cycle-development:` storage namespace) only works on localhost in Vite dev and is stripped from production builds.
 - Endpoints: `api/state.js` (authenticated account state sync, logic in `server/state-repository.js`), `api/feedback.js` (UI-anchored feedback threads, see `docs/feedback.md`), `api/db_health.js`, and `api/share-map.js` (read-only shared map HTML; kept and tested but currently unused by the UI since the Share button was removed in 0.19.1). Cloud sync and recovery are described in `docs/cloud-storage.md`.
 - `data-validation.js` normalizes all stored/imported data; `backup.js` handles the JSON backup embedded in PDF/XLSX/JSON exports — import reads that embedded backup, so export format changes must keep it parseable.
+- New look (Variant D, "Cycle Garden", `?ui=d`): `garden/` (lazy chunk; `garden/spring/` scenes, `garden/chart/` chart page, `garden/auth-look.js` sign-in decor) and `styles/spring/`. `ui-variant.js` sets `html.theme-d`/`d-active`; `ui/variant-bridge.js` connects the garden to the classic app. The garden saves days through the classic path (`garden/spring/records.js` → `persistStore`). Keep the classic look and its data untouched: scope garden CSS that touches classic elements under `html.d-active`. Browser smoke tests of its flows are in `e2e/`.
 - i18n: English source strings are the keys. `t()` in `i18n.js` looks up `messages[key]` as `[cs, sk, uk]` from `i18n/*.js`. Every new user-visible string needs Czech, Slovak and Ukrainian translations.
 
 ## Conventions

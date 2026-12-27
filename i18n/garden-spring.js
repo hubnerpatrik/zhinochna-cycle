@@ -3,7 +3,7 @@
 export const gardenSpringMessages = {
   // Shell, HUD and title screen.
   'Cycle Garden': ['Zahrada cyklu', 'Záhrada cyklu', 'Сад циклу'],
-  'You are here': ['Kde jsi', 'Kde si', 'Ти тут'],
+  'You are here': ['Kde jsi', 'Kde si', 'Ви тут'],
   'Classic view': ['Klasický pohled', 'Klasický pohľad', 'Класичний вигляд'],
   'Skip to the garden': ['Přeskočit na zahradu', 'Preskočiť na záhradu', 'Перейти до саду'],
   'Today': ['Dnes', 'Dnes', 'Сьогодні'],
@@ -24,17 +24,16 @@ export const gardenSpringMessages = {
   'Choose file…': ['Vybrat soubor…', 'Vybrať súbor…', 'Вибрати файл…'],
   // Spoken labels of petals and month flowers (screen readers).
   'cycle day': ['den cyklu', 'deň cyklu', 'день циклу'],
-  'marked as fertile day': ['označeno jako plodný den', 'označené ako plodný deň', 'позначено як фертильний день'],
+  'marked as fertile day': ['označeno jako plodný den', 'označené ako plodný deň', 'позначено як плідний день'],
   'intercourse': ['styk', 'styk', 'статевий акт'],
   'Pause garden motion': ['Pozastavit pohyb zahrady', 'Pozastaviť pohyb záhrady', 'Призупинити рух саду'],
   'Resume garden motion': ['Obnovit pohyb zahrady', 'Obnoviť pohyb záhrady', 'Відновити рух саду'],
-  'Back (Esc)': ['Zpět (Esc)', 'Späť (Esc)', 'Назад (Esc)'],
   'GARDEN': ['ZAHRADA', 'ZÁHRADA', 'САД'],
   'TODAY': ['DNES', 'DNES', 'СЬОГОДНІ'],
   'Enter the garden': ['Vstoupit do zahrady', 'Vstúpiť do záhrady', 'Увійти до саду'],
-  'your maps': ['tvoje mapy', 'tvoje mapy', 'твої карти'],
-  "Today's petal": ['Dnešní lístek', 'Dnešný lístok', 'Пелюстка сьогодні'],
-  "today's petal": ['dnešní lístek', 'dnešný lístok', 'пелюстка сьогодні'],
+  'your maps': ['tvoje mapy', 'tvoje mapy', 'ваші карти'],
+  "Today's petal": ['Dnešní lístek', 'Dnešný lupienok', 'Пелюстка сьогодні'],
+  "today's petal": ['dnešní lístek', 'dnešný lupienok', 'пелюстка сьогодні'],
   'Records': ['Záznamy', 'Záznamy', 'Записи'],
 
   // Legend labels (title screen and month scene).
@@ -47,9 +46,7 @@ export const gardenSpringMessages = {
   // Backdrop notes.
   'CIRCLE OF SPRING': ['KRUH JARA', 'KRUH JARI', 'КОЛО ВЕСНИ'],
   'CYCLE GARDEN': ['ZAHRADA CYKLU', 'ZÁHRADA CYKLU', 'САД ЦИКЛУ'],
-  'SPRING · BREEZE': ['JARO · VÁNEK', 'JAR · VÁNOK', 'ВЕСНА · ПОДИХ'],
-  'GARDEN · XIV FLOWERS': ['ZAHRADA · XIV KVĚTŮ', 'ZÁHRADA · XIV KVETOV', 'САД · XIV КВІТІВ'],
-  'LIGHT WIND': ['LEHKÝ VÍTR', 'ĽAHKÝ VIETOR', 'ЛЕГКИЙ ВІТЕР'],
+  'GARDEN · OF MAPS': ['ZAHRADA · MAP', 'ZÁHRADA · MÁP', 'САД · КАРТ'],
   'THE PAGE': ['STRÁNKA', 'STRÁNKA', 'СТОРІНКА'],
   'SPRING': ['JARO', 'JAR', 'ВЕСНА'],
 
@@ -76,7 +73,7 @@ export const gardenSpringMessages = {
 
   // Month scene.
   // Key is built in two parts so a repo-wide leftover scan in test/d-scenes.test.js does not match this copy.
-  ['Open' + ' petal']: ['Otevřít lístek', 'Otvoriť lístok', 'Відкрити пелюстку'],
+  ['Open' + ' petal']: ['Otevřít lístek', 'Otvoriť lupienok', 'Відкрити пелюстку'],
   'Key': ['Legenda', 'Legenda', 'Легенда'],
   'Record': ['Záznam', 'Záznam', 'Запис'],
   'Not yet': ['Ještě ne', 'Ešte nie', 'Ще ні'],
@@ -101,6 +98,15 @@ export const gardenSpringMessages = {
   'high': ['vysoká', 'vysoká', 'високо'],
   'closed': ['uzavřená', 'uzavretá', 'закрита'],
   'open': ['otevřená', 'otvorená', 'відкрита'],
+  // Cervix values in the record list (context "cervix": the cervix is masculine in cs/sk, feminine in uk).
+  'hard|cervix': ['tuhý', 'tuhý', 'тверда'],
+  'soft|cervix': ['měkký', 'mäkký', 'м’яка'],
+  'low|cervix': ['nízko', 'nízko', 'низько'],
+  'middle|cervix': ['uprostřed', 'v strede', 'посередині'],
+  'high|cervix': ['vysoko', 'vysoko', 'високо'],
+  'closed|cervix': ['uzavřený', 'zatvorený', 'закрита'],
+  'medium|cervix': ['pootevřený', 'pootvorený', 'напіввідкрита'],
+  'open|cervix': ['otevřený', 'otvorený', 'відкрита'],
 
   // Day scene.
   'Clear day': ['Vymazat den', 'Vymazať deň', 'Очистити день'],
@@ -141,9 +147,9 @@ export const gardenSpringMessages = {
   'Sediment': ['Usazenina', 'Usadenina', 'Осад'],
   'Colour': ['Barva', 'Farba', 'Колір'],
   'Other colour': ['Jiná barva', 'Iná farba', 'Інший колір'],
-  'Peak day': ['Den vrcholu', 'Deň vrcholu', 'День піку'],
+  'Fertile day': ['Plodný den', 'Plodný deň', 'Плідний день'],
   'Reopen this map?': ['Znovu otevřít tuto mapu?', 'Znovu otvoriť túto mapu?', 'Відкрити цю карту знову?'],
-  'The map is closed. Reopening makes it your active map again.': ['Mapa je uzavřená. Opětovným otevřením se znovu stane vaší aktivní mapou.', 'Mapa je uzavretá. Opätovným otvorením sa znova stane vašou aktívnou mapou.', 'Карту закрито. Якщо відкрити її знову, вона знову стане вашою активною картою.'],
+  'The map is closed. Reopening makes it your active map again.': ['Mapa je uzavřená. Opětovným otevřením se znovu stane tvou aktivní mapou.', 'Mapa je uzavretá. Opätovným otvorením sa znova stane tvojou aktívnou mapou.', 'Карту закрито. Якщо відкрити її знову, вона знову стане вашою активною картою.'],
   'Signed in as': ['Přihlášeno jako', 'Prihlásené ako', 'Ви увійшли як'],
   'Edit map': ['Upravit mapu', 'Upraviť mapu', 'Змінити карту'],
   'Close map': ['Uzavřít mapu', 'Uzavrieť mapu', 'Закрити карту'],

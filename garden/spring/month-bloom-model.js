@@ -100,12 +100,12 @@ export function factsOf(entry, tr = same) {
   else if (entry.stretch || entry.visible || entry.color || entry.sediment) out.push({ glyph: 'mucus', label: tr('Mucus'), text: tr('noted') });
   const cervix = [
     entry.cervixFirmness ? { hard: 'hard', soft: 'soft' }[entry.cervixFirmness] : '',
-    entry.cervixHeight ? { low: 'low', medium: 'medium', high: 'high' }[entry.cervixHeight] : '',
+    entry.cervixHeight ? { low: 'low', medium: 'middle', high: 'high' }[entry.cervixHeight] : '',
     entry.cervixOpenness ? { closed: 'closed', medium: 'medium', open: 'open' }[entry.cervixOpenness] : '',
   ].filter(Boolean);
-  if (cervix.length > 0) out.push({ glyph: 'cervix', label: tr('Cervix'), text: cervix.map(tr).join(', ') });
+  if (cervix.length > 0) out.push({ glyph: 'cervix', label: tr('Cervix'), text: cervix.map(value => tr(value, 'cervix')).join(', ') });
   if (entry.isFertile) out.push({ glyph: 'fertile', label: tr('Fertile day'), text: tr('marked by hand') });
-  if (entry.isPeak) out.push({ glyph: 'peak', label: tr('Peak day'), text: tr('marked by hand') });
+  if (entry.isPeak) out.push({ glyph: 'peak', label: tr('Jump control of STM'), text: tr('marked by hand') });
   if (entry.sex) out.push({ glyph: 'sex', label: tr('Intercourse'), text: tr('yes') });
   return out;
 }
