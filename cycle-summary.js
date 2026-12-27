@@ -53,10 +53,15 @@ export function buildCycleHistory(maps, activeMapId) {
 export function calculateSummary(entries, start, manual = {}, cycleHistory = null) {
   const starts = cycleStarts(entries);
   const index = starts.indexOf(start);
-  const historicalCycle = cycleHistory?.find(cycle => cycle.start === start);
+  // A map may open on a later day of a period that began in an earlier map: the history then
+  // holds the cycle from its real first day, and `start` falls inside it.
+  const historicalCycle = cycleHistory?.find(cycle => cycle.start === start)
+    ?? cycleHistory?.find(cycle => cycle.start < start && start < cycle.end);
   const next = historicalCycle?.end ?? starts[index + 1];
   const length = cycleHistory !== null ? historicalCycle?.length ?? null
     : index >= 0 && next ? dayNumber(next) - dayNumber(start) : null;
+  // Day numbers below count from `start`, as the map's chart numbers them.
+  const ownLength = length === null || !next ? null : dayNumber(next) - dayNumber(start);
   const count = manual.historyCount === EXTENDED_HISTORY_COUNT ? EXTENDED_HISTORY_COUNT : DEFAULT_HISTORY_COUNT;
   const previous = cycleHistory?.filter(cycle => cycle.end <= start).slice(-count);
   const history = previous ? previous.map(cycle => cycle.length).filter(value => value !== null)
@@ -78,8 +83,8 @@ export function calculateSummary(entries, start, manual = {}, cycleHistory = nul
     bbtRise: markerDay('4') ?? markerDay('3'),
     mucusPlus4: manual.mucusPeak ? manual.mucusPeak + PEAK_DAY_OFFSET : null,
     cervixPlus4: manual.cervixPeak ? manual.cervixPeak + PEAK_DAY_OFFSET : null,
-    bbtPhase: length && firstHigh && firstHigh <= length ? length - firstHigh + 1 : null,
-    mucusPhase: length && manual.mucusPeak && manual.mucusPeak <= length ? length - manual.mucusPeak : null,
+    bbtPhase: ownLength && firstHigh && firstHigh <= ownLength ? ownLength - firstHigh + 1 : null,
+    mucusPhase: ownLength && manual.mucusPeak && manual.mucusPeak <= ownLength ? ownLength - manual.mucusPeak : null,
     lastInfertile,
   };
 }
