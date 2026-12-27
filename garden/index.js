@@ -10,10 +10,12 @@ import { setUiVariant } from '../ui-variant.js';
 import { switchLook } from '../ui/look-switch.js';
 import { onLanguageChange, setLanguage } from '../i18n.js';
 import { attachShell, currentAccount, detachShell } from '../ui/variant-bridge.js';
-import { store } from '../store.js';
+import { DATA_REPLACED_EVENT, store } from '../store.js';
 import { gardenShowsRoute, isProfileSetup } from './first-run.js';
 import { readEntries } from './spring/records.js';
 import { createSpringStage } from './spring/stage.js';
+import { showToast } from './spring/day-dialogs.js';
+import { DATA_REPAIRED_EVENT, DATA_REPAIRED_MESSAGE } from '../storage/cloud-storage-adapter.js';
 
 /** Starts Variant D for this page. Returns stop(), which takes it down again (switch to classic). */
 export function startGarden({ document = globalThis.document } = {}) {
@@ -101,8 +103,17 @@ export function startGarden({ document = globalThis.document } = {}) {
   };
   attachShell(shell);
 
+  // Another device's data reached the store: the stage re-reads its records where the visitor is.
+  const onDataReplaced = () => stage?.refresh();
+  window.addEventListener(DATA_REPLACED_EVENT, onDataReplaced);
+  // Readings the cloud refused were moved into day notes: a toast that stays a while.
+  const onDataRepaired = () => { if (stage) showToast(stage.el, DATA_REPAIRED_MESSAGE, { error: true, duration: 15000 }); };
+  window.addEventListener(DATA_REPAIRED_EVENT, onDataRepaired);
+
   return function stop() {
     stopLanguage();
+    window.removeEventListener(DATA_REPLACED_EVENT, onDataReplaced);
+    window.removeEventListener(DATA_REPAIRED_EVENT, onDataRepaired);
     stage?.destroy();
     stage = null;
     hideClassic(false);

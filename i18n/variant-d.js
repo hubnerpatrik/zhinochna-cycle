@@ -8,7 +8,7 @@ export const variantDMessages = {
   "Note": ["Poznámka","Poznámka","Нотатка"],
   "today": ["dnes","dnes","сьогодні"],
   "Account": ["Účet","Účet","Обліковий запис"],
-  "Open the petal": ["Otevřít lístek","Otvoriť lístok","Відкрити пелюстку"],
+  "Open the petal": ["Otevřít lístek","Otvoriť lupienok","Відкрити пелюстку"],
   "This month": ["Tento měsíc","Tento mesiac","Цей місяць"],
   "Saved": ["Uloženo","Uložené","Збережено"],
 };

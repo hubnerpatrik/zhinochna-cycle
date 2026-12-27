@@ -126,7 +126,8 @@ test("importing the same shared map twice does not overwrite the first copy", ()
 
 test("map backup filenames identify the selected map safely", () => {
   assert.equal(
-    backupFilename(new Date("2026-08-18T12:00:00.000Z"), "Léto / Map #2"),
+    // A local date: the filename carries the local calendar day in every time zone.
+    backupFilename(new Date(2026, 7, 18, 12), "Léto / Map #2"),
     "cycle-tracker-leto-map-2-backup-2026-08-18.json",
   );
 });

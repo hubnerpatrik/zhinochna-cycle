@@ -435,7 +435,7 @@ export function createHud(ctx, props) {
 
     if (scene !== 'title' && !backButton) {
       const back = hudButton(backSlot);
-      back.button.title = t('Back (Esc)');
+      back.button.title = t('Back');
       back.label.append(svg('arrow-left', 'gs-hud-icon'));
       span('gs-hud-wide-only', t('Back'), back.label);
       span('gs-sr-only gs-hud-sr-narrow', t('Back'), back.label);

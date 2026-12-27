@@ -7,7 +7,8 @@ import { preloadUiVariant, setUiVariant } from './ui-variant.js';
 import { notifyShell, provideShellHost, shellCoversStage } from './ui/variant-bridge.js';
 // Application bootstrap and top-level active-map rendering.
 
-import { store } from "./store.js";
+import { DATA_REPLACED_EVENT, store } from "./store.js";
+import { DATA_REPAIRED_EVENT, DATA_REPAIRED_MESSAGE } from "./storage/cloud-storage-adapter.js";
 import { buildColumns } from "./domain.js";
 import { createRouter } from "./router.js";
 import { createChartInteractions } from "./active-map/chart-interactions.js";
@@ -149,7 +150,6 @@ function openActiveMapScreen() {
     renderMonthView,
     renderZoom,
     renderZoomLabel,
-    restart: () => router?.start(),
   });
   // Returning from a marker editor keeps marker mode on the same, already visible map.
   const resumeMarkers = store.markerSelectionMode && displayedMapId === store.getActiveMapId()
@@ -188,6 +188,15 @@ function bindNavigation() {
 export function startApplication(auth) {
   if (router) return;
   initializeFieldErrors();
+  // Another device's data reached the store (store.adoptExternalState): redraw the open map.
+  // Other screens show it the next time they open; open editors keep what is being typed.
+  window.addEventListener(DATA_REPLACED_EVENT, () => {
+    if (!getElementById("activeMapScreen")?.classList.contains("hidden")) render();
+  });
+  // The new look shows this in its own toast (garden/index.js).
+  window.addEventListener(DATA_REPAIRED_EVENT, () => {
+    if (!document.documentElement.classList.contains("d-active")) showMessage(DATA_REPAIRED_MESSAGE, 15000);
+  });
   router = createRouter({
     root: getElementById("screenRoot"),
     auth,
