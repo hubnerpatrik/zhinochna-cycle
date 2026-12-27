@@ -1,5 +1,10 @@
 # Feedback and exports
 
+> **Feedback is switched off.** Since December 2026 `FEEDBACK_ENABLED` in
+> `feature-flags.js` is `false`: the button is hidden and `/api/feedback` answers 404.
+> Stored reports stay in the database. The section below describes the feature for
+> when it is switched back on.
+
 The bug button opens a report inbox. Choose **Point to a problem**, select a control,
 and send a comment. Open reports have numbered pins on the corresponding screen.
 Each thread supports replies; only support administrators can resolve or reopen it. On phones the inbox is a
@@ -64,8 +69,8 @@ the inbox. Reports are independent of map deletion.
 
 ## Exports
 
-The download icon on each map card opens an export menu. PDF download is enabled.
-Excel (.xlsx) and JSON are visible as disabled options in v0.16.0. Previously exported
+The **Export** action on each map card opens an export menu. PDF download is enabled;
+Excel (.xlsx) and JSON are shown as disabled options. Previously exported
 Excel and JSON files remain importable. The Excel serializer preserves numeric and boolean cells and stores user text as
 literal strings, never formulas. Its labels and observation values follow the
 application language (English, Czech, Slovak or Ukrainian), and it includes

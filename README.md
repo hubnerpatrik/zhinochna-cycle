@@ -75,7 +75,11 @@ Place coverlines, peak markers, arrows and cross-cell marks directly on the char
 
 Profiles, maps and manual annotations sync to Neon Postgres through the authenticated `/api/state` endpoint. Each account has a separate browser cache and a queue for changes awaiting upload. If two devices make conflicting edits, the app offers a local backup before switching to the cloud version. See [cloud storage and recovery](docs/cloud-storage.md).
 
-The **Feedback** button opens a thread attached to a UI element. The designated support administrator can review reports across accounts and see numbered pins. See [feedback setup and export details](docs/feedback.md).
+In-app feedback is currently switched off. [Feedback setup and export details](docs/feedback.md) describe how it works when it is enabled.
+
+## New look (in progress)
+
+A painted "garden" look is being built next to the classic one. **Home** and the sign-in screen have a switch between the two looks, and `?ui=d` opens the new one directly. It has its own Dark mode and Light mode. Both looks read and write the same maps, and the classic look stays the default.
 
 ## Local development
 
