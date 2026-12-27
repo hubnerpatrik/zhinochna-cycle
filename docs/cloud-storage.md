@@ -32,14 +32,36 @@ fully offline sign-in/PWA implementation. Cache copies stay in the browser after
 On sign-in/reload, a clean local cache is replaced with cloud state. Existing local data assigned
 to that same account is uploaded when cloud storage is empty. Unassigned pre-account data is left
 untouched. A server version check prevents stale devices from overwriting newer changes, including
-concurrent creates/deletes. No automatic merging of health records is attempted.
+concurrent creates/deletes.
 
-When cloud data changes on another device, the app blocks edits and offers a download of local
-data followed by loading the cloud version. The local envelope is additionally retained under a
+A device with no unsynced edits that sees a newer cloud version (periodic check, return to the tab)
+takes it over quietly and redraws (`store.adoptExternalState`, `cycle:data-replaced` event). While
+edits wait, the envelope also keeps `base`, the last synced state. When an upload is refused because
+another device saved first, the client loads the cloud version and merges three ways
+(`storage/state-merge.js`): day records, coverlines and cycle summaries one key at a time, map
+settings and the profile one field at a time; where both devices changed the same thing this device
+wins, and a change always beats a deletion. The merge is queued on top of the cloud version and the
+open screen is redrawn. Envelopes written before `base` existed merge without deletions. After a few
+lost races in a row the client stops in the conflict state.
+
+In the conflict state (and for oversized or refused data) the app offers a download of local data,
+followed by loading the cloud version. That file is a whole-account backup (`kind: "account"`) and
+imports back through the map import: its maps and days are restored into the account, the backup
+wins where both differ and nothing is deleted. The local envelope is additionally retained under a
 single `:recovery` key before the switch; only the latest copy is kept, and recovery copies left
-under older `:recovery:<random-id>` keys are removed on start. Backups can be imported using the existing map import
-workflow. A same-browser tab change also blocks stale writes; reload picks up the shared local queue.
-Pending local edits can only reach other devices once their upload succeeds.
+under older `:recovery:<random-id>` keys are removed on start. A same-browser tab change also blocks
+stale writes; reload picks up the shared local queue. Pending local edits can only reach other
+devices once their upload succeeds.
+
+Before an upload, data the cloud would refuse is repaired instead of blocking every later upload
+(`storage/state-repair.js`): a temperature outside the measurement range moves into that day's note,
+the original envelope is kept under `:recovery`, and the user gets a message. The same repair runs
+when a cached envelope no longer validates on start. A cloud older than the last sync (reset or
+restored) is never merged; it stays a conflict.
+
+Requests are bound to the account of the first token. If another tab signs in to a different
+account, the shared session cookie would hand out that account's token: the client sends nothing
+with it, keeps the queue on this device and restarts the page.
 
 ## Validation
 

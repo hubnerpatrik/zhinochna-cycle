@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CloudStorageAdapter, createCloudTransport } from "../storage/cloud-storage-adapter.js";
 import { MemoryStorage } from "./setup.js";
+import { normalizeStateInput } from "../server/state-input.js";
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const state = name => ({ profile: { name, setupCompleted: true }, maps: {}, activeMapId: null });
@@ -82,13 +83,70 @@ test("a save during an in-flight write queues the newer state", async () => {
   assert.equal(client.hasPending(), false);
 });
 
-test("stale devices cannot overwrite cloud data; recovery retains their local copy", async () => {
+const withDays = (name, days) => ({
+  profile: { name, setupCompleted: true },
+  maps: { m: { id: "m", name: "Map", entries: Object.fromEntries(days.map(day => [day, { temp: 36.5 }])) } },
+  activeMapId: "m",
+});
+
+test("a stale device merges its days with the cloud instead of overwriting or blocking", async () => {
+  const remote = server(); const first = adapter(remote); const second = adapter(remote);
+  const seen = [];
+  second.setExternalDataListener(data => seen.push(data));
+  await first.initialize(); await second.initialize();
+  first.saveState(withDays("Ann", ["2026-12-01"])); await first.flush();
+  second.saveState(withDays("Ann", ["2026-12-02"]));
+  await second.flush();
+  assert.equal(second.statusValue, "saved");
+  assert.equal(second.blocked, false);
+  const cloud = await remote.request("GET");
+  assert.deepEqual(Object.keys(cloud.data.maps.m.entries).sort(), ["2026-12-01", "2026-12-02"]);
+  assert.deepEqual(Object.keys(second.snapshot().maps.m.entries).sort(), ["2026-12-01", "2026-12-02"]);
+  assert.equal(seen.length, 1, "the app is told about the merged data");
+  assert.deepEqual(Object.keys(seen[0].maps.m.entries).sort(), ["2026-12-01", "2026-12-02"]);
+});
+
+test("a day deleted here while another device added one is merged from the last synced base", async () => {
+  const remote = server(); const first = adapter(remote); const second = adapter(remote);
+  await first.initialize(); first.saveState(withDays("Ann", ["2026-12-01", "2026-12-02"])); await first.flush();
+  await second.initialize();
+  first.saveState(withDays("Ann", ["2026-12-01", "2026-12-02", "2026-12-03"])); await first.flush();
+  second.saveState(withDays("Ann", ["2026-12-01"])); await second.flush();
+  assert.deepEqual(Object.keys((await remote.request("GET")).data.maps.m.entries).sort(), ["2026-12-01", "2026-12-03"]);
+});
+
+test("the synced base survives a reload while edits wait", async () => {
+  const remote = server(); const storage = new MemoryStorage(); const first = adapter(remote);
+  await first.initialize(); first.saveState(withDays("Ann", ["2026-12-01", "2026-12-02"])); await first.flush();
+  const offline = adapter(remote, storage, { request: async (method, body) => {
+    if (method === "PUT") throw new Error("Offline");
+    return remote.request(method, body);
+  } });
+  await offline.initialize(); offline.saveState(withDays("Ann", ["2026-12-02"])); await offline.flush();
+  assert.equal(offline.statusValue, "error"); offline.stop();
+  first.saveState(withDays("Ann", ["2026-12-01", "2026-12-02", "2026-12-04"])); await first.flush();
+  const reloaded = adapter(remote, storage); await reloaded.initialize();
+  assert.equal(reloaded.statusValue, "saved");
+  assert.deepEqual(Object.keys((await remote.request("GET")).data.maps.m.entries).sort(), ["2026-12-02", "2026-12-04"]);
+});
+
+test("a device that keeps losing the race ends in the conflict state", async () => {
+  const remote = server(); let puts = 0;
+  const client = adapter(remote, undefined, { request: async (method, body) => {
+    if (method === "PUT") { puts++; throw Object.assign(new Error("Conflict"), { status: 409 }); }
+    return remote.request(method, body);
+  } });
+  await client.initialize(); client.saveState(state("Never")); await client.flush();
+  assert.equal(client.statusValue, "conflict");
+  assert.equal(client.blocked, true);
+  assert.ok(puts <= 4);
+});
+
+test("loading the cloud version retains the local copy for recovery", async () => {
   const remote = server(); const first = adapter(remote); const storage = new MemoryStorage(); const second = adapter(remote, storage);
   await first.initialize(); await second.initialize();
   first.saveState(state("Cloud winner")); await first.flush();
-  second.saveState(state("Local draft")); await second.flush();
-  assert.equal(second.statusValue, "conflict"); assert.equal(second.snapshot().profile.name, "Local draft");
-  assert.equal((await remote.request("GET")).data.profile.name, "Cloud winner");
+  second.saveState(state("Local draft"));
   await second.loadCloud();
   assert.equal(second.snapshot().profile.name, "Cloud winner");
   assert.equal(JSON.parse(storage.getItem("cycle-account:account-a:cloud-v1:recovery")).data.profile.name, "Local draft");
@@ -146,6 +204,35 @@ test("cloud transport fetches an in-memory JWT and never trusts an owner supplie
   assert.equal(calls[0][0], "/api/state");
   assert.equal(calls[0][1].headers.Authorization, "Bearer test-jwt");
   assert.equal(calls[0][1].credentials, "same-origin");
+});
+
+const jwtFor = sub => `e30.${Buffer.from(JSON.stringify({ sub })).toString("base64url")}.sig`;
+
+test("cloud requests stop when the browser's session now belongs to another account", async () => {
+  let token = jwtFor("account-a"); const calls = []; let changed = 0;
+  const request = createCloudTransport({ token: async () => token }, async (url, init) => {
+    calls.push(init); return { ok: true, json: async () => ({ version: 0, data: null }) };
+  }, { onAccountChanged: () => { changed++; } });
+  await request("GET");
+  token = jwtFor("account-b");
+  await assert.rejects(request("PUT", { version: 0 }), error => error.code === "ACCOUNT_CHANGED");
+  assert.equal(calls.length, 1, "nothing is sent with the other account's token");
+  assert.equal(changed, 1);
+});
+
+test("an adapter whose account changed stops and keeps its edits on this device", async () => {
+  const remote = server(); const storage = new MemoryStorage();
+  let other = false;
+  const client = adapter(remote, storage, { request: async (method, body) => {
+    if (other) throw Object.assign(new Error("Account changed"), { code: "ACCOUNT_CHANGED" });
+    return remote.request(method, body);
+  } });
+  await client.initialize(); client.saveState(state("Mine")); other = true;
+  await client.flush();
+  assert.equal(client.stopped, true);
+  assert.equal(client.hasPending(), true);
+  assert.equal(JSON.parse(storage.getItem(client.key)).data.profile.name, "Mine");
+  assert.equal((await remote.request("GET")).data, null);
 });
 
 test("loading the cloud version keeps a single recovery copy and removes older ones", async () => {
@@ -237,11 +324,101 @@ test("a check after another tab synced reports the local conflict, not another d
   assert.equal(JSON.parse(storage.getItem(first.key)).data.profile.name, "Other tab");
 });
 
-test("a check still reports a genuine change from another device", async () => {
+test("a check on a device without local changes quietly takes another device's newer data", async () => {
   const remote = server(); const first = adapter(remote); const second = adapter(remote);
+  const seen = [];
+  second.setExternalDataListener(data => seen.push(data));
   await first.initialize(); await second.initialize();
   first.saveState(state("Other device")); await first.flush();
   await second.check();
-  assert.equal(second.statusValue, "conflict");
-  assert.equal(second.blocked, true);
+  assert.equal(second.statusValue, "saved");
+  assert.equal(second.blocked, false);
+  assert.equal(second.snapshot().profile.name, "Other device");
+  assert.equal(seen.at(-1).profile.name, "Other device");
+  assert.doesNotThrow(() => second.saveState(state("Edit after refresh")));
+  await second.flush();
+  assert.equal((await remote.request("GET")).data.profile.name, "Edit after refresh");
+});
+
+test("a check still reports a cloud that went back to an older version", async () => {
+  const remote = server(); const client = adapter(remote);
+  await client.initialize(); client.saveState(state("Two")); await client.flush();
+  client.request = async () => ({ version: 0, mutationId: null, data: null });
+  await client.check();
+  assert.equal(client.statusValue, "conflict");
+  assert.equal(client.blocked, true);
+});
+
+test("a salvaged cache keeps its unacknowledged write, so the replay is not a conflict", async () => {
+  const remote = server(); const seed = adapter(remote); await seed.initialize();
+  const mutationId = crypto.randomUUID();
+  await remote.request("PUT", { version: 0, mutationId, data: state("Applied") });
+  // The write reached the cloud but its answer was lost, and the cache no longer validates.
+  const data = { profile: { name: "Applied", setupCompleted: true, consultantName: 7 }, maps: {}, activeMapId: null };
+  const cached = { version: 0, dirty: false, pending: { version: 0, mutationId, data }, data };
+  const storage = new MemoryStorage({ "cycle-account:account-a:cloud-v1": JSON.stringify(cached) });
+  const client = adapter(remote, storage); await client.initialize();
+  assert.equal(client.statusValue, "saved");
+  assert.equal(client.blocked, false);
+  assert.equal((await remote.request("GET")).version, 1);
+});
+
+const lowReading = (other) => ({
+  profile: { name: "Ann", setupCompleted: true },
+  maps: { m: { id: "m", name: "Map", entries: {
+    "2026-12-01": { temp: 35.2, measurementTime: "06:30", ...(other ? { other } : {}) },
+    "2026-12-02": { temp: 36.5 },
+  } } },
+  activeMapId: "m",
+});
+// Like the API: the state must pass strict validation.
+function validatingServer() {
+  const remote = server();
+  return { request: async (method, body) => {
+    if (method === "PUT") {
+      try { normalizeStateInput(body); } catch { throw Object.assign(new Error("Invalid"), { status: 400 }); }
+    }
+    return remote.request(method, body);
+  } };
+}
+
+test("a temperature the cloud refuses moves into the day's note instead of blocking sync", async () => {
+  const remote = validatingServer(); const storage = new MemoryStorage(); const client = adapter(remote, storage);
+  const repairs = []; const seen = [];
+  client.setRepairListener(count => repairs.push(count));
+  client.setExternalDataListener(data => seen.push(data));
+  await client.initialize();
+  client.saveState(lowReading("Felt cold")); await client.flush();
+  assert.equal(client.statusValue, "saved");
+  const day = (await remote.request("GET")).data.maps.m.entries["2026-12-01"];
+  assert.equal(day.temp, undefined);
+  assert.equal(day.other, "Felt cold · 35.20 °C");
+  assert.equal(day.measurementTime, "06:30");
+  assert.deepEqual(repairs, [1]);
+  assert.equal(seen.at(-1).maps.m.entries["2026-12-01"].other, "Felt cold · 35.20 °C");
+  assert.equal(JSON.parse(storage.getItem(client.recoveryKey)).data.maps.m.entries["2026-12-01"].temp, 35.2);
+});
+
+test("a cached low reading survives a reload as a note and the user is told", async () => {
+  const remote = validatingServer();
+  const cached = { version: 0, dirty: true, pending: null, data: lowReading() };
+  const storage = new MemoryStorage({ "cycle-account:account-a:cloud-v1": JSON.stringify(cached) });
+  const client = adapter(remote, storage); await client.initialize();
+  assert.equal(client.statusValue, "saved");
+  assert.equal(client.snapshot().maps.m.entries["2026-12-01"].other, "35.20 °C");
+  const repairs = [];
+  client.setRepairListener(count => repairs.push(count));
+  assert.deepEqual(repairs, [1], "a repair made before the app started is reported once it listens");
+  assert.equal(JSON.parse(storage.getItem(client.recoveryKey)).data.maps.m.entries["2026-12-01"].temp, 35.2);
+});
+
+test("a cloud reset to an older version is a conflict, never a merge that deletes maps", async () => {
+  const remote = server(); const client = adapter(remote);
+  await client.initialize(); client.saveState(withDays("Ann", ["2026-12-01"])); await client.flush();
+  client.saveState(withDays("Ann", ["2026-12-01", "2026-12-02"]));
+  const emptied = server(); client.request = emptied.request; // version 0, no data
+  await client.flush();
+  assert.equal(client.statusValue, "conflict");
+  assert.equal((await emptied.request("GET")).data, null);
+  assert.ok(client.snapshot().maps.m.entries["2026-12-02"]);
 });

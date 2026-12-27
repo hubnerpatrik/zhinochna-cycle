@@ -16,7 +16,7 @@ import { escapeHtml } from "./views/view-utils.js";
 import { createNavigation } from "./navigation.js";
 import { changeScreen } from "./ui/screen-transition.js";
 import { downloadFile } from './browser-download.js';
-import { exportMap, readMapImport } from './map-transfer.js';
+import { exportMap, readImportBackup } from './map-transfer.js';
 import { createMapFileActions } from './map-file-actions.js';
 import { currentUiVariant, preloadUiVariant, setUiVariant } from './ui-variant.js';
 
@@ -108,7 +108,7 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
 
   let shownScreen = null;
 
-  const mapFiles = createMapFileActions({ store, exportMap, readMapImport, downloadFile });
+  const mapFiles = createMapFileActions({ store, exportMap, readImport: readImportBackup, downloadFile });
 
   /** Downloads one map as PDF, XLSX or JSON (each embeds the backup); My Maps and Variant D use it. */
   async function exportMapFile(mapId, format = 'json') {
@@ -196,7 +196,9 @@ export function createRouter({ root, showStandaloneScreen, openActiveMap, openMa
           onCreate: () => navigate("create-map"),
           onImport: async file => {
             const result = await mapFiles.importFromFile(file, {
-              confirmImport: () => confirm(t("Import this shared map? It will be added to My Maps without changing your profile or existing maps.")),
+              confirmImport: kind => confirm(t(kind === "account"
+                ? "Restore this backup? Its maps and days are added to your account; nothing is deleted."
+                : "Import this shared map? It will be added to My Maps without changing your profile or existing maps.")),
             });
             if (result.cancelled) return;
             showMessage?.(result.message);

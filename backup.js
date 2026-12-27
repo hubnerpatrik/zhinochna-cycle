@@ -28,6 +28,26 @@ export function serializeBackup(data, exportedAt) {
   return JSON.stringify(createBackup(data, exportedAt), null, BACKUP_JSON_INDENT);
 }
 
+// A whole-account backup (every map and the profile) says so, so that import restores it into
+// the account instead of adding it as someone else's shared map. Older app versions ignore the
+// marker and read the same data.
+export const ACCOUNT_BACKUP_KIND = "account";
+
+export function serializeAccountBackup(data, exportedAt) {
+  return JSON.stringify({ ...createBackup(data, exportedAt), kind: ACCOUNT_BACKUP_KIND }, null, BACKUP_JSON_INDENT);
+}
+
+/**
+ * Parses any backup → { kind: "account" | "map", state }. Backups marked as the account's, and
+ * older unmarked ones with several maps (a map export always holds one), are the account's.
+ */
+export function parseAnyBackup(json) {
+  const state = parseBackup(json);
+  let marked = false;
+  try { marked = JSON.parse(json).kind === ACCOUNT_BACKUP_KIND; } catch { /* parseBackup already read it. */ }
+  return { kind: marked || Object.keys(state.maps).length !== 1 ? "account" : "map", state };
+}
+
 export function parseBackup(json) {
   let backup;
   try {
