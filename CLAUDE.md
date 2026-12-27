@@ -17,6 +17,7 @@ Cycle Tracker: browser app for symptothermal cycle observations (calendar + Canv
 ```bash
 npm run check   # lint (syntax check) + tests + vite build — run before every commit
 npm test        # node --test test/*.test.js
+npm run e2e     # browser smoke tests of the new look's critical flows (e2e/, Playwright + Vite dev server with demo data)
 node --test test/store.test.js                        # single test file
 node --test --test-name-pattern="conflict" test/*.test.js  # tests matching a name
 npm run dev     # Vite; set VITE_DEV_AUTH_BYPASS=true in .env.development.local for local UI without sign-in
@@ -27,7 +28,7 @@ npm run db:migrate
 ```
 
 Node ≥ 20.19 (`.nvmrc`). If `node` is not on PATH, say so instead of silently skipping checks.
-`npm run lint` (`scripts/check-js.js`) is only `node --check` over every `.js` file — there is no ESLint/Prettier. CI (`.github/workflows/ci.yml`) runs `npm run check` on pushes to `main` and on PRs.
+`npm run lint` (`scripts/check-js.js`) is only `node --check` over every `.js` file — there is no ESLint/Prettier. CI (`.github/workflows/ci.yml`) runs `npm run check` and `npm run e2e` on pushes to `main` and `develop` and on PRs.
 
 ## Architecture notes
 
