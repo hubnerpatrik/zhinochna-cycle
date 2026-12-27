@@ -148,7 +148,8 @@ const HAIRLINE_SHIFT = {
   day: { x: 0, o: 0.55 },
 };
 
-const NOTES = {
+/** The scene's note in the backdrop corner (a catalog key, shown in capitals with the year). */
+export const BACKDROP_NOTES = {
   title: 'CYCLE GARDEN',
   garden: 'GARDEN · OF MAPS',
   month: 'UNUM PETALUM · UNUS DIES',
@@ -310,7 +311,7 @@ function buildNotes(scene, year) {
   const layer = el('div', 'gs-bd-notes');
   const left = el('span', 'gs-bd-note gs-bd-note--left', layer);
   el('span', 'gs-bd-diamond', left);
-  left.append(`${t(NOTES[scene])} · ${year}`);
+  left.append(`${t(BACKDROP_NOTES[scene])} · ${year}`);
   return layer;
 }
 
