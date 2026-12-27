@@ -410,7 +410,10 @@ export function createHud(ctx, props) {
   span('gs-hud-wide-only', t('Sign out'), signOut.label);
   span('gs-sr-only gs-hud-sr-narrow', t('Sign out'), signOut.label);
   signOut.button.classList.add('gs-hud-signout');
-  signOut.button.addEventListener('click', () => ctx.account?.()?.signOut());
+  signOut.button.addEventListener('click', async () => {
+    // An unsaved day page asks first (the stage's guard).
+    if (await ctx.mayLeave?.() ?? true) ctx.account?.()?.signOut();
+  });
   const syncSignOut = () => { signOut.button.hidden = !ctx.account?.()?.signOut; };
   syncSignOut();
 

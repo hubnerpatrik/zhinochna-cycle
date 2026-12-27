@@ -208,6 +208,8 @@ label.gs-day-label { user-select: none; }
   border-color: var(--g-ink); background: var(--gs-ink-tex), var(--g-ink); font-weight: 700; color: var(--g-snow);
 }
 .gs-day-cell-marker { font-size: 9px; line-height: 1; }
+/* The glyph lives in CSS: the classic hover hints (ui/help.js) read a button's text for its title. */
+.gs-day-cell-marker::before { content: '▶'; }
 
 /* Yes / No switch. */
 .gs-day-switch { position: relative; width: 176px; height: 2.75rem; }

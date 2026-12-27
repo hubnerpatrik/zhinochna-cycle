@@ -13,6 +13,22 @@ const FIELDS = ['scene', 'focusMap', 'openMap', 'openMonth', 'focusDay', 'openDa
 const TRACKED = ['scene', 'openMap', 'openMonth', 'openDay', 'dayReturn'];
 
 const pick = state => Object.fromEntries(FIELDS.map(key => [key, state[key] ?? null]));
+const SCENES = ['title', 'garden', 'month', 'day', 'chart'];
+
+/**
+ * The nav fields of a history entry worth restoring after a reload, or null when the entry no
+ * longer fits: the title screen (the default anyway), another active map, a deleted map, a
+ * future day. `mapIds` lists the maps, `activeMapId` the one the URL opened, `today` a date key.
+ */
+export function restorableNav(saved, { mapIds = [], activeMapId = null, today = '' } = {}) {
+  if (!saved || !SCENES.includes(saved.scene) || saved.scene === 'title') return null;
+  const nav = pick(saved);
+  if (!mapIds.includes(nav.focusMap)) nav.focusMap = activeMapId;
+  if (saved.scene === 'garden') return { ...nav, openMap: null, openMonth: null, openDay: null, dayReturn: null };
+  if (nav.openMap !== activeMapId || !mapIds.includes(nav.openMap) || !nav.openMonth) return null;
+  if (saved.scene === 'day' && (!nav.openDay || nav.openDay > today)) return null;
+  return nav;
+}
 
 /**
  * Keeps `nav` (garden/spring/nav-store.js) and the browser history in step.
@@ -79,7 +95,10 @@ export function createNavHistory({ nav, window: win = globalThis.window } = {}) 
 
   return {
     start() {
-      depth = history.state?.garden?.gdepth ?? 0;
+      // A reload keeps the entry (and its depth) only when the stage stands on that scene again;
+      // otherwise this is the title screen, depth 0, and Back must not walk into the old scenes.
+      const saved = history.state?.garden;
+      depth = saved && saved.scene === nav.get().scene ? saved.gdepth ?? 0 : 0;
       history.replaceState(entry(depth), '', win.location.hash);
       unsubscribe = nav.subscribe(onChange);
       win.addEventListener('popstate', onPopCapture, { capture: true });

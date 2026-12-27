@@ -15,7 +15,7 @@ import { MENU_ACCENTS, TONE_COLORS } from './palette.js';
 import { prefersReducedMotion } from './motion.js';
 import { readViewport } from './viewport.js';
 import { createNavStore } from './nav-store.js';
-import { createNavHistory } from './nav-history.js';
+import { createNavHistory, restorableNav } from './nav-history.js';
 import { createSharedLayout } from './shared-layout.js';
 import { createGardenDefs } from './atl.js';
 import { createSpringBackdrop } from './spring-backdrop.js';
@@ -82,17 +82,26 @@ export function createSpringStage({
   let maps = readMaps();
   let mapId = activeMapId();
   const activeFirstMonth = () => { const map = maps.find(m => m.id === mapId); return map ? mapFirstMonth(map) : null; };
-  const nav = createNavStore({ initial: initialNav, gardenKeys: () => [...maps.map(m => m.id), ADD_MAP_KEY], firstMonth: activeFirstMonth });
+  // A reload stands the visitor where the page was (the browser keeps the history entry);
+  // a rebuild (a new language) passes its own place.
+  const restored = initialNav ?? restorableNav(globalThis.history?.state?.garden, {
+    mapIds: maps.map(m => m.id), activeMapId: mapId, today: todayKey(),
+  });
+  const nav = createNavStore({ initial: restored, gardenKeys: () => [...maps.map(m => m.id), ADD_MAP_KEY], firstMonth: activeFirstMonth });
   if (!nav.get().focusMap) nav.set({ focusMap: mapId });
   // Browser Back / the phone's back gesture walk the scenes (started and stopped with the keys).
   const navHistory = createNavHistory({ nav });
   const layout = createSharedLayout();
-  // A language change may leave the day page: it asks the page's guard (unsaved edits) first.
-  const changeLanguage = async code => {
+  // Leaving the day page some other way than Back (a new language, Classic view, Sign out)
+  // asks the page's guard (unsaved edits) first.
+  const mayLeaveDay = async () => {
     const { scene, dayGuard } = nav.get();
-    if (scene === 'day' && dayGuard && !(await dayGuard())) return;
-    onLanguage?.(code);
+    return !(scene === 'day' && dayGuard) || dayGuard();
   };
+  const changeLanguage = async code => {
+    if (await mayLeaveDay()) onLanguage?.(code);
+  };
+  const toClassic = onClassic ? async button => { if (await mayLeaveDay()) onClassic(button); } : null;
   // Import & export needs the app's map files; without them (no host yet) the HUD leaves it out.
   let dataSheet = null;
   const onData = mapFiles ? () => dataSheet?.open() : null;
@@ -121,7 +130,7 @@ export function createSpringStage({
     },
     subscribe(listener) { themeListeners.add(listener); return () => themeListeners.delete(listener); },
   };
-  const ctx = { nav, layout, onClassic, onLanguage: changeLanguage, onData, account, tips: tipsControl, theme };
+  const ctx = { nav, layout, onClassic: toClassic, mayLeave: mayLeaveDay, onLanguage: changeLanguage, onData, account, tips: tipsControl, theme };
 
   const stage = document.createElement('main');
   stage.id = 'garden-stage';
@@ -242,6 +251,8 @@ export function createSpringStage({
     if (wasActive) onLeaveMap?.();
     refresh();
     nav.setFocusMap(focusKey);
+    // The map's menu (and its opener) are gone: the flower that took the focus gets it for real.
+    focusScene(nav.get().scene);
   }
 
 
@@ -276,6 +287,7 @@ export function createSpringStage({
         if (activeMapId() === id) onOpenMap?.(id);
         refresh();
         nav.setFocusMap(id);
+        focusScene(nav.get().scene);
         showToast(stage, 'Map restored ✓');
       } },
     });
