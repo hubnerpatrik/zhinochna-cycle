@@ -1,6 +1,6 @@
 import { downloadFile } from '../browser-download.js';
 import { setText, translateDOM } from "../i18n.js";
-import { serializeBackup, backupFilename } from "../backup.js";
+import { serializeAccountBackup, backupFilename } from "../backup.js";
 import { cloudStatusInfo, publishCloudStatus, setCloudActions } from "../storage/cloud-status-feed.js";
 
 const BACKUP_URL_LIFETIME_MS = 1000;
@@ -12,7 +12,7 @@ export function setupCloudStatus(cloud) {
   const reload = panel.querySelector("[data-cloud-reload]");
   const backup = panel.querySelector("[data-cloud-backup]");
   const download = () => {
-    downloadFile(serializeBackup(cloud.snapshot()), 'application/json', backupFilename(), {
+    downloadFile(serializeAccountBackup(cloud.snapshot()), 'application/json', backupFilename(), {
       urlLifetimeMs: BACKUP_URL_LIFETIME_MS,
       attachToDocument: false,
     });
@@ -31,7 +31,11 @@ export function setupCloudStatus(cloud) {
     await cloud.loadCloud();
     location.reload();
   };
-  setCloudActions({ retry: () => cloud.check(), backup: download, reload: loadCloud });
+  // The new look calls these too (garden/spring/sync-note.js): a failed reload must show, not vanish.
+  const reloadOrReport = async () => {
+    try { await loadCloud(); } catch (error) { render("error"); throw error; }
+  };
+  setCloudActions({ retry: () => cloud.check(), backup: download, reload: reloadOrReport });
   cloud.onStatus = render;
   render(cloud.statusValue || "loading");
   translateDOM(panel);

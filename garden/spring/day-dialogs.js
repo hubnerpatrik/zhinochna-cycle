@@ -55,6 +55,9 @@ export function confirmDialog({ title, description, confirmLabel, cancelLabel, d
     confirm.addEventListener('click', () => settle(true));
     // Esc cancels; the browser would close the dialog itself, so we take over.
     dialog.addEventListener('cancel', event => { event.preventDefault(); settle(false); });
+    // Closed from outside (the app covering itself when signed out): answer "cancel", so the
+    // next confirmation can open and nobody waits on this one forever.
+    dialog.addEventListener('close', () => settle(false));
     // A click on the veil around the sheet cancels too (the dialog itself is the click target there).
     dialog.addEventListener('click', event => { if (event.target === dialog) settle(false); });
     // The stage's own Esc handling must not see keys meant for the dialog.

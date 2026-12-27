@@ -25,6 +25,10 @@ import {
 } from "./data-validation.js";
 import { parseBackup, parseMapBackup, serializeBackup, serializeMapBackup } from "./backup.js";
 import { PROFILE_IDENTITY_FIELDS, pickMapSettings } from "./profile-options.js";
+import { mergeAccountStates } from "./storage/state-merge.js";
+
+/** Fired on `window` after cloud data from another device replaced or merged into the store. */
+export const DATA_REPLACED_EVENT = "cycle:data-replaced";
 
 const MAP_ID_RADIX = 36;
 const RANDOM_FRACTION_PREFIX_LENGTH = 2;
@@ -82,6 +86,20 @@ export class Store {
 
     this._load();
     this._durableState = clonePersistentState(this.getPersistentState());
+    persistence.setExternalDataListener?.(data => this.adoptExternalState(data));
+  }
+
+  /**
+   * Takes over data that the cloud adapter already holds (another device's newer version,
+   * or a merge with it). Nothing is saved; the map on screen stays if it still exists.
+   */
+  adoptExternalState(data) {
+    const next = clonePersistentState(data);
+    const shown = this.activeMapId;
+    if (shown && Object.hasOwn(next.maps, shown)) next.activeMapId = shown;
+    this._applyRestoredState(next, { clearTransient: next.activeMapId !== shown });
+    this._durableState = clonePersistentState(this.getPersistentState());
+    if (typeof globalThis.dispatchEvent === "function") globalThis.dispatchEvent(new Event(DATA_REPLACED_EVENT));
   }
 
   /** Returns a blank profile state object. */
@@ -345,6 +363,22 @@ export class Store {
     this._applyRestoredState(nextState);
     this._durableState = clonePersistentState(this.getPersistentState());
     return this.getPersistentState();
+  }
+
+  /**
+   * Restores a whole-account backup (e.g. the one downloaded before loading the cloud version)
+   * into the current data: its maps and days are added, the backup's version wins where both
+   * differ, and nothing that exists only now is deleted. The shown map stays.
+   */
+  restoreAccountBackup(state) {
+    const backup = normalizeApplicationData(state, { strict: true });
+    const current = this.getPersistentState();
+    const merged = normalizeApplicationData(mergeAccountStates(null, backup, current), { strict: true });
+    if (current.activeMapId && Object.hasOwn(merged.maps, current.activeMapId)) merged.activeMapId = current.activeMapId;
+    this.persistence.saveState(merged);
+    this._applyRestoredState(merged, { clearTransient: false });
+    this._durableState = clonePersistentState(this.getPersistentState());
+    return merged;
   }
 
   /** Adds one shared-map backup without replacing the recipient's profile or maps. */
