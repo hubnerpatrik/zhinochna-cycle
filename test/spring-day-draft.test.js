@@ -11,6 +11,10 @@ test('parseTemp accepts comma and dot decimals', () => {
 
 test('parseTemp rejects out of range and too many decimals', () => {
   assert.equal(parseTemp('33').valid, false);
+  // Storage, exports and the server accept 36–43 °C only (MEASUREMENT_TEMPERATURE_RANGE).
+  assert.equal(parseTemp('35.95').valid, false);
+  assert.equal(parseTemp('34').valid, false);
+  assert.equal(parseTemp('36').valid, true);
   assert.equal(parseTemp('44').valid, false);
   assert.equal(parseTemp('36.555').valid, false);
   assert.equal(parseTemp('abc').valid, false);

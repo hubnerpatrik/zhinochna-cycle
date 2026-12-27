@@ -123,3 +123,20 @@ test('summary day counts use correct plural forms in every language', async () =
   }
   setLanguage('en');
 });
+
+test('a map that opens on the second period day still gets its cycle length from the history', () => {
+  const add = (key, days) => new Date(Date.parse(`${key}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  const first = {}, second = {};
+  for (let day = 0; day < 28; day++) first[add('2026-01-01', day)] = { bleeding: day < 4 ? 'menstruation' : 'none' };
+  first['2026-01-29'] = { bleeding: 'menstruation' };
+  // The next map starts a day later, on the second day of the same period.
+  for (let day = 1; day < 29; day++) second[add('2026-01-29', day)] = { bleeding: day < 4 ? 'menstruation' : 'none' };
+  second['2026-02-26'] = { bleeding: 'menstruation' };
+  second['2026-02-14'] = { bleeding: 'none', markers: { bbt: { value: '1', pointType: 'temp' } } };
+  const maps = { a: { id: 'a', entries: first }, b: { id: 'b', entries: second } };
+  const result = calculateSummary(second, '2026-01-30', {}, buildCycleHistory(maps, 'b'));
+  assert.equal(result.length, 28, 'the period began on 29 January, in the previous map');
+  assert.equal(result.available, 1, 'one earlier cycle');
+  // Day numbers stay the map's own (14 February is its day 16), so the phase counts from there.
+  assert.equal(result.bbtPhase, 12);
+});

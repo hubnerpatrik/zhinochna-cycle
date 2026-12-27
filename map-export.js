@@ -20,12 +20,12 @@ export function mapCsv(map) {
   const rows = mapExportRows(map);
   return '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
-export function mapXlsx(map, backup = serializeMapBackup(map)) {
+export function mapXlsx(map, backup = serializeMapBackup(map), { cycleHistory = null } = {}) {
   const rows = [[t('Date'), ...EXPORT_LABELS.map(t)], ...sortedMapEntries(map).map(([date, entry]) => [date, ...EXPORT_FIELDS.map(key => {
     const value = entry[key];
     return typeof value === 'string' ? observationText(key, value) : value;
   })])];
-  return workbookBytes(rows, map, backup);
+  return workbookBytes(rows, map, backup, { cycleHistory });
 }
 export function exportFilename(name, extension) {
   return `${(name || 'cycle-map').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/[. ]+$/g, '').slice(0, MAX_EXPORT_FILENAME_LENGTH) || 'cycle-map'}.${extension}`;

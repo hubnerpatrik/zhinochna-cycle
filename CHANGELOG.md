@@ -13,6 +13,10 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- The PDF and Excel cycle summary now shows the same numbers as the screen: longest and shortest cycle and the last infertile day by the formula count the earlier cycles from your other maps, a cycle with a missing day is left open as on screen, and a formula below day 1 reads "None" instead of 0 or a negative number.
+- PDF: a reading a few minutes past midnight (for example 00:15 against a usual 23:45) is no longer marked as another measurement time; only the coverline the chart shows is drawn, not older stored ones as well. Excel uses the observation card's codes, so influence factors no longer share a letter (Illness, Restless sleep and New thermometer were all "N" in Czech).
+- The cycle summary finds the cycle length when a map starts on a later day of a period that began in the previous map.
+- Variant D (`?ui=d`): the day page accepts temperatures of 36–43 °C, like the classic editor. Lower values were saved but disappeared after a reload, stopped exports and blocked cloud sync.
 - Cloud sync between devices no longer blocks or loses edits. A device without unsynced changes quietly takes another device's newer data and redraws; when two devices saved at the same time, their changes are merged day by day (where both changed the same day, the device saving last keeps its version). Returning to the tab also checks for newer data.
 - The backup downloaded before loading the cloud version can be imported back (My Maps import or Import & export in the new look): its maps and days are restored into the account and nothing is deleted.
 - Temperatures below 36 °C that the new look once accepted no longer stop the whole account from syncing: each moves into that day's note (for example “35.20 °C”) and a message says so. The original stays on this device as a recovery copy.

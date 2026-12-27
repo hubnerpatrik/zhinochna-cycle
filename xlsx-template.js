@@ -1,6 +1,6 @@
 import { templatePages, TEMPLATE_ROWS } from './observation-template.js';
 import { t } from './i18n.js';
-import { calculateSummary } from './cycle-summary.js';
+import { formulaDay, mapCycleSummary } from './cycle-summary.js';
 import { cycleModel } from './cycle-model.js';
 import { exportDay } from './export-data.js';
 
@@ -11,7 +11,7 @@ const xml = value => String(value ?? '').replace(/[\u0000-\u0008\u000b\u000c\u00
 const col = index => index < 26 ? String.fromCharCode(65 + index) : 'A' + String.fromCharCode(65 + index - 26);
 const cell = (value, column, row, style = 1) => `<c r="${col(column)}${row}" s="${style}"${typeof value === 'number' ? `><v>${value}</v></c>` : ` t="inlineStr"><is><t>${xml(value)}</t></is></c>`}`;
 
-export function addObservationSheets(files, map, backup) {
+export function addObservationSheets(files, map, backup, { cycleHistory = null } = {}) {
   const pages = templatePages(map);
   const model = cycleModel(map);
   let overrides = '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>';
@@ -38,9 +38,9 @@ export function addObservationSheets(files, map, backup) {
     });
     data += row(45, cell(t('Import uses the original exported data. Changes made in Excel are not imported.'), 0, 45, 2), 24);
     data += row(46, cell(t('Chart scale: 36.00–37.40 °C. Complete observations and notes are on the Data sheet.'), 0, 46, 2), 28);
-    const manual = map.cycleSummaries?.[page.start] || {};
-    const result = page.start ? calculateSummary(map.entries, page.start, manual) : {};
-    const summaries = [['Longest cycle', result.max], ['First mucus', manual.firstMucus], ['Shortest cycle', result.min], ['First high-quality mucus', manual.qualityMucus], ['Last infertile day · formula', result.lastInfertile], ['High-quality mucus days', manual.qualityDays], ['Cycle length', result.length], ['Mucus peak', manual.mucusPeak], ['BBT rise · 3rd / 4th day', result.bbtRise], ['Mucus peak + 4', result.mucusPlus4], ['Cervix peak + 4', result.cervixPlus4], ['Second phase · BBT', result.bbtPhase], ['Second phase · mucus', result.mucusPhase]];
+    const { manual, result } = mapCycleSummary(map, page.start, cycleHistory);
+    const formula = formulaDay(result.lastInfertile);
+    const summaries = [['Longest cycle', result.max], ['First mucus', manual.firstMucus], ['Shortest cycle', result.min], ['First high-quality mucus', manual.qualityMucus], ['Last infertile day · formula', formula === 'None' ? t('None') : formula], ['High-quality mucus days', manual.qualityDays], ['Cycle length', result.length], ['Mucus peak', manual.mucusPeak], ['BBT rise · 3rd / 4th day', result.bbtRise], ['Mucus peak + 4', result.mucusPlus4], ['Cervix peak + 4', result.cervixPlus4], ['Second phase · BBT', result.bbtPhase], ['Second phase · mucus', result.mucusPhase]];
     const summaryMerges = [];
     for (let i = 0; i < summaries.length; i += 2) {
       const number = 48 + i / 2;

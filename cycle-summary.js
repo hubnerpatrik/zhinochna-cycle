@@ -53,10 +53,15 @@ export function buildCycleHistory(maps, activeMapId) {
 export function calculateSummary(entries, start, manual = {}, cycleHistory = null) {
   const starts = cycleStarts(entries);
   const index = starts.indexOf(start);
-  const historicalCycle = cycleHistory?.find(cycle => cycle.start === start);
+  // A map may open on a later day of a period that began in an earlier map: the history then
+  // holds the cycle from its real first day, and `start` falls inside it.
+  const historicalCycle = cycleHistory?.find(cycle => cycle.start === start)
+    ?? cycleHistory?.find(cycle => cycle.start < start && start < cycle.end);
   const next = historicalCycle?.end ?? starts[index + 1];
   const length = cycleHistory !== null ? historicalCycle?.length ?? null
     : index >= 0 && next ? dayNumber(next) - dayNumber(start) : null;
+  // Day numbers below count from `start`, as the map's chart numbers them.
+  const ownLength = length === null || !next ? null : dayNumber(next) - dayNumber(start);
   const count = manual.historyCount === EXTENDED_HISTORY_COUNT ? EXTENDED_HISTORY_COUNT : DEFAULT_HISTORY_COUNT;
   const previous = cycleHistory?.filter(cycle => cycle.end <= start).slice(-count);
   const history = previous ? previous.map(cycle => cycle.length).filter(value => value !== null)
@@ -78,10 +83,26 @@ export function calculateSummary(entries, start, manual = {}, cycleHistory = nul
     bbtRise: markerDay('4') ?? markerDay('3'),
     mucusPlus4: manual.mucusPeak ? manual.mucusPeak + PEAK_DAY_OFFSET : null,
     cervixPlus4: manual.cervixPeak ? manual.cervixPeak + PEAK_DAY_OFFSET : null,
-    bbtPhase: length && firstHigh && firstHigh <= length ? length - firstHigh + 1 : null,
-    mucusPhase: length && manual.mucusPeak && manual.mucusPeak <= length ? length - manual.mucusPeak : null,
+    bbtPhase: ownLength && firstHigh && firstHigh <= ownLength ? ownLength - firstHigh + 1 : null,
+    mucusPhase: ownLength && manual.mucusPeak && manual.mucusPeak <= ownLength ? ownLength - manual.mucusPeak : null,
     lastInfertile,
   };
+}
+
+/** The "Last infertile day · formula" value: a result below day 1 means there is none. */
+export const formulaDay = value => (value != null && value < 1 ? 'None' : value);
+
+/**
+ * The summary an export prints for the cycle that starts on `start`: the same numbers as the
+ * screen. `cycleHistory` comes from buildCycleHistory over the account's maps; without it the
+ * map is its own history, as the screen counts a map that stands alone.
+ */
+export function mapCycleSummary(map, start, cycleHistory = null) {
+  const entries = map.entries || {};
+  if (!cycleStarts(entries).includes(start)) return { manual: {}, result: {} };
+  const manual = map.cycleSummaries?.[start] || {};
+  const history = cycleHistory ?? buildCycleHistory({ map }, 'map');
+  return { manual, result: calculateSummary(entries, start, manual, history) };
 }
 
 export function summaryRows(manual, result) {
@@ -97,6 +118,6 @@ export function summaryRows(manual, result) {
     ['Cycle length', days(result.length)],
     ['Longest cycle', days(result.max)],
     ['Shortest cycle', days(result.min)],
-    ['Last infertile day · formula', result.lastInfertile != null && result.lastInfertile < 1 ? 'None' : day(result.lastInfertile)],
+    ['Last infertile day · formula', formulaDay(result.lastInfertile) === 'None' ? 'None' : day(result.lastInfertile)],
   ];
 }
