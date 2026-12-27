@@ -154,7 +154,8 @@ export function createSpringStage({
   const backdrop = createSpringBackdrop({ scene: nav.get().scene, viewport });
   backdropLayer.append(backdrop.el);
   const hud = createHud(ctx, nav.get());
-  stage.append(hud.el);
+  // First in the stage: the skip link and the header come before the scenes in Tab and reading order.
+  stage.prepend(hud.el);
   // Cloud sync warnings: the classic status panel sits under the stage.
   const syncNote = createSyncNote();
   stage.append(syncNote.el);

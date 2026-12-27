@@ -120,7 +120,8 @@ function createLanguageMenu(ctx, header, group) {
   const { button, label } = hudButton(group);
   span('gs-hud-lang-current', languageLabel(getLanguage()), label);
   label.append(svg('chevron-down', 'gs-hud-icon gs-hud-icon--small'));
-  button.setAttribute('aria-label', `${t('Language')}: ${languages[getLanguage()]}`);
+  // The code on screen comes first, so voice control ("click EN") finds the button.
+  button.setAttribute('aria-label', `${languageLabel(getLanguage())}, ${t('Language')}: ${languages[getLanguage()]}`);
 
   const popover = el('div', 'gs-hud-popover', header);
   popover.hidden = true;

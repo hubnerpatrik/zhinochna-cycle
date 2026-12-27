@@ -474,6 +474,19 @@ label.gs-day-label { user-select: none; }
   .gs-day-save--compact { min-width: 140px; padding: 0 1.25rem; }
 }
 
+/* ── Short windows (laptops, zoom 200 %) ───────────────────────────── */
+/* The header no longer fits beside a usable form: the whole page scrolls as one, the date
+   scrolls away and the Save bar stays pinned at the bottom of the paper. */
+@media (max-height: 640px) {
+  .gs-day-panel:not(.gs-day-panel--compact) { top: 76px; bottom: 12px; }
+  .gs-day-content { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scroll-padding-bottom: 96px; }
+  .gs-day-form { flex: none; }
+  .gs-day-scroll { flex: none; overflow: visible; }
+  .gs-day-foot { position: sticky; bottom: 0; z-index: 1; background: var(--g-snow); }
+  .gs-day-daynum { font-size: 80px; line-height: 1.2; }
+  .gs-day-monthline { font-size: 28px; white-space: normal; }
+}
+
 /* ── Month flower (wide desktop, left of the specimen) ─────────────── */
 
 .gs-day-wheel { position: absolute; }

@@ -77,6 +77,9 @@
 .gs-month-content {
   position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: auto;
   color: var(--g-ink); padding-bottom: 18px;
+  /* When the panel is short (laptops, zoom, phones) the whole column scrolls, records included,
+     instead of squeezing the records to nothing above Open petal. */
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
 }
 .gs-month-panel.is-compact .gs-month-content { padding-bottom: 16px; }
 
@@ -145,7 +148,7 @@
 }
 
 /* Record rows. */
-.gs-month-scroller { min-height: 0; flex-shrink: 1; overflow-x: hidden; overflow-y: auto; margin-top: 20px; }
+.gs-month-scroller { flex-shrink: 0; margin-top: 20px; }
 .gs-month-panel.is-compact .gs-month-scroller { margin-top: 8px; }
 .gs-month-block, .gs-month-facts { display: flex; flex-direction: column; }
 .gs-month-inkbar {
@@ -232,6 +235,11 @@
 /* The narrowest phones: the day steps keep only their arrows (their names stay as aria-labels). */
 @media (max-width: 359px) {
   .gs-month-panel.is-compact .gs-month-step-label { display: none; }
+  /* Both arrows stay on the line of Open petal (Ukrainian sent "Next" alone to a second line);
+     a long name wraps inside the button instead. */
+  .gs-month-panel.is-compact .gs-month-actions { flex-wrap: nowrap; }
+  .gs-month-panel.is-compact .gs-month-open { flex: 0 1 auto; min-width: 0; padding: 0 14px; }
+  .gs-month-panel.is-compact .gs-month-open-label { white-space: normal; text-align: center; line-height: 1.15; }
   /* The panel's height is fixed by the flower below it: the records keep the earlier, tighter sizes
      so at least two rows show above Open petal. */
   .gs-month-row.is-compact { min-height: 26px; grid-template-columns: 16px 88px 1fr; }

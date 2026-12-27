@@ -96,3 +96,24 @@ test('saving a day, ending a chart tool and deleting a map keep the keyboard foc
   assert.match(chart, /\[data-tool="\$\{endedTool\}"\]/);
   assert.match(read('garden/spring/stage.js'), /nav\.setFocusMap\(focusKey\);\n\s*\/\/[^\n]*\n\s*focusScene\(nav\.get\(\)\.scene\)/);
 });
+
+test('names start with the words on screen; the header comes first; an empty map name says why (U9, U13, U14)', () => {
+  assert.match(read('garden/spring/title-screen.js'), /'aria-label': `\$\{spokenWord\(t\(item\.word\)\)\}, \$\{t\(item\.name\)\}`/);
+  assert.match(read('garden/spring/hud.js'), /`\$\{languageLabel\(getLanguage\(\)\)\}, \$\{t\('Language'\)\}/);
+  assert.match(read('garden/spring/stage.js'), /stage\.prepend\(hud\.el\)/);
+  const sheet = read('garden/spring/map-dialogs.js');
+  assert.doesNotMatch(sheet, /submit\.disabled = /, 'Create is never a silent grey button');
+  assert.match(sheet, /t\('Fill in this field\.'\)/);
+});
+
+test('short windows scroll the whole day page and month panel instead of squeezing the form (U2)', () => {
+  assert.match(read('styles/spring/day.css'), /@media \(max-height: 640px\) \{[^}]*\.gs-day-panel:not\(\.gs-day-panel--compact\)/);
+  assert.match(read('styles/spring/day.css'), /\.gs-day-foot \{ position: sticky; bottom: 0;/);
+  const month = read('styles/spring/month.css');
+  assert.match(month, /\.gs-month-scroller \{ flex-shrink: 0;/);
+  assert.match(month, /\.gs-month-panel\.is-compact \.gs-month-actions \{ flex-wrap: nowrap; \}/, 'both day arrows stay on one line at 320 px');
+});
+
+test('phones hide the HUD tags that Settings also offers, so the row fits with Sign out (U7)', () => {
+  assert.match(read('styles/spring/hud.css'), /@media \(max-width: 419px\) \{ \.gs-hud-button\.gs-hud-news, \.gs-hud-button\.gs-hud-data \{ display: none; \} \}/);
+});
