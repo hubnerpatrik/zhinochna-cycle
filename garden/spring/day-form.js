@@ -198,7 +198,7 @@ export function createDayForm(env) {
   const tempErrorId = nextId('gs-day-temp-error');
   const tempInput = h('input', 'gs-day-temp-input g-focus', { id: tempId, type: 'text', inputmode: 'decimal', lang: 'en', autocomplete: 'off' });
   const bang = h('span', 'gs-day-temp-bang', { 'aria-hidden': 'true', hidden: true }, createSkewTag({ text: '!', tone: 'crimson' }).el);
-  const tempError = h('p', 'gs-day-temp-error', { id: tempErrorId, hidden: true }, t('Temperature must be 34–43 °C, with at most two decimals.'));
+  const tempError = h('p', 'gs-day-temp-error', { id: tempErrorId, hidden: true }, t('Temperature must be 36–43 °C, with at most two decimals.'));
   tempInput.addEventListener('input', () => env.set('temp', tempInput.value));
   // Stepping: − / + by 0.05 °C, ↑/↓ by 0.01 (Shift: 0.1), the wheel over the focused field by 0.01.
   // An empty field starts at the map's last reading, so a typical morning is one or two taps.

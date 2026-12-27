@@ -21,16 +21,20 @@ export const MAP_EXPORT_FORMATS = Object.freeze(['json', 'pdf', 'xlsx', 'csv']);
  * Builds one export file. Every format except CSV embeds the same backup, so
  * import restores the map exactly as it was exported.
  */
-export async function exportMap(map, format, { accountProfile = {}, active = false, exportedAt } = {}) {
+/**
+ * `cycleHistory` (buildCycleHistory over the account's maps) gives the PDF and Excel cycle
+ * summary the same numbers as the screen.
+ */
+export async function exportMap(map, format, { accountProfile = {}, active = false, exportedAt, cycleHistory = null } = {}) {
   const backup = () => serializeMapBackup(map, { accountProfile, active, exportedAt });
   switch (format) {
     case 'json':
       return { contents: backup(), mimeType: 'application/json', filename: backupFilename(new Date(), map.name) };
     case 'pdf':
-      return { contents: await mapPdf(map, backup()), mimeType: 'application/pdf', filename: exportFilename(map.name, 'pdf') };
+      return { contents: await mapPdf(map, backup(), { cycleHistory }), mimeType: 'application/pdf', filename: exportFilename(map.name, 'pdf') };
     case 'xlsx':
       return {
-        contents: mapXlsx(map, backup()),
+        contents: mapXlsx(map, backup(), { cycleHistory }),
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         filename: exportFilename(map.name, 'xlsx'),
       };

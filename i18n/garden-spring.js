@@ -133,10 +133,10 @@ export const gardenSpringMessages = {
 
   // Day form.
   'Temperature (°C)': ['Teplota (°C)', 'Teplota (°C)', 'Температура (°C)'],
-  'Temperature must be 34–43 °C, with at most two decimals.': [
-    'Teplota musí být 34–43 °C, nejvýše na dvě desetinná místa.',
-    'Teplota musí byť 34–43 °C, najviac na dve desatinné miesta.',
-    'Температура має бути 34–43 °C, не більше двох знаків після коми.',
+  'Temperature must be 36–43 °C, with at most two decimals.': [
+    'Teplota musí být 36–43 °C, nejvýše na dvě desetinná místa.',
+    'Teplota musí byť 36–43 °C, najviac na dve desatinné miesta.',
+    'Температура має бути 36–43 °C, не більше двох знаків після коми.',
   ],
   'Measured at': ['Naměřeno v', 'Odmerané o', 'Виміряно о'],
   'Disturbing factors': ['Rušivé vlivy', 'Rušivé vplyvy', 'Чинники, що заважають'],

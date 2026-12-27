@@ -94,3 +94,19 @@ test('a whole-account backup is restored into the account, after asking with its
   assert.equal(result.message, 'Backup restored ✓');
   assert.deepEqual(store.restored, { maps: { m1: MAP } });
 });
+
+test('export passes the cycle history of the account, so the summary matches the screen', async () => {
+  let received;
+  const maps = {
+    a: { id: 'a', name: 'A', entries: { '2026-01-01': { bleeding: 'menstruation' }, '2026-01-02': { bleeding: 'none' } } },
+    b: { id: 'b', name: 'B', entries: { '2026-01-03': { bleeding: 'menstruation' } } },
+  };
+  const actions = createMapFileActions({
+    store: { getMap: id => maps[id], getProfile: () => ({}), getActiveMapId: () => 'b', getPersistentState: () => ({ maps }) },
+    exportMap: async (map, format, options) => { received = options; return { contents: '', mimeType: 'x/y', filename: 'b.pdf' }; },
+    readMapImport: async () => ({}),
+    downloadFile: () => {},
+  });
+  await actions.exportToFile('b', 'pdf');
+  assert.deepEqual(received.cycleHistory, [{ start: '2026-01-01', end: '2026-01-03', length: 2, issue: null }]);
+});

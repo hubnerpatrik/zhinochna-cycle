@@ -90,6 +90,10 @@ test('form rows mark days the way the reference sample is filled in', () => {
     assert.equal(isOtherMeasurementTime('07:31', '07:00'), true);
     assert.equal(isOtherMeasurementTime('07:30', '07:00'), false);
     assert.equal(isOtherMeasurementTime('07:30', ''), false);
+    // Around midnight the shortest way round the clock counts, as for the time correction.
+    assert.equal(isOtherMeasurementTime('00:15', '23:45'), false);
+    assert.equal(isOtherMeasurementTime('23:50', '00:10'), false);
+    assert.equal(isOtherMeasurementTime('00:20', '23:45'), true);
     assert.equal(formDate('2026-11-03'), '03.11');
     setLanguage('cs');
     assert.equal(formMonth(['2026-11-03', '2026-11-30']), 'listopad');
@@ -130,4 +134,26 @@ test('PDF fills the chart like the reference sample: blue entries, circled ferti
     const method = find('vaginal') || find('Vaginal');
     assert.ok(method && blue(method) && /bold/.test(method.font));
   } finally { globalThis.document = previousDocument; globalThis.Image = previousImage; setLanguage('en'); }
+});
+
+test('PDF draws the coverline the chart shows, never an older stored one as well', async () => {
+  const { context } = recordingContext();
+  const lines = [];
+  let from = null;
+  context.moveTo = (x, y) => { from = [x, y]; };
+  context.lineTo = (x, y) => { if (/^#9b542e$/i.test(context.strokeStyle)) lines.push([from, [x, y]]); };
+  const previousDocument = globalThis.document;
+  const previousImage = globalThis.Image;
+  globalThis.Image = class { async decode() {} };
+  globalThis.document = { createElement: () => ({ getContext: () => context, toBlob: done => done(new Blob([new Uint8Array([255, 216, 255, 217])])) }) };
+  setLanguage('en');
+  try {
+    await mapPdf({
+      name: 'Lines',
+      entries: { '2026-04-01': { bleeding: 'menstruation', temp: 36.4 }, '2026-04-02': { temp: 36.5 } },
+      coverlines: { default: { horizontalTemp: 36.55 }, 'cycle-1': { horizontalTemp: 36.9 } },
+    });
+    const horizontal = lines.filter(([start, end]) => start[1] === end[1]);
+    assert.equal(horizontal.length, 1, 'one horizontal coverline, as on screen');
+  } finally { globalThis.document = previousDocument; globalThis.Image = previousImage; }
 });

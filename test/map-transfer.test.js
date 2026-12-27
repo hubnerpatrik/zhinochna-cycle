@@ -142,3 +142,72 @@ test('map imports accept exactly one map', async () => {
   }, activeMapId: null });
   await assert.rejects(readMapImport(new File([twoMaps], 'maps.json')), /exactly one map/);
 });
+
+// One map per cycle, as many people keep them: the history lives in the other maps.
+function mapsPerCycle(count, length = 28) {
+  const maps = {};
+  for (let cycle = 0; cycle < count; cycle++) {
+    const entries = {};
+    for (let day = 0; day < length; day++) {
+      const key = new Date(Date.UTC(2026, 0, 1 + cycle * length + day)).toISOString().slice(0, 10);
+      entries[key] = { bleeding: day < 4 ? 'menstruation' : 'none' };
+    }
+    maps[`m${cycle}`] = { id: `m${cycle}`, name: `Cycle ${cycle}`, entries };
+  }
+  // The last map holds the next cycle's first day, so its own cycle has a length too.
+  const last = maps[`m${count - 1}`];
+  last.entries[new Date(Date.UTC(2026, 0, 1 + count * length)).toISOString().slice(0, 10)] = { bleeding: 'menstruation' };
+  return maps;
+}
+
+const summaryCell = (bytes, reference) => {
+  const sheet = storedZipParts(bytes).get('xl/worksheets/sheet2.xml');
+  return sheet.match(new RegExp(`<c r="${reference}"[^>]*>(?:<v>([^<]*)</v>|<is><t>([^<]*)</t></is>)`))?.slice(1).find(value => value !== undefined);
+};
+
+test('Excel prints the cycle summary the screen shows, history from the other maps included', async () => {
+  const { buildCycleHistory, calculateSummary } = await import('../cycle-summary.js');
+  const maps = mapsPerCycle(7);
+  const cycleHistory = buildCycleHistory(maps, 'm6');
+  const screen = calculateSummary(maps.m6.entries, '2026-06-18', {}, cycleHistory);
+  assert.deepEqual([screen.max, screen.min, screen.lastInfertile, screen.length], [28, 28, 7, 28]);
+  const bytes = mapXlsx(maps.m6, serializeMapBackup(maps.m6), { cycleHistory });
+  assert.equal(summaryCell(bytes, 'O48'), '28', 'longest cycle');
+  assert.equal(summaryCell(bytes, 'O49'), '28', 'shortest cycle');
+  assert.equal(summaryCell(bytes, 'O50'), '7', 'last infertile day by the formula');
+  assert.equal(summaryCell(bytes, 'O51'), '28', 'cycle length');
+});
+
+test('Excel export of one map counts a gap like the screen does, and a formula below day 1 reads None', async () => {
+  const gap = mapsPerCycle(1).m0;
+  delete gap.entries['2026-01-16'];
+  assert.equal(summaryCell(mapXlsx(gap), 'O51'), '', 'a missing day leaves the cycle length open, as on screen');
+  const short = mapsPerCycle(7, 20);
+  const { buildCycleHistory } = await import('../cycle-summary.js');
+  const bytes = mapXlsx(short.m6, serializeMapBackup(short.m6), { cycleHistory: buildCycleHistory(short, 'm6') });
+  assert.equal(summaryCell(bytes, 'O50'), 'None');
+});
+
+test('exportMap hands the cycle history to PDF and Excel exports', async () => {
+  const maps = mapsPerCycle(7);
+  const { buildCycleHistory } = await import('../cycle-summary.js');
+  const { contents } = await exportMap(maps.m6, 'xlsx', { cycleHistory: buildCycleHistory(maps, 'm6') });
+  assert.equal(summaryCell(contents, 'O50'), '7');
+});
+
+test("Excel writes the observation card's codes, so no two influence factors share a letter", async () => {
+  const { formCodes } = await import('../pdf-template-labels.js');
+  const { TEMPLATE_ROWS } = await import('../observation-template.js');
+  const row = label => TEMPLATE_ROWS.find(([name]) => name === label)[2];
+  try {
+    for (const language of ['en', 'cs', 'sk', 'uk']) {
+      setLanguage(language);
+      const codes = formCodes();
+      const factors = Object.keys(codes.factors).map(key => row('Influence factors')({ tempFactors: key }));
+      assert.deepEqual(factors, Object.values(codes.factors), `${language}: same codes as the PDF`);
+      assert.equal(new Set(factors).size, factors.length, `${language}: every factor has its own code`);
+      assert.deepEqual(['dry', 'moist', 'wet'].map(sensation => row('Sensation')({ sensation })), Object.values(codes.sensation));
+      assert.equal(row('Color')({ color: 'whiteTranslucent' }), codes.color.white + codes.color.translucent);
+    }
+  } finally { setLanguage('en'); }
+});
