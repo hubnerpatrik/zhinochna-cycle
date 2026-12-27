@@ -10,6 +10,7 @@ function fakes({ maps = { m1: MAP }, importFails = false, readFails = false, exp
     getMap: id => maps[id] ?? null,
     getProfile: () => ({ name: 'Ann' }),
     getActiveMapId: () => 'm1',
+    restoreAccountBackup(state) { this.restored = state; return { ...state, activeMapId: 'm1' }; },
     importMapState(state) {
       if (importFails) throw new Error('A shared-map backup must contain exactly one map.');
       return { ...state.map, id: 'm2' };
@@ -21,13 +22,13 @@ function fakes({ maps = { m1: MAP }, importFails = false, readFails = false, exp
       if (exportFails) throw new Error('boom');
       return { contents: `${map.id}:${format}:${options.active}`, mimeType: 'x/y', filename: `${map.name}.${format}` };
     },
-    readMapImport: async file => {
+    readImport: async file => {
       if (readFails) throw new Error('Supported import formats: JSON, PDF and Excel (.xlsx).');
-      return { map: { name: file.name } };
+      return file.account ? { kind: 'account', state: { maps: { m1: MAP } } } : { kind: 'map', state: { map: { name: file.name } } };
     },
     downloadFile: (...args) => downloads.push(args),
   });
-  return { actions, downloads };
+  return { actions, downloads, store };
 }
 
 test('export downloads the map and names it in the message', async () => {
@@ -80,4 +81,16 @@ test('an unreadable file or a refused import keeps the reason and never asks', a
 
   const refused = await fakes({ importFails: true }).actions.importFromFile({ name: 'x.json' });
   assert.deepEqual(refused, { ok: false, message: 'A shared-map backup must contain exactly one map.' });
+});
+
+test('a whole-account backup is restored into the account, after asking with its kind', async () => {
+  const { actions, store } = fakes();
+  const kinds = [];
+  const result = await actions.importFromFile({ name: 'backup.json', account: true }, { confirmImport: kind => { kinds.push(kind); return true; } });
+  assert.deepEqual(kinds, ['account']);
+  assert.equal(result.ok, true);
+  assert.equal(result.kind, 'account');
+  assert.equal(result.map.id, 'm1');
+  assert.equal(result.message, 'Backup restored ✓');
+  assert.deepEqual(store.restored, { maps: { m1: MAP } });
 });

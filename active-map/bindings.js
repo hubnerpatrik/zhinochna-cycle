@@ -3,7 +3,6 @@ import { bleedingIcon } from '../ui/bleeding-icons.js';
 import { enhanceObservationScales } from '../ui/observation-scales.js';
 import { enhanceInterfaceIcons } from '../ui/interface-icons.js';
 import { toggleObservationChoice } from "../ui/modal-shared.js";
-import { t } from "../i18n.js";
 import { enhanceTimeInputs } from "../ui/time-picker.js";
 import { bindMapGestures, zoomScrollLeft } from "./map-gestures.js";
 import { LAYOUT, PHONE_LAYOUT_QUERY, getElementById, querySelectorAll, syncCSSVariables } from "../core.js";
@@ -98,7 +97,6 @@ export function initializeActiveMapControls({
   renderMonthView = render,
   renderZoom = render,
   renderZoomLabel,
-  restart,
 }) {
   if (initialized) return;
   syncCSSVariables();
@@ -233,15 +231,6 @@ export function initializeActiveMapControls({
     onPinch: () => chartInteractions.finishTouchDrag(),
   });
 
-  bindButton("devReset", () => {
-    if (!confirm(t("Reset all data? This cannot be undone."))) return;
-    try {
-      store.reset();
-      restart();
-    } catch {
-      showMessage("Data could not be reset. Please try again.");
-    }
-  });
   bindButton("saveActiveMapBtn", () => saveActiveMap({ renderApp: render }));
 
   querySelectorAll(".segmented button").forEach(button => {

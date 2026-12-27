@@ -11,7 +11,7 @@
 //   getMap() → the shown map or null; onOpenMap(mapId) shows another map in the garden.
 
 import { t } from '../../i18n.js';
-import { showToast } from './day-dialogs.js';
+import { confirmDialog, showToast } from './day-dialogs.js';
 import { RECORDS_CHANGED } from './records.js';
 
 /** The formats offered, in the order people reach for them; all of them import back. */
@@ -107,7 +107,15 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
     if (busy) return;
     setBusy(true);
     say('');
-    const result = await mapFiles.importFromFile(file);
+    // A whole-account backup changes the maps already here (its days win), so it asks first.
+    const result = await mapFiles.importFromFile(file, {
+      confirmImport: kind => kind !== 'account' || confirmDialog({
+        title: 'Restore this backup?',
+        description: t('Its maps and days are added to your account; nothing is deleted.'),
+        confirmLabel: 'Restore',
+      }),
+    });
+    if (result.cancelled) { setBusy(false); return; }
     setBusy(false);
     if (!result.ok) {
       choose.focus();
