@@ -13,18 +13,12 @@ import {
   getAdjustedTemp,
 } from "./core.js";
 import { cycleModel } from './cycle-model.js';
+import { latestLegacyCoverlineKey, visibleCoverline } from './coverline-model.js';
 
-const LEGACY_CYCLE_PREFIX = 'cycle-';
 const COVERLINE_TEMPERATURE_FIELDS = ['horizontalTemp', 'verticalTopTemp', 'verticalBottomTemp'];
 const COVERLINE_ANCHOR_PREFIXES = ['vertical', 'horizontalStart', 'horizontalEnd'];
 const COVERLINE_POSITIONS = ['start', 'center', 'end'];
 
-function latestLegacyCoverlineKey(coverlines) {
-  return Object.keys(coverlines || {})
-    .filter(key => /^cycle-\d+$/.test(key))
-    .sort((first, second) => Number(first.slice(LEGACY_CYCLE_PREFIX.length)) - Number(second.slice(LEGACY_CYCLE_PREFIX.length)))
-    .at(-1);
-}
 
 /* ─── cycle model ─────────────────────────── */
 
@@ -107,13 +101,8 @@ export function clearFertileRange() {
 }
 
 export function getCycleCoverlineValues(cycleIndex = null) {
-  const key = cycleIndex == null ? "default" : `cycle-${cycleIndex}`;
-  if (store.coverlines?.[key]) return store.coverlines[key];
-  if (cycleIndex != null) return {};
-
-  // Maps saved before cycle navigation was removed stored coverlines per cycle.
-  const legacyKey = latestLegacyCoverlineKey(store.coverlines);
-  return legacyKey ? store.coverlines[legacyKey] : {};
+  if (cycleIndex == null) return visibleCoverline(store.coverlines);
+  return store.coverlines?.[`cycle-${cycleIndex}`] ?? {};
 }
 
 export function setCycleCoverlineValues(values, cycleIndex = null) {

@@ -59,12 +59,20 @@ function timeToMinutes(time) {
 
 const roundTemperature = temperature => Math.round(temperature * TEMPERATURE_PRECISION_FACTOR) / TEMPERATURE_PRECISION_FACTOR;
 
-export function getTimeAdjustment(actualTime, usualTime) {
+/**
+ * Minutes from the usual measurement time to the actual one, the shortest way round the
+ * 24-hour clock (00:15 after 23:45 is +30); null when either time is missing or malformed.
+ */
+export function measurementTimeOffset(actualTime, usualTime) {
   const actual = timeToMinutes(actualTime);
   const usual = timeToMinutes(usualTime);
-  if (actual == null || usual == null) return 0;
-  // Signed shortest difference on the 24-hour clock, so 00:15 vs 23:45 is +30 minutes.
-  const difference = ((actual - usual + MINUTES_PER_HALF_DAY) % MINUTES_PER_DAY + MINUTES_PER_DAY) % MINUTES_PER_DAY - MINUTES_PER_HALF_DAY;
+  if (actual == null || usual == null) return null;
+  return ((actual - usual + MINUTES_PER_HALF_DAY) % MINUTES_PER_DAY + MINUTES_PER_DAY) % MINUTES_PER_DAY - MINUTES_PER_HALF_DAY;
+}
+
+export function getTimeAdjustment(actualTime, usualTime) {
+  const difference = measurementTimeOffset(actualTime, usualTime);
+  if (difference == null) return 0;
   return roundTemperature(-(difference / MINUTES_PER_HOUR) * TEMP_ADJUSTMENT_PER_HOUR);
 }
 

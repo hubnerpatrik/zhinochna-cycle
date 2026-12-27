@@ -3,6 +3,8 @@
 // Shared by My Maps (classic) and the garden (Variant D). Each caller shows the
 // returned message in its own toast; the messages are English i18n keys.
 
+import { buildCycleHistory } from './cycle-summary.js';
+
 /** A JSON backup holds every record: its download link is revoked right after the click. */
 const BACKUP_URL_LIFETIME_MS = 0;
 const EXPORT_FAILED = 'Map export failed. Your data was not changed.';
@@ -18,6 +20,8 @@ export function createMapFileActions({ store, exportMap, readMapImport, download
       try {
         const { contents, mimeType, filename } = await exportMap(map, format, {
           accountProfile: store.getProfile(), active: store.getActiveMapId() === mapId,
+          // The account's maps, so the exported cycle summary counts the same history as the screen.
+          cycleHistory: buildCycleHistory(store.getPersistentState?.().maps ?? { [mapId]: map }, mapId),
         });
         downloadFile(contents, mimeType, filename, format === 'json' ? { urlLifetimeMs: BACKUP_URL_LIFETIME_MS } : undefined);
       } catch {

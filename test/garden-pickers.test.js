@@ -11,7 +11,7 @@ test('temperature steps: from the value, else from a fallback, clamped to the al
   assert.equal(stepTemp('', -0.05), '36.50', 'without a fallback it starts at 36.50');
   assert.equal(stepTemp('abc', 0.05, 36.7), '36.70', 'unreadable text starts again from the fallback');
   assert.equal(stepTemp('42.98', 0.05), '43.00');
-  assert.equal(stepTemp('34.02', -0.05), '34.00');
+  assert.equal(stepTemp('36.02', -0.05), '36.00', 'the lowest step is the stored minimum, 36 °C');
   assert.equal(stepTemp('36.33', 0.1), '36.43', 'no floating point dust');
 });
 

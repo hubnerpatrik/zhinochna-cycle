@@ -84,6 +84,22 @@ export function calculateSummary(entries, start, manual = {}, cycleHistory = nul
   };
 }
 
+/** The "Last infertile day · formula" value: a result below day 1 means there is none. */
+export const formulaDay = value => (value != null && value < 1 ? 'None' : value);
+
+/**
+ * The summary an export prints for the cycle that starts on `start`: the same numbers as the
+ * screen. `cycleHistory` comes from buildCycleHistory over the account's maps; without it the
+ * map is its own history, as the screen counts a map that stands alone.
+ */
+export function mapCycleSummary(map, start, cycleHistory = null) {
+  const entries = map.entries || {};
+  if (!cycleStarts(entries).includes(start)) return { manual: {}, result: {} };
+  const manual = map.cycleSummaries?.[start] || {};
+  const history = cycleHistory ?? buildCycleHistory({ map }, 'map');
+  return { manual, result: calculateSummary(entries, start, manual, history) };
+}
+
 export function summaryRows(manual, result) {
   const day = value => value == null ? '—' : `Day ${value}`;
   const days = value => value == null ? '—' : `${value} ${value === 1 ? 'day' : 'days'}`;
@@ -97,6 +113,6 @@ export function summaryRows(manual, result) {
     ['Cycle length', days(result.length)],
     ['Longest cycle', days(result.max)],
     ['Shortest cycle', days(result.min)],
-    ['Last infertile day · formula', result.lastInfertile != null && result.lastInfertile < 1 ? 'None' : day(result.lastInfertile)],
+    ['Last infertile day · formula', formulaDay(result.lastInfertile) === 'None' ? 'None' : day(result.lastInfertile)],
   ];
 }
