@@ -3,7 +3,7 @@
 // One module owns format choice, the embedded backup and import parsing,
 // so the router only confirms and downloads.
 
-import { backupFilename, parseMapBackup, serializeMapBackup } from './backup.js';
+import { backupFilename, parseAnyBackup, parseMapBackup, serializeMapBackup } from './backup.js';
 import { exportFilename, mapCsv, mapPdf, mapXlsx } from './map-export.js';
 import { PDF_BACKUP_END, PDF_BACKUP_START } from './pdf-document.js';
 
@@ -44,6 +44,11 @@ export async function exportMap(map, format, { accountProfile = {}, active = fal
 /** Reads a JSON, PDF or Excel export and returns its validated single-map backup state. */
 export async function readMapImport(file) {
   return parseMapBackup(await readImportText(file));
+}
+
+/** Reads an export or a whole-account backup → { kind: "account" | "map", state } (backup.js parseAnyBackup). */
+export async function readImportBackup(file) {
+  return parseAnyBackup(await readImportText(file));
 }
 
 /** The backup JSON embedded in an export file, before validation. */
