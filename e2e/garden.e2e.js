@@ -171,6 +171,33 @@ test('a map exported as JSON imports back as a new map', async () => {
   await close();
 });
 
+test('the year shown when the garden steps into another year stays on screen on a phone', async () => {
+  const { page, errors, close } = await openGarden({ width: 320, height: 700 });
+  // A second map a year earlier, so the garden line has a wall between two years.
+  await page.evaluate(key => {
+    const maps = JSON.parse(localStorage.getItem(key));
+    const [, map] = Object.entries(maps)[0];
+    const entries = Object.fromEntries(Object.entries(map.entries).map(([day, entry]) => [`${Number(day.slice(0, 4)) - 1}${day.slice(4)}`, entry]));
+    const createdAt = new Date(Date.parse(map.createdAt) - 365 * 86400000).toISOString();
+    maps['map-last-year'] = { ...map, id: 'map-last-year', name: 'Last year', status: 'closed', createdAt, entries };
+    localStorage.setItem(key, JSON.stringify(maps));
+  }, MAPS_KEY);
+  await page.reload();
+  await page.getByRole('button', { name: 'Enter the garden' }).click();
+  await page.locator('.gs-garden-hit').first().waitFor();
+  const year = page.locator('.gs-yearcross-year');
+  // The first step back meets the wall, the next one crosses it.
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(900);
+  await page.keyboard.press('ArrowLeft');
+  await page.locator('.gs-yearcross.is-on').waitFor();
+  await page.waitForTimeout(300);
+  const box = await year.boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= 320, `year at ${box.x}..${box.x + box.width} is cut off`);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
 test('the look switches to classic and back without a reload or an error', async () => {
   const { page, errors, close } = await openGarden();
   const html = page.locator('html');
