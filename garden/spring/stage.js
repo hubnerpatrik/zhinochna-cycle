@@ -331,8 +331,23 @@ export function createSpringStage({
     });
   }
 
+  const yearCross = createYearCross(yearLayer);
+
+  /** The crossing, when the garden's focus moved into another year. */
+  function crossYears(s, prev) {
+    if (s.scene !== 'garden' || prev.scene !== 'garden' || s.focusMap === prev.focusMap) return;
+    const at = key => maps.findIndex(m => m.id === key);
+    const from = maps[at(prev.focusMap)];
+    const to = maps[at(s.focusMap)];
+    if (!from || !to) return;
+    const fromYear = mapYear(from);
+    const toYear = mapYear(to);
+    if (fromYear !== toYear) yearCross.cross(toYear, fromYear, at(s.focusMap) - at(prev.focusMap));
+  }
+
   nav.subscribe((s, prev) => {
     if (onlyFocusDayMoved(s, prev)) { render({ bloomOnly: true }); return; }
+    crossYears(s, prev);
     if (s.scene !== prev.scene) layout.snapshot();
     render();
     if (s.scene !== prev.scene) {
@@ -353,10 +368,10 @@ export function createSpringStage({
 
   // ── stepping ──
   // Arrows and the wheel walk the line map by map and meet a wall where a year ends: the first
-  // step bumps, the next crosses (year-cross.js). Choosing a map or a year directly (a click,
-  // the timeline, Home / End, PageUp / PageDown) goes straight there.
+  // step bumps, the next crosses. Choosing a map or a year directly (a click, the timeline,
+  // Home / End, PageUp / PageDown) goes straight there. Every change of year in the garden plays
+  // the crossing (year-cross.js, from the nav subscription below).
   const yearWall = createYearWall();
-  const yearCross = createYearCross(yearLayer);
   let wallAt = null;
 
   /** Whether a garden step by `delta` may go now (false while it stands at a year's wall). */
@@ -376,7 +391,6 @@ export function createSpringStage({
     const verdict = yearWall.check(fromYear, toYear, performance.now(), { extend });
     wallAt = verdict === 'bump' || verdict === 'wait' ? from : null;
     if (verdict === 'bump') garden.scene?.bump(delta, Math.max(fromYear, toYear));
-    if (verdict === 'cross') yearCross.cross(toYear, fromYear, delta);
     return verdict === 'step' || verdict === 'cross';
   }
 
