@@ -41,6 +41,8 @@ import { confirmDialog, showToast } from './day-dialogs.js';
 import { createSyncNote } from './sync-note.js';
 import { installSelectMenus } from './select-menu.js';
 import { installClassicTimePickerUnderlines } from './time-picker.js';
+import { attachSwipe, installSheetDrag } from './swipe.js';
+import { haptic } from './haptics.js';
 
 const WHEEL_STEP = 100;
 /** The month chart is live again (Patrik, 2026-12-21); it is reached only through "Graph ›" in a month. */
@@ -372,6 +374,38 @@ export function createSpringStage({
     });
   }
 
+  // ── touch ──
+  // Swipes walk the scenes on touch screens (swipe.js); every one also has a visible button.
+  // The finger drags the content: left brings the next map or day. On the phone's month fan the
+  // later days lie to the left, so the finger runs along the petals, one day per petal width.
+  const MONTH_SCRUB_PX = 28;
+  /** One touch step in the garden or the month, with a tick, or a knock when nothing moved. */
+  function touchStep(delta) {
+    const before = nav.get();
+    step(delta);
+    const after = nav.get();
+    haptic(after.focusMap !== before.focusMap || after.focusDay !== before.focusDay ? 'tick' : 'limit');
+  }
+  function dayStep(delta) {
+    const button = stage.querySelector(`[data-day-step="${delta}"]`);
+    if (!button || button.disabled) { haptic('limit'); return; }
+    haptic('tick');
+    button.click();
+  }
+  const swipeMode = () => {
+    const { scene } = nav.get();
+    if (scene === 'garden') return { kind: 'swipe', onStep: dir => touchStep(-dir) };
+    if (scene === 'month') {
+      return viewport.compact
+        ? { kind: 'scrub', stepPx: MONTH_SCRUB_PX, onStep: dir => touchStep(-dir) }
+        : { kind: 'swipe', onStep: dir => touchStep(-dir) };
+    }
+    if (scene === 'day') return { kind: 'swipe', onStep: dir => dayStep(-dir) };
+    return null;
+  };
+  const detachSwipe = attachSwipe(stage, swipeMode);
+  const uninstallSheetDrag = installSheetDrag(document, { onSnap: () => haptic('snap') });
+
   // ── stepping ──
   // Arrows and the wheel walk the line map by map and meet a wall where a year ends: the first
   // step bumps, the next crosses. Choosing a map or a year directly (a click, the timeline,
@@ -587,6 +621,8 @@ export function createSpringStage({
       uninstallSelects();
       uninstallTimePickers();
       applyThemeColor(null);
+      detachSwipe();
+      uninstallSheetDrag();
       stage.remove();
     },
   };

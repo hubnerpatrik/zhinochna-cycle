@@ -147,7 +147,7 @@ function createSwitchRow(env, { label, field, seed }) {
 function createTextField(env, { label, field, seed }) {
   const row = createRow(env, seed);
   const id = nextId('gs-day-text');
-  const input = h('input', 'gs-day-line-input g-focus', { id, type: 'text', lang: 'en', maxlength: NOTE_MAX, autocomplete: 'off' });
+  const input = h('input', 'gs-day-line-input g-focus', { id, type: 'text', lang: 'en', maxlength: NOTE_MAX, autocomplete: 'off', enterkeyhint: 'done' });
   input.addEventListener('input', () => env.set(field, input.value));
   row.add(h('label', labelClass(env.compact), { for: id }, t(label)), input);
   return { row, sync(draft) { if (input.value !== draft[field]) input.value = draft[field]; } };
@@ -197,7 +197,7 @@ export function createDayForm(env) {
   const tempRow = createRow(env, 0);
   const tempId = nextId('gs-day-temp');
   const tempErrorId = nextId('gs-day-temp-error');
-  const tempInput = h('input', 'gs-day-temp-input g-focus', { id: tempId, type: 'text', inputmode: 'decimal', lang: 'en', autocomplete: 'off' });
+  const tempInput = h('input', 'gs-day-temp-input g-focus', { id: tempId, type: 'text', inputmode: 'decimal', lang: 'en', autocomplete: 'off', enterkeyhint: 'done' });
   const bang = h('span', 'gs-day-temp-bang', { 'aria-hidden': 'true', hidden: true }, createSkewTag({ text: '!', tone: 'crimson' }).el);
   const tempError = h('p', 'gs-day-temp-error', { id: tempErrorId, hidden: true }, t('Temperature must be 36–43 °C, with at most two decimals.'));
   tempInput.addEventListener('input', () => env.set('temp', tempInput.value));

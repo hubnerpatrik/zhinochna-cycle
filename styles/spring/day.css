@@ -465,7 +465,12 @@ label.gs-day-label { user-select: none; }
   .gs-day-header.gs-day-pad--compact { padding-top: 0.75rem; padding-bottom: 0.5rem; }
   .gs-day-daynum--compact { font-size: 52px; line-height: 1.1; }
   .gs-day-monthline--compact { font-size: 17px; line-height: 1.2; }
-  .gs-day-headrow--compact { gap: 0.75rem; }
+  .gs-day-headrow--compact { gap: 0.5rem; }
+  /* A long month (DECEMBER, SEPTEMBER) ran past the right edge at 320 px. */
+  .gs-day-emblem { width: 40px; height: 40px; margin-left: -10px; }
+  .gs-day-heading { gap: 0.5rem; }
+  .gs-day-daynum--compact { font-size: 46px; }
+  .gs-day-monthline--compact { font-size: 14px; }
   .gs-day-tags { gap: 0.375rem; margin-top: 0.5rem; flex-wrap: nowrap; }
   .gs-day-tags-nav .gs-day-caps--icon { width: 2.25rem; height: 2.25rem; }
   .gs-day-tags .gs-atl-tag { flex: none; padding-inline: 7px; }

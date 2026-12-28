@@ -33,7 +33,7 @@ export function openMapSheet({ mode = 'create', name = '' } = {}) {
     const dialog = h('dialog', `gs-sheet${creating ? '' : ' gs-sheet--staged'} gs-map-sheet`, { 'aria-labelledby': titleId });
     const form = h('form', 'gs-map-form', { novalidate: '' });
     const field = h('label', 'gs-map-field');
-    const input = h('input', 'gs-map-name', { name: 'mapName', type: 'text', required: '', maxlength: String(MAP_NAME_MAX_LENGTH), autocomplete: 'off' });
+    const input = h('input', 'gs-map-name', { name: 'mapName', type: 'text', required: '', maxlength: String(MAP_NAME_MAX_LENGTH), autocomplete: 'off', enterkeyhint: 'done' });
     input.value = name;
     field.append(h('span', 'gs-sheet-label', null, t('Map name')), input);
     const cancel = sheetButton(t('Cancel'));

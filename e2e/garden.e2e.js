@@ -463,6 +463,57 @@ test('on a phone the chart reads days under a held finger, zooms with two finger
   await touch('touchEnd', []);
   await page.waitForFunction(previous => document.querySelector('.dc-title').textContent !== previous, title);
   assert.ok((await page.evaluate(() => window.buzzes.length)) > 3, 'the gestures answer with vibrations');
+/** A finger drag from (x1, y1) to (x2, y2) through the browser's touch input. */
+async function drag(page, [x1, y1], [x2, y2], steps = 10) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x1, y: y1 }] });
+  for (let step = 1; step <= steps; step += 1) {
+    const at = step / steps;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x1 + (x2 - x1) * at, y: y1 + (y2 - y1) * at }] });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+test('on a phone a swipe walks the days, a vertical drag still scrolls, and a sheet closes when pulled down', async () => {
+  const { page, errors, close } = await openGarden({ width: 390, height: 844, touch: true });
+  await page.evaluate(() => { navigator.vibrate = pattern => { (window.buzz ||= []).push(pattern); return true; }; });
+  await openMonth(page);
+  const monthDay = () => page.locator('.gs-month-date').innerText();
+  // The fan opens on today; earlier days lie to the right, so the finger runs right along the petals.
+  const today = await monthDay();
+  await drag(page, [140, 700], [260, 700]);
+  assert.notEqual(await monthDay(), today, 'the fan stepped to an earlier day');
+  // A person's next tap comes a moment later; a tap in the same instant can land as a fling stop.
+  await page.waitForTimeout(300);
+  await page.locator('.gs-month-open').tap();
+  await page.locator('.gs-day-save').waitFor();
+  const heading = () => page.locator('.gs-day-heading').innerText();
+  const before = await heading();
+  await drag(page, [300, 500], [90, 505]);
+  await page.waitForFunction(text => document.querySelector('.gs-day-heading')?.innerText !== text, before);
+  const next = await heading();
+  await drag(page, [90, 500], [300, 505]);
+  await page.waitForFunction(text => document.querySelector('.gs-day-heading')?.innerText === text, before);
+  assert.notEqual(next, before);
+  // Near the screen edge the phone's back gesture wins: nothing steps.
+  await drag(page, [8, 500], [220, 505]);
+  assert.equal(await heading(), before, 'an edge swipe is left to the system');
+  // Up and down is still the page's scroll.
+  const scroll = () => page.evaluate(() => document.querySelector('[data-day-scroll]').scrollTop);
+  await drag(page, [200, 700], [204, 300]);
+  assert.ok(await scroll() > 0, 'the form scrolled');
+  assert.equal(await heading(), before);
+  assert.ok((await page.evaluate(() => window.buzz?.length ?? 0)) >= 2, 'steps answer with a vibration');
+  // Settings opens as a bottom sheet; a pull down closes it. (A tap during the scroll's fling only stops it.)
+  await page.waitForTimeout(800);
+  await page.getByRole('button', { name: 'Settings' }).tap();
+  const sheet = page.locator('dialog.gs-settings');
+  await sheet.waitFor();
+  const box = await sheet.boundingBox();
+  assert.ok(Math.abs(box.y + box.height - 844) <= 1, 'the sheet stands on the bottom edge');
+  await drag(page, [200, box.y + 100], [200, box.y + 320]);
+  await page.waitForFunction(() => !document.querySelector('dialog.gs-settings').open);
   assert.deepEqual(errors, []);
   await close();
 });

@@ -62,6 +62,9 @@ export function discSeeds(count = 54, radius = HUB_RADIUS - 6) {
   });
 }
 
+/** px the phone's month panel needs above the fan: date, record rows, note and the day buttons. */
+const COMPACT_PANEL_MIN = 470;
+
 /**
  * Where the open (plucked) flower sits on screen. Shared by the bloom scene and the flight.
  * Returns { hx, hy, R (petal length px), S (square side), k (px per unit), turn }.
@@ -69,9 +72,16 @@ export function discSeeds(count = 54, radius = HUB_RADIUS - 6) {
 export function bloomLayout(width, height, compact) {
   if (compact) {
     // Fan opens upward from a hub near the bottom edge; the day panel takes the top.
-    const R = Math.max(80, Math.min(width * 0.43, height * 0.26));
+    let R = Math.max(80, Math.min(width * 0.43, height * 0.26));
+    let drop = Math.max(60, R * 0.4);
+    // Short phones (640-670 px high): the fan sinks and shrinks so the panel above it keeps its
+    // Open petal / Previous / Next row on screen (they sat under the fan, 2026-12-28).
+    if (height - drop - R * 1.06 - 6 < COMPACT_PANEL_MIN) {
+      drop = 44;
+      R = Math.max(80, Math.min(R, (height - drop - 6 - COMPACT_PANEL_MIN) / 1.06));
+    }
     const S = 2.2 * R;
-    return { hx: width * 0.5, hy: height - Math.max(60, R * 0.4), R, S, k: S / 220, turn: 90 };
+    return { hx: width * 0.5, hy: height - drop, R, S, k: S / 220, turn: 90 };
   }
   // Hub close to the right edge, the fan spanning almost the full height; the day panel owns the left third.
   const R = Math.min(height * 0.435, width * 0.3);
