@@ -276,7 +276,8 @@ test('the desktop chart keeps its label gutter inside the page', () => {
 test('a tight phone dock keeps every tool name as its accessible label', () => {
   const chart = read('garden/chart/chart-scene.js');
   assert.match(chart, /class="dc-tool" data-tool="\$\{id\}" aria-label="\$\{escapeHtml\(t\(label\)\)\}">\$\{interfaceIcon\(icon\)\}/);
-  assert.match(chart, /if \(view\.innerWidth >= 760\) return;/, 'the desktop dock never turns tight');
+  assert.match(chart, /if \(!phone\(\)\) return;/, 'the desktop dock never turns tight');
+  assert.match(chart, /PHONE_QUERY = '\(max-width: 760px\), \(max-height: 520px\) and \(orientation: landscape\)'/, 'only a phone, upright or on its side');
   const css = read('styles/spring/chart.css');
   assert.match(css, /\.dc-dock\.is-tight \.dc-tool-label \{ display: none; \}/);
 });
