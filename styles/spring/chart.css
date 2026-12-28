@@ -302,7 +302,18 @@
   display: block;
   overflow: visible;
   user-select: none;
+  -webkit-user-select: none;
+  /* A finger held on the plot reads days (chart-scene.js): no system callout or tap flash. */
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   touch-action: pan-x pan-y;
+}
+
+/* Two fingers preview the zoom as a horizontal stretch of the drawing; the level lands on release. */
+.gs-chart-host .dc-sheet.is-pinching .dc-sheet-body {
+  transform-origin: var(--dc-pinch-origin, 0) 0;
+  transform: scaleX(var(--dc-pinch, 1));
+  will-change: transform;
 }
 
 .gs-chart-host .dc-scene.is-zoomed .dc-sheet { cursor: grab; }
@@ -668,7 +679,7 @@ body:has(.gs-stage[data-scene="chart"]:not([hidden])) dialog .btn {
 }
 
 /* ─── a phone or a narrow window: one column, the dock wraps above the home bar ─── */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
   .gs-chart-host .dc-page { padding: 76px 14px 150px 14px; }
   .gs-chart-host .dc-head { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-right: 0; gap: 14px; }
   .gs-chart-host .dc-title { font-size: clamp(1.75rem, 9vw, 2.5rem); white-space: normal; overflow-wrap: anywhere; }
@@ -704,6 +715,96 @@ body:has(.gs-stage[data-scene="chart"]:not([hidden])) dialog .btn {
 /* With the back link hidden the kicker opens the heading: no gap above it. */
 .gs-chart-host .dc-kicker { margin-top: 0; }
 /* On a phone the HUD is shorter: the heading moves up so more of the plot clears the dock. */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
   .gs-chart-host .dc-page { padding-top: 70px; }
+}
+
+/* ─── touch: the label above a finger that reads days, the day bar, cycles sliding in ─── */
+
+.gs-chart-host .dc-scrub {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 6px 16px 7px;
+  background: var(--d-ink);
+  color: var(--d-paper-hi);
+  font-variant-numeric: tabular-nums;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 8px 100%);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(calc(var(--dc-scrub-x, 50vw) - 50%), var(--dc-scrub-y, 0px));
+  transition: opacity 120ms ease;
+}
+.gs-chart-host .dc-scene.is-scrubbing .dc-scrub { opacity: 1; }
+.gs-chart-host .dc-scrub-temp { font-family: var(--d-font-display); font-size: 1.25rem; font-weight: 900; line-height: 1.1; }
+.gs-chart-host .dc-scrub-date { font-size: 0.8125rem; opacity: 0.8; white-space: nowrap; }
+/* While a finger reads days the selection band follows it, not the old day. */
+.gs-chart-host .dc-scene.is-scrubbing .dc-sel { opacity: 0; }
+.gs-chart-host .dc-scene.is-scrubbing .dc-hover { fill: color-mix(in srgb, var(--d-rose) 22%, transparent); }
+
+.gs-chart-host .dc-daybar { display: none; }
+
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+  .gs-chart-host .dc-daybar {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    top: calc(62px + env(safe-area-inset-top));
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 4px 10px;
+    min-height: 40px;
+    padding: 2px 8px 2px 12px;
+    background: var(--d-ink);
+    color: var(--d-paper-hi);
+    font-variant-numeric: tabular-nums;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    opacity: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+    transition: opacity 160ms ease, transform 160ms var(--dc-ease);
+  }
+  .gs-chart-host .dc-scene.has-daybar .dc-daybar { opacity: 1; transform: none; pointer-events: auto; }
+  .gs-chart-host .dc-daybar:empty { display: none; }
+  .gs-chart-host .dc-daybar-date { font-family: var(--d-font-display); font-weight: 900; }
+  .gs-chart-host .dc-daybar-cd { opacity: 0.75; font-size: 0.875rem; white-space: nowrap; }
+  .gs-chart-host .dc-daybar .dc-daybar-edit { margin-left: auto; color: inherit; font-size: 0.875rem; white-space: nowrap; }
+
+  /* The heading tightens so the plot starts within the first screen. */
+  .gs-chart-host .dc-kicker { display: none; }
+  .gs-chart-host .dc-title { font-size: clamp(1.625rem, 8vw, 2.25rem); }
+  .gs-chart-host .dc-sub { font-size: 0.9375rem; }
+  .gs-chart-host .dc-cycles { margin-top: 2px; min-height: 32px; flex-wrap: wrap; }
+  .gs-chart-host .dc-head { gap: 10px; }
+  .gs-chart-host .dc-readout-date { font-size: 1.25rem; }
+  .gs-chart-host .dc-readout-values { margin-top: 4px; font-size: 0.9375rem; }
+  .gs-chart-host .dc-readout-facts { font-size: 0.8125rem; }
+  .gs-chart-host .dc-readout-actions { gap: 0 12px; margin-top: 2px; }
+  .gs-chart-host .dc-readout-actions .dc-link { font-size: 0.875rem; }
+  .gs-chart-host .dc-chart { margin-top: 6px; }
+}
+
+/* A phone on its side: title and day side by side, the plot fits the height (chart-touch.js). */
+@media (max-height: 520px) and (orientation: landscape) {
+  .gs-chart-host .dc-page { padding: 60px max(16px, env(safe-area-inset-right)) 110px max(16px, env(safe-area-inset-left)); }
+  .gs-chart-host .dc-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: start; }
+  .gs-chart-host .dc-title { font-size: 1.75rem; }
+  .gs-chart-host .dc-daybar { top: 56px; left: auto; right: 16px; width: min(420px, 60vw); }
+}
+
+.gs-chart-host .dc-scene.is-from-right :is(.dc-chart, .dc-title) { animation: dc-from-side 320ms var(--dc-ease) both; --dc-from: 36px; }
+.gs-chart-host .dc-scene.is-from-left :is(.dc-chart, .dc-title) { animation: dc-from-side 320ms var(--dc-ease) both; --dc-from: -36px; }
+
+@keyframes dc-from-side {
+  from { opacity: 0; transform: translateX(var(--dc-from)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-chart-host .dc-scene:is(.is-from-right, .is-from-left) :is(.dc-chart, .dc-title) { animation: none; }
+  .gs-chart-host .dc-daybar { transition: none; }
 }
