@@ -200,49 +200,31 @@ html.d-active #markersModal .segmented button[data-group].active {
   }
 }
 
-/* ── Markers › Peak type: a Metaphor menu row per type instead of a boxed button. Each type keeps
-   its own colour taken from the game's screens (the crown's ochre gold, the Settings cursor teal,
-   the main menu's flame orange); red stays with bleeding and green with fertile days. Unchosen: the
-   row's hairline in that colour. Chosen: a torn paint swathe in that colour that runs out past the
-   row, with the game's small pointer before the word. Only transform/opacity animate. ── */
-html.d-active #markersModal button[data-group="markerColor"][data-value="green"] { --marker-tone: #cab36a; --marker-ink: #17131c; }
-html.d-active #markersModal button[data-group="markerColor"][data-value="blue"] { --marker-tone: #179ca3; --marker-ink: #17131c; }
-html.d-active #markersModal button[data-group="markerColor"][data-value="orange"] { --marker-tone: #de6623; --marker-ink: #17131c; }
-html.d-active #markersModal .segmented.three:has(> [data-group="markerColor"]) { gap: 14px; overflow: visible; }
+/* ── Markers › Peak type: each type wears its own colour, sampled from Metaphor's Party screen
+   (the LV bar's gold, the MP bar's blue) and main menu (flame orange); red stays with bleeding and
+   green/teal with fertile days. The shape is the app's own square plate: unchosen = a tinted plate
+   with a stat bar in the type's colour along its foot, chosen = the plate filled with that colour
+   and the hard ink shadow the sheet's buttons use. ── */
+html.d-active #markersModal button[data-group="markerColor"][data-value="green"] { --marker-tone: #c8ad45; --marker-ink: #17131c; }
+html.d-active #markersModal button[data-group="markerColor"][data-value="blue"] { --marker-tone: #3a5fc8; --marker-ink: #fffdf8; }
+html.d-active #markersModal button[data-group="markerColor"][data-value="orange"] { --marker-tone: #d96420; --marker-ink: #17131c; }
 html.d-active #markersModal .segmented button[data-group="markerColor"] {
-  position: relative; isolation: isolate; overflow: visible; padding: 6px 6px 6px 18px;
-  border: 0; border-bottom: 2px solid var(--marker-tone); background: transparent; box-shadow: none;
-  color: var(--gs-sheet-ink); font-family: var(--gs-sheet-display); font-size: clamp(14px, 4.2vw, 16px); font-weight: 400;
-  font-variant-caps: small-caps; letter-spacing: 0; overflow-wrap: normal; word-break: normal; hyphens: manual;
-}
-html.d-active #markersModal .segmented button[data-group="markerColor"]::before {
-  content: ""; position: absolute; inset: 0 -10px 0 -6px; z-index: -1; background: var(--marker-tone);
-  clip-path: polygon(2% 6%, 7% 9%, 11% 0%, 16% 0%, 19% 0%, 24% 3%, 26% 9%, 30% 3%, 33% 9%, 35% 2%, 38% 3%, 42% 2%, 47% 2%, 51% 0%, 56% 0%, 60% 3%, 63% 3%, 67% 2%, 70% 12%, 73% 2%, 77% 3%, 80% 2%, 85% 2%, 87% 3%, 91% 2%, 95% 6%, 91% 8%, 98% 22%, 98% 38%, 95% 55%, 95% 70%, 95% 86%, 98% 100%, 94% 99%, 90% 94%, 86% 94%, 82% 100%, 79% 91%, 76% 94%, 73% 91%, 70% 88%, 67% 99%, 63% 94%, 60% 94%, 56% 99%, 51% 100%, 47% 94%, 43% 88%, 40% 88%, 36% 88%, 32% 88%, 28% 94%, 23% 88%, 20% 91%, 17% 99%, 14% 100%, 11% 94%, 8% 97%, 4% 91%, 7% 90%, 7% 74%, 1% 58%, 2% 40%, 4% 24%, 7% 10%);
-  opacity: 0; transform: scaleX(0.4); transform-origin: left center;
-  transition: opacity 140ms ease-out, transform 220ms cubic-bezier(0.2, 0.9, 0.2, 1);
-}
-html.d-active #markersModal .segmented button[data-group="markerColor"]::after {
-  content: "\25B8"; position: absolute; left: 4px; top: 50%; translate: 0 -50%;
-  font-family: var(--gs-sheet-text); font-size: 13px; font-variant-caps: normal; opacity: 0;
+  border-color: var(--gs-sheet-ink); color: var(--gs-sheet-ink);
+  background: linear-gradient(to top, var(--marker-tone) 0 6px, transparent 6px), color-mix(in oklab, var(--marker-tone) 16%, var(--gs-sheet-bg));
+  overflow-wrap: normal; word-break: normal;
 }
 html.d-active #markersModal .segmented button[data-group="markerColor"].active {
-  border-bottom-color: var(--gs-sheet-ink); background: transparent; color: var(--marker-ink); box-shadow: none;
+  border-color: var(--gs-sheet-ink); background: var(--marker-tone); color: var(--marker-ink);
+  box-shadow: 3px 3px 0 var(--gs-sheet-ink);
 }
-html.d-active #markersModal .segmented button[data-group="markerColor"].active::before { opacity: 1; transform: none; }
-html.d-active #markersModal .segmented button[data-group="markerColor"].active::after { opacity: 1; }
 html.d-active #markersModal .segmented button[data-group="markerColor"]:focus-visible {
-  outline: 2px solid var(--gs-sheet-ink); outline-offset: 6px;
+  outline: 2px solid var(--gs-sheet-ink); outline-offset: 3px;
 }
 @media (hover: hover) {
   html.d-active #markersModal .segmented button[data-group="markerColor"]:hover:not(.active):not(.disabled) {
-    background: transparent; color: var(--gs-sheet-ink);
+    background: linear-gradient(to top, var(--marker-tone) 0 6px, transparent 6px), color-mix(in oklab, var(--marker-tone) 32%, var(--gs-sheet-bg));
+    color: var(--gs-sheet-ink);
   }
-  html.d-active #markersModal .segmented button[data-group="markerColor"]:hover:not(.active):not(.disabled)::before {
-    opacity: 1; transform: scaleY(0.28); transform-origin: center bottom;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  html.d-active #markersModal .segmented button[data-group="markerColor"]::before { transition: none; }
 }
 
 /* ── fertile range calendar: one number per day; the cycle-day hint read as a wrong date ── */
