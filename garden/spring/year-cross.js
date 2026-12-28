@@ -52,8 +52,10 @@ export function createYearCross(host) {
     el.classList.toggle('is-back', dir < 0);
     const done = () => el.classList.remove('is-on');
     if (prefersReducedMotion()) {
+      // Only a fade, but the stamp still sits centred like the full crossing's (its left/top are the centre).
+      const centred = 'translate(-50%, -50%) skewX(-8deg)';
       run(veil, [{ opacity: 0 }, { opacity: 0.55, offset: 0.2 }, { opacity: 0.55, offset: 0.7 }, { opacity: 0 }], { duration: 900 });
-      run(stamp, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: 900 })
+      run(stamp, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }].map(frame => ({ ...frame, transform: centred })), { duration: 900 })
         .finished.then(done, () => {});
       run(slash, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
       run(old, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
