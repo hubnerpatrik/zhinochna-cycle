@@ -28,6 +28,7 @@ import { saveActiveMap } from '../../active-map/bindings.js';
 import { dayFacts } from './chart-facts.js';
 import { cycleRuns, pickRun, earlierDay, cycleMonth, cycleColumns, monthColumns, cycleNumber, temperatureRange, rangeValues } from './chart-model.js';
 import { createGeometry, coverlineTarget, grabOffset, dragValues, placeValues, pointAt } from './chart-geometry.js';
+import { chartKeyCommand, stepCellTemp, startCellTemp, keyPlaceCoverline, nudgeCoverline } from './chart-keys.js';
 import { sheetMarkup, gutterMarkup, coverMarkup, formatTemp } from './chart-draw.js';
 import { attachUnderline } from '../spring/underline.js';
 
@@ -46,6 +47,8 @@ const TARGET_PLOT = 380;
 const MIN_STEP = 18;
 const MAX_STEP = 24;
 const PAN_THRESHOLD = 4;
+/** Room left above the plot when a tool brings it into view (the HUD and the scale caption). */
+const PLOT_REVEAL_OFFSET = 120;
 const ENTER_MS = 2600;
 
 /** The width of one day at a zoom level: the fitted width times the level, within bounds. */
@@ -147,6 +150,10 @@ export function createChartScene({ document = globalThis.document, parent, getHo
   let coverDraft = null;
   let coverEditing = false;
   let drag = null;
+  /** The cross-cell tool's keyboard cell on the selected day (°C), set on the first draw of the tool. */
+  let cellTemp = null;
+  /** The plot's scale while a tool is on: what the tool adds never rescales the plot under the pointer. */
+  let toolRange = null;
   let pan = null;
   let suppressClick = false;
   let enterTimer = 0;
@@ -173,15 +180,21 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     if (!picked) pickColumns();
     const coverline = getCycleCoverlineValues();
     const crossDraft = tool === 'cross' ? store.crossCellDraft : null;
-    const range = temperatureRange(rangeValues(columns, store.entries, coverline, crossDraft));
+    const range = tool && toolRange ? toolRange : temperatureRange(rangeValues(columns, store.entries, coverline, crossDraft));
+    toolRange = tool ? range : null;
     const slots = Math.round((range.max - range.min) / 0.05) + 1;
     const gutterPx = gutterWidth(view.innerWidth);
     const compact = gutterPx < GUTTER;
     const available = Math.max(320, scroll.clientWidth || view.innerWidth - gutterPx - 120);
     const colWidth = columnWidth(available, columns.length, level);
     geometry = createGeometry({ columns, colWidth, top: PLOT_TOP, step: cellHeight(slots), range });
+    if (tool === 'cross') {
+      const selected = columns.find(column => column.key === store.selectedKey);
+      cellTemp = cellTemp == null ? startCellTemp(selected?.temp ?? null, range) : stepCellTemp(cellTemp, 0, range);
+    }
     const { markup, height, layout } = sheetMarkup(geometry, {
       entries: store.entries, coverline, editingCoverline: coverEditing, crossDraft,
+      cellCursor: tool === 'cross' && cellTemp != null ? { key: store.selectedKey, temp: cellTemp } : null,
       selectedKey: store.selectedKey, todayKey: formatDateKey(new Date()), starts,
     });
     body.innerHTML = markup;
@@ -308,7 +321,21 @@ export function createChartScene({ document = globalThis.document, parent, getHo
         <button type="button" class="dc-link" data-day="edit">${escapeHtml(t('Edit Day'))}</button>
         <button type="button" class="dc-link" data-day="petal">${escapeHtml(t('Open the petal'))}</button>
         <button type="button" class="dc-link" data-day="info">${escapeHtml(t('Day Info'))}</button>
-      </p>`;
+      </p>
+      ${toolStatus(key)}`;
+  }
+
+  /** What the keyboard is on in the cross-cell and coverline tools, for screen readers only. */
+  function toolStatus(key) {
+    let status = '';
+    if (tool === 'cross' && cellTemp != null) {
+      const crossed = (store.crossCellDraft?.[key] ?? []).some(temp => Math.abs(temp - cellTemp) < 0.001);
+      status = `${formatTemp(cellTemp)} °C · ${t(crossed ? 'Crossed cell' : 'Cell not crossed')}`;
+    } else if (tool === 'coverline') {
+      const temp = getCycleCoverlineValues().horizontalTemp;
+      if (temp != null) status = `${t('Coverline')} ${formatTemp(temp)} °C`;
+    }
+    return status ? `<p class="gs-sr-only">${escapeHtml(status)}</p>` : '';
   }
 
   function drawFoot() {
@@ -426,6 +453,15 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     if (id === 'cross') store.beginCrossCellSelection();
     draw();
     dock.querySelector('button')?.focus({ preventScroll: true });
+    revealPlot();
+  }
+
+  /** Brings the plot into view when a tool starts while it is scrolled away (the tools act on it). */
+  function revealPlot() {
+    const top = sheet.getBoundingClientRect().top;
+    if (top >= 0 && top < view.innerHeight / 2) return;
+    const smooth = !view.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    root.scrollTo?.({ top: Math.max(0, root.scrollTop + top - PLOT_REVEAL_OFFSET), behavior: smooth ? 'smooth' : 'auto' });
   }
 
   function endTool() {
@@ -433,6 +469,8 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     tool = null;
     coverDraft = null;
     coverEditing = false;
+    cellTemp = null;
+    toolRange = null;
     drag = null;
   }
 
@@ -534,6 +572,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
   }
 
   sheet.addEventListener('pointerdown', event => {
+    root.classList.remove('is-keys');
     if (event.button !== 0 || !geometry) return;
     suppressClick = false;
     const { x, y } = pointOf(event);
@@ -639,21 +678,38 @@ export function createChartScene({ document = globalThis.document, parent, getHo
   }, { passive: false });
 
   scroll.addEventListener('keydown', event => {
-    if ((event.key === 'PageUp' || event.key === 'PageDown') && !tool) {
-      event.preventDefault();
-      stepCycle(event.key === 'PageUp' ? -1 : 1);
-      return;
-    }
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'].includes(event.key) || !columns.length) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || !columns.length) return;
+    const command = chartKeyCommand(event.key, tool);
+    if (!command) return;
     event.preventDefault();
-    if (event.key === 'Enter') { if (!tool) getHost()?.editDay?.(); return; }
+    root.classList.add('is-keys');
     const index = Math.max(0, columns.findIndex(column => column.key === store.selectedKey));
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? columns.length - 1
-      : Math.max(0, Math.min(columns.length - 1, index + (event.key === 'ArrowLeft' ? -1 : 1)));
-    select(columns[next].key);
-    const left = next * geometry.colWidth;
-    if (left < scroll.scrollLeft || left + geometry.colWidth > scroll.scrollLeft + scroll.clientWidth) {
-      scroll.scrollLeft = Math.max(0, left - scroll.clientWidth / 2);
+    if (command.type === 'cycle') stepCycle(command.step);
+    else if (command.type === 'edit') getHost()?.editDay?.();
+    else if (command.type === 'markers') openMarkersModal();
+    else if (command.type === 'day') {
+      const next = command.move === 'first' ? 0 : command.move === 'last' ? columns.length - 1
+        : Math.max(0, Math.min(columns.length - 1, index + command.move));
+      select(columns[next].key);
+      const left = next * geometry.colWidth;
+      if (left < scroll.scrollLeft || left + geometry.colWidth > scroll.scrollLeft + scroll.clientWidth) {
+        scroll.scrollLeft = Math.max(0, left - scroll.clientWidth / 2);
+      }
+    } else if (command.type === 'cell') {
+      cellTemp = stepCellTemp(cellTemp, command.step, geometry.range);
+      draw();
+    } else if (command.type === 'toggle-cell') {
+      store.toggleCrossedCell(store.selectedKey, cellTemp);
+      draw();
+    } else if (command.type === 'place-line') {
+      const values = getCycleCoverlineValues();
+      const temp = values.horizontalTemp ?? startCellTemp(columns[index].temp ?? null, geometry.range);
+      setCycleCoverlineValues(keyPlaceCoverline(values, geometry, index, temp));
+      coverEditing = true;
+      draw();
+    } else if (command.type === 'line') {
+      const values = nudgeCoverline(getCycleCoverlineValues(), command.step, geometry.range);
+      if (values) { setCycleCoverlineValues(values); draw(); }
     }
   });
 

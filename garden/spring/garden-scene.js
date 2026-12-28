@@ -9,7 +9,7 @@
 // scale; only the hit target is sized from JS.
 //
 //   createGardenScene(ctx, props) → { el, update(props), leave() → Promise }
-//   props: { maps, activeMapId, focusKey, pluckedKey, dimmed, onFocus, onOpen, onAdd, onEditMap, viewport }
+//   props: { maps, activeMapId, focusKey, pluckedKey, dimmed, onFocus, onOpen, onAdd, onEditMap, onDownloadMap, viewport }
 //
 // Where a new year starts on the line, a year stamp lies on the strand between its first map and
 // the one before (an ink plate with the year), and the timeline names the year over that map;
@@ -18,7 +18,8 @@
 // A map's own menu (Rename, Close, Delete) hangs on its flower as a small "Edit" bubble (Patrik,
 // 2026-12-23): on desktop it shows while the pointer is on the flower or the flower has the
 // keyboard, and stays a moment so the pointer can reach it; on a phone, which has no hover, it
-// stays on the centred flower.
+// stays on the centred flower. Beside it hangs "Download" (when the app can save files): any map
+// downloads straight from its flower, as from its card in classic My Maps, without opening it.
 
 import { getLocale, t } from '../../i18n.js';
 import { escapeHtml } from '../../views/view-utils.js';
@@ -33,6 +34,7 @@ import { INK, SNOW, TONE_COLORS } from './palette.js';
 import { createCounterPlate, createSkewTag } from './atl.js';
 import { createUnderline } from './underline.js';
 import { createGerbera } from './gerbera.js';
+import { gardenIcon } from './icons.js';
 
 /** Side of the fixed head box in px; must match `.gs-garden-headbox` in styles/spring/garden.css. */
 const HEAD_BOX = 400;
@@ -768,6 +770,7 @@ export function createGardenScene(ctx, initialProps) {
       const old = menuBubble;
       menuBubble = null;
       old.button.disabled = true;
+      if (old.download) old.download.disabled = true;
       settled(animateTo(old.el, { opacity: 0 }, r.reduce ? REDUCED : tween(120, DEFAULT_EASE))).then(() => old.el.remove());
     }
     if (!item) return;
@@ -777,22 +780,35 @@ export function createGardenScene(ctx, initialProps) {
       button.type = 'button';
       button.setAttribute('aria-haspopup', 'dialog');
       button.addEventListener('click', () => props.onEditMap?.(key));
-      const el = h('div', 'gs-garden-menuwrap', [button]);
+      const row = h('div', 'gs-garden-menurow', [button]);
+      let download = null;
+      if (props.onDownloadMap) {
+        const label = h('span', 'gs-garden-menulabel', [gardenIcon('download', 'gs-garden-menuicon'), t('Download')]);
+        download = h('button', 'g-focus gs-garden-menu gs-garden-menu--download', [createSkewTag({ children: label, tone: 'ink' }).el]);
+        download.type = 'button';
+        download.setAttribute('aria-haspopup', 'dialog');
+        download.addEventListener('click', () => props.onDownloadMap?.(key));
+        row.prepend(download);
+      }
+      const el = h('div', 'gs-garden-menuwrap', [row]);
       el.addEventListener('pointerenter', () => holdMenu(key));
       el.addEventListener('pointerleave', () => releaseMenu(key));
       el.addEventListener('focusin', () => holdMenu(key));
       el.addEventListener('focusout', () => releaseMenu(key));
-      menuBubble = { key, el, button };
+      menuBubble = { key, el, button, download, half: 35 };
       hoverHost.append(el);
+      // Half the tags' width, measured once, keeps both tags inside the window's edges.
+      menuBubble.half = Math.max(35, row.offsetWidth / 2 + 8);
       if (r.reduce) setTo(el, { opacity: 0 });
       else setTo(el, { opacity: 0, y: 6, skewX: -10 });
       animateTo(el, { opacity: 1, y: 0, skewX: 0 }, r.reduce ? REDUCED : SPRING_SNAP);
     }
     menuBubble.button.setAttribute('aria-label', `${t('Edit map')}: ${flowerName(flower)}`);
+    menuBubble.download?.setAttribute('aria-label', `${t('Download map')}: ${flowerName(flower)}`);
     // Upper right of the drawn flower, inside its hit area, so the pointer never crosses a gap.
     const target = headBox(g, r.vp, false, 1);
     const reach = g.size * (r.compact ? 0.3 : 0.27);
-    const x = Math.min(r.vp.width - 70, target.left + target.width / 2 + reach);
+    const x = Math.max(menuBubble.half, Math.min(r.vp.width - menuBubble.half, target.left + target.width / 2 + reach));
     const y = Math.max(64, target.top + target.height / 2 - reach);
     menuBubble.el.style.left = `${f1(x)}px`;
     menuBubble.el.style.top = `${f1(y)}px`;

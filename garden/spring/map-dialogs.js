@@ -5,7 +5,7 @@
 // by classic-sheets.css). Saving goes through records.js (store.createMap / store.renameMap).
 //
 //   openMapSheet({ mode: 'create' | 'rename', name }) → Promise<{ name, settings } | null>
-//   openMapMenu({ name }) → Promise<'rename' | 'close' | 'delete' | null>
+//   openMapMenu({ name, actions }) → Promise<'download' | 'rename' | 'close' | 'delete' | null>
 
 import { t, translateDOM } from '../../i18n.js';
 import { store } from '../../store.js';
@@ -96,6 +96,7 @@ export function openMapSheet({ mode = 'create', name = '' } = {}) {
 
 /** Actions of the open map's menu, in menu order: [value, label, icon]. */
 const MAP_ACTIONS = Object.freeze([
+  ['download', 'Download map', 'download'],
   ['rename', 'Rename map', 'pencil'],
   ['close', 'Close map', 'archive'],
   ['delete', 'Delete map', 'trash'],

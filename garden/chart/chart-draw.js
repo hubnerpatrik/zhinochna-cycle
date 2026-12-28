@@ -71,7 +71,7 @@ export const LEDGER_ROWS = Object.freeze([
   { id: 'visibleRow', label: 'Discharge', group: 'mucus', draw: (c, x, y) => (c.visible ? dot(x, y + 8, t('Discharge')) : '') },
   { id: 'consistencyRow', label: 'Consistency', group: 'mucus', draw: (c, x, y, w, entry) => scaleCell('consistency', 'Consistency', entry, x, y, w) },
   { id: 'colorRow', label: 'Color', group: 'mucus', draw: (c, x, y, w, entry) => scaleCell('color', 'Color', entry, x, y, w) },
-  { id: 'blueMarkerRow', label: 'Peak Mucus', group: 'mucus', draw: (c, x, y) => (c.markers?.mucus?.value ? word(x, y + 8, c.markers.mucus.value, 'dc-led-word dc-led-peak') : '') },
+  { id: 'blueMarkerRow', label: 'Peak Mucus', group: 'mucus', draw: (c, x, y) => (c.markers?.mucus?.value ? word(x, y + 8, c.markers.mucus.value, 'dc-led-word dc-led-peak dc-led-peak--mucus') : '') },
   { id: 'cervixFirmnessRow', label: 'Firmness', group: 'cervix', draw: (c, x, y) => {
     const code = CERVIX_FIRMNESS_CODES[c.cervixFirmness];
     return code ? titled(word(x, y + 8, t(code)), `${t('Firmness')}: ${t(OBSERVATION_LABELS.cervixFirmness[c.cervixFirmness])}`) : '';
@@ -85,7 +85,7 @@ export const LEDGER_ROWS = Object.freeze([
     if (c.cervixOpenness) parts.push(`${t('Openness')}: ${t(OBSERVATION_LABELS.cervixOpenness[c.cervixOpenness], 'cervix')}`);
     return titled(icon(svg, x - size / 2, y + 8 - size * 20 / 48, size), parts.join(' · '));
   } },
-  { id: 'orangeMarkerRow', label: 'Peak Cervix', group: 'cervix', draw: (c, x, y) => (c.markers?.cervix?.value ? word(x, y + 8, c.markers.cervix.value, 'dc-led-word dc-led-peak') : '') },
+  { id: 'orangeMarkerRow', label: 'Peak Cervix', group: 'cervix', draw: (c, x, y) => (c.markers?.cervix?.value ? word(x, y + 8, c.markers.cervix.value, 'dc-led-word dc-led-peak dc-led-peak--cervix') : '') },
   { id: 'otherRow', label: 'Additional symptoms', group: 'symptoms', draw: (c, x, y) => (c.other?.trim() ? dot(x, y + 8, c.other.trim()) : '') },
   { id: 'sexRow', label: 'Sex', group: 'symptoms', draw: (c, x, y) => (c.sex === true ? dot(x, y + 8, t('Sex')) : '') },
 ]);
@@ -192,11 +192,11 @@ export function coverMarkup(geometry, coverline = {}, editing = false) {
 
 /**
  * The sheet's markup. `state`: entries, coverline values, `editingCoverline`, `crossDraft` (the
- * cross-cell draft while that tool is on), `selectedKey`, `todayKey`, `month`, `starts`.
+ * cross-cell draft while that tool is on), `cellCursor` ({ key, temp } of the keyboard's cell), `selectedKey`, `todayKey`, `month`, `starts`.
  */
 export function sheetMarkup(geometry, state) {
   const { columns, colWidth: w } = geometry;
-  const { entries, coverline = {}, editingCoverline = false, crossDraft = null, selectedKey = null, todayKey = '', month = '', starts = [] } = state;
+  const { entries, coverline = {}, editingCoverline = false, crossDraft = null, cellCursor = null, selectedKey = null, todayKey = '', month = '', starts = [] } = state;
   const layout = sheetLayout(geometry, entries);
   const cycleOf = column => cycleNumber(column.key, starts);
   const height = layout.height;
@@ -225,6 +225,12 @@ export function sheetMarkup(geometry, state) {
   // ledger rules
   for (const row of layout.ledger.rows) {
     parts.push(`<path class="dc-led-rule" d="M0,${fixed(layout.ledgerTop + row.y + BANDS.row - 2)}H${geometry.width}"/>`);
+  }
+
+  // the cross-cell tool's keyboard cell (shown only while the keyboard drives the sheet, chart.css)
+  const cursorIndex = cellCursor ? columns.findIndex(column => column.key === cellCursor.key) : -1;
+  if (cursorIndex >= 0 && geometry.inScale(cellCursor.temp)) {
+    parts.push(`<rect class="dc-cell-cursor" x="${fixed(cursorIndex * w + 1)}" y="${fixed(geometry.pointY(cellCursor.temp) - geometry.step / 2 + 1)}" width="${fixed(w - 2)}" height="${fixed(geometry.step - 2)}" rx="2"/>`);
   }
 
   // crossed cells (the draft while the tool is on)

@@ -15,8 +15,8 @@ before(async () => { harness = await startHarness(); });
 after(async () => { await harness?.close(); });
 
 /** A fresh demo account in the new look, English, tips off, reduced motion (faster, same flows). */
-async function openGarden({ width = 1440, height = 900 } = {}) {
-  const context = await harness.browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', acceptDownloads: true });
+async function openGarden({ width = 1440, height = 900, touch = false } = {}) {
+  const context = await harness.browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', acceptDownloads: true, hasTouch: touch, isMobile: touch });
   await context.addInitScript(() => {
     if (sessionStorage.getItem('e2e-seeded')) return;
     sessionStorage.setItem('e2e-seeded', '1');
@@ -183,6 +183,134 @@ test('the look switches to classic and back without a reload or an error', async
   await page.locator('.gs-title-word').first().waitFor();
   assert.match(await html.getAttribute('class'), /theme-d/);
   assert.equal(await page.evaluate(() => localStorage.getItem('cycle-app-ui')), 'd');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('hovering the month flower follows the pointer without redrawing the flower around it', async () => {
+  const { page, errors, close } = await openGarden();
+  try {
+    await openMonth(page);
+    const twins = page.locator('.gs-month-twin:not(.is-future)');
+    await page.waitForFunction(() => !document.querySelector('.gs-month .gs-gerbera [vector-effect]'));
+    // Tag the stem drawing: a hover must keep it, not parse it again.
+    await page.evaluate(() => { document.querySelector('.gs-month-stem svg > *').dataset.kept = '1'; });
+    const target = twins.nth(2);
+    await target.hover();
+    const day = await target.getAttribute('data-day-button');
+    await page.waitForFunction(key => document.querySelector('.gs-month-twin[tabindex="0"]')?.dataset.dayButton === key, day);
+    assert.equal(await page.locator('.gs-month-stem [data-kept]').count(), 1, 'the stem was not rebuilt');
+    // A sweep over several petals in one frame lands on the last one.
+    const keys = await page.evaluate(() => {
+      const buttons = [...document.querySelectorAll('.gs-month-twin:not(.is-future)')].slice(4, 8);
+      for (const b of buttons) b.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+      return buttons.map(b => b.dataset.dayButton);
+    });
+    await page.waitForFunction(key => document.querySelector('.gs-month-twin[tabindex="0"]')?.dataset.dayButton === key, keys.at(-1));
+    assert.deepEqual(errors, []);
+  } finally {
+    await close();
+  }
+});
+
+test('chart markers and crossed cells can be set with the keyboard alone', async () => {
+  const { page, errors, close } = await openGarden();
+  await openMonth(page);
+  await page.locator('.gs-month-chart').click();
+  const sheet = page.locator('.dc-scroll');
+  await sheet.waitFor();
+
+  // Markers: the tool from the dock, back to the sheet, Enter opens the day's marker editor.
+  await page.locator('.dc-tool[data-tool="markers"]').focus();
+  await page.keyboard.press('Enter');
+  await sheet.focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#markersModal:not(.hidden)').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#markersModal.hidden').waitFor({ state: 'attached' });
+  await page.locator('.dc-dock-done').click();
+
+  // Cross cells: Up picks the cell above, Enter crosses it, Save stores it.
+  await page.locator('.dc-tool[data-tool="cross"]').focus();
+  await page.keyboard.press('Enter');
+  await sheet.focus();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowUp');
+  const cursor = page.locator('.dc-cell-cursor');
+  assert.equal(await cursor.evaluate(el => getComputedStyle(el).opacity), '1', 'the keyboard cell is visible');
+  const crossesBefore = await page.locator('.dc-cross').count();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('.dc-cross').count(), crossesBefore + 1);
+  await page.locator('.dc-dock-save').click();
+  await page.getByText('Crossed cells saved.').first().waitFor();
+  const maps = await storedMaps(page);
+  const entries = maps[await activeMapId(page)].entries;
+  assert.ok(Object.values(entries).some(entry => entry.crossedChartTemps?.length), 'a crossed cell is stored');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+async function openChart(page) {
+  await openMonth(page);
+  await page.locator('.gs-month-chart').click();
+  await page.locator('.dc-scroll').waitFor();
+}
+
+test('a reload on the chart page opens the chart again', async () => {
+  const { page, errors, close } = await openGarden();
+  await openChart(page);
+  await page.reload();
+  await page.locator('.dc-scroll').waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('chart tools: a second click undoes a crossed cell, and a tool started below the chart brings it into view', async () => {
+  const { page, errors, close } = await openGarden();
+  await openChart(page);
+  const box = await page.locator('.dc-sheet').boundingBox();
+  await page.locator('.dc-tool[data-tool="cross"]').click();
+  const crosses = () => page.locator('.dc-cross').count();
+  const before = await crosses();
+  // The top cell: crossing it must not rescale the plot under the pointer.
+  await page.mouse.click(box.x + 70, box.y + 100);
+  assert.equal(await crosses(), before + 1);
+  await page.mouse.click(box.x + 70, box.y + 100);
+  assert.equal(await crosses(), before, 'the same cell is uncrossed');
+  await page.locator('.dc-dock-cancel').click();
+
+  await page.evaluate(() => { const scene = document.querySelector('.dc-scene'); scene.scrollTop = scene.scrollHeight; });
+  await page.locator('.dc-tool[data-tool="coverline"]').click();
+  await page.waitForFunction(() => {
+    const plot = document.querySelector('.dc-sheet').getBoundingClientRect();
+    return plot.top >= 0 && plot.top < innerHeight / 2;
+  });
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('on a phone a coverline follows the finger without scrolling the page', async () => {
+  const { page, errors, close } = await openGarden({ width: 390, height: 844, touch: true });
+  await openChart(page);
+  await page.locator('.dc-tool[data-tool="coverline"]').tap();
+  const box = await page.locator('.dc-sheet').boundingBox();
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + 220);
+  const lineY = () => page.evaluate(() => Number(/M[\d.]+,([\d.]+)H/.exec(document.querySelector('.dc-cover-layer').innerHTML)[1]));
+  const scrolled = () => page.evaluate(() => document.querySelector('.dc-scene').scrollTop);
+  const fromY = await lineY();
+  const startScroll = await scrolled();
+  const cdp = await page.context().newCDPSession(page);
+  // On the line, right of where it was placed and inside the screen (the sheet runs past it).
+  const x = box.x + box.width / 2 + 40;
+  const y = box.y + fromY;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let step = 1; step <= 10; step += 1) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - step * 5 }] });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(await scrolled(), startScroll, 'the page stays put');
+  assert.ok(Math.abs(fromY - 50 - await lineY()) <= 10, 'the line is under the finger');
   assert.deepEqual(errors, []);
   await close();
 });

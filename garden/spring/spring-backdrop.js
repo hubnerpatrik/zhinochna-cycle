@@ -516,7 +516,8 @@ export function createSpringBackdrop(props) {
 
   function update(next) {
     const vp = next.viewport;
-    const nextScene = next.scene;
+    // The chart page stands on the month's backdrop.
+    const nextScene = next.scene === 'chart' ? 'month' : next.scene;
     const reduce = prefersReducedMotion();
     const initial = scene === null;
     const fade = reduce ? REDUCED : tween(700, EASE_OUT);

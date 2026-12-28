@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { budPetalPath, baseHatch, dropPath, markShape, petalMarks, MARK_SLOTS, petalNudge, shadowOffset, petalPaint, petalContentKey, petalPose } from "../garden/spring/gerbera.js";
+import { budPetalPath, baseHatch, dropPath, markShape, petalMarks, MARK_SLOTS, petalNudge, shadowOffset, petalPaint, petalContentKey, petalPose, screenStroke } from "../garden/spring/gerbera.js";
 import { rng, blotPath, roughBlot } from "../garden/spring/atl.js";
 
 test("bud petal path starts and ends at the hub radius and closes", () => {
@@ -133,4 +133,19 @@ test("rough blots drag dry-brush streaks out of their sides, inside the view box
     assert.ok(Math.min(...xs) >= 0 && Math.max(...xs) <= 200, d);
   }
   assert.equal(one.body, roughBlot(3).body);
+});
+
+test("hairlines without a known scale stay non-scaling", () => {
+  const stroke = screenStroke(null);
+  assert.deepEqual(stroke({ stroke: "#000", "stroke-width": 0.6 }), { stroke: "#000", "stroke-width": 0.6, "vector-effect": "non-scaling-stroke" });
+});
+
+test("with a known scale hairlines keep their screen width in flower units", () => {
+  const stroke = screenStroke(4);
+  const out = stroke({ stroke: "#000", "stroke-width": 1.2, "stroke-dasharray": "3.2 2.6" });
+  assert.equal(out["vector-effect"], undefined, "no per-repaint non-scaling stroke");
+  assert.equal(out["stroke-width"], "0.3");
+  assert.equal(out["stroke-dasharray"], "0.8 0.65");
+  assert.equal(stroke({ "stroke-width": 1.07 }, 1.07)["stroke-width"], "0.25", "a petal group's own scale is undone");
+  assert.equal(stroke({ fill: "#fff" })["stroke-width"], undefined, "fills are left alone");
 });
