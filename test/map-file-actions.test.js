@@ -110,3 +110,19 @@ test('export passes the cycle history of the account, so the summary matches the
   await actions.exportToFile('b', 'pdf');
   assert.deepEqual(received.cycleHistory, [{ start: '2026-01-01', end: '2026-01-03', length: 2, issue: null }]);
 });
+
+test('export can hand the file to the phone share sheet instead of downloading it', async () => {
+  const { actions, downloads } = fakes();
+  const shared = [];
+  const result = await actions.exportToFile('m1', 'pdf', { share: async file => { shared.push(file); return 'shared'; } });
+  assert.deepEqual(result, { ok: true, message: '“Spring” shared ✓' });
+  assert.deepEqual(downloads, []);
+  assert.deepEqual(shared, [{ contents: 'm1:pdf:true', mimeType: 'x/y', filename: 'Spring.pdf' }]);
+});
+
+test('a share the person closes says nothing and changes nothing', async () => {
+  const { actions, downloads } = fakes();
+  const result = await actions.exportToFile('m1', 'pdf', { share: async () => 'cancelled' });
+  assert.deepEqual(result, { ok: true, cancelled: true, message: '' });
+  assert.deepEqual(downloads, []);
+});
