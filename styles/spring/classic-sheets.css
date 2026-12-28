@@ -200,6 +200,33 @@ html.d-active #markersModal .segmented button[data-group].active {
   }
 }
 
+/* ── Markers › Peak type: each type wears its own colour, sampled from Metaphor's Party screen
+   (the LV bar's gold, the MP bar's blue) and main menu (flame orange); red stays with bleeding and
+   green/teal with fertile days. The shape is the app's own square plate: unchosen = a tinted plate
+   with a stat bar in the type's colour along its foot, chosen = the plate filled with that colour
+   and the hard ink shadow the sheet's buttons use. ── */
+html.d-active #markersModal button[data-group="markerColor"][data-value="green"] { --marker-tone: #c8ad45; --marker-ink: #17131c; }
+html.d-active #markersModal button[data-group="markerColor"][data-value="blue"] { --marker-tone: #3a5fc8; --marker-ink: #fffdf8; }
+html.d-active #markersModal button[data-group="markerColor"][data-value="orange"] { --marker-tone: #d96420; --marker-ink: #17131c; }
+html.d-active #markersModal .segmented button[data-group="markerColor"] {
+  border-color: var(--gs-sheet-ink); color: var(--gs-sheet-ink);
+  background: linear-gradient(to top, var(--marker-tone) 0 6px, transparent 6px), color-mix(in oklab, var(--marker-tone) 16%, var(--gs-sheet-bg));
+  overflow-wrap: normal; word-break: normal;
+}
+html.d-active #markersModal .segmented button[data-group="markerColor"].active {
+  border-color: var(--gs-sheet-ink); background: var(--marker-tone); color: var(--marker-ink);
+  box-shadow: 3px 3px 0 var(--gs-sheet-ink);
+}
+html.d-active #markersModal .segmented button[data-group="markerColor"]:focus-visible {
+  outline: 2px solid var(--gs-sheet-ink); outline-offset: 3px;
+}
+@media (hover: hover) {
+  html.d-active #markersModal .segmented button[data-group="markerColor"]:hover:not(.active):not(.disabled) {
+    background: linear-gradient(to top, var(--marker-tone) 0 6px, transparent 6px), color-mix(in oklab, var(--marker-tone) 32%, var(--gs-sheet-bg));
+    color: var(--gs-sheet-ink);
+  }
+}
+
 /* ── fertile range calendar: one number per day; the cycle-day hint read as a wrong date ── */
 html.d-active #fertileRangeModal .day-cycle-num { display: none; }
 
