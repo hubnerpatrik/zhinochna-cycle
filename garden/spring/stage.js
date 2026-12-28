@@ -9,7 +9,7 @@
 import { themePreference, applyGardenTheme } from './theme.js';
 import { t } from '../../i18n.js';
 import { daysInMonth, monthKeyOf, todayKey } from './dates.js';
-import { ADD_MAP_KEY, gardenLineKeys, lineKeyOf, mapFirstMonth, mapInfo, mapName, monthInfo, paintTone, walkBounds } from './garden-model.js';
+import { ADD_MAP_KEY, mapFirstMonth, yearMarks, yearStepKey, mapInfo, mapName, monthInfo, paintTone, walkBounds } from './garden-model.js';
 import { bloomLayout } from './geometry.js';
 import { MENU_ACCENTS, TONE_COLORS } from './palette.js';
 import { prefersReducedMotion } from './motion.js';
@@ -20,7 +20,6 @@ import { createSharedLayout } from './shared-layout.js';
 import { createGardenDefs } from './atl.js';
 import { createSpringBackdrop } from './spring-backdrop.js';
 import { createGardenScene } from './garden-scene.js';
-import { openYearsPreference } from './garden-folds.js';
 import { createTitleScreen } from './title-screen.js';
 import { createMonthBloom } from './month-bloom.js';
 import { createDayParchment } from './day-parchment.js';
@@ -89,15 +88,7 @@ export function createSpringStage({
   const restored = initialNav ?? restorableNav(globalThis.history?.state?.garden, {
     mapIds: maps.map(m => m.id), activeMapId: mapId, today: todayKey(),
   });
-  // Older maps fold by year into small gardens; which years are unfolded is a device preference.
-  const folds = openYearsPreference();
-  const lineOptions = () => ({ activeMapId: mapId, openYears: folds.get() });
-  const nav = createNavStore({
-    initial: restored,
-    gardenKeys: () => [...gardenLineKeys(maps, lineOptions()), ADD_MAP_KEY],
-    focusKeyOf: key => lineKeyOf(maps, key, lineOptions()),
-    firstMonth: activeFirstMonth,
-  });
+  const nav = createNavStore({ initial: restored, gardenKeys: () => [...maps.map(m => m.id), ADD_MAP_KEY], firstMonth: activeFirstMonth });
   if (!nav.get().focusMap) nav.set({ focusMap: mapId });
   // Browser Back / the phone's back gesture walk the scenes (started and stopped with the keys).
   const navHistory = createNavHistory({ nav });
@@ -277,14 +268,12 @@ export function createSpringStage({
       viewport,
       maps,
       activeMapId: mapId,
-      focusKey: lineKeyOf(maps, s.focusMap, lineOptions()),
-      openYears: folds.get(),
+      focusKey: s.focusMap,
       pluckedKey,
       dimmed: s.scene === 'month' || s.scene === 'day' || s.scene === 'chart',
       onFocus: key => nav.setFocusMap(key),
       onOpen: id => void openMap(id),
       onAdd: () => void addMap(),
-      onToggleGroup: year => { folds.toggle(year); render(); },
       onEditMap: id => void editMap(id),
     });
     title.sync(s.scene === 'title', props => createTitleScreen(ctx, props), {
@@ -421,6 +410,12 @@ export function createSpringStage({
         const last = `${openMonth}-${String(daysInMonth(openMonth)).padStart(2, '0')}`;
         nav.setFocusDay(last > todayKey() ? todayKey() : last);
       }
+    } else if ((event.key === 'PageUp' || event.key === 'PageDown') && scene === 'garden') {
+      // A year at a time along the garden line (its year stamps).
+      event.preventDefault();
+      const keys = [...maps.map(m => m.id), ADD_MAP_KEY];
+      const target = yearStepKey(yearMarks(keys, maps), keys, nav.get().focusMap, event.key === 'PageDown' ? 1 : -1);
+      if (target) { focusAfterStep(); nav.setFocusMap(target); }
     } else if ((event.key === 't' || event.key === 'T') && !event.repeat) {
       goToToday();
     }

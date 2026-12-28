@@ -4,18 +4,16 @@
 // bottom-left to the top-right. Every map stands on its node on a swaying stem, oldest first;
 // a painted plus at the end of the line creates a new map. The focused map is the biggest,
 // sits in the left third and owns a freshly painted brush stroke behind its giant name. A map's
-// head draws one month of it (garden-model gardenFlowers) and shares mapLayoutId(id) with the title
+// head draws one month of it (garden-model mapFlowers) and shares mapLayoutId(id) with the title
 // logo and the month bloom (ctx.layout). Heads are fixed-size boxes positioned by translate +
 // scale; only the hit target is sized from JS.
 //
 //   createGardenScene(ctx, props) → { el, update(props), leave() → Promise }
-//   props: { maps, activeMapId, openYears, focusKey, pluckedKey, dimmed, onFocus, onOpen, onAdd, onEditMap,
-//            onToggleGroup, viewport }
+//   props: { maps, activeMapId, focusKey, pluckedKey, dimmed, onFocus, onOpen, onAdd, onEditMap, viewport }
 //
-// Older maps fold by year into a small garden (garden-model gardenFlowers): a few small flowers
-// of that year's maps on one stem, named by the year. It is centred by the first click and
-// unfolded (or folded again) by the next; an unfolded year keeps its small garden, followed by
-// its maps. The active map never folds away.
+// Where a new year starts on the line, a year stamp stands on the strand between its first map and
+// the one before (Metaphor's date stamp: a small century over a big year, a tag with the count of
+// its maps), and the timeline names the year over that map; PageUp / PageDown step by year (stage).
 //
 // A map's own menu (Rename, Close, Delete) hangs on its flower as a small "Edit" bubble (Patrik,
 // 2026-12-23): on desktop it shows while the pointer is on the flower or the flower has the
@@ -25,7 +23,7 @@
 import { getLocale, t } from '../../i18n.js';
 import { escapeHtml } from '../../views/view-utils.js';
 import { formatMonthPeriod } from '../../month-period.js';
-import { ADD_MAP_KEY, gardenFlowers, groupFlowerLabel, mapCountLabel, mapFlowerLabel, mapLayoutId, mapName, recordedDaysLabel } from './garden-model.js';
+import { ADD_MAP_KEY, mapCountLabel, mapFlowerLabel, mapFlowers, mapLayoutId, mapName, recordedDaysLabel, yearMarks } from './garden-model.js';
 import { DIM_SCALE, DIM_SHIFT, depthOpacity, f1, headOpacity, lineLayout, geomAt, headBox, helixPath, stalkShape, tornEnd } from './garden-line.js';
 import {
   BACK_SPEED, EASE_OUT, EASE_WIPE, REDUCED, SPRING_DRIFT, SPRING_SNAP,
@@ -155,54 +153,7 @@ const swayStyle = (el, seed) => {
   el.style.animationDelay = `-${((seed * 7) % 10) * 0.55}s`;
 };
 
-const flowerName = flower => (flower.isAdd ? t('New map') : flower.isGroup ? flower.info.name : mapName(flower.info));
-/** A plain map flower: one that has a layout id and a menu (not the plus, not a small garden). */
-const isMap = flower => !flower.isAdd && !flower.isGroup;
-/** At most this many small flowers ring a small garden (a year of monthly maps fills it). */
-const CLUSTER_MAX = 12;
-
-/**
- * The drawing of a small garden: a wreath. Its maps' small flowers stand round a ring, apart and
- * upright, like a clock face (twelve monthly maps fill it), around an ink disc with the year.
- * Each flower sits on an arm turned by --gs-wreath-a (transform only); the disc matches the plus.
- */
-function createCluster(flower) {
-  const el = h('div', 'gs-garden-cluster');
-  const ring = svgEl('svg', { class: 'gs-garden-clusterring', viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' });
-  ring.innerHTML = '<circle class="gs-garden-clusterdash" cx="50" cy="50" r="36"/>'
-    + '<g class="gs-garden-clusterdisc"><circle class="gs-garden-plusshadow" cx="51.6" cy="51.6" r="13"/>'
-    + '<circle class="gs-garden-plusbody" cx="50" cy="50" r="13"/>'
-    + '<circle class="gs-garden-plusedge" cx="50" cy="50" r="10.6"/>'
-    + '<text class="gs-garden-svgdisplay gs-garden-clusteryear" x="50" y="50" text-anchor="middle" dominant-baseline="central"></text></g>';
-  const year = ring.querySelector('text');
-  const wreath = h('div', 'gs-garden-wreath');
-  el.append(wreath, ring);
-  let sig = null;
-  function update(next) {
-    const shown = next.members.slice(-CLUSTER_MAX);
-    const nextSig = shown.map(f => `${f.key}:${f.info.hubTone}:${f.info.recordedDays}:${f.monthKey}`).join('|');
-    const size = shown.length <= 4 ? 'few' : shown.length <= 7 ? 'mid' : 'many';
-    el.className = `gs-garden-cluster gs-garden-cluster--${size}${next.open ? ' is-open' : ''}`;
-    year.textContent = `’${String(next.year).slice(-2)}`;
-    if (nextSig === sig) return;
-    sig = nextSig;
-    // Oldest at the top, then clockwise round the ring; up to four spread over the crown only.
-    const full = shown.length > 4;
-    const span = full ? 360 : 50 * (shown.length - 1);
-    const step = shown.length > 1 ? span / (full ? shown.length : shown.length - 1) : 0;
-    const from = full ? 0 : -span / 2;
-    wreath.replaceChildren(...shown.map((member, i) => {
-      const arm = h('div', 'gs-garden-mini');
-      arm.style.setProperty('--gs-wreath-a', `${from + i * step}deg`);
-      const bloom = h('div', 'gs-garden-minibloom');
-      bloom.append(createGerbera({ petals: member.petals, tone: member.info.hubTone, mode: 'full', marks: false, className: 'gs-garden-gerbera' }).el);
-      arm.append(bloom);
-      return arm;
-    }));
-  }
-  update(flower);
-  return { el, update };
-}
+const flowerName = flower => (flower.isAdd ? t('New map') : mapName(flower.info));
 /** "2026 March – April": the months a map has records in (empty for a map without records). */
 const periodOf = info => formatMonthPeriod(info.first, info.last, getLocale());
 /** The plus at the end of the line (createPlus), hidden while a map is open, never plucked. */
@@ -225,8 +176,6 @@ export function createGardenScene(ctx, initialProps) {
   let items = [];
   const timers = new Set();
   const st = { entering: true, lastPlucked: props.pluckedKey, returning: null, hoverKey: null, firstRender: true };
-  /** Maps of a year that was just unfolded (they grow out of the line) or folded (they shrink into its small garden). */
-  const fold = { growing: new Set(), folding: new Map() };
 
   const later = (fn, ms) => {
     const id = setTimeout(() => { timers.delete(id); if (!gone) fn(); }, ms);
@@ -274,6 +223,7 @@ export function createGardenScene(ctx, initialProps) {
 
   // ── per-flower parts ──
   const marks = new Map(); // key → { el }
+  const stamps = new Map(); // year → { el, placed, pos }
   const stalks = new Map();
   const heads = new Map();
   let hoverCap = null; // { key, el }
@@ -311,9 +261,75 @@ export function createGardenScene(ctx, initialProps) {
   // The plus acts at once; a map is centred by the first click and opened by the next.
   function handleClick(flower) {
     if (flower.isAdd) props.onAdd?.();
-    else if (flower.isGroup && flower.key === props.focusKey) props.onToggleGroup?.(flower.year);
     else if (flower.key !== props.focusKey) props.onFocus?.(flower.key);
     else props.onOpen?.(flower.key);
+  }
+
+  // ── year stamps ──
+  /** One year stamp, hung upright under the strand halfway between two maps. */
+  function updateStamp(stamp, mark, r) {
+    const tIdx = mark.index - items.findIndex(i => i.t === 0);
+    const before = geomAt(tIdx - 1, r.L, r.vp).node;
+    const at = geomAt(tIdx, r.L, r.vp).node;
+    const p = { x: (before.x + at.x) / 2, y: (before.y + at.y) / 2 };
+    const near = Math.abs(tIdx) <= 1 || Math.abs(tIdx - 1) <= 1;
+    const big = r.compact ? (near ? 28 : 22) : near ? 38 : 30;
+    const century = String(mark.year).slice(0, 2);
+    const year = String(mark.year).slice(2);
+    const tag = mapCountLabel(mark.count);
+    const small = big * 0.36;
+    const tagW = tag.length * small * 0.62 + 14;
+    const width = Math.max(big * 1.25, tagW) + 10;
+    // Set to the left of its post, so it never runs into the focused map's caption on the right.
+    // On a phone the caption spans the screen under the line: a stamp that would reach it stays away.
+    const floor = r.compact ? r.vp.height * 0.77 - 8 : r.vp.height - 70;
+    // It hangs below the band where the strand's map names run (they hug the line).
+    const drop = r.compact ? 26 : 36;
+    const fits = p.x - width >= 0 && p.x <= r.vp.width && p.y + drop + big * 1.75 <= floor;
+    const show = !props.dimmed && fits && Math.abs(tIdx) <= (r.compact ? 3 : 6);
+    const ty = big * 1.12 + 6;
+    const html = `<path class="gs-garden-stamppost" d="M 0 -9 V ${f1(drop + big * 0.25)}"/>`
+      + '<path class="gs-garden-stampnode" d="M 0 -4 L 4 0 L 0 4 L -4 0 Z"/>'
+      + `<g transform="translate(-8 ${f1(drop + big * 0.2)}) skewX(-8)">`
+      + (near ? `<text class="gs-garden-svgdisplay gs-garden-stampcent" x="${f1(-big * 1.05)}" y="${f1(small)}" font-size="${f1(small)}" text-anchor="end">${century}</text>` : '')
+      + `<text class="gs-garden-svgdisplay gs-garden-stampshadow" x="2" y="${f1(big + 2)}" font-size="${big}" text-anchor="end">${year}</text>`
+      + `<text class="gs-garden-svgdisplay gs-garden-stampyear" x="0" y="${f1(big)}" font-size="${big}" text-anchor="end">${year}</text>`
+      + `<path class="gs-garden-stamptag" d="M ${f1(4 - tagW)} ${f1(ty)} h ${f1(tagW)} l -5 ${f1(small + 7)} h ${f1(-tagW)} Z"/>`
+      + `<text class="gs-garden-stamptagtext" x="${f1(-5)}" y="${f1(ty + small + 2)}" font-size="${f1(small * 0.95)}" text-anchor="end">${escapeHtml(tag)}</text>`
+      + '</g>';
+    if (changed(stamp.el, 'html', html)) stamp.el.innerHTML = html;
+    const pos = `${f1(p.x)},${f1(p.y)}`;
+    if (!stamp.placed) {
+      stamp.placed = true;
+      setTo(stamp.el, { x: p.x, y: p.y });
+      stamp.pos = pos;
+    } else if (stamp.pos !== pos) {
+      stamp.pos = pos;
+      animateTo(stamp.el, { x: p.x, y: p.y }, SPRING_DRIFT);
+    }
+    const o = show ? 1 : 0;
+    if (changed(stamp.el, 'o', o)) {
+      const delay = r.growIn ? 450 : 0;
+      tweenProps(stamp.el, { opacity: String(o) }, r.reduce ? { duration: 0 } : { duration: 300, easing: DEFAULT_EASE }, delay);
+    }
+  }
+
+  function updateStamps(r) {
+    const list = yearMarks(flowers.map(f => f.key), props.maps);
+    const years = new Set(list.map(m => m.year));
+    stamps.forEach((v, y) => { if (!years.has(y)) { v.el.remove(); stamps.delete(y); } });
+    list.forEach(mark => {
+      let stamp = stamps.get(mark.year);
+      if (!stamp) {
+        stamp = { el: svgEl('g', { class: 'gs-garden-stamp' }), placed: false };
+        stamp.el.style.opacity = '0';
+        changed(stamp.el, 'o', 0);
+        stamps.set(mark.year, stamp);
+        strandSvg.append(stamp.el);
+      }
+      updateStamp(stamp, mark, r);
+    });
+    return list;
   }
 
   // ── strand marks ──
@@ -358,7 +374,7 @@ export function createGardenScene(ctx, initialProps) {
       html += '<circle class="gs-garden-markring" r="26" fill="none" stroke-width="0.6" stroke-dasharray="1.5 4"/>';
     }
     // Ink and snow come from the theme tokens (classes), so the marks flip with the dark look.
-    const nodeClass = isAdd ? 'gs-garden-node gs-garden-node--add' : flower.isGroup && tIdx !== 0 ? 'gs-garden-node gs-garden-node--group' : tIdx === 0 ? 'gs-garden-node gs-garden-node--focus' : 'gs-garden-node';
+    const nodeClass = isAdd ? 'gs-garden-node gs-garden-node--add' : tIdx === 0 ? 'gs-garden-node gs-garden-node--focus' : 'gs-garden-node';
     html += `<path class="${nodeClass}" d="M 0 ${-rad} L ${rad} 0 L 0 ${rad} L ${-rad} 0 Z"${tIdx === 0 && !isAdd ? ` fill="${tone.accent}"` : ''} stroke-width="${isAdd || tIdx === 0 ? 1.2 : 0}"${isAdd ? ' stroke-dasharray="2 2"' : ''}/>`;
     if (showName) {
       html += `<text transform="${rot}" x="${before ? -12 : 10}" y="${before ? -9 : fontSize + 8}" text-anchor="${before ? 'end' : 'start'}" font-size="${fontSize}" class="gs-garden-svgdisplay gs-garden-nodename${near || hovered ? ' is-near' : ''}">${escapeHtml(flowerName(flower))}</text>`;
@@ -500,12 +516,11 @@ export function createGardenScene(ctx, initialProps) {
     const layer = h('div', 'gs-garden-headlayer');
     const depth = h('div', 'gs-garden-headdepth');
     const sway = h('div', 'gs-garden-headsway');
-    const gerbera = isMap(flower) ? createGerbera({
+    const gerbera = flower.isAdd ? null : createGerbera({
       petals: flower.petals, tone: flower.info.hubTone, mode: isReturning ? 'half' : 'full',
       marks: Math.abs(item.t) <= 1, className: 'gs-garden-gerbera',
-    }) : null;
-    const cluster = flower.isGroup ? createCluster(flower) : null;
-    sway.append(gerbera ? gerbera.el : cluster ? cluster.el : createPlus());
+    });
+    sway.append(gerbera ? gerbera.el : createPlus());
     depth.append(sway);
     layer.append(depth);
     box.append(layer);
@@ -524,7 +539,7 @@ export function createGardenScene(ctx, initialProps) {
     wrapper.append(box, button);
     headsHost.append(wrapper);
     const head = {
-      m, flower, wrapper, box, layer, depth, sway, gerbera, cluster, button, folded: isReturning,
+      m, flower, wrapper, box, layer, depth, sway, gerbera, button, folded: isReturning,
       first: true, gerberaSig: null, item, leaving: false,
     };
     if (isReturning) later(() => { head.folded = false; render(); }, 40);
@@ -541,7 +556,7 @@ export function createGardenScene(ctx, initialProps) {
     };
     if (isReturning || (st.entering && m === props.activeMapId)) place(target.left, target.top, scale, 1);
     else if (r.reduce) place(target.left, target.top, scale, 0);
-    else if (st.entering || fold.growing.has(m)) place(g.node.x, g.node.y, 0, 0);
+    else if (st.entering) place(g.node.x, g.node.y, 0, 0);
     else place(target.left, target.top, scale, 0);
     head.fromTitle = isReturning || (st.entering && m === props.activeMapId);
     head.skipFade = head.fromTitle;
@@ -561,8 +576,7 @@ export function createGardenScene(ctx, initialProps) {
     const scale = target.width / HEAD_BOX;
     const first = head.first;
     if (first) initialHeadState(head, item, r, target, isReturning);
-    const growing = first && fold.growing.has(m) && !r.reduce;
-    const moveDelay = growing ? 60 * Math.abs(tIdx) : r.growIn && !isReturning ? 320 + 60 * Math.abs(tIdx) : 0;
+    const moveDelay = r.growIn && !isReturning ? 320 + 60 * Math.abs(tIdx) : 0;
 
     head.wrapper.style.zIndex = String(isReturning ? 40 : 30 - Math.abs(tIdx) * 2);
 
@@ -572,7 +586,7 @@ export function createGardenScene(ctx, initialProps) {
     }
     // fade in (first appearance only: later the target stays 1)
     if (first && !head.skipFade) {
-      animateTo(head.wrapper, { opacity: 1 }, r.reduce ? REDUCED : tween(growing ? 200 : 350, EASE_OUT), { delay: moveDelay });
+      animateTo(head.wrapper, { opacity: 1 }, r.reduce ? REDUCED : tween(350, EASE_OUT), { delay: moveDelay });
     }
     // depth (initial = false: no fade on first render)
     const depthTarget = headOpacity(tIdx, { dimmed: props.dimmed, isAdd });
@@ -598,8 +612,6 @@ export function createGardenScene(ctx, initialProps) {
       head.gerberaSig = sig;
     }
 
-    head.cluster?.update(flower);
-
     // hit target (centre of the head, at least 44 px)
     const c = { x: target.left + target.width / 2, y: target.top + target.height / 2 };
     const hit = Math.max(44, target.width * 0.84);
@@ -607,17 +619,16 @@ export function createGardenScene(ctx, initialProps) {
     head.button.style.height = `${hit}px`;
     if (first) setTo(head.button, { x: c.x - hit / 2, y: c.y - hit / 2 });
     else if (changed(head.button, 'pose', `${c.x},${c.y},${hit}`)) animateTo(head.button, { x: c.x - hit / 2, y: c.y - hit / 2 }, SPRING_DRIFT, { delay: moveDelay });
-    head.button.setAttribute('aria-label', isAdd ? t('New map') : flower.isGroup ? groupFlowerLabel(flower) : mapFlowerLabel(info));
+    head.button.setAttribute('aria-label', isAdd ? t('New map') : mapFlowerLabel(info));
     setAttrs(head.button, {
       'aria-current': info.isActive ? 'true' : null,
-      'aria-expanded': flower.isGroup ? String(flower.open) : null,
       tabindex: isFocused ? '0' : '-1',
     });
 
     if (first) {
       head.first = false;
       head.petalsRef = flower.petals;
-      if (!isMap(flower)) return;
+      if (isAdd) return;
       const id = mapLayoutId(m);
       const arrives = head.fromTitle;
       afterMount(head.layer, () => {
@@ -630,7 +641,7 @@ export function createGardenScene(ctx, initialProps) {
 
   function disposeHead(head) {
     head.leaving = true;
-    if (isMap(head.flower)) ctx.layout.release(mapLayoutId(head.m), head.layer);
+    if (!head.flower.isAdd) ctx.layout.release(mapLayoutId(head.m), head.layer);
     head.wrapper.remove();
   }
 
@@ -757,12 +768,11 @@ export function createGardenScene(ctx, initialProps) {
   /** The caption's tags: the months the map has records in, Active map, Closed (none for the plus). */
   function fillTags(cap, flower) {
     const { info } = flower;
-    const period = isMap(flower) ? periodOf(info) : '';
-    const sig = `${period}|${info.isActive}|${info.isClosed}|${Boolean(flower.isGroup)}`;
+    const period = flower.isAdd ? '' : periodOf(info);
+    const sig = `${period}|${info.isActive}|${info.isClosed}`;
     if (cap.tagsSig === sig) return;
     cap.tagsSig = sig;
     const tags = [];
-    if (flower.isGroup) tags.push(createSkewTag({ text: t('Small garden'), tone: 'ink' }).el);
     if (period) tags.push(createSkewTag({ text: period, tone: 'ink' }).el);
     if (info.isActive) tags.push(createSkewTag({ text: t('Active map'), tone: 'crimson' }).el);
     if (info.isClosed) tags.push(createSkewTag({ text: t('Closed'), tone: 'paper' }).el);
@@ -798,9 +808,7 @@ export function createGardenScene(ctx, initialProps) {
     caption.span.style.textShadow = `0.04em 0.045em 0 ${tone.ink === SNOW ? INK : SNOW}`;
     fillTags(caption, focused);
     caption.span.textContent = flowerName(focused);
-    caption.days.textContent = focused.isAdd ? t('Create map')
-      : focused.isGroup ? `${mapCountLabel(info.mapCount)} · ${t(focused.open ? 'Fold' : 'Unfold')}`
-        : recordedDaysLabel(info.recordedDays);
+    caption.days.textContent = focused.isAdd ? t('Create map') : recordedDaysLabel(info.recordedDays);
   }
 
   // ── map timeline (desktop) ──
@@ -813,7 +821,7 @@ export function createGardenScene(ctx, initialProps) {
     return { el: nav, buttons: new Map(), first: true };
   }
 
-  function updateRail(r) {
+  function updateRail(r, years = []) {
     if (r.compact) {
       if (rail) { rail.el.remove(); rail = null; }
       return;
@@ -842,13 +850,18 @@ export function createGardenScene(ctx, initialProps) {
         dWrap.append(diamond);
         const letter = h('span');
         letter.setAttribute('aria-hidden', 'true');
-        el.append(dWrap, letter);
-        b = { el, diamond, letter, first: true };
+        const year = h('span', 'gs-garden-railyear');
+        year.setAttribute('aria-hidden', 'true');
+        el.append(year, dWrap, letter);
+        b = { el, diamond, letter, year, first: true };
         rail.buttons.set(m, b);
       }
       const on = m === props.focusKey;
       const accent = TONE_COLORS[info.hubTone];
-      b.el.setAttribute('aria-label', flower.isGroup ? groupFlowerLabel(flower) : flowerName(flower));
+      const startsYear = years.find(mark => mark.key === m);
+      b.year.textContent = startsYear ? String(startsYear.year) : '';
+      b.el.classList.toggle('starts-year', Boolean(startsYear));
+      b.el.setAttribute('aria-label', startsYear ? `${flowerName(flower)}, ${t('Year')} ${startsYear.year}` : flowerName(flower));
       setAttrs(b.el, { 'aria-current': on ? 'true' : null, tabindex: on ? '0' : '-1' });
       b.diamond.className = `gs-garden-raildiamond ${isAdd ? 'is-future' : on ? 'is-on' : 'is-off'}`;
       b.diamond.style.background = on && !isAdd ? accent.accent : '';
@@ -858,7 +871,7 @@ export function createGardenScene(ctx, initialProps) {
       changed(b.diamond, 'size', size);
       b.first = false;
       b.letter.className = `gs-garden-railletter ${on ? 'is-on' : info.isActive ? 'is-current' : 'is-off'}`;
-      b.letter.textContent = isAdd ? '+' : flower.isGroup ? `’${String(flower.year).slice(-2)}` : Array.from(flowerName(flower).trim())[0]?.toUpperCase() ?? '';
+      b.letter.textContent = isAdd ? '+' : Array.from(flowerName(flower).trim())[0]?.toUpperCase() ?? '';
       rail.el.append(b.el);
     });
     const target = props.dimmed ? 0 : 1;
@@ -932,7 +945,7 @@ export function createGardenScene(ctx, initialProps) {
     const compact = r.compact;
     header.classList.toggle('gs-garden-header--compact', compact);
     annotation.classList.toggle('gs-garden-annotation--compact', compact);
-    annoText.textContent = `${t('My maps')} · ${props.maps.length}`;
+    annoText.textContent = `${t('My maps')} · ${flowers.length - 1}`;
     const target = { opacity: props.dimmed ? 0 : 1, y: props.dimmed && !r.reduce ? -24 : 0 };
     if (!header.dataset.placed) { header.dataset.placed = '1'; setTo(header, target); changed(header, 't', JSON.stringify(target)); }
     else if (changed(header, 't', JSON.stringify(target))) animateTo(header, target, r.reduce ? REDUCED : tween(400, EASE_OUT));
@@ -946,23 +959,13 @@ export function createGardenScene(ctx, initialProps) {
   // ── render ──
   function computeFlowers() {
     const prev = new Map(flowers.map(f => [f.key, f]));
-    const wasOpen = new Map(flowers.filter(f => f.isGroup).map(f => [f.key, f.open]));
-    flowers = gardenFlowers(props.maps, { activeMapId: props.activeMapId, openYears: props.openYears ?? [] }).map(flower => {
+    flowers = mapFlowers(props.maps, { activeMapId: props.activeMapId }).map(flower => {
       const old = prev.get(flower.key);
-      if (flower.isGroup) return flower;
       // keep the old array when nothing changed, so the drawing is not updated for nothing
       const same = old && JSON.stringify(old.petals) === JSON.stringify(flower.petals);
       return same ? { ...flower, petals: old.petals } : flower;
     });
     flowers.push(ADD_FLOWER);
-    flowers.forEach(f => {
-      if (!f.isGroup || !wasOpen.has(f.key) || wasOpen.get(f.key) === f.open) return;
-      const keys = f.members.map(member => member.key);
-      if (f.open) {
-        keys.forEach(k => fold.growing.add(k));
-        later(() => keys.forEach(k => fold.growing.delete(k)), 1200);
-      } else keys.forEach(k => fold.folding.set(k, f.key));
-    });
   }
 
   function render() {
@@ -1021,18 +1024,6 @@ export function createGardenScene(ctx, initialProps) {
         heads.delete(m);
         if (m === props.pluckedKey) { disposeHead(head); return; }
         head.leaving = true;
-        const into = items.find(i => i.flower.key === fold.folding.get(m));
-        fold.folding.delete(m);
-        if (into && !r.reduce) {
-          // folded away: the flower shrinks into its year's small garden
-          const { node, lean, stemH } = into.g;
-          const tr = tween(320, EASE_WIPE);
-          Promise.all([
-            settled(animateTo(head.box, { x: node.x + lean, y: node.y - stemH, scale: 0 }, tr)),
-            settled(animateTo(head.wrapper, { opacity: 0 }, tr)),
-          ]).then(() => disposeHead(head));
-          return;
-        }
         settled(animateTo(head.wrapper, { opacity: 0 }, r.reduce ? REDUCED : tween(250, DEFAULT_EASE))).then(() => disposeHead(head));
       }
     });
@@ -1053,7 +1044,7 @@ export function createGardenScene(ctx, initialProps) {
     // The Edit bubble: the hovered or keyboard-held map on desktop, the centred map on a phone.
     const bubbleKey = props.dimmed || st.entering ? null : compact ? focused?.key : menuKey;
     const bubbleItem = bubbleKey && bubbleKey !== ADD_MAP_KEY ? items.find(i => i.flower.key === bubbleKey) : undefined;
-    updateMenuBubble(r, bubbleItem && isMap(bubbleItem.flower) ? bubbleItem : null);
+    updateMenuBubble(r, bubbleItem ?? null);
 
     const nameLen = focused ? Math.max(4, flowerName(focused).length) * 0.9 : 8;
     const nameSize = compact ? Math.min(50, (W * 0.76) / nameLen) : Math.min(106, (W * 0.56) / nameLen);
@@ -1067,10 +1058,9 @@ export function createGardenScene(ctx, initialProps) {
     else if (changed(captionShift, 'x', shiftTarget.x)) animateTo(captionShift, shiftTarget, r.reduce ? REDUCED : SPRING_DRIFT);
     updateCaption(r, focused, nameSize);
 
-    updateRail(r);
+    updateRail(r, updateStamps(r));
     updatePlate(r, focused, focusIndex);
-    live.textContent = focused && !props.dimmed
-      ? (focused.isAdd ? t('New map') : focused.isGroup ? groupFlowerLabel(focused) : mapFlowerLabel(focused.info)) : '';
+    live.textContent = focused && !props.dimmed ? (focused.isAdd ? t('New map') : mapFlowerLabel(focused.info)) : '';
     st.firstRender = false;
   }
 

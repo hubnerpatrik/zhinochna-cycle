@@ -28,10 +28,9 @@ export function onlyFocusDayMoved(next, prev) {
 
 /**
  * gardenKeys() lists the garden line (map ids, then the plus), so focus steps stay on it.
- * focusKeyOf(key) names the line key that stands for a key (a map folded into a small garden → it).
  * firstMonth() is the open map's first month (mapFirstMonth), which bounds the day walk.
  */
-export function createNavStore({ today = todayKey, gardenKeys = () => [], focusKeyOf = key => key, firstMonth = () => null, initial = null } = {}) {
+export function createNavStore({ today = todayKey, gardenKeys = () => [], firstMonth = () => null, initial = null } = {}) {
   let state = {
     scene: 'title',
     /** Key (map id or the plus) centred on the garden line. */
@@ -73,7 +72,6 @@ export function createNavStore({ today = todayKey, gardenKeys = () => [], focusK
     /** Into the garden; `focus` (a map id) is centred when given, else the last focus stays. */
     enterGarden(focus = null) {
       const keys = gardenKeys();
-      focus = focus === null ? null : focusKeyOf(focus);
       const focusMap = keys.includes(focus) ? focus : keys.includes(state.focusMap) ? state.focusMap : keys[0] ?? null;
       set({ scene: 'garden', direction: 1, focusMap, openMap: null, openMonth: null, openDay: null });
     },
@@ -81,14 +79,13 @@ export function createNavStore({ today = todayKey, gardenKeys = () => [], focusK
     focusMapBy(delta) {
       const list = gardenKeys();
       if (!list.length) return;
-      const idx = list.indexOf(focusKeyOf(state.focusMap));
+      const idx = list.indexOf(state.focusMap);
       const next = Math.max(0, Math.min(list.length - 1, (idx < 0 ? 0 : idx) + delta));
       set({ focusMap: list[next] });
     },
 
     setFocusMap(key) {
-      const lineKey = focusKeyOf(key);
-      if (gardenKeys().includes(lineKey)) set({ focusMap: lineKey });
+      if (gardenKeys().includes(key)) set({ focusMap: key });
     },
 
     /** Opens a map's flower on `monthKey` (a month that has started). */
