@@ -20,6 +20,7 @@ import { lookSwitchMarkup } from '../../ui/look-switch.js';
 import { currentRelease } from '../../release-notes.js';
 import { createReleaseSheet } from './release-sheet.js';
 import { gardenIcon } from './icons.js';
+import { haptic, haptics } from './haptics.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -260,6 +261,33 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
     tipsItem.label.replaceChildren(svg('bubble', 'gs-hud-icon'), t(tipsOn ? 'Hide tips' : 'Show tips'));
   };
   tipsItem?.button.addEventListener('click', () => { ctx.tips.toggle(); syncTips(); });
+  // Vibration (haptics.js): only where the phone can vibrate; turning it on answers with a buzz.
+  const buzzItem = haptics.supported ? menuItem() : null;
+  const syncBuzz = () => {
+    if (!buzzItem) return;
+    const on = haptics.enabled();
+    buzzItem.button.setAttribute('aria-pressed', String(on));
+    buzzItem.label.replaceChildren(svg('vibrate', 'gs-hud-icon'), t(on ? 'Turn vibration off' : 'Turn vibration on'));
+  };
+  buzzItem?.button.addEventListener('click', () => {
+    if (haptics.toggle()) haptic('toggle');
+    syncBuzz();
+  });
+  // Home-screen install (phone.js): Android's own prompt, or Safari's steps on an iPhone.
+  const installItem = ctx.install ? menuItem() : null;
+  installItem?.label.replaceChildren(svg('download', 'gs-hud-icon'), t('Install app'));
+  const syncInstall = () => {
+    if (installItem) installItem.button.hidden = !(ctx.install.available() || ctx.install.needsSafariSteps());
+  };
+  installItem?.button.addEventListener('click', async () => {
+    haptic('tap');
+    if (ctx.install.available()) {
+      await ctx.install.prompt();
+      syncInstall();
+      return;
+    }
+    installHint.hidden = false;
+  });
   const news = menuItem();
   news.label.replaceChildren(svg('sparkle', 'gs-hud-icon'), t("What's new"));
   news.button.addEventListener('click', () => { close(); onNews(); });
@@ -271,6 +299,9 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
   const changelogLabel = span('gs-settings-btn-label', undefined, changelog);
   changelogLabel.replaceChildren(svg('scroll', 'gs-hud-icon'), t('Changelog'));
   attachUnderline(changelog, { kind: 'option', color: 'var(--gs-sheet-accent, #da2149)', seed: seed++, className: 'gs-settings-ul' }, { mode: 'cursor' });
+  const installHint = el('p', 'gs-sheet-text gs-settings-hint', dialog);
+  installHint.textContent = t('To add the app to your home screen, tap Share in Safari, then Add to Home Screen.');
+  installHint.hidden = true;
   // The signed-in email (the classic header with it sits under the stage); Sign out is its own HUD tag.
   const accountLine = el('p', 'gs-sheet-text gs-settings-account', dialog);
   const actions = el('div', 'gs-sheet-actions gs-settings-actions', dialog);
@@ -301,7 +332,7 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
   // Up and down walk the menu, as on the title screen.
   menu.addEventListener('keydown', event => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    const items = [...menu.querySelectorAll('.gs-settings-item')];
+    const items = [...menu.querySelectorAll('.gs-settings-item')].filter(item => !item.hidden);
     const at = items.indexOf(document.activeElement);
     if (at < 0) return;
     event.preventDefault();
@@ -319,6 +350,9 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
       syncMotion();
       syncAccount();
       syncTips();
+      syncBuzz();
+      syncInstall();
+      installHint.hidden = true;
       syncLook();
       dialog.dataset.state = 'open';
       if (!dialog.open) dialog.showModal();
