@@ -52,7 +52,27 @@ export function focusModal(modal) {
 export function restoreFocus() {
   const target = returnFocusTo;
   returnFocusTo = null;
-  if (target?.isConnected) target.focus?.({ preventScroll: true });
+  const next = target?.isConnected ? target : redrawnTwin(target);
+  next?.focus?.({ preventScroll: true });
+  // The page may also redraw right after the editor closes: then follow the opener's twin.
+  if (!next || typeof globalThis.setTimeout !== "function") return;
+  globalThis.setTimeout(() => {
+    const doc = globalThis.document;
+    if (next.isConnected || (doc?.activeElement && doc.activeElement !== doc.body)) return;
+    redrawnTwin(next)?.focus?.({ preventScroll: true });
+  }, 60);
+}
+
+/**
+ * A page that redraws its controls while an editor is open (the garden chart) replaces the opener
+ * with an equal one: the same tag with the same data-* attributes (translations aside).
+ */
+export function redrawnTwin(target, doc = globalThis.document) {
+  const data = [...(target?.attributes ?? [])].filter(({ name }) => name.startsWith("data-") && !name.startsWith("data-i18n"));
+  if (!data.length || !doc?.querySelector) return null;
+  const escape = globalThis.CSS?.escape ?? (value => value.replace(/["\\]/g, "\\$&"));
+  const selector = target.tagName.toLowerCase() + data.map(({ name, value }) => `[${name}="${escape(value)}"]`).join("");
+  return doc.querySelector(selector);
 }
 
 /** One listener for all editors: Escape closes the open one, Tab stays inside it. */

@@ -93,6 +93,8 @@
   background: transparent; box-shadow: none; color: var(--gs-sheet-ink); font-family: var(--gs-sheet-text); font-size: 16px;
 }
 .gs-map-sheet .gs-map-name { font-size: 20px; }
+.gs-map-error { display: block; margin: -10px 0 16px; font-size: 14px; font-weight: 700; color: var(--g-crimson-deep, #a3123a); }
+.gs-map-error[hidden] { display: none; }
 .gs-map-sheet input:focus, .gs-map-sheet select:focus { outline: none; border-bottom-width: 2px; border-bottom-color: var(--gs-sheet-accent); }
 .gs-map-sheet:has(.time-picker-panel:not([hidden])) { overflow: visible; }
 

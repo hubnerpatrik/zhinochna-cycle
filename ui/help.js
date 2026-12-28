@@ -54,6 +54,9 @@ export function initializeHelp() {
       || element.getAttribute('aria-label') || element.textContent.trim();
     const special = { prevMonth: 'Show the previous month.', nextMonth: 'Show the next month.' }[element.id];
     const description = special || HELP_MESSAGES[source];
+    // The garden look (Variant D) draws its own hover states: there a hint repeating the label
+    // ("SettingsSettings", "‹Previous day") is noise, only real descriptions are kept.
+    if (!description && element.closest?.("[data-garden-stage]")) return;
     // Unknown headings retain their own label; never scan or rewrite input values.
     const value = description || source;
     if (value && managed.get(element) !== value) {

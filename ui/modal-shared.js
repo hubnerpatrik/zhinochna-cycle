@@ -14,7 +14,9 @@ export function configureModalNavigation(callbacks) {
   navigation = callbacks;
 }
 
-const pageBehindModal = () => getElementById("trackerApp");
+// The garden look (Variant D) covers the classic page with its own stage, which keeps the classic
+// page inert; an editor opened over the garden makes the stage inert instead.
+const pageBehindModal = () => globalThis.document?.querySelector?.("[data-garden-stage]:not([hidden])") ?? getElementById("trackerApp");
 const anyModalShown = () => Array.from(querySelectorAll(".modal")).some(modal => modal.classList.contains("show"));
 
 export function hideAllModals() {

@@ -28,6 +28,8 @@ import { MENU_ACCENTS, SNOW, TONE_COLORS } from './palette.js';
 import { createUnderline } from './underline.js';
 import { counterBlot } from './month-bloom-model.js';
 
+/** A menu word as names read it: GARDEN → Garden (the face draws the capitals). */
+const spokenWord = word => word.charAt(0) + word.slice(1).toLocaleLowerCase();
 const MENU = [
   { key: 'enter', word: 'GARDEN', name: 'Enter the garden', caption: 'your maps', accent: MENU_ACCENTS[0], size: 1, indent: 0, hollow: false },
   { key: 'today', word: 'TODAY', name: "Today's petal", caption: "today's petal", accent: MENU_ACCENTS[1], size: 1.22, indent: 0.95, hollow: true },
@@ -246,7 +248,8 @@ export function createTitleScreen(ctx, initialProps) {
     const button = h('button', 'g-focus gs-title-word', {
       type: 'button',
       'data-title-item': item.key,
-      'aria-label': t(item.name),
+      // The name starts with the word on screen, so voice control ("click Garden") finds it.
+      'aria-label': `${spokenWord(t(item.word))}, ${t(item.name)}`,
       'data-accent': item.accent.text === SNOW ? 'snow' : 'ink',
     });
     const strokeBox = h('span', 'gs-title-stroke', { 'aria-hidden': 'true' });

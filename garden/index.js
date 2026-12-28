@@ -39,11 +39,29 @@ export function startGarden({ document = globalThis.document } = {}) {
   function sync() {
     if (!shows()) {
       stage?.suspend();
+      hideClassic(false);
       return;
     }
     if (!stage) stage = build();
     else stage.resume();
+    hideClassic(true);
     welcomeIfNew();
+  }
+
+  // The classic screens stay in the page under the stage (the garden borrows their editors), so
+  // while the garden shows they must be out of the Tab order and the screen reader's reach.
+  // The sign-in lifecycle (bootstrap.js) wakes the classic page after a session check, so while the
+  // garden shows, an observer puts it back to sleep.
+  let classicGuard = null;
+  function hideClassic(hidden) {
+    const classic = document.getElementById('trackerApp');
+    classicGuard?.disconnect();
+    classicGuard = null;
+    if (!classic) return;
+    classic.inert = hidden;
+    if (!hidden || typeof MutationObserver !== 'function') return;
+    classicGuard = new MutationObserver(() => { if (!classic.inert) classic.inert = true; });
+    classicGuard.observe(classic, { attributes: true, attributeFilter: ['inert'] });
   }
 
   // Opening a map (another flower, a new map, an import's "Open map") goes through the router,
@@ -98,6 +116,7 @@ export function startGarden({ document = globalThis.document } = {}) {
     window.removeEventListener(DATA_REPAIRED_EVENT, onDataRepaired);
     stage?.destroy();
     stage = null;
+    hideClassic(false);
     // The classic screens draw again where the visitor is (the bridge asks the app to re-render).
     detachShell(shell);
   };

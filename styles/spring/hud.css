@@ -386,3 +386,6 @@ a.gs-settings-item { text-decoration: none; }
 
 /* The narrowest phones can't fit every tag: the look switch stays in Settings there. */
 @media (max-width: 370px) { .gs-hud-button.gs-hud-theme { display: none; } }
+/* Phones: What's new and Import & export live in Settings too, so their tags give the row room
+   (with Sign out the row ran past the right edge at 320 px). */
+@media (max-width: 419px) { .gs-hud-button.gs-hud-news, .gs-hud-button.gs-hud-data { display: none; } }

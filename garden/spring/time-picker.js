@@ -239,8 +239,15 @@ export function createTimePicker({ id, label, onChange }) {
     else { setTo(panel, { opacity: 0, y: -10, skewX: -6 }); animateTo(panel, { opacity: 1, y: 0, skewX: 0 }, SPRING_SNAP); }
     hours.el.focus({ preventScroll: true });
     document.addEventListener('pointerdown', onOutside, true);
+    document.addEventListener('focusin', onFocusElsewhere, true);
     document.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', onScroll);
+  }
+
+  // Tab past the card's last list moves focus out with no relatedTarget (the browser bar first):
+  // the card closes when focus lands anywhere outside it.
+  function onFocusElsewhere(event) {
+    if (open && !inside(event.target)) close(false);
   }
 
   function close(focusTrigger) {
@@ -248,6 +255,7 @@ export function createTimePicker({ id, label, onChange }) {
     open = false;
     trigger.setAttribute('aria-expanded', 'false');
     document.removeEventListener('pointerdown', onOutside, true);
+    document.removeEventListener('focusin', onFocusElsewhere, true);
     document.removeEventListener('scroll', onScroll, true);
     window.removeEventListener('resize', onScroll);
     const finish = () => { if (!open) { panel.hidden = true; panel.remove(); } };

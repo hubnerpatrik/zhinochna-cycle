@@ -120,7 +120,8 @@ function createLanguageMenu(ctx, header, group) {
   const { button, label } = hudButton(group);
   span('gs-hud-lang-current', languageLabel(getLanguage()), label);
   label.append(svg('chevron-down', 'gs-hud-icon gs-hud-icon--small'));
-  button.setAttribute('aria-label', `${t('Language')}: ${languages[getLanguage()]}`);
+  // The code on screen comes first, so voice control ("click EN") finds the button.
+  button.setAttribute('aria-label', `${languageLabel(getLanguage())}, ${t('Language')}: ${languages[getLanguage()]}`);
 
   const popover = el('div', 'gs-hud-popover', header);
   popover.hidden = true;
@@ -189,6 +190,11 @@ function createLanguageMenu(ctx, header, group) {
     if (popover.contains(event.target) || button.contains(event.target)) return;
     hide(false);
   }
+  // Tab out of the list closes it, as a click outside does (it stayed open over the next scene).
+  popover.addEventListener('focusout', event => {
+    const next = event.relatedTarget;
+    if (open && next && !popover.contains(next) && !button.contains(next)) hide(false);
+  });
 
   function onKey(event) {
     const chips = [...langs.querySelectorAll('.gs-hud-lang')];
@@ -410,7 +416,10 @@ export function createHud(ctx, props) {
   span('gs-hud-wide-only', t('Sign out'), signOut.label);
   span('gs-sr-only gs-hud-sr-narrow', t('Sign out'), signOut.label);
   signOut.button.classList.add('gs-hud-signout');
-  signOut.button.addEventListener('click', () => ctx.account?.()?.signOut());
+  signOut.button.addEventListener('click', async () => {
+    // An unsaved day page asks first (the stage's guard).
+    if (await ctx.mayLeave?.() ?? true) ctx.account?.()?.signOut();
+  });
   const syncSignOut = () => { signOut.button.hidden = !ctx.account?.()?.signOut; };
   syncSignOut();
 

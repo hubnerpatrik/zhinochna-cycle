@@ -119,6 +119,7 @@ export function createDayParchment(ctx, initialProps) {
 
   function setField(field, value) {
     state.draft = { ...state.draft, [field]: value };
+    state.released = false;
     state.saveState = 'idle';
     render();
   }
@@ -147,8 +148,20 @@ export function createDayParchment(ctx, initialProps) {
   }
 
   // The stage asks this guard before every close (Esc, HUD Back, the close button).
-  const guard = async () => (isDirty() ? confirmDiscard() : true);
+  // `released` remembers a "Discard" until the next edit, so the browser doesn't ask again.
+  const guard = async () => {
+    if (!isDirty()) return true;
+    state.released = await confirmDiscard();
+    return state.released;
+  };
   queueMicrotask(() => { if (!state.left) ctx.nav.setDayGuard(guard); });
+  // A reload or a closed tab can't wait for our dialog: the browser asks in its own words.
+  const onBeforeUnload = event => {
+    if (state.left || state.released || !root.isConnected || !isDirty()) return;
+    event.preventDefault();
+    event.returnValue = '';
+  };
+  window.addEventListener('beforeunload', onBeforeUnload);
 
   async function shiftDay(key) {
     if (isDirty() && !(await confirmDiscard())) return;
@@ -181,6 +194,8 @@ export function createDayParchment(ctx, initialProps) {
     state.saveState = 'saved';
     state.saveCount += 1;
     render();
+    const v = state.view;
+    if (v && (document.activeElement === v.save || document.activeElement === document.body)) v.status.focus({ preventScroll: true });
     pulse();
     toast('Day saved', { duration: TOAST_MS, action: { label: 'Undo', onClick: () => restore(key, previous) } });
   }
@@ -395,7 +410,8 @@ export function createDayParchment(ctx, initialProps) {
 
     const foot = h('div', `gs-day-foot${compact ? ' gs-day-foot--compact' : ''}`);
     foot.append(h('span', `gs-day-rule gs-day-rule--top${compact ? ' gs-day-rule--compact' : ''}`, { 'aria-hidden': 'true' }));
-    v.status = h('p', `gs-day-status${compact ? ' gs-day-status--compact' : ''}`, { 'aria-live': 'polite' });
+    // tabindex -1: after Save disables its button, focus lands here instead of falling to the page.
+    v.status = h('p', `gs-day-status${compact ? ' gs-day-status--compact' : ''}`, { 'aria-live': 'polite', tabindex: '-1' });
     v.clear = h('button', `gs-day-caps gs-day-caps--danger g-focus${compact ? ' gs-day-clear--compact' : ''}`, { type: 'button' }, t('Clear day'));
     v.clear.addEventListener('click', () => { onClear(); });
     v.save = h('button', `gs-day-save g-focus${compact ? ' gs-day-save--compact' : ''}`, { type: 'submit' });
@@ -615,6 +631,7 @@ export function createDayParchment(ctx, initialProps) {
   function leave() {
     if (state.left) return Promise.resolve();
     state.left = true;
+    window.removeEventListener('beforeunload', onBeforeUnload);
     queueMicrotask(() => { if (ctx.nav.get().dayGuard === guard) ctx.nav.setDayGuard(null); });
     const v = state.view;
     if (!v) return Promise.resolve();

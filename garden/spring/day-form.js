@@ -87,7 +87,7 @@ function createChoice(env, { legend, field, options, clearable, seed, context, p
   const id = nextId('gs-day-legend');
   const group = h('div', 'gs-day-toggles', { role: 'group', 'aria-labelledby': id });
   const buttons = options.map(([value, label]) => {
-    const marker = h('span', 'gs-day-cell-marker', { 'aria-hidden': 'true', hidden: true }, '▶');
+    const marker = h('span', 'gs-day-cell-marker', { 'aria-hidden': 'true', hidden: true });
     const button = h('button', 'gs-day-cell g-focus', { type: 'button', 'aria-pressed': 'false', 'data-state': 'off' }, [marker, t(label, context)]);
     button.addEventListener('click', () => {
       if (env.getDraft()[field] === value) {

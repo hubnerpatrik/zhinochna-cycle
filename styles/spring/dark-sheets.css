@@ -69,6 +69,7 @@ html[data-garden-theme="dark"] .gs-sheet .gs-sheet-btn--danger { color: #fffdf8;
 
 /* Error and fertile accents need a brighter step on the night to stay readable. */
 html[data-garden-theme="dark"] .gs-sheet .gs-data-status.is-error { color: #ff6f8c; }
+html[data-garden-theme="dark"] .gs-sheet .gs-map-error { color: #ff6f8c; }
 html[data-garden-theme="dark"] .gs-sheet .gs-data-section + .gs-data-section { border-top-color: rgb(244 239 228 / 0.3); }
 html[data-garden-theme="dark"] .gs-sheet .gs-release-figure { border-color: rgb(244 239 228 / 0.5); }
 

@@ -142,6 +142,8 @@ export function createChartScene({ document = globalThis.document, parent, getHo
   let starts = [];
   /** null | 'coverline' | 'markers' | 'cross' */
   let tool = null;
+  /** The tool whose dock button gets the focus back when the dock is redrawn (drawDock). */
+  let endedTool = null;
   let coverDraft = null;
   let coverEditing = false;
   let drag = null;
@@ -350,6 +352,8 @@ export function createChartScene({ document = globalThis.document, parent, getHo
 
   function drawDock() {
     dock.setAttribute('aria-label', t('Tools'));
+    // The dock is redrawn as a whole; a keyboard user inside it lands on the tool that just ended.
+    const hadFocus = dock.contains(document.activeElement) || document.activeElement === document.body;
     if (tool) {
       const prompts = {
         coverline: coverEditing || hasCoverline() ? 'Drag a line or endpoint, then save or cancel.' : 'Tap the chart to place coverlines, then save or cancel.',
@@ -379,6 +383,8 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       <button type="button" class="dc-save" data-act="save-map"${closed ? ' disabled' : ''}>${escapeHtml(t('Save Map'))}</button>`;
     underlineDock();
     fitDock();
+    if (endedTool && hadFocus) dock.querySelector(`[data-tool="${endedTool}"]`)?.focus({ preventScroll: true });
+    endedTool = null;
   }
 
   /**
@@ -410,6 +416,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
 
   function startTool(id) {
     cancelTool();
+    endedTool = null;
     if (id === 'fertile') { openFertileRangeModal(); return; }
     tool = id;
     if (id === 'coverline') {
@@ -422,6 +429,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
   }
 
   function endTool() {
+    endedTool = tool;
     tool = null;
     coverDraft = null;
     coverEditing = false;

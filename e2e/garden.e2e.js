@@ -72,8 +72,8 @@ test('a day saved in the garden is stored and still there after a reload', async
   assert.equal((await storedDay(page, key))?.temp, 37.15);
 
   await page.reload();
-  await page.locator('.gs-title-word').first().waitFor();
-  await openTodayPage(page);
+  // A reload keeps the scene: the day page opens again, read back from storage.
+  await page.locator('.gs-day-save').waitFor();
   assert.equal(await page.locator('.gs-day-temp-input').inputValue(), '37.15');
   assert.deepEqual(errors, []);
   await close();
@@ -109,8 +109,7 @@ test('Clear day removes the observations after confirmation', async () => {
   assert.equal((await storedDay(page, key))?.temp, undefined);
 
   await page.reload();
-  await page.locator('.gs-title-word').first().waitFor();
-  await openTodayPage(page);
+  await page.locator('.gs-day-save').waitFor();
   assert.equal(await page.locator('.gs-day-temp-input').inputValue(), '');
   assert.deepEqual(errors, []);
   await close();
@@ -126,7 +125,8 @@ test('a map is closed from its menu and stays closed after a reload', async () =
   assert.equal((await storedMaps(page))[id]?.status, 'closed');
 
   await page.reload();
-  await page.locator('.gs-title-word').first().waitFor();
+  // Closing a map leaves for the garden line, and a reload keeps that scene.
+  await page.locator('.gs-garden-hit').first().waitFor();
   assert.equal((await storedMaps(page))[id]?.status, 'closed');
   assert.deepEqual(errors, []);
   await close();

@@ -47,9 +47,17 @@ export function openMapSheet({ mode = 'create', name = '' } = {}) {
     form.append(h('div', 'gs-sheet-actions', null, [cancel, submit]));
     dialog.append(form);
 
-    const sync = () => { submit.disabled = !input.value.trim(); };
-    sync();
-    input.addEventListener('input', sync);
+    // Create stays pressable: an empty name says what is missing instead of a silently grey button.
+    const errorId = nextId('gs-map-error');
+    const error = h('span', 'gs-map-error', { id: errorId, role: 'alert', hidden: '' });
+    field.after(error);
+    const showError = on => {
+      error.hidden = !on;
+      error.textContent = on ? t('Fill in this field.') : '';
+      if (on) { input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', errorId); }
+      else { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); }
+    };
+    input.addEventListener('input', () => { if (input.value.trim()) showError(false); });
 
     let settled = false;
     const settle = value => {
@@ -68,7 +76,7 @@ export function openMapSheet({ mode = 'create', name = '' } = {}) {
     form.addEventListener('submit', event => {
       event.preventDefault();
       const value = input.value.trim();
-      if (!value) { input.focus(); return; }
+      if (!value) { showError(true); input.focus(); return; }
       settle({ name: value, settings: creating ? readMapSettings(dialog) : null });
     });
     cancel.addEventListener('click', () => settle(null));
