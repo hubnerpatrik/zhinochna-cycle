@@ -463,6 +463,10 @@ test('on a phone the chart reads days under a held finger, zooms with two finger
   await touch('touchEnd', []);
   await page.waitForFunction(previous => document.querySelector('.dc-title').textContent !== previous, title);
   assert.ok((await page.evaluate(() => window.buzzes.length)) > 3, 'the gestures answer with vibrations');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
 /** A finger drag from (x1, y1) to (x2, y2) through the browser's touch input. */
 async function drag(page, [x1, y1], [x2, y2], steps = 10) {
   const cdp = await page.context().newCDPSession(page);
