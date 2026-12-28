@@ -71,7 +71,7 @@ export const LEDGER_ROWS = Object.freeze([
   { id: 'visibleRow', label: 'Discharge', group: 'mucus', draw: (c, x, y) => (c.visible ? dot(x, y + 8, t('Discharge')) : '') },
   { id: 'consistencyRow', label: 'Consistency', group: 'mucus', draw: (c, x, y, w, entry) => scaleCell('consistency', 'Consistency', entry, x, y, w) },
   { id: 'colorRow', label: 'Color', group: 'mucus', draw: (c, x, y, w, entry) => scaleCell('color', 'Color', entry, x, y, w) },
-  { id: 'blueMarkerRow', label: 'Peak Mucus', group: 'mucus', draw: (c, x, y) => (c.markers?.mucus?.value ? word(x, y + 8, c.markers.mucus.value, 'dc-led-word dc-led-peak') : '') },
+  { id: 'blueMarkerRow', label: 'Peak Mucus', group: 'mucus', draw: (c, x, y) => (c.markers?.mucus?.value ? word(x, y + 8, c.markers.mucus.value, 'dc-led-word dc-led-peak dc-led-peak--mucus') : '') },
   { id: 'cervixFirmnessRow', label: 'Firmness', group: 'cervix', draw: (c, x, y) => {
     const code = CERVIX_FIRMNESS_CODES[c.cervixFirmness];
     return code ? titled(word(x, y + 8, t(code)), `${t('Firmness')}: ${t(OBSERVATION_LABELS.cervixFirmness[c.cervixFirmness])}`) : '';
@@ -85,7 +85,7 @@ export const LEDGER_ROWS = Object.freeze([
     if (c.cervixOpenness) parts.push(`${t('Openness')}: ${t(OBSERVATION_LABELS.cervixOpenness[c.cervixOpenness], 'cervix')}`);
     return titled(icon(svg, x - size / 2, y + 8 - size * 20 / 48, size), parts.join(' · '));
   } },
-  { id: 'orangeMarkerRow', label: 'Peak Cervix', group: 'cervix', draw: (c, x, y) => (c.markers?.cervix?.value ? word(x, y + 8, c.markers.cervix.value, 'dc-led-word dc-led-peak') : '') },
+  { id: 'orangeMarkerRow', label: 'Peak Cervix', group: 'cervix', draw: (c, x, y) => (c.markers?.cervix?.value ? word(x, y + 8, c.markers.cervix.value, 'dc-led-word dc-led-peak dc-led-peak--cervix') : '') },
   { id: 'otherRow', label: 'Additional symptoms', group: 'symptoms', draw: (c, x, y) => (c.other?.trim() ? dot(x, y + 8, c.other.trim()) : '') },
   { id: 'sexRow', label: 'Sex', group: 'symptoms', draw: (c, x, y) => (c.sex === true ? dot(x, y + 8, t('Sex')) : '') },
 ]);
