@@ -424,3 +424,45 @@ test('on a phone a coverline follows the finger without scrolling the page', asy
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('on a phone the chart reads days under a held finger, zooms with two fingers and swipes between cycles', async () => {
+  const { page, errors, close } = await openGarden({ width: 390, height: 780, touch: true });
+  await page.addInitScript(() => { window.buzzes = []; navigator.vibrate = pattern => { window.buzzes.push(pattern); return true; }; });
+  await page.goto(`${harness.base}/?ui=d&demo=garden`);
+  await page.locator('.gs-title-word').first().waitFor();
+  await openChart(page);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  await page.evaluate(() => document.querySelector('.dc-scene').scrollTo(0, 300));
+  const box = await page.locator('.dc-scroll').boundingBox();
+  const y = box.y + 150;
+
+  // Hold, then slide: the day under the finger is read out and chosen on release.
+  const before = await page.locator('.dc-readout-date').textContent();
+  await touch('touchStart', [[box.x + 20, y]]);
+  await page.waitForTimeout(450);
+  for (let step = 1; step <= 6; step += 1) await touch('touchMove', [[box.x + 20 + step * 12, y]]);
+  assert.ok(await page.locator('.dc-scene.is-scrubbing').count(), 'the held finger reads days');
+  assert.match(await page.locator('.dc-scrub').textContent(), /°C|–/);
+  await touch('touchEnd', []);
+  assert.notEqual(await page.locator('.dc-readout-date').textContent(), before, 'the day under the finger is chosen');
+  assert.ok(await page.locator('.dc-scene.has-daybar').count(), 'the day bar shows while the readout is scrolled away');
+
+  // Two fingers spread: the zoom level lands where the fingers asked for.
+  const middle = box.x + box.width / 2;
+  await touch('touchStart', [[middle - 30, y], [middle + 30, y]]);
+  for (let step = 1; step <= 6; step += 1) await touch('touchMove', [[middle - 30 - step * 6, y], [middle + 30 + step * 6, y]]);
+  await touch('touchEnd', []);
+  assert.notEqual(await page.locator('.dc-zoom-label').textContent(), '100 %');
+
+  // A swipe over the heading steps to the cycle before.
+  await page.evaluate(() => document.querySelector('.dc-scene').scrollTo(0, 0));
+  const title = await page.locator('.dc-title').textContent();
+  await touch('touchStart', [[60, 120]]);
+  for (let step = 1; step <= 6; step += 1) await touch('touchMove', [[60 + step * 30, 122]]);
+  await touch('touchEnd', []);
+  await page.waitForFunction(previous => document.querySelector('.dc-title').textContent !== previous, title);
+  assert.ok((await page.evaluate(() => window.buzzes.length)) > 3, 'the gestures answer with vibrations');
+  assert.deepEqual(errors, []);
+  await close();
+});

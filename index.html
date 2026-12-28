@@ -32,6 +32,8 @@
         } catch (e) { /* Storage may be blocked. */ }
         if (u !== 'd') return;
         r.classList.add('theme-d', 'd-active');
+        // Android's install prompt can fire before the garden loads: keep it for Settings (garden/spring/phone.js).
+        addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__cycleInstallPrompt = e; });
       } catch (e) { /* The classic UI still starts. */ }
     })();
   </script>

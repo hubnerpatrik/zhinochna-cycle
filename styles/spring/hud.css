@@ -264,6 +264,8 @@ html:not([data-garden-theme="dark"]) .gs-hud-group .gs-hud-theme { border-color:
 @media (hover: hover) { .gs-release-link:hover { color: var(--gs-sheet-accent); } }
 /* The changelog row is a link dressed as a Settings row. */
 a.gs-settings-item { text-decoration: none; }
+.gs-settings-item[hidden], .gs-settings-hint[hidden] { display: none; }
+.gs-settings-hint { margin: 14px 0 0; font-size: 15px; line-height: 1.45; }
 .gs-data-section + .gs-data-section {
   margin-top: 20px; padding-top: 16px; border-top: 1px dashed color-mix(in oklab, var(--gs-sheet-ink) 35%, transparent);
 }
@@ -281,7 +283,10 @@ a.gs-settings-item { text-decoration: none; }
 .gs-data-status { margin: 16px 0 0; font-size: 14px; line-height: 1.4; color: var(--gs-sheet-ink); }
 .gs-data-status:empty { display: none; }
 .gs-data-status.is-error { color: var(--gs-sheet-accent); }
-.gs-data .gs-sheet-btn[hidden] { display: none; }
+.gs-data .gs-sheet-btn[hidden], .gs-data-send[hidden] { display: none; }
+/* Phones: the same formats again, sent through the system share sheet (garden/spring/phone.js). */
+.gs-data-send { margin-top: 16px; }
+.gs-data-send-label { margin: 0 0 10px; }
 .gs-hud-popover-label {
   margin-bottom: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--g-ink-soft);
 }
@@ -389,3 +394,12 @@ a.gs-settings-item { text-decoration: none; }
 /* Phones: What's new and Import & export live in Settings too, so their tags give the row room
    (with Sign out the row ran past the right edge at 320 px). */
 @media (max-width: 419px) { .gs-hud-button.gs-hud-news, .gs-hud-button.gs-hud-data { display: none; } }
+/* Short phone screens: the share row makes Import & export taller, so its gaps tighten and the
+   title above the sheet stays on screen. */
+@media (max-height: 700px) {
+  .gs-data .gs-data-map { margin-bottom: 8px; }
+  .gs-data .gs-data-send { margin-top: 10px; }
+  .gs-data .gs-data-send-label { margin-bottom: 6px; }
+  .gs-data .gs-data-note { margin-block: 8px; }
+  .gs-data .gs-data-section + .gs-data-section { margin-top: 10px; padding-top: 10px; }
+}

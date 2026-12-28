@@ -89,8 +89,13 @@ export function coverlineShape(values, geometry) {
   };
 }
 
-/** The coverline part at (x, y): an endpoint first, then a line body; null when none. */
-export function coverlineTarget(values, geometry, x, y) {
+/**
+ * The coverline part at (x, y): an endpoint first, then a line body; null when none. `reach`
+ * widens the hit areas (a fingertip covers more than a mouse pointer).
+ */
+export function coverlineTarget(values, geometry, x, y, { reach = 1 } = {}) {
+  const endHit = END_HIT * reach;
+  const lineHit = LINE_HIT * reach;
   const { horizontal, vertical } = coverlineShape(values, geometry);
   const ends = [];
   if (horizontal) {
@@ -102,7 +107,7 @@ export function coverlineTarget(values, geometry, x, y) {
     ends.push({ target: 'vertical-bottom', axis: 'vertical', x: vertical.x, y: vertical.bottomY });
   }
   const hits = ends.map(end => ({ ...end, distance: Math.hypot(x - end.x, y - end.y) }))
-    .filter(end => end.distance <= END_HIT).sort((a, b) => a.distance - b.distance);
+    .filter(end => end.distance <= endHit).sort((a, b) => a.distance - b.distance);
   if (hits.length) {
     const [nearest] = hits;
     const same = hits.filter(end => Math.abs(end.x - nearest.x) < OVERLAP && Math.abs(end.y - nearest.y) < OVERLAP);
@@ -112,10 +117,10 @@ export function coverlineTarget(values, geometry, x, y) {
     }
     return nearest.target;
   }
-  const onHorizontal = horizontal && x >= Math.min(horizontal.startX, horizontal.endX) - LINE_HIT
-    && x <= Math.max(horizontal.startX, horizontal.endX) + LINE_HIT && Math.abs(y - horizontal.y) <= LINE_HIT;
-  const onVertical = vertical && y >= Math.min(vertical.topY, vertical.bottomY) - LINE_HIT
-    && y <= Math.max(vertical.topY, vertical.bottomY) + LINE_HIT && Math.abs(x - vertical.x) <= LINE_HIT;
+  const onHorizontal = horizontal && x >= Math.min(horizontal.startX, horizontal.endX) - lineHit
+    && x <= Math.max(horizontal.startX, horizontal.endX) + lineHit && Math.abs(y - horizontal.y) <= lineHit;
+  const onVertical = vertical && y >= Math.min(vertical.topY, vertical.bottomY) - lineHit
+    && y <= Math.max(vertical.topY, vertical.bottomY) + lineHit && Math.abs(x - vertical.x) <= lineHit;
   if (onHorizontal && onVertical) return Math.abs(y - horizontal.y) <= Math.abs(x - vertical.x) ? 'horizontal' : 'vertical';
   if (onHorizontal) return 'horizontal';
   if (onVertical) return 'vertical';

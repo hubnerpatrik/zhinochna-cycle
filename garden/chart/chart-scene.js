@@ -31,6 +31,8 @@ import { createGeometry, coverlineTarget, grabOffset, dragValues, placeValues, p
 import { chartKeyCommand, stepCellTemp, startCellTemp, keyPlaceCoverline, nudgeCoverline } from './chart-keys.js';
 import { sheetMarkup, gutterMarkup, coverMarkup, formatTemp } from './chart-draw.js';
 import { attachUnderline } from '../spring/underline.js';
+import { haptic } from '../spring/haptics.js';
+import { pinchLevel, swipeStep, touchLevel, plotStep, PRESS_SLOP, PRESS_MS, TOUCH_REACH } from './chart-touch.js';
 
 export const ZOOM_LEVELS = Object.freeze([1, 1.5, 2, 3, 4]);
 const GUTTER = 150;
@@ -43,9 +45,6 @@ const PLOT_TOP = 30;
 const MIN_COLUMN = 14;
 const MAX_FIT_COLUMN = 46;
 const MAX_COLUMN = 104;
-const TARGET_PLOT = 380;
-const MIN_STEP = 18;
-const MAX_STEP = 24;
 const PAN_THRESHOLD = 4;
 /** Room left above the plot when a tool brings it into view (the HUD and the scale caption). */
 const PLOT_REVEAL_OFFSET = 120;
@@ -66,8 +65,11 @@ export function gutterWidth(viewportWidth) {
   return viewportWidth >= 480 ? GUTTER_TABLET : GUTTER_PHONE;
 }
 
-/** The height of one 0.05 °C cell: the plot fills about TARGET_PLOT px, never under 18 px a step. */
-export const cellHeight = slots => Math.min(MAX_STEP, Math.max(MIN_STEP, TARGET_PLOT / slots));
+/** The height of one 0.05 °C cell on a tall window: the plot fills about 380 px, never under 18 px a step. */
+export const cellHeight = slots => plotStep(slots);
+
+/** A phone, upright or on its side: the compact page, the wrapping dock and the day bar. */
+export const PHONE_QUERY = '(max-width: 760px), (max-height: 520px) and (orientation: landscape)';
 
 const capitalise = text => text.charAt(0).toLocaleUpperCase(getLocale()) + text.slice(1);
 const monthName = (month, options = { month: 'long' }) => new Intl.DateTimeFormat(getLocale(), options).format(new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1));
@@ -108,7 +110,9 @@ const SCENE_MARKUP = `
       <div class="dc-info"></div>
     </section>
   </div>
-  <div class="dc-dock" role="toolbar"></div>`;
+  <div class="dc-dock" role="toolbar"></div>
+  <div class="dc-daybar" aria-hidden="true"></div>
+  <div class="dc-scrub" aria-hidden="true"></div>`;
 
 /**
  * Builds the chart scene into `parent` (hidden until shown). `getHost()` gives the app host
@@ -130,7 +134,9 @@ export function createChartScene({ document = globalThis.document, parent, getHo
   const scroll = $('.dc-scroll');
   const dock = $('.dc-dock');
   const readout = $('.dc-readout');
-
+  const daybar = $('.dc-daybar');
+  const bubble = $('.dc-scrub');
+  const phone = () => Boolean(view.matchMedia?.(PHONE_QUERY).matches);
   let mapId = null;
   let month = null;
   /** First day of the cycle asked for; null lets the month pick it. */
@@ -155,6 +161,8 @@ export function createChartScene({ document = globalThis.document, parent, getHo
   /** The plot's scale while a tool is on: what the tool adds never rescales the plot under the pointer. */
   let toolRange = null;
   let pan = null;
+  /** The width the plot fits at 100 % (set by draw), for the zoom level a gesture lands on. */
+  let available = 0;
   let suppressClick = false;
   let enterTimer = 0;
 
@@ -185,9 +193,10 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     const slots = Math.round((range.max - range.min) / 0.05) + 1;
     const gutterPx = gutterWidth(view.innerWidth);
     const compact = gutterPx < GUTTER;
-    const available = Math.max(320, scroll.clientWidth || view.innerWidth - gutterPx - 120);
+    available = Math.max(320, scroll.clientWidth || view.innerWidth - gutterPx - 120);
     const colWidth = columnWidth(available, columns.length, level);
-    geometry = createGeometry({ columns, colWidth, top: PLOT_TOP, step: cellHeight(slots), range });
+    const step = plotStep(slots, { viewportHeight: view.innerHeight, tool: Boolean(tool) });
+    geometry = createGeometry({ columns, colWidth, top: PLOT_TOP, step, range });
     if (tool === 'cross') {
       const selected = columns.find(column => column.key === store.selectedKey);
       cellTemp = cellTemp == null ? startCellTemp(selected?.temp ?? null, range) : stepCellTemp(cellTemp, 0, range);
@@ -209,6 +218,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     root.dataset.tool = tool ?? '';
     drawHeading();
     drawReadout();
+    drawDaybar();
     drawFoot();
     drawDock();
   }
@@ -272,10 +282,19 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     scroll.setAttribute('aria-label', t('Cycle chart'));
   }
 
-  /** Steps to the cycle `delta` runs away, if there is one. */
-  function stepCycle(delta) {
+  /**
+   * Steps to the cycle `delta` runs away, if there is one. The new cycle slides in from the side
+   * it was asked from; a swipe past the first or last cycle knocks once.
+   */
+  function stepCycle(delta, { swiped = false } = {}) {
     const neighbour = run ? runs[runs.indexOf(run) + delta] : null;
-    if (neighbour) onCycle(neighbour.key, { follow: true, month: cycleMonth(neighbour) });
+    if (!neighbour) { if (swiped) haptic('limit'); return; }
+    haptic('tick');
+    onCycle(neighbour.key, { follow: true, month: cycleMonth(neighbour) });
+    const side = delta > 0 ? 'is-from-right' : 'is-from-left';
+    root.classList.remove('is-from-right', 'is-from-left');
+    void root.offsetWidth;
+    root.classList.add(side);
   }
 
   /**
@@ -323,6 +342,31 @@ export function createChartScene({ document = globalThis.document, parent, getHo
         <button type="button" class="dc-link" data-day="info">${escapeHtml(t('Day Info'))}</button>
       </p>
       ${toolStatus(key)}`;
+  }
+
+  /** The selected day in one short line: its date, temperature and cycle day. */
+  function dayLine(key) {
+    const { column, entry } = readDay(key);
+    const date = new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'short' }).format(dateOf(key));
+    const cycleDay = column && cycleNumber(key, starts) != null ? `${t('Cycle day')} ${column.cycleDay}` : '';
+    const temp = entry.temp != null ? `${formatTemp(entry.temp)} °C` : '–';
+    return { date, temp, cycleDay };
+  }
+
+  /**
+   * On a phone the readout scrolls away above the plot: while it is out of view and the plot in
+   * view, a bar under the top bar keeps the chosen day readable (aria-hidden: the readout itself
+   * still speaks every change).
+   */
+  function drawDaybar() {
+    const key = store.selectedKey;
+    if (!key || !columns.some(column => column.key === key)) { daybar.innerHTML = ''; return; }
+    const { date, temp, cycleDay } = dayLine(key);
+    daybar.innerHTML = `
+      <span class="dc-daybar-date">${escapeHtml(date)}</span>
+      <span class="dc-daybar-temp">${escapeHtml(temp)}</span>
+      ${cycleDay ? `<span class="dc-daybar-cd">${escapeHtml(cycleDay)}</span>` : ''}
+      <button type="button" class="dc-link dc-daybar-edit" data-day="edit" tabindex="-1">${escapeHtml(t('Edit Day'))}</button>`;
   }
 
   /** What the keyboard is on in the cross-cell and coverline tools, for screen readers only. */
@@ -421,7 +465,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
    */
   function fitDock() {
     dock.classList.remove('is-tight');
-    if (view.innerWidth >= 760) return;
+    if (!phone()) return;
     const tops = [...dock.querySelectorAll('button')].map(button => button.offsetTop).sort((a, b) => a - b);
     const rows = tops.filter((top, index) => index === 0 || top - tops[index - 1] > 12).length;
     dock.classList.toggle('is-tight', rows > 2);
@@ -452,8 +496,20 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     }
     if (id === 'cross') store.beginCrossCellSelection();
     draw();
+    // A fingertip needs wider days than a mouse to hit the right one.
+    if (view.matchMedia?.('(pointer: coarse)').matches) {
+      const wide = touchLevel(widthAt, ZOOM_LEVELS.length, level);
+      if (wide !== level) zoomTo(wide, centreOfSelected());
+    }
     dock.querySelector('button')?.focus({ preventScroll: true });
     revealPlot();
+  }
+
+  /** The window x of the selected day, so a zoom keeps it in place. */
+  function centreOfSelected() {
+    const index = columns.findIndex(column => column.key === store.selectedKey);
+    if (index < 0 || !geometry) return null;
+    return sheet.getBoundingClientRect().left + geometry.centerX(index);
   }
 
   /** Brings the plot into view when a tool starts while it is scrolled away (the tools act on it). */
@@ -495,13 +551,15 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     if (action === 'done') { endTool(); draw(); return; }
     if (action === 'save-map') { saveActiveMap({ renderApp: () => getHost()?.render?.() }); return; }
     if (tool === 'coverline' && action === 'save') {
-      if (!persist()) return;
+      if (!persist()) { haptic('error'); return; }
+      haptic('save');
       endTool();
       draw();
       return;
     }
     if (tool === 'coverline' && action === 'delete') {
       if (!clearCycleCoverlineValues() || !persist()) { draw(); return; }
+      haptic('toggle');
       endTool();
       draw();
       showMessage('Coverline deleted.');
@@ -511,10 +569,12 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       try {
         store.commitCrossCellSelection();
       } catch {
+        haptic('error');
         showMessage('Changes could not be saved. Please try again.');
         draw();
         return;
       }
+      haptic('save');
       endTool();
       draw();
       showMessage('Crossed cells saved.');
@@ -523,20 +583,32 @@ export function createChartScene({ document = globalThis.document, parent, getHo
 
   // ─── zoom ───
 
-  function zoomTo(next, anchorClientX = null) {
+  /**
+   * Zooms to level `next` around the day under `anchorClientX` (the middle without it). `shownScale`
+   * is the scale the plot is already shown at (a pinch's preview): the settle starts from there.
+   */
+  function zoomTo(next, anchorClientX = null, shownScale = 1) {
     const target = Math.max(0, Math.min(ZOOM_LEVELS.length - 1, next));
-    if (target === level || !geometry) return;
-    const box = scroll.getBoundingClientRect();
-    const anchor = anchorClientX == null ? box.width / 2 : anchorClientX - box.left;
+    if (target !== next) haptic('limit');
+    if (!geometry) return;
+    if (target === level) { if (shownScale !== 1) settleZoom(shownScale, scroll.scrollLeft + anchorOf(anchorClientX)); return; }
+    const anchor = anchorOf(anchorClientX);
     const dayAt = (scroll.scrollLeft + anchor) / geometry.colWidth;
     const before = geometry.colWidth;
     level = target;
+    haptic('tick');
     draw();
-    const ratio = before / geometry.colWidth;
+    const ratio = before * shownScale / geometry.colWidth;
     scroll.scrollLeft = Math.max(0, dayAt * geometry.colWidth - anchor);
+    settleZoom(ratio, dayAt * geometry.colWidth);
+  }
+
+  const anchorOf = clientX => (clientX == null ? scroll.clientWidth / 2 : clientX - scroll.getBoundingClientRect().left);
+
+  /** The drawing starts at `from` times its scale around `origin` (sheet px) and settles: transform only. */
+  function settleZoom(from, origin) {
     if (view.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    // The new drawing starts at the old scale around the anchor and settles: transform only.
-    applyLayoutClass(sheet, 'dc-zoom', { '--dc-zoom-from': String(ratio), '--dc-zoom-origin': `${Math.round(dayAt * geometry.colWidth)}px` });
+    applyLayoutClass(sheet, 'dc-zoom', { '--dc-zoom-from': String(from), '--dc-zoom-origin': `${Math.round(origin)}px` });
     sheet.classList.remove('is-zooming');
     void sheet.getBoundingClientRect();
     sheet.classList.add('is-zooming');
@@ -577,9 +649,12 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     suppressClick = false;
     const { x, y } = pointOf(event);
     const placing = tool === 'coverline' && !coverEditing;
-    const target = !placing && (tool === null || tool === 'coverline') ? coverlineTarget(getCycleCoverlineValues(), geometry, x, y) : null;
+    const reach = event.pointerType === 'touch' ? TOUCH_REACH : 1;
+    const target = !placing && (tool === null || tool === 'coverline') ? coverlineTarget(getCycleCoverlineValues(), geometry, x, y, { reach }) : null;
     if (target) {
       event.preventDefault();
+      cancelPress();
+      if (event.pointerType !== 'mouse') haptic('tap');
       if (tool !== 'coverline') {
         tool = 'coverline';
         coverDraft = structuredClone(store.coverlines);
@@ -625,7 +700,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       sheet.releasePointerCapture?.(event.pointerId);
       setCursor(null);
       if (event.type === 'pointerup') suppressClick = true;
-      if (moved) draw();
+      if (moved) { haptic('snap'); draw(); }
       return;
     }
     if (pan?.id === event.pointerId) {
@@ -650,12 +725,13 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       if (!values) return;
       setCycleCoverlineValues(values);
       coverEditing = true;
+      haptic('toggle');
       draw();
       return;
     }
     if (tool === 'cross') {
       const temp = geometry.cellTempAt(y);
-      if (column && temp != null) { store.toggleCrossedCell(column.key, temp); draw(); }
+      if (column && temp != null) { store.toggleCrossedCell(column.key, temp); haptic('toggle'); draw(); }
       return;
     }
     if (!column) return;
@@ -670,6 +746,161 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     const column = geometry.columnAt(pointOf(event).x);
     if (column) getHost()?.editDay?.();
   });
+
+  // ─── touch: hold to read days, pinch to zoom, swipe the heading to step cycles ───
+  // Every gesture has a visible twin: a tap selects a day, − / + zoom, ‹ › step cycles.
+
+  /** A finger resting on the plot: after PRESS_MS it reads the day under it as it slides. */
+  let press = null;
+  /** Two fingers on the plot: the preview scale and where it centres. */
+  let pinch = null;
+  let gestureFrame = 0;
+
+  const widthAt = next => columnWidth(available, columns.length, next);
+  const touchById = (list, id) => [...list].find(touch => touch.identifier === id) ?? null;
+  const spread = touches => Math.max(24, Math.abs(touches[0].clientX - touches[1].clientX));
+
+  function cancelPress() {
+    if (!press) return;
+    view.clearTimeout(press.timer);
+    if (press.active) {
+      root.classList.remove('is-scrubbing');
+      body.querySelector('.dc-hover')?.classList.remove('is-on');
+    }
+    press = null;
+  }
+
+  function beginScrub() {
+    if (!press || !geometry || tool) return;
+    press.active = true;
+    suppressClick = true;
+    root.classList.add('is-scrubbing');
+    haptic('tap');
+    scrubTo(press.x, press.y);
+  }
+
+  /** Reads the day under the finger: hover band, day bar, readout and a label above the finger. */
+  function scrubTo(clientX, clientY) {
+    const box = scroll.getBoundingClientRect();
+    // Near an edge of a zoomed plot the plot walks on under the finger.
+    if (clientX < box.left + 28) scroll.scrollLeft -= geometry.colWidth / 2;
+    else if (clientX > box.right - 28) scroll.scrollLeft += geometry.colWidth / 2;
+    const x = Math.max(0, Math.min(geometry.width - 1, clientX - sheet.getBoundingClientRect().left));
+    const column = geometry.columnAt(x);
+    if (!column) return;
+    if (column.key !== press.key) {
+      press.key = column.key;
+      haptic('tick');
+      store.selectedKey = column.key;
+      store.selectedPointType = 'temp';
+      const band = body.querySelector('.dc-hover');
+      band?.setAttribute('x', String(column.index * geometry.colWidth));
+      band?.classList.add('is-on');
+      drawReadout();
+      drawDaybar();
+      const { date, temp, cycleDay } = dayLine(column.key);
+      bubble.innerHTML = `<span class="dc-scrub-temp">${escapeHtml(temp)}</span><span class="dc-scrub-date">${escapeHtml([date, cycleDay].filter(Boolean).join(' · '))}</span>`;
+    }
+    view.cancelAnimationFrame(gestureFrame);
+    gestureFrame = view.requestAnimationFrame(() => {
+      const left = Math.max(70, Math.min(view.innerWidth - 70, clientX));
+      applyLayoutClass(bubble, 'dc-scrub', { '--dc-scrub-x': `${Math.round(left)}px`, '--dc-scrub-y': `${Math.round(Math.max(64, clientY - 96))}px` });
+    });
+  }
+
+  function endScrub() {
+    const key = press?.active ? press.key : null;
+    cancelPress();
+    if (key) select(key);
+  }
+
+  function startPinch(touches) {
+    pinch = { start: spread(touches), from: level, scale: 1, landing: level, mid: (touches[0].clientX + touches[1].clientX) / 2 };
+    pinch.origin = `${Math.round(scroll.scrollLeft + anchorOf(pinch.mid))}px`;
+    applyLayoutClass(sheet, 'dc-pinch', { '--dc-pinch': '1', '--dc-pinch-origin': pinch.origin });
+    sheet.classList.add('is-pinching');
+  }
+
+  function movePinch(touches) {
+    const lowest = widthAt(0) / widthAt(pinch.from);
+    const highest = widthAt(ZOOM_LEVELS.length - 1) / widthAt(pinch.from);
+    pinch.scale = Math.max(lowest * 0.85, Math.min(highest * 1.15, spread(touches) / pinch.start));
+    const landing = pinchLevel(widthAt, ZOOM_LEVELS.length, pinch.from, pinch.scale);
+    if (landing !== pinch.landing) { pinch.landing = landing; haptic('tick'); }
+    view.cancelAnimationFrame(gestureFrame);
+    gestureFrame = view.requestAnimationFrame(() => {
+      // One rule holds both values: applyLayoutClass replaces the whole rule.
+      if (pinch) applyLayoutClass(sheet, 'dc-pinch', { '--dc-pinch': pinch.scale.toFixed(3), '--dc-pinch-origin': pinch.origin });
+    });
+  }
+
+  function endPinch() {
+    const { landing, scale, mid, from } = pinch;
+    pinch = null;
+    view.cancelAnimationFrame(gestureFrame);
+    sheet.classList.remove('is-pinching');
+    suppressClick = true;
+    if (landing === from) settleZoom(scale, scroll.scrollLeft + anchorOf(mid));
+    else zoomTo(landing, mid, scale);
+  }
+
+  scroll.addEventListener('touchstart', event => {
+    const { touches } = event;
+    if (touches.length === 2 && !drag) {
+      cancelPress();
+      startPinch(touches);
+      return;
+    }
+    if (touches.length !== 1 || tool || pinch) { cancelPress(); return; }
+    const [touch] = touches;
+    if (!sheet.contains(event.target)) return;
+    press = { id: touch.identifier, x: touch.clientX, y: touch.clientY, key: null, active: false, timer: view.setTimeout(beginScrub, PRESS_MS) };
+  }, { passive: true });
+
+  scroll.addEventListener('touchmove', event => {
+    if (pinch) {
+      if (event.touches.length < 2) return;
+      if (event.cancelable) event.preventDefault();
+      movePinch(event.touches);
+      return;
+    }
+    const touch = press && touchById(event.changedTouches, press.id);
+    if (!touch) return;
+    if (!press.active) {
+      if (Math.hypot(touch.clientX - press.x, touch.clientY - press.y) > PRESS_SLOP) cancelPress();
+      return;
+    }
+    if (event.cancelable) event.preventDefault();
+    scrubTo(touch.clientX, touch.clientY);
+  }, { passive: false });
+
+  const endTouch = event => {
+    if (pinch && event.touches.length < 2) { endPinch(); return; }
+    if (press && touchById(event.changedTouches, press.id)) {
+      if (event.type === 'touchend') endScrub();
+      else cancelPress();
+    }
+  };
+  scroll.addEventListener('touchend', endTouch);
+  scroll.addEventListener('touchcancel', endTouch);
+  // A held finger reads days: no system menu over the plot, no page zoom on iPhone.
+  sheet.addEventListener('contextmenu', event => { if (press) event.preventDefault(); });
+  scroll.addEventListener('gesturestart', event => event.preventDefault());
+
+  // A quick sideways swipe over the heading steps to the cycle before or after.
+  let swipe = null;
+  const head = $('.dc-head');
+  head.addEventListener('touchstart', event => {
+    const [touch] = event.touches;
+    swipe = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY, at: event.timeStamp } : null;
+  }, { passive: true });
+  head.addEventListener('touchend', event => {
+    const touch = swipe && event.changedTouches[0];
+    if (!touch || tool) { swipe = null; return; }
+    const delta = swipeStep({ dx: touch.clientX - swipe.x, dy: touch.clientY - swipe.y, dt: event.timeStamp - swipe.at });
+    swipe = null;
+    if (delta) stepCycle(delta, { swiped: true });
+  }, { passive: true });
 
   scroll.addEventListener('wheel', event => {
     if (!event.ctrlKey && !event.metaKey) return;
@@ -738,6 +969,19 @@ export function createChartScene({ document = globalThis.document, parent, getHo
 
   let petalRoute = () => null;
 
+  // The day bar shows while the readout is scrolled away under the top bar and the plot is in view.
+  const inView = { readout: true, chart: true };
+  const watcher = typeof view.IntersectionObserver === 'function' ? new view.IntersectionObserver(items => {
+    for (const item of items) inView[item.target === readout ? 'readout' : 'chart'] = item.isIntersecting;
+    root.classList.toggle('has-daybar', !inView.readout && inView.chart);
+  }, { root, rootMargin: '-110px 0px 0px 0px' }) : null;
+  watcher?.observe(readout);
+  watcher?.observe($('.dc-chart'));
+
+  root.addEventListener('animationend', event => {
+    if (event.animationName === 'dc-from-side') root.classList.remove('is-from-right', 'is-from-left');
+  });
+
   // Past the heading the page slides under the top bar: a paper veil keeps the bar readable.
   root.addEventListener('scroll', () => root.classList.toggle('is-scrolled', root.scrollTop > 24), { passive: true });
   // Window and language listeners go with the scene (destroy): each chart visit builds a new one.
@@ -786,6 +1030,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     /** Leaves the scene: an open tool is cancelled. */
     hide() {
       if (!shown) return;
+      cancelPress();
       cancelTool();
       shown = false;
       root.hidden = true;
@@ -796,6 +1041,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       this.hide();
       view.clearTimeout(enterTimer);
       listening.abort();
+      watcher?.disconnect();
       stopLanguage();
     },
     cancelTool,
