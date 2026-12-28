@@ -378,6 +378,9 @@ export function createDayParchment(ctx, initialProps) {
     }
     item(tags, index);
     index += 1;
+    // Swipes on the page (stage.js, swipe.js) press these, so they keep the unsaved-edits guard.
+    v.prev.dataset.dayStep = '-1';
+    v.next.dataset.dayStep = '1';
     v.prev.addEventListener('click', () => shiftDay(addDays(state.props.dateKey, -1)));
     v.next.addEventListener('click', () => shiftDay(addDays(state.props.dateKey, 1)));
 

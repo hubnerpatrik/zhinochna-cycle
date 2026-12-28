@@ -265,6 +265,16 @@
 /* Behind the day page the rings are all but hidden, yet each turn step redraws every layer of the
    stage (day page idle: 12 fps -> 60 in the 2026-12-27 audit). They hold still outside the month. */
 .gs-stage:not([data-scene="month"]) .gs-month-compass > .gs-atl-compass { animation-play-state: paused; }
+/* Short phones (under 700 px high, e.g. 320 × 640, iPhone SE): a tighter panel, so Open petal,
+   Previous and Next stay above the fan (geometry.js sinks the fan to the same end). */
+@media (max-height: 699px) {
+  .gs-month-date.is-compact { margin-top: 6px; }
+  .gs-month-panel.is-compact .gs-month-scroller { margin-top: 4px; }
+  .gs-month-row.is-compact { min-height: 26px; }
+  .gs-month-inkbar.is-compact.is-gap-s { margin-top: 4px; }
+  .gs-month-panel.is-compact .gs-month-actions { margin-top: 8px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gs-month-compass > .gs-atl-compass { animation: none; }
 }

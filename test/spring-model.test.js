@@ -147,3 +147,17 @@ test('the garden numbers cycles with the shared cycle model', async () => {
   assert.equal(cycleStarts, shared.cycleStarts);
   assert.equal(cycleDayOf, shared.cycleDayOf);
 });
+
+test('a short phone keeps the month panel tall enough for its day buttons above the fan', () => {
+  // 320 × 640 (small Android) and 375 × 667 (iPhone SE): Open petal / Previous / Next sat under the fan.
+  for (const [w, h] of [[320, 640], [375, 667], [360, 640]]) {
+    const l = bloomLayout(w, h, true);
+    const panelBottom = l.hy - l.R * 1.06 - 6;
+    assert.ok(panelBottom >= 470, `${w}x${h}: panel ends at ${Math.round(panelBottom)}`);
+    assert.ok(l.R >= 100, `${w}x${h}: fan radius ${l.R}`);
+  }
+  // Tall phones keep their fan.
+  const tall = bloomLayout(390, 844, true);
+  assert.equal(Math.round(tall.R * 10) / 10, 167.7);
+  assert.equal(Math.round(tall.hy), Math.round(844 - tall.R * 0.4));
+});

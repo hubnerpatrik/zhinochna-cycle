@@ -558,7 +558,8 @@ function createDayPanel(initial) {
     });
     setText(parts.headerName, t(s.monthName));
     setText(parts.mapName, s.mapName);
-    const dayFont = compact ? 84 : Math.round(Math.min(168, Math.max(104, s.height * 0.17)));
+    // Short phones (under 700 px high) take smaller digits so the day buttons stay above the fan.
+    const dayFont = compact ? (s.height < 700 ? 64 : 84) : Math.round(Math.min(168, Math.max(104, s.height * 0.17)));
     const instant = parts.instant;
     parts.date.update({ current, tone: s.tone, dayFont, reduce, delay: rowDelay(1), instant, frozen: s.frozen?.digits });
 
@@ -795,7 +796,9 @@ export function createMonthBloom(ctx, initialProps) {
       let b = twins.get(p.dateKey);
       if (!b) {
         b = h('button', 'g-focus gs-month-twin', { type: 'button', 'data-day-button': p.dateKey });
-        b.addEventListener('pointerenter', () => hoverDay(p.dateKey));
+        // Only a mouse previews by hovering: a finger that lands on a petal may be starting a
+        // scrub of the fan (swipe.js), which must not jump to the petal under it.
+        b.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') hoverDay(p.dateKey); });
         b.addEventListener('focus', () => props.onFocusDay(p.dateKey));
         b.addEventListener('click', () => { if (!b.classList.contains('is-future')) props.onOpenDay(p.dateKey); });
         twins.set(p.dateKey, b);
