@@ -27,6 +27,12 @@ export const DAY_COUNT_FORMS = [
   { one: 'deň', few: 'dni', many: 'dňa', other: 'dní' },
   { one: 'день', few: 'дні', many: 'днів', other: 'дня' },
 ];
+// "1 recorded day", "5 recorded days": same categories and order as DAY_COUNT_FORMS.
+export const RECORDED_DAY_COUNT_FORMS = [
+  { one: 'zaznamenaný den', few: 'zaznamenané dny', many: 'zaznamenaného dne', other: 'zaznamenaných dní' },
+  { one: 'zaznamenaný deň', few: 'zaznamenané dni', many: 'zaznamenaného dňa', other: 'zaznamenaných dní' },
+  { one: 'записаний день', few: 'записані дні', many: 'записаних днів', other: 'записаного дня' },
+];
 export const DYNAMIC_MESSAGE_SUFFIXES = {
   ' · incomplete records': [' · neúplné záznamy', ' · neúplné záznamy', ' · неповні записи'],
   ' · missing or conflicting records': [' · chybějící nebo rozporné záznamy', ' · chýbajúce alebo rozporné záznamy', ' · відсутні або суперечливі записи'],

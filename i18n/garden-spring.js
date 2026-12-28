@@ -59,8 +59,6 @@ export const gardenSpringMessages = {
   'Map': ['Mapa', 'Mapa', 'Карта'],
   'Rename': ['Přejmenovat', 'Premenovať', 'Перейменувати'],
   'Rename map': ['Přejmenovat mapu', 'Premenovať mapu', 'Перейменувати карту'],
-  '1 recorded day': ['1 zaznamenaný den', '1 zaznamenaný deň', '1 записаний день'],
-  'recorded days': ['zaznamenaných dnů', 'zaznamenaných dní', 'записаних днів'],
 
   // Weekdays (dates.js).
   'Monday': ['Pondělí', 'Pondelok', 'Понеділок'],

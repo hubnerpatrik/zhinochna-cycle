@@ -196,6 +196,9 @@ export function animateProp(el, prop, value, { duration, easing, delay = 0 }) {
 }
 
 /** Stops a running animateTo() where it is. */
+/** Resolves when `animation` ends or is cancelled; resolves at once for a skipped (null) animation. */
+export const settled = animation => (animation ? animation.finished.catch(() => {}) : Promise.resolve());
+
 export function stop(el) {
   const animation = running.get(el);
   if (animation) settle(el, animation);

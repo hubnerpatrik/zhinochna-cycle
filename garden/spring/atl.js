@@ -9,7 +9,7 @@
 //   GardenDefs    – shared SVG defs (grain pattern, rough-edge filter); mount once
 // Every factory returns { el, update(partialProps), leave?() → Promise }; the caller removes `el`.
 
-import { EASE_OUT, EASE_SLASH, SPRING_SCATTER, animateProp, animateTo, prefersReducedMotion, setTo, tween } from './motion.js';
+import { EASE_OUT, EASE_SLASH, SPRING_SCATTER, animateProp, animateTo, prefersReducedMotion, setTo, tween, settled } from './motion.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -63,8 +63,6 @@ function setClass(el, className) {
   if (el instanceof SVGElement) el.setAttribute('class', className);
   else el.className = className;
 }
-
-const finished = animation => (animation ? animation.finished.catch(() => {}) : Promise.resolve());
 
 // ── type ───────────────────────────────────────────────────────────────────
 
@@ -146,8 +144,8 @@ export function createScatterText(props = {}) {
     update(partial) { Object.assign(state, partial); render(); },
     leave() {
       const runs = letters.filter(l => l.ch !== ' ').map(l => {
-        if (reduce) return finished(animateTo(l.el, { opacity: 0 }, tween(120, 'ease-out'), { reduced: false }));
-        return finished(animateTo(
+        if (reduce) return settled(animateTo(l.el, { opacity: 0 }, tween(120, 'ease-out'), { reduced: false }));
+        return settled(animateTo(
           l.el,
           { opacity: 0, x: l.x * 1.3, y: l.y * 1.1, rotate: l.rot * 1.4, scale: 0.5 },
           tween(340, 'cubic-bezier(.5,0,.75,0)'),

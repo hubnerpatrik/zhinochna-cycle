@@ -7,7 +7,7 @@ import {
   addDays, addMonths, dayKeysOfMonth, daysInMonth, longDateLabel, monthKeyOf,
   MONTHS_NOMINATIVE, parseMonthKey, todayKey, weekdayIndex,
 } from './dates.js';
-import { getLanguage, getLocale, t } from '../../i18n.js';
+import { t } from '../../i18n.js';
 import { monthTone } from './palette.js';
 import { cycleDayOf, cycleStarts } from '../../cycle-model.js';
 
@@ -101,17 +101,8 @@ export function monthInfo(monthKey, entries, today = todayKey()) {
 
 /** "1 recorded day", "3 recorded days", "5 recorded days" with the language's plural forms. */
 export function recordedDaysLabel(count) {
-  const forms = RECORDED_DAYS[getLanguage()] ?? RECORDED_DAYS.en;
-  const category = new Intl.PluralRules(getLocale()).select(count);
-  return `${count} ${forms[category] ?? forms.other}`;
+  return t(`${count} recorded ${count === 1 ? 'day' : 'days'}`);
 }
-
-const RECORDED_DAYS = Object.freeze({
-  en: { one: 'recorded day', other: 'recorded days' },
-  cs: { one: 'zaznamenaný den', few: 'zaznamenané dny', many: 'zaznamenaného dne', other: 'zaznamenaných dní' },
-  sk: { one: 'zaznamenaný deň', few: 'zaznamenané dni', many: 'zaznamenaného dňa', other: 'zaznamenaných dní' },
-  uk: { one: 'записаний день', few: 'записані дні', many: 'записаних днів', other: 'записаного дня' },
-});
 
 // ── maps ──────────────────────────────────────────────────────────────────
 // The garden line holds the person's maps (independent of the calendar), oldest first,

@@ -22,7 +22,7 @@ import { cycleDayOf, cycleStarts, mapLayoutId, monthInfo, monthPetals } from './
 import { createGerbera } from './gerbera.js';
 import {
   EASE_OUT, EASE_OVERSHOOT, EASE_WIPE, REDUCED, SPRING_PLUCK, SPRING_SNAP,
-  animateTo, play, prefersReducedMotion, setTo, tween,
+  animateTo, play, prefersReducedMotion, setTo, tween, settled,
 } from './motion.js';
 import { MENU_ACCENTS, SNOW, TONE_COLORS } from './palette.js';
 import { createUnderline } from './underline.js';
@@ -54,8 +54,6 @@ function h(tag, className, attrs = {}) {
   for (const [k, v] of Object.entries(attrs)) if (v !== undefined) el.setAttribute(k, v);
   return el;
 }
-
-const finishedOf = animation => (animation ? animation.finished.catch(() => {}) : Promise.resolve());
 
 // ── the screen ────────────────────────────────────────────────────────────
 
@@ -296,7 +294,7 @@ export function createTitleScreen(ctx, initialProps) {
       const anim = reduce
         ? animateTo(box, { opacity: 0 }, REDUCED)
         : animateTo(box, { opacity: 0, x: 14 }, tween(120, EASE_WIPE));
-      return finishedOf(anim).then(() => box.remove());
+      return settled(anim).then(() => box.remove());
     }
 
     // The lit word's caption hangs under it; the words below step aside so it never covers them.
@@ -350,7 +348,7 @@ export function createTitleScreen(ctx, initialProps) {
       leave() {
         const letters = scatter.leave ? scatter.leave() : Promise.resolve();
         // The brush stroke wipes off with the whole screen; a lit caption exits on its own.
-        const strokeOut = finishedOf(reduce ? animateTo(strokeBox, { opacity: 0 }, REDUCED) : animateTo(strokeBox, { opacity: 0 }, tween(140, 'ease-out')));
+        const strokeOut = settled(reduce ? animateTo(strokeBox, { opacity: 0 }, REDUCED) : animateTo(strokeBox, { opacity: 0 }, tween(140, 'ease-out')));
         return Promise.all([letters, strokeOut, exitCaption()]);
       },
     };
@@ -403,8 +401,8 @@ export function createTitleScreen(ctx, initialProps) {
   }
 
   function exitFade(node, from = {}) {
-    if (reduce) return finishedOf(animateTo(node, { opacity: 0 }, REDUCED));
-    return finishedOf(animateTo(node, { opacity: 0, x: (from.x ?? 0) * 0.6, y: (from.y ?? 0) * 0.6 }, tween(220, EASE_WIPE)));
+    if (reduce) return settled(animateTo(node, { opacity: 0 }, REDUCED));
+    return settled(animateTo(node, { opacity: 0, x: (from.x ?? 0) * 0.6, y: (from.y ?? 0) * 0.6 }, tween(220, EASE_WIPE)));
   }
 
   function enterBlot(node, delay) {
@@ -450,8 +448,8 @@ export function createTitleScreen(ctx, initialProps) {
   function logoLeave() {
     return new Promise(resolve => queueMicrotask(resolve)).then(() => {
       if (!flowerId || !layout.owns(flowerId, logoLayer)) return undefined;
-      if (reduce) return finishedOf(animateTo(logoAnim, { opacity: 0 }, REDUCED));
-      return finishedOf(animateTo(logoAnim, { opacity: 0, scale: 0.6, rotate: -24 }, tween(560, EASE_WIPE)));
+      if (reduce) return settled(animateTo(logoAnim, { opacity: 0 }, REDUCED));
+      return settled(animateTo(logoAnim, { opacity: 0, scale: 0.6, rotate: -24 }, tween(560, EASE_WIPE)));
     });
   }
 
@@ -542,7 +540,7 @@ export function createTitleScreen(ctx, initialProps) {
         { opacity: 0.92, scale: 1.25, offset: 0.35 },
         { opacity: 0, scale: 1.5, offset: 1 },
       ], { duration: 500, easing: EASE_OUT, skipWhenReduced: true }));
-      jobs.push(finishedOf(reduce
+      jobs.push(settled(reduce
         ? animateTo(menuSplashInner, { opacity: 0 }, REDUCED)
         : animateTo(menuSplashInner, { opacity: 0, scale: 1.12 }, tween(260, EASE_WIPE))));
       jobs.push(exitFade(lines));
@@ -550,7 +548,7 @@ export function createTitleScreen(ctx, initialProps) {
       jobs.push(exitFade(ringBox));
       jobs.push(exitFade(headingInner, { x: -24 }));
       jobs.push(exitFade(counters, { x: 80 }));
-      jobs.push(finishedOf(reduce
+      jobs.push(settled(reduce
         ? animateTo(partner, { opacity: 0 }, REDUCED)
         : animateTo(partner, { opacity: 0, scale: 1.15 }, tween(280, EASE_WIPE))));
       jobs.push(...words.map(w => w.leave()));
