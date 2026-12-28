@@ -212,3 +212,40 @@ test('hovering the month flower follows the pointer without redrawing the flower
     await close();
   }
 });
+
+test('chart markers and crossed cells can be set with the keyboard alone', async () => {
+  const { page, errors, close } = await openGarden();
+  await openMonth(page);
+  await page.locator('.gs-month-chart').click();
+  const sheet = page.locator('.dc-scroll');
+  await sheet.waitFor();
+
+  // Markers: the tool from the dock, back to the sheet, Enter opens the day's marker editor.
+  await page.locator('.dc-tool[data-tool="markers"]').focus();
+  await page.keyboard.press('Enter');
+  await sheet.focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#markersModal:not(.hidden)').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#markersModal.hidden').waitFor({ state: 'attached' });
+  await page.locator('.dc-dock-done').click();
+
+  // Cross cells: Up picks the cell above, Enter crosses it, Save stores it.
+  await page.locator('.dc-tool[data-tool="cross"]').focus();
+  await page.keyboard.press('Enter');
+  await sheet.focus();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowUp');
+  const cursor = page.locator('.dc-cell-cursor');
+  assert.equal(await cursor.evaluate(el => getComputedStyle(el).opacity), '1', 'the keyboard cell is visible');
+  const crossesBefore = await page.locator('.dc-cross').count();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('.dc-cross').count(), crossesBefore + 1);
+  await page.locator('.dc-dock-save').click();
+  await page.getByText('Crossed cells saved.').first().waitFor();
+  const maps = await storedMaps(page);
+  const entries = maps[await activeMapId(page)].entries;
+  assert.ok(Object.values(entries).some(entry => entry.crossedChartTemps?.length), 'a crossed cell is stored');
+  assert.deepEqual(errors, []);
+  await close();
+});

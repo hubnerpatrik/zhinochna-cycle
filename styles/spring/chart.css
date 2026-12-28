@@ -346,6 +346,9 @@
 .gs-chart-host .dc-time { fill: var(--d-muted); font-family: var(--d-font-body); font-size: 0.6875rem; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--d-paper); stroke-width: 3px; stroke-linejoin: round; }
 .gs-chart-host .dc-bbt-mark { fill: var(--d-teal-text); font-family: var(--d-font-display); font-size: 0.875rem; font-weight: 700; }
 .gs-chart-host .dc-cross { fill: none; stroke: var(--d-teal-text); stroke-width: 1.5; stroke-linecap: round; }
+/* The cross-cell tool's keyboard cell: drawn only while the keyboard drives the focused sheet. */
+.gs-chart-host .dc-cell-cursor { fill: none; stroke: var(--d-wine); stroke-width: 2; opacity: 0; pointer-events: none; }
+.gs-chart-host .dc-scene.is-keys .dc-scroll:focus .dc-cell-cursor { opacity: 1; }
 
 .gs-chart-host .dc-cover { fill: none; stroke: var(--d-coverline); stroke-width: 1.6; }
 .gs-chart-host .dc-cover.is-editing { stroke-width: 2.6; }
