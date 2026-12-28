@@ -181,7 +181,7 @@ export function createSpringStage({
   const accentOf = month => TONE_COLORS[monthInfo(month, entries).tone].accent;
 
   // ── maps ──
-  const { openMap, addMap, editMap } = createMapActions({
+  const { openMap, addMap, downloadMap, editMap } = createMapActions({
     maps: () => maps,
     mapId: () => mapId,
     records: {
@@ -192,6 +192,7 @@ export function createSpringStage({
       toast: (message, options) => showToast(stage, message, options),
       mapSheet: openMapSheet,
       mapMenu: openMapMenu,
+      download: mapFiles ? id => dataSheet?.open({ mapId: id, download: true }) : undefined,
     },
     nav,
     refresh: () => refresh(),
@@ -275,6 +276,7 @@ export function createSpringStage({
       onOpen: id => void openMap(id),
       onAdd: () => void addMap(),
       onEditMap: id => void editMap(id),
+      onDownloadMap: mapFiles ? id => downloadMap(id) : null,
     });
     title.sync(s.scene === 'title', props => createTitleScreen(ctx, props), {
       ...common,

@@ -6,9 +6,14 @@
 // imports back. Import adds the file's map as a new map, keeps the shown one and offers to open
 // the new one. The file work is the classic one (map-file-actions.js through the app host).
 //
-// createDataSheet(host, { mapFiles, getMap, onOpenMap }) → { open() }
+// The same sheet also downloads one chosen map (open({ mapId, download: true })): the map's menu
+// and the Download tag on its flower open it for any map, as classic My Maps offers a download on
+// every map card. Then it shows only the formats, and the active map does not change.
+//
+// createDataSheet(host, { mapFiles, getMap, onOpenMap }) → { open({ mapId, download }?) }
 //   mapFiles = { exportToFile(mapId, format), importFromFile(file) } (map-file-actions.js)
-//   getMap() → the shown map or null; onOpenMap(mapId) shows another map in the garden.
+//   getMap(mapId?) → that map, or the shown map without an id, or null;
+//   onOpenMap(mapId) shows another map in the garden.
 
 import { t } from '../../i18n.js';
 import { confirmDialog, showToast } from './day-dialogs.js';
@@ -41,11 +46,13 @@ function sheetButton(parent, text, variant) {
 export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
   const dialog = el('dialog', 'gs-sheet gs-sheet--staged gs-data', host);
   dialog.setAttribute('aria-labelledby', 'gs-data-title');
-  el('h2', 'gs-sheet-title', dialog, t('Import & export')).id = 'gs-data-title';
+  const title = el('h2', 'gs-sheet-title', dialog);
+  title.id = 'gs-data-title';
 
   const exportSection = el('section', 'gs-data-section', dialog);
   exportSection.setAttribute('aria-labelledby', 'gs-data-export-label');
-  el('h3', 'gs-sheet-label', exportSection, t('Export this map')).id = 'gs-data-export-label';
+  const exportLabel = el('h3', 'gs-sheet-label', exportSection);
+  exportLabel.id = 'gs-data-export-label';
   const mapName = el('p', 'gs-data-map', exportSection);
   const formats = el('div', 'gs-data-formats', exportSection);
   const exportButtons = EXPORT_CHOICES.map(({ format, label }) => {
@@ -92,8 +99,11 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
     [...exportButtons, choose].forEach(button => { button.disabled = on; });
   }
 
+  // The map the sheet downloads: the chosen one, or the shown map when opened from the HUD.
+  let chosenMapId = null;
+
   async function runExport(format, button) {
-    const map = getMap();
+    const map = getMap(chosenMapId ?? undefined);
     if (busy || !map) return;
     setBusy(true);
     say('');
@@ -139,9 +149,16 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
   dialog.addEventListener('click', event => { if (event.target === dialog && !busy) hide(); });
 
   return {
-    open() {
+    open({ mapId = null, download = false } = {}) {
       if (dialog.open && dialog.dataset.state === 'open') return;
-      const map = getMap();
+      chosenMapId = mapId;
+      const map = getMap(mapId ?? undefined);
+      title.textContent = t(download ? 'Download map' : 'Import & export');
+      // Downloading one map: the title says what happens, the map's name says which map.
+      exportLabel.textContent = t('Export this map');
+      exportLabel.hidden = download;
+      importSection.hidden = download;
+      dialog.classList.toggle('gs-data--download', download);
       mapName.textContent = map?.name || t('Untitled map');
       exportButtons.forEach(button => { button.hidden = !map; });
       say('');

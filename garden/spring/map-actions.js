@@ -1,4 +1,4 @@
-// garden/spring/map-actions.js — what the garden does to maps: open, create, rename, close, delete.
+// garden/spring/map-actions.js — what the garden does to maps: open, create, download, rename, close, delete.
 // ─────────────────────────────────────────────
 // The stage owns the scenes; this module owns the map flow around them (confirmations, toasts,
 // Undo, where the focus goes next). Dialogs, toasts and storage are passed in, so the flow can be
@@ -13,7 +13,8 @@ const SAVE_FAILED = 'Changes could not be saved. Please try again.';
  * @param deps.maps / deps.mapId   read the current maps and the active map id (they change on refresh)
  * @param deps.records             { activeMapId, createGardenMap, renameGardenMap, closeGardenMap,
  *                                   reopenGardenMap, deleteGardenMap, restoreGardenMap }
- * @param deps.ui                  { confirm, toast(message, options), mapSheet, mapMenu }
+ * @param deps.ui                  { confirm, toast(message, options), mapSheet, mapMenu, download(mapId)? }
+ *                                 download is left out when the app cannot save files (no host)
  * @param deps.nav                 the garden nav store
  * @param deps.refresh             re-reads maps and records and renders
  * @param deps.focusScene          moves focus into the scene shown now
@@ -73,16 +74,27 @@ export function createMapActions({
   }
 
   /**
+   * Downloads any map as a file, as classic My Maps does from each map card: the map stays where
+   * it is and the active map does not change.
+   */
+  function downloadMap(id) {
+    if (findMap(id)) ui.download?.(id);
+  }
+
+  /**
    * A map's menu: from the month panel's "Edit" (the open map) or from the bubble over a flower in
-   * the garden (any map). Rename and Delete fit every map; Close only the active one, because
-   * closing is what the app does to its active map (a closed map reopens when its flower is opened).
+   * the garden (any map). Download, Rename and Delete fit every map; Close only the active one,
+   * because closing is what the app does to its active map (a closed map reopens when its flower
+   * is opened).
    */
   async function editMap(id = mapId()) {
     const map = findMap(id);
     if (!map) return;
     const actions = id === mapId() && map.status !== 'closed' ? ['rename', 'close', 'delete'] : ['rename', 'delete'];
+    if (ui.download) actions.unshift('download');
     const action = await ui.mapMenu({ name: mapName(map), actions });
-    if (action === 'rename') await renameMap(map.id);
+    if (action === 'download') downloadMap(map.id);
+    else if (action === 'rename') await renameMap(map.id);
     else if (action === 'close') closeMap(map.id);
     else if (action === 'delete') deleteMap(map.id);
   }
@@ -136,5 +148,5 @@ export function createMapActions({
     });
   }
 
-  return { openMap, addMap, renameMap, editMap, closeMap, deleteMap };
+  return { openMap, addMap, downloadMap, renameMap, editMap, closeMap, deleteMap };
 }
