@@ -17,6 +17,11 @@
   --d-blush: color-mix(in srgb, var(--g-sakura) 55%, var(--g-snow));
   --d-field-rose: var(--g-sky);
   --d-teal-text: var(--g-teal-deep);
+  /* Marker colours = the Markers dialog's peak types (BBT gold, Mucus blue, Cervix orange), one
+     step deeper so the words stay readable on paper. */
+  --d-peak-bbt: #7d6912;
+  --d-peak-mucus: #3a5fc8;
+  --d-peak-cervix: #a84b14;
   --d-mint: color-mix(in srgb, var(--g-teal) 30%, var(--g-snow));
   --d-coverline: var(--g-crimson);
   --d-adjusted: var(--g-teal-deep);
@@ -305,6 +310,9 @@
 .gs-chart-host .dc-scene[data-tool="coverline"] .dc-sheet,
 .gs-chart-host .dc-scene[data-tool="cross"] .dc-sheet,
 .gs-chart-host .dc-scene[data-tool="markers"] .dc-sheet { cursor: crosshair; }
+/* While coverlines are edited a finger on the plot drags them instead of scrolling the page
+   (SVG shapes can't hold touch-action of their own). */
+.gs-chart-host .dc-scene[data-tool="coverline"] .dc-sheet { touch-action: none; }
 .gs-chart-host .dc-sheet.is-grab-h { cursor: ns-resize; }
 .gs-chart-host .dc-sheet.is-grab-v { cursor: ew-resize; }
 .gs-chart-host .dc-sheet.is-resize-h { cursor: ew-resize; }
@@ -344,7 +352,7 @@
 .gs-chart-host .dc-over { fill: var(--d-wine); font-family: var(--d-font-body); font-size: 0.6875rem; font-weight: 700; }
 .gs-chart-host .dc-over-adjusted { fill: var(--d-adjusted); }
 .gs-chart-host .dc-time { fill: var(--d-muted); font-family: var(--d-font-body); font-size: 0.6875rem; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--d-paper); stroke-width: 3px; stroke-linejoin: round; }
-.gs-chart-host .dc-bbt-mark { fill: var(--d-teal-text); font-family: var(--d-font-display); font-size: 0.875rem; font-weight: 700; }
+.gs-chart-host .dc-bbt-mark { fill: var(--d-peak-bbt); font-family: var(--d-font-display); font-size: 0.875rem; font-weight: 700; }
 .gs-chart-host .dc-cross { fill: none; stroke: var(--d-teal-text); stroke-width: 1.5; stroke-linecap: round; }
 /* The cross-cell tool's keyboard cell: drawn only while the keyboard drives the focused sheet. */
 .gs-chart-host .dc-cell-cursor { fill: none; stroke: var(--d-wine); stroke-width: 2; opacity: 0; pointer-events: none; }
@@ -381,6 +389,8 @@
 .gs-chart-host .dc-led-mucus .dc-led-dot { fill: var(--d-teal-text); }
 .gs-chart-host .dc-led-word { fill: var(--d-ink); font-family: var(--d-font-body); font-size: 0.75rem; font-weight: 700; }
 .gs-chart-host .dc-led-peak { fill: var(--d-teal-text); font-family: var(--d-font-display); }
+.gs-chart-host .dc-led-peak--mucus { fill: var(--d-peak-mucus); }
+.gs-chart-host .dc-led-peak--cervix { fill: var(--d-peak-cervix); }
 .gs-chart-host .dc-led .observation-duotone { --observation-icon-fill: var(--d-mint); --observation-icon-paper: var(--d-paper); color: var(--d-teal-text); }
 .gs-chart-host .dc-led-cervix .observation-duotone { --observation-icon-fill: var(--d-field-rose); color: var(--d-wine); }
 

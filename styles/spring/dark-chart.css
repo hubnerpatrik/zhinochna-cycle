@@ -5,6 +5,9 @@
 html[data-garden-theme="dark"] .gs-chart-host {
   --d-wine: #ff5a7a;
   --d-teal-text: #5fd0d4;
+  --d-peak-bbt: #c8ad45;
+  --d-peak-mucus: #7d9bef;
+  --d-peak-cervix: #e8813f;
   --d-adjusted: #5fd0d4;
   --d-data-mark-edge: #5fd0d4;
   --d-data-bleeding-edge: #ff5a7a;

@@ -218,3 +218,78 @@ export const mapName = info => info.name || t('Untitled map');
 export function mapFlowerLabel(info) {
   return [mapName(info), ...(info.isActive ? [t('Active map')] : []), recordedDaysLabel(info.recordedDays)].join(', ');
 }
+
+
+// ── years on the line ─────────────────────────────────────────────────────
+// The line runs oldest first, so its maps fall into years in order. Each year that starts on the
+// line gets a milestone (the strand's year stamp and a year button on the timeline); nothing is
+// folded away and the saved maps never change.
+
+/** The year a map stands in on the line: the year it was founded (the line's order), else of its first record. */
+export function mapYear(map, today = todayKey()) {
+  const created = String(map?.createdAt ?? '');
+  if (/^\d{4}/.test(created)) return Number(created.slice(0, 4));
+  const entries = map?.entries || {};
+  const first = Object.keys(entries).filter(key => hasRecord(entries[key])).sort()[0];
+  return Number((first ?? today).slice(0, 4));
+}
+
+/**
+ * Year milestones of a line of keys (map ids in line order, the plus may follow):
+ * [{ year, key, index, count }] — the first map of each year, its index in the line and how many
+ * maps the year holds. Empty when the whole line is one year (a milestone would say nothing).
+ */
+export function yearMarks(keys, maps, today = todayKey()) {
+  const byId = new Map(maps.map(map => [map.id, map]));
+  const marks = [];
+  keys.forEach((key, index) => {
+    const map = byId.get(key);
+    if (!map) return;
+    const year = mapYear(map, today);
+    const last = marks.at(-1);
+    if (last && last.year === year) last.count += 1;
+    else marks.push({ year, key, index, count: 1 });
+  });
+  return marks.length > 1 ? marks : [];
+}
+
+/** The first map of the year before or after the one `key` stands in (null at the ends). */
+export function yearStepKey(marks, keys, key, delta) {
+  if (!marks.length) return null;
+  const at = Math.max(0, keys.indexOf(key));
+  const current = marks.findLastIndex(mark => mark.index <= at);
+  // Back from inside a year goes to that year's start first, like Previous in a player.
+  if (delta < 0 && current >= 0 && marks[current].index < at) return marks[current].key;
+  return marks[current + delta]?.key ?? null;
+}
+
+/**
+ * The wall between years on the line (Patrik, 2026-12-28): a step that would leave the year
+ * bumps into it first, and the next step in the same direction crosses. `check` answers what a
+ * step from `fromYear` to `toYear` does now: 'step' (same year, or no year on one side),
+ * 'bump', 'wait' (still bumping; with `extend`, as for a turning wheel, every such step restarts
+ * the rest) or 'cross'. A step anywhere else, or `reset`, takes the wall back up.
+ */
+export function createYearWall({ settle = 320 } = {}) {
+  let armed = null;
+  return {
+    check(fromYear, toYear, now, { extend = false } = {}) {
+      if (fromYear == null || toYear == null || fromYear === toYear) {
+        armed = null;
+        return 'step';
+      }
+      const edge = `${fromYear}>${toYear}`;
+      if (armed?.edge !== edge) {
+        armed = { edge, at: now };
+        return 'bump';
+      }
+      if (now - armed.at < settle) {
+        if (extend) armed.at = now;
+        return 'wait';
+      }
+      armed = null;
+      return 'cross';
+    },
+    reset() { armed = null; },
+  };
+}

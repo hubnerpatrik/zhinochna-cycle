@@ -14,6 +14,8 @@ export const gardenSpringMessages = {
   // Import & export sheet (HUD ⇅ tag and Settings).
   'Import & export': ['Import a export', 'Import a export', 'Імпорт і експорт'],
   'Export this map': ['Exportovat tuto mapu', 'Exportovať túto mapu', 'Експортувати цю карту'],
+  'Download': ['Stáhnout', 'Stiahnuť', 'Завантажити'],
+  'Download map': ['Stáhnout mapu', 'Stiahnuť mapu', 'Завантажити карту'],
   'Every file can be imported back.': ['Každý soubor jde zase importovat.', 'Každý súbor sa dá znova importovať.', 'Кожен файл можна знову імпортувати.'],
   'Import a map': ['Importovat mapu', 'Importovať mapu', 'Імпортувати карту'],
   'Adds a map from a PDF, Excel or JSON file exported by this app. Your current maps stay as they are.': [

@@ -47,6 +47,8 @@ const TARGET_PLOT = 380;
 const MIN_STEP = 18;
 const MAX_STEP = 24;
 const PAN_THRESHOLD = 4;
+/** Room left above the plot when a tool brings it into view (the HUD and the scale caption). */
+const PLOT_REVEAL_OFFSET = 120;
 const ENTER_MS = 2600;
 
 /** The width of one day at a zoom level: the fitted width times the level, within bounds. */
@@ -150,6 +152,8 @@ export function createChartScene({ document = globalThis.document, parent, getHo
   let drag = null;
   /** The cross-cell tool's keyboard cell on the selected day (°C), set on the first draw of the tool. */
   let cellTemp = null;
+  /** The plot's scale while a tool is on: what the tool adds never rescales the plot under the pointer. */
+  let toolRange = null;
   let pan = null;
   let suppressClick = false;
   let enterTimer = 0;
@@ -176,7 +180,8 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     if (!picked) pickColumns();
     const coverline = getCycleCoverlineValues();
     const crossDraft = tool === 'cross' ? store.crossCellDraft : null;
-    const range = temperatureRange(rangeValues(columns, store.entries, coverline, crossDraft));
+    const range = tool && toolRange ? toolRange : temperatureRange(rangeValues(columns, store.entries, coverline, crossDraft));
+    toolRange = tool ? range : null;
     const slots = Math.round((range.max - range.min) / 0.05) + 1;
     const gutterPx = gutterWidth(view.innerWidth);
     const compact = gutterPx < GUTTER;
@@ -448,6 +453,15 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     if (id === 'cross') store.beginCrossCellSelection();
     draw();
     dock.querySelector('button')?.focus({ preventScroll: true });
+    revealPlot();
+  }
+
+  /** Brings the plot into view when a tool starts while it is scrolled away (the tools act on it). */
+  function revealPlot() {
+    const top = sheet.getBoundingClientRect().top;
+    if (top >= 0 && top < view.innerHeight / 2) return;
+    const smooth = !view.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    root.scrollTo?.({ top: Math.max(0, root.scrollTop + top - PLOT_REVEAL_OFFSET), behavior: smooth ? 'smooth' : 'auto' });
   }
 
   function endTool() {
@@ -456,6 +470,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
     coverDraft = null;
     coverEditing = false;
     cellTemp = null;
+    toolRange = null;
     drag = null;
   }
 

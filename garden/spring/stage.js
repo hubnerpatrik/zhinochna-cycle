@@ -9,7 +9,7 @@
 import { themePreference, applyGardenTheme } from './theme.js';
 import { t } from '../../i18n.js';
 import { daysInMonth, monthKeyOf, todayKey } from './dates.js';
-import { ADD_MAP_KEY, mapFirstMonth, mapInfo, mapName, monthInfo, paintTone, walkBounds } from './garden-model.js';
+import { ADD_MAP_KEY, createYearWall, mapFirstMonth, mapYear, yearMarks, yearStepKey, mapInfo, mapName, monthInfo, paintTone, walkBounds } from './garden-model.js';
 import { bloomLayout } from './geometry.js';
 import { MENU_ACCENTS, TONE_COLORS } from './palette.js';
 import { prefersReducedMotion } from './motion.js';
@@ -25,6 +25,7 @@ import { createMonthBloom } from './month-bloom.js';
 import { createDayParchment } from './day-parchment.js';
 import { createChartPage } from './chart-page.js';
 import { createSceneWipe } from './scene-wipe.js';
+import { createYearCross } from './year-cross.js';
 import { createHud } from './hud.js';
 import { createTips } from './tips.js';
 import { createProfileDialog } from './profile-dialog.js';
@@ -148,7 +149,8 @@ export function createSpringStage({
   const dayLayer = layer(30, { passThrough: true });
   const chartLayer = layer(35, { passThrough: true });
   const sweepLayer = layer(45, { passThrough: true });
-  stage.append(createGardenDefs().el, backdropLayer, gardenLayer, pluckSplashLayer, frontLayer, tearSplashLayer, dayLayer, chartLayer, sweepLayer);
+  const yearLayer = layer(22, { passThrough: true });
+  stage.append(createGardenDefs().el, backdropLayer, gardenLayer, pluckSplashLayer, frontLayer, yearLayer, tearSplashLayer, dayLayer, chartLayer, sweepLayer);
 
   let viewport = readViewport();
   let entries = readEntries();
@@ -181,7 +183,7 @@ export function createSpringStage({
   const accentOf = month => TONE_COLORS[monthInfo(month, entries).tone].accent;
 
   // ── maps ──
-  const { openMap, addMap, editMap } = createMapActions({
+  const { openMap, addMap, downloadMap, editMap } = createMapActions({
     maps: () => maps,
     mapId: () => mapId,
     records: {
@@ -192,6 +194,7 @@ export function createSpringStage({
       toast: (message, options) => showToast(stage, message, options),
       mapSheet: openMapSheet,
       mapMenu: openMapMenu,
+      download: mapFiles ? id => dataSheet?.open({ mapId: id, download: true }) : undefined,
     },
     nav,
     refresh: () => refresh(),
@@ -260,7 +263,7 @@ export function createSpringStage({
   function renderAround(s, common, map) {
     stage.dataset.ambient = s.ambientPaused ? 'paused' : 'running';
     stage.dataset.scene = s.scene;
-    backdrop.update({ scene: s.scene === 'chart' ? 'month' : s.scene, viewport });
+    backdrop.update({ scene: s.scene, viewport });
     hud.update({ ...s, mapName: map ? mapName(map) : '' });
 
     const pluckedKey = s.scene === 'title' || s.scene === 'garden' ? null : s.openMap;
@@ -275,6 +278,7 @@ export function createSpringStage({
       onOpen: id => void openMap(id),
       onAdd: () => void addMap(),
       onEditMap: id => void editMap(id),
+      onDownloadMap: mapFiles ? id => downloadMap(id) : null,
     });
     title.sync(s.scene === 'title', props => createTitleScreen(ctx, props), {
       ...common,
@@ -329,8 +333,23 @@ export function createSpringStage({
     });
   }
 
+  const yearCross = createYearCross(yearLayer);
+
+  /** The crossing, when the garden's focus moved into another year. */
+  function crossYears(s, prev) {
+    if (s.scene !== 'garden' || prev.scene !== 'garden' || s.focusMap === prev.focusMap) return;
+    const at = key => maps.findIndex(m => m.id === key);
+    const from = maps[at(prev.focusMap)];
+    const to = maps[at(s.focusMap)];
+    if (!from || !to) return;
+    const fromYear = mapYear(from);
+    const toYear = mapYear(to);
+    if (fromYear !== toYear) yearCross.cross(toYear, fromYear, at(s.focusMap) - at(prev.focusMap));
+  }
+
   nav.subscribe((s, prev) => {
     if (onlyFocusDayMoved(s, prev)) { render({ bloomOnly: true }); return; }
+    crossYears(s, prev);
     if (s.scene !== prev.scene) layout.snapshot();
     render();
     if (s.scene !== prev.scene) {
@@ -350,10 +369,38 @@ export function createSpringStage({
   }
 
   // ── stepping ──
-  function step(delta) {
+  // Arrows and the wheel walk the line map by map and meet a wall where a year ends: the first
+  // step bumps, the next crosses. Choosing a map or a year directly (a click, the timeline,
+  // Home / End, PageUp / PageDown) goes straight there. Every change of year in the garden plays
+  // the crossing (year-cross.js, from the nav subscription below).
+  const yearWall = createYearWall();
+  let wallAt = null;
+
+  /** Whether a garden step by `delta` may go now (false while it stands at a year's wall). */
+  function passYearWall(delta, { extend = false } = {}) {
+    const keys = [...maps.map(m => m.id), ADD_MAP_KEY];
+    const from = nav.get().focusMap;
+    const at = keys.indexOf(from);
+    const to = keys[at + delta];
+    if (at < 0 || !to) return true;
+    const yearOf = key => {
+      const map = maps.find(m => m.id === key);
+      return map ? mapYear(map) : null;
+    };
+    if (wallAt !== from) yearWall.reset();
+    const fromYear = yearOf(from);
+    const toYear = yearOf(to);
+    const verdict = yearWall.check(fromYear, toYear, performance.now(), { extend });
+    wallAt = verdict === 'bump' || verdict === 'wait' ? from : null;
+    if (verdict === 'bump') garden.scene?.bump(delta, Math.max(fromYear, toYear));
+    return verdict === 'step' || verdict === 'cross';
+  }
+
+  function step(delta, options) {
     const scene = nav.get().scene;
-    if (scene === 'garden') nav.focusMapBy(delta);
-    else if (scene === 'month') nav.stepFocusDay(delta);
+    if (scene === 'garden') {
+      if (passYearWall(delta, options)) nav.focusMapBy(delta);
+    } else if (scene === 'month') nav.stepFocusDay(delta);
   }
 
   function moveTitleFocus(delta) {
@@ -410,6 +457,12 @@ export function createSpringStage({
         const last = `${openMonth}-${String(daysInMonth(openMonth)).padStart(2, '0')}`;
         nav.setFocusDay(last > todayKey() ? todayKey() : last);
       }
+    } else if ((event.key === 'PageUp' || event.key === 'PageDown') && scene === 'garden') {
+      // A year at a time along the garden line (its year stamps).
+      event.preventDefault();
+      const keys = [...maps.map(m => m.id), ADD_MAP_KEY];
+      const target = yearStepKey(yearMarks(keys, maps), keys, nav.get().focusMap, event.key === 'PageDown' ? 1 : -1);
+      if (target) { focusAfterStep(); nav.setFocusMap(target); }
     } else if ((event.key === 't' || event.key === 'T') && !event.repeat) {
       goToToday();
     }
@@ -421,10 +474,10 @@ export function createSpringStage({
     const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
     if (delta === 0) return;
     // Reversed (Patrik, 2026-12-21): wheel down steps back, wheel up steps forward.
-    if (event.deltaMode === 1) { step(-Math.sign(delta)); return; }
+    if (event.deltaMode === 1) { step(-Math.sign(delta), { extend: true }); return; }
     wheelAcc += delta;
     if (Math.abs(wheelAcc) >= WHEEL_STEP) {
-      step(-Math.sign(wheelAcc));
+      step(-Math.sign(wheelAcc), { extend: true });
       wheelAcc = 0;
     }
   }
@@ -520,6 +573,7 @@ export function createSpringStage({
       clearTimeout(focusTimer);
       listen(false);
       syncNote.destroy();
+      yearCross.destroy();
       tips.destroy();
       uninstallSelects();
       uninstallTimePickers();
