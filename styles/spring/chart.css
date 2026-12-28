@@ -305,6 +305,9 @@
 .gs-chart-host .dc-scene[data-tool="coverline"] .dc-sheet,
 .gs-chart-host .dc-scene[data-tool="cross"] .dc-sheet,
 .gs-chart-host .dc-scene[data-tool="markers"] .dc-sheet { cursor: crosshair; }
+/* While coverlines are edited a finger on the plot drags them instead of scrolling the page
+   (SVG shapes can't hold touch-action of their own). */
+.gs-chart-host .dc-scene[data-tool="coverline"] .dc-sheet { touch-action: none; }
 .gs-chart-host .dc-sheet.is-grab-h { cursor: ns-resize; }
 .gs-chart-host .dc-sheet.is-grab-v { cursor: ew-resize; }
 .gs-chart-host .dc-sheet.is-resize-h { cursor: ew-resize; }

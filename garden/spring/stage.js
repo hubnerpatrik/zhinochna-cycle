@@ -260,7 +260,7 @@ export function createSpringStage({
   function renderAround(s, common, map) {
     stage.dataset.ambient = s.ambientPaused ? 'paused' : 'running';
     stage.dataset.scene = s.scene;
-    backdrop.update({ scene: s.scene === 'chart' ? 'month' : s.scene, viewport });
+    backdrop.update({ scene: s.scene, viewport });
     hud.update({ ...s, mapName: map ? mapName(map) : '' });
 
     const pluckedKey = s.scene === 'title' || s.scene === 'garden' ? null : s.openMap;
