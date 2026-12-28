@@ -33,12 +33,6 @@ export const RECORDED_DAY_COUNT_FORMS = [
   { one: 'zaznamenaný deň', few: 'zaznamenané dni', many: 'zaznamenaného dňa', other: 'zaznamenaných dní' },
   { one: 'записаний день', few: 'записані дні', many: 'записаних днів', other: 'записаного дня' },
 ];
-// "1 map", "4 maps": same categories and order as DAY_COUNT_FORMS.
-export const MAP_COUNT_FORMS = [
-  { one: 'mapa', few: 'mapy', many: 'mapy', other: 'map' },
-  { one: 'mapa', few: 'mapy', many: 'mapy', other: 'máp' },
-  { one: 'карта', few: 'карти', many: 'карт', other: 'карти' },
-];
 export const DYNAMIC_MESSAGE_SUFFIXES = {
   ' · incomplete records': [' · neúplné záznamy', ' · neúplné záznamy', ' · неповні записи'],
   ' · missing or conflicting records': [' · chybějící nebo rozporné záznamy', ' · chýbajúce alebo rozporné záznamy', ' · відсутні або суперечливі записи'],

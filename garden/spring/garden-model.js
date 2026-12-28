@@ -219,10 +219,6 @@ export function mapFlowerLabel(info) {
   return [mapName(info), ...(info.isActive ? [t('Active map')] : []), recordedDaysLabel(info.recordedDays)].join(', ');
 }
 
-/** "1 map", "4 maps" with the language's plural forms. */
-export function mapCountLabel(count) {
-  return t(`${count} ${count === 1 ? 'map' : 'maps'}`);
-}
 
 // ── years on the line ─────────────────────────────────────────────────────
 // The line runs oldest first, so its maps fall into years in order. Each year that starts on the
@@ -265,4 +261,35 @@ export function yearStepKey(marks, keys, key, delta) {
   // Back from inside a year goes to that year's start first, like Previous in a player.
   if (delta < 0 && current >= 0 && marks[current].index < at) return marks[current].key;
   return marks[current + delta]?.key ?? null;
+}
+
+/**
+ * The wall between years on the line (Patrik, 2026-12-28): a step that would leave the year
+ * bumps into it first, and the next step in the same direction crosses. `check` answers what a
+ * step from `fromYear` to `toYear` does now: 'step' (same year, or no year on one side),
+ * 'bump', 'wait' (still bumping; with `extend`, as for a turning wheel, every such step restarts
+ * the rest) or 'cross'. A step anywhere else, or `reset`, takes the wall back up.
+ */
+export function createYearWall({ settle = 320 } = {}) {
+  let armed = null;
+  return {
+    check(fromYear, toYear, now, { extend = false } = {}) {
+      if (fromYear == null || toYear == null || fromYear === toYear) {
+        armed = null;
+        return 'step';
+      }
+      const edge = `${fromYear}>${toYear}`;
+      if (armed?.edge !== edge) {
+        armed = { edge, at: now };
+        return 'bump';
+      }
+      if (now - armed.at < settle) {
+        if (extend) armed.at = now;
+        return 'wait';
+      }
+      armed = null;
+      return 'cross';
+    },
+    reset() { armed = null; },
+  };
 }

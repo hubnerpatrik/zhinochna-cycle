@@ -9,7 +9,7 @@
 import { themePreference, applyGardenTheme } from './theme.js';
 import { t } from '../../i18n.js';
 import { daysInMonth, monthKeyOf, todayKey } from './dates.js';
-import { ADD_MAP_KEY, mapFirstMonth, yearMarks, yearStepKey, mapInfo, mapName, monthInfo, paintTone, walkBounds } from './garden-model.js';
+import { ADD_MAP_KEY, createYearWall, mapFirstMonth, mapYear, yearMarks, yearStepKey, mapInfo, mapName, monthInfo, paintTone, walkBounds } from './garden-model.js';
 import { bloomLayout } from './geometry.js';
 import { MENU_ACCENTS, TONE_COLORS } from './palette.js';
 import { prefersReducedMotion } from './motion.js';
@@ -25,6 +25,7 @@ import { createMonthBloom } from './month-bloom.js';
 import { createDayParchment } from './day-parchment.js';
 import { createChartPage } from './chart-page.js';
 import { createSceneWipe } from './scene-wipe.js';
+import { createYearCross } from './year-cross.js';
 import { createHud } from './hud.js';
 import { createTips } from './tips.js';
 import { createProfileDialog } from './profile-dialog.js';
@@ -148,7 +149,8 @@ export function createSpringStage({
   const dayLayer = layer(30, { passThrough: true });
   const chartLayer = layer(35, { passThrough: true });
   const sweepLayer = layer(45, { passThrough: true });
-  stage.append(createGardenDefs().el, backdropLayer, gardenLayer, pluckSplashLayer, frontLayer, tearSplashLayer, dayLayer, chartLayer, sweepLayer);
+  const yearLayer = layer(22, { passThrough: true });
+  stage.append(createGardenDefs().el, backdropLayer, gardenLayer, pluckSplashLayer, frontLayer, yearLayer, tearSplashLayer, dayLayer, chartLayer, sweepLayer);
 
   let viewport = readViewport();
   let entries = readEntries();
@@ -350,10 +352,39 @@ export function createSpringStage({
   }
 
   // ── stepping ──
-  function step(delta) {
+  // Arrows and the wheel walk the line map by map and meet a wall where a year ends: the first
+  // step bumps, the next crosses (year-cross.js). Choosing a map or a year directly (a click,
+  // the timeline, Home / End, PageUp / PageDown) goes straight there.
+  const yearWall = createYearWall();
+  const yearCross = createYearCross(yearLayer);
+  let wallAt = null;
+
+  /** Whether a garden step by `delta` may go now (false while it stands at a year's wall). */
+  function passYearWall(delta, { extend = false } = {}) {
+    const keys = [...maps.map(m => m.id), ADD_MAP_KEY];
+    const from = nav.get().focusMap;
+    const at = keys.indexOf(from);
+    const to = keys[at + delta];
+    if (at < 0 || !to) return true;
+    const yearOf = key => {
+      const map = maps.find(m => m.id === key);
+      return map ? mapYear(map) : null;
+    };
+    if (wallAt !== from) yearWall.reset();
+    const fromYear = yearOf(from);
+    const toYear = yearOf(to);
+    const verdict = yearWall.check(fromYear, toYear, performance.now(), { extend });
+    wallAt = verdict === 'bump' || verdict === 'wait' ? from : null;
+    if (verdict === 'bump') garden.scene?.bump(delta, Math.max(fromYear, toYear));
+    if (verdict === 'cross') yearCross.cross(toYear, fromYear, delta);
+    return verdict === 'step' || verdict === 'cross';
+  }
+
+  function step(delta, options) {
     const scene = nav.get().scene;
-    if (scene === 'garden') nav.focusMapBy(delta);
-    else if (scene === 'month') nav.stepFocusDay(delta);
+    if (scene === 'garden') {
+      if (passYearWall(delta, options)) nav.focusMapBy(delta);
+    } else if (scene === 'month') nav.stepFocusDay(delta);
   }
 
   function moveTitleFocus(delta) {
@@ -427,10 +458,10 @@ export function createSpringStage({
     const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
     if (delta === 0) return;
     // Reversed (Patrik, 2026-12-21): wheel down steps back, wheel up steps forward.
-    if (event.deltaMode === 1) { step(-Math.sign(delta)); return; }
+    if (event.deltaMode === 1) { step(-Math.sign(delta), { extend: true }); return; }
     wheelAcc += delta;
     if (Math.abs(wheelAcc) >= WHEEL_STEP) {
-      step(-Math.sign(wheelAcc));
+      step(-Math.sign(wheelAcc), { extend: true });
       wheelAcc = 0;
     }
   }
@@ -526,6 +557,7 @@ export function createSpringStage({
       clearTimeout(focusTimer);
       listen(false);
       syncNote.destroy();
+      yearCross.destroy();
       tips.destroy();
       uninstallSelects();
       uninstallTimePickers();

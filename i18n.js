@@ -1,4 +1,4 @@
-import { DAY_COUNT_FORMS, MAP_COUNT_FORMS, RECORDED_DAY_COUNT_FORMS, DYNAMIC_MESSAGE_PATTERNS, DYNAMIC_MESSAGE_SUFFIXES } from './i18n/dynamic-messages.js';
+import { DAY_COUNT_FORMS, RECORDED_DAY_COUNT_FORMS, DYNAMIC_MESSAGE_PATTERNS, DYNAMIC_MESSAGE_SUFFIXES } from './i18n/dynamic-messages.js';
 import { messages } from './i18n/catalog.js';
 import { formatMonthPeriod } from './month-period.js';
 
@@ -32,12 +32,6 @@ export function t(source, context) {
   if (dayCount) {
     const forms = (dayCount[2] ? RECORDED_DAY_COUNT_FORMS : DAY_COUNT_FORMS)[LANGUAGE_INDEX[language]];
     const count = Number(dayCount[1]);
-    return `${count} ${forms[new Intl.PluralRules(getLocale()).select(count)] ?? forms.other}`;
-  }
-  const mapCount = /^(\d+) maps?$/.exec(key);
-  if (mapCount) {
-    const forms = MAP_COUNT_FORMS[LANGUAGE_INDEX[language]];
-    const count = Number(mapCount[1]);
     return `${count} ${forms[new Intl.PluralRules(getLocale()).select(count)] ?? forms.other}`;
   }
   const translated = (context && messages[`${key}|${context}`]?.[LANGUAGE_INDEX[language]]) || messages[key]?.[LANGUAGE_INDEX[language]];

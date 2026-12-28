@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MemoryStorage } from './setup.js';
-
-const { ADD_MAP_KEY, mapCountLabel, mapFlowers, mapYear, yearMarks, yearStepKey } = await import('../garden/spring/garden-model.js');
+const { ADD_MAP_KEY, createYearWall, mapFlowers, mapYear, yearMarks, yearStepKey } = await import('../garden/spring/garden-model.js');
 
 const TODAY = '2026-12-18';
 const map = (id, createdAt, recordKeys = []) => ({
@@ -45,16 +43,29 @@ test('a year step lands on the first map of the year before or after', () => {
   assert.equal(yearStepKey([], keys, 'b24', 1), null);
 });
 
-test('map counts use the language plural forms', async () => {
-  const { setLanguage } = await import('../i18n.js');
-  assert.equal(mapCountLabel(1), '1 map');
-  assert.equal(mapCountLabel(4), '4 maps');
-  setLanguage('cs', new MemoryStorage());
-  assert.equal(mapCountLabel(1), '1 mapa');
-  assert.equal(mapCountLabel(3), '3 mapy');
-  assert.equal(mapCountLabel(12), '12 map');
-  setLanguage('uk', new MemoryStorage());
-  assert.equal(mapCountLabel(2), '2 карти');
-  assert.equal(mapCountLabel(5), '5 карт');
-  setLanguage('en', new MemoryStorage());
+test('the year wall stops a step into another year once, then lets the next one cross', () => {
+  const wall = createYearWall({ settle: 300 });
+  assert.equal(wall.check(2025, 2025, 0), 'step');
+  assert.equal(wall.check(2025, 2026, 1000), 'bump');
+  assert.equal(wall.check(2025, 2026, 1100), 'wait'); // still bumping (a fast wheel)
+  assert.equal(wall.check(2025, 2026, 1500), 'cross');
+  assert.equal(wall.check(2026, 2025, 2000), 'bump'); // back again: the wall stands again
+  assert.equal(wall.check(2026, 2026, 2100), 'step'); // walking away takes the wall down
+  assert.equal(wall.check(2026, 2025, 2200), 'bump');
+});
+
+test('a wheel that keeps turning against the wall does not cross until it rests', () => {
+  const wall = createYearWall({ settle: 300 });
+  assert.equal(wall.check(2025, 2026, 0, { extend: true }), 'bump');
+  assert.equal(wall.check(2025, 2026, 250, { extend: true }), 'wait');
+  assert.equal(wall.check(2025, 2026, 500, { extend: true }), 'wait'); // 250 ms after the last turn
+  assert.equal(wall.check(2025, 2026, 900, { extend: true }), 'cross');
+});
+
+test('no wall without a year on one side (the new map button)', () => {
+  const wall = createYearWall();
+  assert.equal(wall.check(2026, null, 0), 'step');
+  wall.check(2025, 2026, 0);
+  wall.reset();
+  assert.equal(wall.check(2025, 2026, 5000), 'bump');
 });
