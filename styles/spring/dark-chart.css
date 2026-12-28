@@ -22,7 +22,8 @@ html[data-garden-theme="dark"] .gs-chart-host .dc-ground::after { background: ur
 
 /* The dock stays an ink strip with snow words, as by day (the swap would make it a pale strip). */
 html[data-garden-theme="dark"] .gs-chart-host .dc-dock {
+  --dc-dock-ink: var(--g-ink);
   background: url("./textures/ink.webp") 0 0 / 240px 240px, #0a090d;
-  color: var(--g-ink);
+  color: var(--dc-dock-ink);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g-ink) 22%, transparent);
 }
