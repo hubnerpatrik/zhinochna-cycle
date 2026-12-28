@@ -15,7 +15,7 @@ before(async () => { harness = await startHarness(); });
 after(async () => { await harness?.close(); });
 
 /** A fresh demo account in the new look, English, tips off, reduced motion (faster, same flows). */
-async function openGarden({ width = 1440, height = 900, touch = false } = {}) {
+async function openGarden({ width = 1440, height = 900, touch = false, theme } = {}) {
   const context = await harness.browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', acceptDownloads: true, hasTouch: touch, isMobile: touch });
   await context.addInitScript(() => {
     if (sessionStorage.getItem('e2e-seeded')) return;
@@ -23,6 +23,7 @@ async function openGarden({ width = 1440, height = 900, touch = false } = {}) {
     localStorage.setItem('cycle-app-language', 'en');
     localStorage.setItem('cycle-garden-tips', JSON.stringify({ off: true, seen: [] }));
   });
+  if (theme) await context.addInitScript(value => localStorage.setItem('cycle-garden-theme', value), theme);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -248,6 +249,38 @@ test('chart markers and crossed cells can be set with the keyboard alone', async
   assert.ok(Object.values(entries).some(entry => entry.crossedChartTemps?.length), 'a crossed cell is stored');
   assert.deepEqual(errors, []);
   await close();
+});
+
+/** WCAG contrast ratio of two opaque CSS rgb() colours. */
+function contrastRatio(a, b) {
+  const luminance = color => {
+    const [r, g, bl] = color.match(/[\d.]+/g).slice(0, 3).map(Number).map(value => {
+      const c = value / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+test('the chart dock prompt is readable on its ink strip in dark and light mode', async () => {
+  for (const theme of ['dark', 'light']) {
+    const { page, errors, close } = await openGarden({ theme });
+    await openMonth(page);
+    await page.locator('.gs-month-chart').click();
+    for (const tool of ['coverline', 'markers', 'cross']) {
+      await page.locator(`.dc-tool[data-tool="${tool}"]`).click();
+      const { text, ground } = await page.locator('.dc-prompt').evaluate(prompt => ({
+        text: getComputedStyle(prompt).color,
+        ground: getComputedStyle(prompt.closest('.dc-dock')).backgroundColor,
+      }));
+      assert.ok(contrastRatio(text, ground) >= 4.5, `${theme} ${tool} prompt ${text} on ${ground}`);
+      await page.locator('.dc-dock-cancel').click();
+    }
+    assert.deepEqual(errors, []);
+    await close();
+  }
 });
 
 async function openChart(page) {

@@ -368,7 +368,7 @@
 .gs-chart-host .dc-day.is-today { fill: var(--d-wine); font-weight: 700; }
 .gs-chart-host .dc-day.is-selected { fill: var(--d-ink); font-weight: 700; }
 .gs-chart-host .dc-today { fill: var(--d-wine); }
-.gs-chart-host .dc-cd { fill: color-mix(in srgb, var(--d-muted) 75%, transparent); font-family: var(--d-font-body); font-size: 0.6875rem; }
+.gs-chart-host .dc-cd { fill: var(--d-muted); font-family: var(--d-font-body); font-size: 0.6875rem; }
 
 .gs-chart-host .dc-tick,
 .gs-chart-host .dc-unit { fill: var(--d-muted); font-family: var(--d-font-body); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
@@ -456,8 +456,10 @@
   max-width: calc(100vw - 80px);
   min-height: 52px;
   padding: 6px 30px 6px 26px;
+  /* The strip's word colour, kept in one token: dark mode keeps the strip black (dark-chart.css). */
+  --dc-dock-ink: var(--d-paper-hi);
   background: url("./textures/ink.webp") 0 0 / 240px 240px, var(--d-ink);
-  color: var(--d-paper-hi);
+  color: var(--dc-dock-ink);
   clip-path: polygon(1.2% 0, 100% 4%, 98.8% 100%, 0 94%);
   transform: translateX(-50%);
 }
@@ -505,7 +507,7 @@
   align-items: center;
   margin-left: 14px;
   padding-left: 14px;
-  border-left: 1px solid color-mix(in srgb, var(--d-paper-hi) 30%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--dc-dock-ink) 30%, transparent);
 }
 
 .gs-chart-host .dc-dock .dc-zoom-btn {
@@ -538,7 +540,7 @@
 .gs-chart-host .dc-prompt {
   margin: 0 16px 0 0;
   max-width: 34rem;
-  color: var(--d-paper-hi);
+  color: var(--dc-dock-ink);
   font-size: 1.0625rem;
 }
 
@@ -552,7 +554,7 @@
 }
 
 .gs-chart-host .dc-dock button:focus-visible {
-  outline-color: var(--d-paper-hi);
+  outline-color: var(--dc-dock-ink);
 }
 
 /* The tools (and the prompt's Cancel / Delete) light a crimson swathe under the pointer or the
