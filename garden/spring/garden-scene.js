@@ -23,7 +23,7 @@ import { ADD_MAP_KEY, mapFlowerLabel, mapFlowers, mapLayoutId, mapName, recorded
 import { DIM_SCALE, DIM_SHIFT, depthOpacity, f1, headOpacity, lineLayout, geomAt, headBox, helixPath, stalkShape, tornEnd } from './garden-line.js';
 import {
   BACK_SPEED, EASE_OUT, EASE_WIPE, REDUCED, SPRING_DRIFT, SPRING_SNAP,
-  animateTo, prefersReducedMotion, setTo, tween,
+  animateTo, prefersReducedMotion, setTo, tween, settled,
 } from './motion.js';
 import { INK, SNOW, TONE_COLORS } from './palette.js';
 import { createCounterPlate, createSkewTag } from './atl.js';
@@ -132,8 +132,6 @@ function tweenProps(el, css, transition, delay = 0) {
   }, () => {});
   return animation;
 }
-
-const done = animation => (animation ? animation.finished.catch(() => {}) : Promise.resolve());
 
 /** Sets a path's `d` (animated by the CSS `d` property where supported, snapped elsewhere). */
 function morphD(path, d, transition, first) {
@@ -402,7 +400,7 @@ export function createGardenScene(ctx, initialProps) {
       const tornG = sk.torn;
       sk.torn = null;
       const a = tweenProps(tornG, { opacity: '0' }, r.reduce ? REDUCED : { duration: 150, easing: DEFAULT_EASE }, r.reduce ? 0 : 80);
-      done(a).then(() => { if (!sk.torn) tornG.remove(); else if (sk.torn !== tornG) tornG.remove(); });
+      settled(a).then(() => { if (!sk.torn) tornG.remove(); else if (sk.torn !== tornG) tornG.remove(); });
     }
   }
 
@@ -581,18 +579,18 @@ export function createGardenScene(ctx, initialProps) {
     head.leaving = true;
     const w = head.wrapper;
     const jobs = [];
-    if (r.reduce) jobs.push(done(animateTo(w, { opacity: 0 }, REDUCED)));
+    if (r.reduce) jobs.push(settled(animateTo(w, { opacity: 0 }, REDUCED)));
     else if (props.pluckedKey === m) { disposeHead(head); return Promise.resolve(); }
     else if (toTitle) {
-      if (m === props.activeMapId) jobs.push(done(animateTo(w, { opacity: 0 }, tween(120, DEFAULT_EASE))));
+      if (m === props.activeMapId) jobs.push(settled(animateTo(w, { opacity: 0 }, tween(120, DEFAULT_EASE))));
       else {
         const tr = tween(300 * BACK_SPEED, EASE_WIPE);
         const delay = (4 - Math.min(Math.abs(head.item.t), 4)) * 25 * BACK_SPEED;
         const node = head.item.g.node;
-        jobs.push(done(animateTo(head.box, { x: node.x, y: node.y, scale: 0 }, tr, { delay })));
-        jobs.push(done(animateTo(w, { opacity: 0 }, tr, { delay })));
+        jobs.push(settled(animateTo(head.box, { x: node.x, y: node.y, scale: 0 }, tr, { delay })));
+        jobs.push(settled(animateTo(w, { opacity: 0 }, tr, { delay })));
       }
-    } else jobs.push(done(animateTo(w, { opacity: 0 }, tween(250, DEFAULT_EASE))));
+    } else jobs.push(settled(animateTo(w, { opacity: 0 }, tween(250, DEFAULT_EASE))));
     return Promise.all(jobs).then(() => disposeHead(head));
   }
 
@@ -602,7 +600,7 @@ export function createGardenScene(ctx, initialProps) {
     if (hoverCap && hoverCap.key !== key) {
       const old = hoverCap;
       hoverCap = null;
-      done(animateTo(old.el, { opacity: 0 }, tween(100, DEFAULT_EASE))).then(() => old.el.remove());
+      settled(animateTo(old.el, { opacity: 0 }, tween(100, DEFAULT_EASE))).then(() => old.el.remove());
     }
     if (!hoveredItem) return;
     const { flower, g } = hoveredItem;
@@ -631,7 +629,7 @@ export function createGardenScene(ctx, initialProps) {
       const old = menuBubble;
       menuBubble = null;
       old.button.disabled = true;
-      done(animateTo(old.el, { opacity: 0 }, r.reduce ? REDUCED : tween(120, DEFAULT_EASE))).then(() => old.el.remove());
+      settled(animateTo(old.el, { opacity: 0 }, r.reduce ? REDUCED : tween(120, DEFAULT_EASE))).then(() => old.el.remove());
     }
     if (!item) return;
     const { flower, g } = item;
@@ -709,13 +707,12 @@ export function createGardenScene(ctx, initialProps) {
     cap.tags.replaceChildren(...tags);
   }
 
-
   function exitCaption(cap, r) {
     const jobs = [];
     if (r.reduce) {
-      jobs.push(done(animateTo(cap.el, { opacity: 0 }, REDUCED)));
+      jobs.push(settled(animateTo(cap.el, { opacity: 0 }, REDUCED)));
     } else {
-      jobs.push(done(animateTo(cap.el, { opacity: 0, x: 70, skewX: -12 }, tween(200, EASE_WIPE))));
+      jobs.push(settled(animateTo(cap.el, { opacity: 0, x: 70, skewX: -12 }, tween(200, EASE_WIPE))));
     }
     cap.stroke.update({ state: 'off' });
     Promise.all(jobs).then(() => cap.el.remove());
@@ -950,7 +947,7 @@ export function createGardenScene(ctx, initialProps) {
         heads.delete(m);
         if (m === props.pluckedKey) { disposeHead(head); return; }
         head.leaving = true;
-        done(animateTo(head.wrapper, { opacity: 0 }, r.reduce ? REDUCED : tween(250, DEFAULT_EASE))).then(() => disposeHead(head));
+        settled(animateTo(head.wrapper, { opacity: 0 }, r.reduce ? REDUCED : tween(250, DEFAULT_EASE))).then(() => disposeHead(head));
       }
     });
     items.forEach(item => {
@@ -1018,7 +1015,7 @@ export function createGardenScene(ctx, initialProps) {
       const r = { reduce };
       const jobs = [];
       const fade = reduce ? REDUCED : { duration: 0.26 * BACK_SPEED * 1000, easing: DEFAULT_EASE };
-      jobs.push(done(animateTo(root, { opacity: 0 }, fade, { delay: reduce ? 0 : 0.24 * BACK_SPEED * 1000 })));
+      jobs.push(settled(animateTo(root, { opacity: 0 }, fade, { delay: reduce ? 0 : 0.24 * BACK_SPEED * 1000 })));
       heads.forEach(head => jobs.push(exitHead(head, toTitle, r)));
       if (hoverCap) hoverCap.el.remove();
       clearTimeout(menuHideTimer);

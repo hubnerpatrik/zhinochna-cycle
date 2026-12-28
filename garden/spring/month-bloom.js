@@ -19,7 +19,7 @@ import { isBeforeMap, mapLayoutId, monthInfo, monthPetals, neighbourBuds } from 
 import { bloomLayout, bloomPoint, petalAngle } from './geometry.js';
 import {
   EASE_OUT, EASE_WIPE, REDUCED, SPRING_PLUCK, SPRING_SNAP,
-  animateTo, play, prefersReducedMotion, setTo, tween,
+  animateTo, play, prefersReducedMotion, setTo, tween, settled,
 } from './motion.js';
 import { DATA_COLORS, INK, TONE_COLORS } from './palette.js';
 import {
@@ -52,7 +52,6 @@ function svgEl(tag, className, attrs) {
   return node;
 }
 
-const settled = animation => (animation ? animation.finished.catch(() => {}) : Promise.resolve());
 const ms = seconds => Math.round(seconds * 1000);
 
 /** motion `initial` → `animate` on one element (skipped when `instant`). */
@@ -870,7 +869,6 @@ export function createMonthBloom(ctx, initialProps) {
     syncTwins(layout, dimmed);
     followFocus();
 
-
     // Another month of the map: the counter blot and the compass label follow it.
     if (!first && lastMonth !== props.monthKey) {
       blot.update({ color: counterBlot(info.tone) });
@@ -880,7 +878,6 @@ export function createMonthBloom(ctx, initialProps) {
     lastDimmed = dimmed;
     if (first) mounted = true;
   }
-
 
   // Static scaffolding and entrance animations of the decorative layers.
   derive();

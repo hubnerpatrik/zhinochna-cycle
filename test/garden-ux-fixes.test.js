@@ -89,12 +89,12 @@ test('focus returns to a redrawn twin of the control that opened an editor (U6)'
   assert.equal(redrawnTwin(null, doc), null);
 });
 
-test('saving a day, ending a chart tool and deleting a map keep the keyboard focus on the page (U6)', () => {
+// Deleting a map keeps the focus on the page too: tested on behaviour in map-actions.test.js.
+test('saving a day and ending a chart tool keep the keyboard focus on the page (U6)', () => {
   const page = read('garden/spring/day-parchment.js');
   assert.match(page, /v\.status\.focus\(\{ preventScroll: true \}\)/);
   const chart = read('garden/chart/chart-scene.js');
   assert.match(chart, /\[data-tool="\$\{endedTool\}"\]/);
-  assert.match(read('garden/spring/stage.js'), /nav\.setFocusMap\(focusKey\);\n\s*\/\/[^\n]*\n\s*focusScene\(nav\.get\(\)\.scene\)/);
 });
 
 test('names start with the words on screen; the header comes first; an empty map name says why (U9, U13, U14)', () => {

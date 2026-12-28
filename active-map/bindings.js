@@ -33,7 +33,6 @@ import {
   openCervixModal,
   openDayInfoModal,
   openFertileRangeModal,
-  openMarkersModal,
   openModal,
   openMucusModal,
   openOtherModal,
@@ -50,7 +49,6 @@ import {
   showMessage,
   syncMeasurementTimeUI,
   syncTempFactorsUI,
-  syncModalUI,
   syncMucusModalUI,
 } from "../ui.js";
 

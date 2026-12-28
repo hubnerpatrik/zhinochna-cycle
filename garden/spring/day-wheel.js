@@ -13,13 +13,10 @@ import { wheelBox, wheelTurn } from './day-wheel-model.js';
 import { monthInfo, monthPetals } from './garden-model.js';
 import { createGerbera } from './gerbera.js';
 import { petalAngle } from './geometry.js';
-import { EASE_OUT, REDUCED, SPRING_PLUCK, animateTo, prefersReducedMotion, setTo, tween } from './motion.js';
+import { EASE_OUT, REDUCED, SPRING_PLUCK, animateTo, prefersReducedMotion, setTo, tween, settled } from './motion.js';
 
 const px = value => `${Math.round(value)}px`;
 const TWIN_AT = 62; // flower units from the hub to the centre of a petal's hit box
-
-/** Resolves when an animation ends (or at once when nothing ran). */
-const done = animation => (animation ? animation.finished.catch(() => {}) : Promise.resolve());
 
 export function createDayWheel({ onPick }) {
   const el = h('div', 'gs-day-wheel');
@@ -155,7 +152,7 @@ export function createDayWheel({ onPick }) {
     if (el.hidden) return Promise.resolve();
     const reduce = prefersReducedMotion();
     caption.style.opacity = '0';
-    return done(animateTo(turner, reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9, rotate: state.turn - 24 }, transition));
+    return settled(animateTo(turner, reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9, rotate: state.turn - 24 }, transition));
   }
 
   return { el, update, leave };

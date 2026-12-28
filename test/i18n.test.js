@@ -110,3 +110,18 @@ test('Slovak copy uses ťuknutie for taps and cs/sk copy addresses the user info
   const formal = /\b(Vyberte|Uložte|Přidejte|Pridajte|Potvrďte|Přetáhněte|Potiahnite)\b/;
   assert.deepEqual(all.flatMap(([cs, sk]) => [cs, sk]).filter(text => formal.test(text)), []);
 });
+
+test('recorded day counts use the plural forms of each language', () => {
+  const previous = getLanguage();
+  const expected = {
+    en: ['1 recorded day', '3 recorded days', '5 recorded days'],
+    cs: ['1 zaznamenaný den', '3 zaznamenané dny', '5 zaznamenaných dní'],
+    sk: ['1 zaznamenaný deň', '3 zaznamenané dni', '5 zaznamenaných dní'],
+    uk: ['1 записаний день', '3 записані дні', '5 записаних днів'],
+  };
+  for (const [language, labels] of Object.entries(expected)) {
+    setLanguage(language);
+    assert.deepEqual([t('1 recorded day'), t('3 recorded days'), t('5 recorded days')], labels, language);
+  }
+  setLanguage(previous);
+});

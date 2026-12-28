@@ -1,15 +1,15 @@
 // garden/spring/garden-model.js — pure derivations from records: petals, month summaries, cycle days.
 // ─────────────────────────────────────────────
-// Mirrors cycle-model.js: a cycle starts on a recorded menstruation day whose previous day
-// is not menstruation. Nothing here predicts or scores anything.
+// Cycle starts and cycle days come from cycle-model.js, so both looks and every export
+// number the days the same way. Nothing here predicts or scores anything.
 
 import {
-  addDays, addMonths, dayDifference, dayKeysOfMonth, daysInMonth, longDateLabel, monthKeyOf, monthLabel,
+  addDays, addMonths, dayKeysOfMonth, daysInMonth, longDateLabel, monthKeyOf,
   MONTHS_NOMINATIVE, parseMonthKey, todayKey, weekdayIndex,
 } from './dates.js';
-import { getLanguage, getLocale, t } from '../../i18n.js';
+import { t } from '../../i18n.js';
 import { monthTone } from './palette.js';
-
+import { cycleDayOf, cycleStarts } from '../../cycle-model.js';
 
 /** Repo-only fields (chart annotations) that do not make a day "recorded" in the garden. */
 const NON_RECORD_FIELDS = new Set(['markers', 'markerColor', 'crossedRows', 'crossedChartTemps']);
@@ -18,20 +18,7 @@ export function hasRecord(entry) {
   return Boolean(entry) && Object.keys(entry).some(field => !NON_RECORD_FIELDS.has(field));
 }
 
-export function cycleStarts(entries) {
-  return Object.keys(entries)
-    .sort()
-    .filter(key => entries[key]?.bleeding === 'menstruation' && entries[addDays(key, -1)]?.bleeding !== 'menstruation');
-}
-
-export function cycleDayOf(dateKey, starts) {
-  let last = null;
-  for (const s of starts) {
-    if (s <= dateKey) last = s;
-    else break;
-  }
-  return last ? dayDifference(dateKey, last) + 1 : null;
-}
+export { cycleDayOf, cycleStarts };
 
 const BLEEDING_LABEL = Object.freeze({ menstruation: 'period', spotting: 'spotting', none: '' });
 
@@ -114,17 +101,8 @@ export function monthInfo(monthKey, entries, today = todayKey()) {
 
 /** "1 recorded day", "3 recorded days", "5 recorded days" with the language's plural forms. */
 export function recordedDaysLabel(count) {
-  const forms = RECORDED_DAYS[getLanguage()] ?? RECORDED_DAYS.en;
-  const category = new Intl.PluralRules(getLocale()).select(count);
-  return `${count} ${forms[category] ?? forms.other}`;
+  return t(`${count} recorded ${count === 1 ? 'day' : 'days'}`);
 }
-
-const RECORDED_DAYS = Object.freeze({
-  en: { one: 'recorded day', other: 'recorded days' },
-  cs: { one: 'zaznamenaný den', few: 'zaznamenané dny', many: 'zaznamenaného dne', other: 'zaznamenaných dní' },
-  sk: { one: 'zaznamenaný deň', few: 'zaznamenané dni', many: 'zaznamenaného dňa', other: 'zaznamenaných dní' },
-  uk: { one: 'записаний день', few: 'записані дні', many: 'записаних днів', other: 'записаного дня' },
-});
 
 // ── maps ──────────────────────────────────────────────────────────────────
 // The garden line holds the person's maps (independent of the calendar), oldest first,

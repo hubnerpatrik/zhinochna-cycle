@@ -19,13 +19,13 @@ import { addDays, dateLabel, longDateLabel, monthKeyOf, MONTHS_NOMINATIVE, parse
 import { buildEntry, draftKey, isEmptyEntry, lastTempBefore, parseTemp, toDraft } from './day-draft.js';
 import { confirmDialog, showToast } from './day-dialogs.js';
 import { h, icon, nextId, svg } from './day-dom.js';
-import { createDayForm, holdClosed, slideIn } from './day-form.js';
+import { createDayForm } from './day-form.js';
 import { createEmblemRing, createRestingPetal, createTape } from './day-petal.js';
 import { createDayWheel } from './day-wheel.js';
 import { cycleDayOf, cycleStarts, monthInfo } from './garden-model.js';
 import {
   BACK_SPEED, EASE_OUT, EASE_WIPE, REDUCED, SPRING_PAPER, SPRING_SNAP, SPRING_STAMP,
-  animateTo, drawPath, prefersReducedMotion, setPathLength, setTo, tween,
+  animateTo, drawPath, prefersReducedMotion, setPathLength, setTo, tween, settled,
 } from './motion.js';
 import { PAPER_DEEP, TONE_COLORS } from './palette.js';
 import { clearEntry, readEntry, saveEntry } from './records.js';
@@ -75,9 +75,6 @@ function capsButton({ label, ariaLabel, iconName, iconAfter = false, className =
 }
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-
-/** Resolves when an animation ends (or at once when nothing ran). */
-const done = animation => (animation ? animation.finished.catch(() => {}) : Promise.resolve());
 
 /* ── The page ─────────────────────────────────────────────────────────── */
 
@@ -245,7 +242,7 @@ export function createDayParchment(ctx, initialProps) {
     const ring = h('span', `gs-day-pulse${v.compact ? ' gs-day-pulse--round' : ''}`, { 'aria-hidden': 'true' });
     v.slot.append(ring);
     setTo(ring, { scale: 0.6, opacity: 1 });
-    done(animateTo(ring, { scale: 1.5, opacity: 0 }, tween(700, EASE_OUT))).then(() => ring.remove());
+    settled(animateTo(ring, { scale: 1.5, opacity: 0 }, tween(700, EASE_OUT))).then(() => ring.remove());
   }
 
   /* Building the view ------------------------------------------------- */
@@ -637,7 +634,7 @@ export function createDayParchment(ctx, initialProps) {
     if (!v) return Promise.resolve();
     const reduce = prefersReducedMotion();
     const out = [];
-    const exit = (el, target, transition) => { if (el) out.push(done(animateTo(el, target, transition))); };
+    const exit = (el, target, transition) => { if (el) out.push(settled(animateTo(el, target, transition))); };
     const gone = { opacity: 0 };
 
     exit(v.veil, gone, reduce ? REDUCED : tween(300 * BACK_SPEED, EASE_OUT));

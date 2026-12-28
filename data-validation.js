@@ -27,7 +27,7 @@ const VALID_ENTRY_FIELDS = new Set([
   // Accepted only so backups created by earlier 0.10.x releases remain importable.
   "discharge", "marker", "markerPointType", "manualCoverline", "coverlineStart",
 ]);
-const ENTRY_ENUMS = Object.freeze({
+export const ENTRY_ENUMS = Object.freeze({
   tempFactors: new Set(["", ...Object.keys(TEMP_FACTORS)]),
   bleeding: new Set(["none", "spotting", "menstruation"]),
   bleedingIntensity: new Set(["", "heavy", "medium", "light", "spotting"]),

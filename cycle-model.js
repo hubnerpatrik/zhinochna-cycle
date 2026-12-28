@@ -15,6 +15,12 @@ export function cycleStarts(entries = {}) {
     && entries[previousDayKey(key)]?.bleeding !== 'menstruation');
 }
 
+/** 1-based day within the cycle for sorted `starts`; null before the first start. */
+export function cycleDayOf(key, starts) {
+  const start = starts.findLast(candidate => candidate <= key);
+  return start ? dayNumber(key) - dayNumber(start) + 1 : null;
+}
+
 /**
  * Answers cycle questions for one map. Fertile days come from each day's
  * `isFertile` flag and from the legacy fertile range that older maps store;
@@ -29,8 +35,7 @@ export function cycleModel({ entries = {}, fertileRange = null } = {}) {
     starts,
     /** 1-based day within the cycle; null before the first cycle start. */
     cycleDay(key) {
-      const index = startIndex(key);
-      return index < 0 ? null : dayNumber(key) - dayNumber(starts[index]) + 1;
+      return cycleDayOf(key, starts);
     },
     /** Stable ID such as "cycle-2"; days before the first start belong to "cycle-1". */
     cycleId(key) {

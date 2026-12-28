@@ -14,10 +14,12 @@
     "preview": "vite preview",
     "test": "node --test test/*.test.js",
     "e2e": "node --test --test-concurrency=1 e2e/*.e2e.js",
-    "lint": "node scripts/check-js.js",
+    "lint": "node scripts/check-js.js && eslint .",
     "check": "npm run lint && npm test && npm run build"
   },
   "devDependencies": {
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "playwright": "1.63.0",
     "vite": "^8.0.12"
   },

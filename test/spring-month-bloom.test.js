@@ -46,3 +46,20 @@ test('factsOf lists records in order and noteOf trims', () => {
   assert.equal(noteOf({ other: 'abcdefghij' }, 5), 'abcd…');
   assert.equal(noteOf({}, 5), null);
 });
+
+test('the month record list names every stored mucus, cervix and bleeding value', async () => {
+  const { OBSERVATION_LABELS } = await import('../ui/observation-labels.js');
+  const { BLEEDING_LABELS } = await import('../ui/bleeding-icons.js');
+  const glyphFor = { sensation: 'mucus', consistency: 'mucus', cervixFirmness: 'cervix', cervixHeight: 'cervix', cervixOpenness: 'cervix' };
+  for (const [field, glyph] of Object.entries(glyphFor)) {
+    for (const value of Object.keys(OBSERVATION_LABELS[field]).filter(Boolean)) {
+      const row = factsOf({ [field]: value }).find(fact => fact.glyph === glyph);
+      assert.ok(row?.text, `${field}=${value} has a row`);
+      assert.notEqual(row.text, 'noted', `${field}=${value} is named, not just noted`);
+    }
+  }
+  for (const intensity of Object.keys(BLEEDING_LABELS)) {
+    const row = factsOf({ bleeding: 'menstruation', bleedingIntensity: intensity }).find(fact => fact.glyph === 'menstruation');
+    assert.match(row.text, /· \S/, `intensity ${intensity} is named`);
+  }
+});

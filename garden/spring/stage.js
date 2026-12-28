@@ -34,6 +34,7 @@ import {
   renameGardenMap, reopenGardenMap, restoreGardenMap,
 } from './records.js';
 import { openMapMenu, openMapSheet } from './map-dialogs.js';
+import { createMapActions } from './map-actions.js';
 import { confirmDialog, showToast } from './day-dialogs.js';
 import { createSyncNote } from './sync-note.js';
 import { installSelectMenus } from './select-menu.js';
@@ -180,119 +181,26 @@ export function createSpringStage({
   const accentOf = month => TONE_COLORS[monthInfo(month, entries).tone].accent;
 
   // ── maps ──
-  /**
-   * Plucks a map's flower on the month its garden head shows; another map becomes the active one.
-   * A closed map is reopened only after the visitor says so (classic My Maps labels it "Reopen").
-   */
-  async function openMap(id) {
-    const map = maps.find(m => m.id === id);
-    if (!map) return;
-    if (map.status === 'closed' && id !== mapId) {
-      const reopen = await confirmDialog({
-        title: 'Reopen this map?',
-        description: t('The map is closed. Reopening makes it your active map again.'),
-        confirmLabel: 'Reopen',
-      });
-      if (!reopen) return;
-    }
-    const { monthKey } = mapInfo(map, { activeMapId: mapId });
-    if (id !== mapId) {
-      onOpenMap?.(id);
-      refresh();
-      if (mapId !== id) return;
-    }
-    nav.pluckMap(id, monthKey);
-  }
-
-  async function addMap() {
-    const result = await openMapSheet({ mode: 'create' });
-    if (!result) return;
-    const created = createGardenMap(result.name, result.settings);
-    if (!created) { showToast(stage, 'Changes could not be saved. Please try again.', { error: true }); return; }
-    onOpenMap?.(created.id);
-    refresh();
-    nav.setFocusMap(created.id);
-    focusAfterStep();
-    showToast(stage, 'Map created ✓');
-  }
-
-  const UNDO_MS = 10000; // as the classic undo toast: long enough to notice and change your mind
-  const saveFailed = () => showToast(stage, 'Changes could not be saved. Please try again.', { error: true });
-
-  async function renameMapById(id) {
-    const map = maps.find(m => m.id === id);
-    if (!map) return;
-    const result = await openMapSheet({ mode: 'rename', name: map.name });
-    if (!result) return;
-    if (!renameGardenMap(map.id, result.name)) { saveFailed(); return; }
-    refresh();
-    showToast(stage, 'Map renamed ✓');
-  }
-
-  /**
-   * A map's menu: from the month panel's "Edit" (the open map) or from the bubble over a flower in
-   * the garden (any map). Rename and Delete fit every map; Close only the active one, because
-   * closing is what the app does to its active map (a closed map reopens when its flower is opened).
-   */
-  async function editMap(id = mapId) {
-    const map = maps.find(m => m.id === id);
-    if (!map) return;
-    const actions = id === mapId && map.status !== 'closed' ? ['rename', 'close', 'delete'] : ['rename', 'delete'];
-    const action = await openMapMenu({ name: mapName(map), actions });
-    if (action === 'rename') await renameMapById(map.id);
-    else if (action === 'close') closeMap(map.id);
-    else if (action === 'delete') deleteMap(map.id);
-  }
-
-  /**
-   * Back to the garden line, where the map's flower (or its neighbour) has the focus. The app leaves
-   * the map's route only when the map that went was the active one.
-   */
-  function leaveMap(focusKey, wasActive = true) {
-    if (wasActive) onLeaveMap?.();
-    refresh();
-    nav.setFocusMap(focusKey);
-    // The map's menu (and its opener) are gone: the flower that took the focus gets it for real.
-    focusScene(nav.get().scene);
-  }
-
-
-  // Closing and deleting are not confirmed up front (classic My Maps deletes the same way):
-  // each is done at once and undone from its toast. A closed map stays in the line, tagged Closed.
-  function closeMap(id) {
-    if (!closeGardenMap(id)) { saveFailed(); return; }
-    leaveMap(id);
-    showToast(stage, 'Map closed', {
-      duration: UNDO_MS,
-      action: { label: 'Undo', onClick: () => {
-        if (!reopenGardenMap(id)) { saveFailed(); return; }
-        onOpenMap?.(id);
-        refresh();
-        showToast(stage, 'Map reopened ✓');
-      } },
-    });
-  }
-
-  function deleteMap(id) {
-    const keys = maps.map(m => m.id);
-    const at = keys.indexOf(id);
-    const wasActive = id === mapId;
-    const snapshot = deleteGardenMap(id);
-    if (!snapshot) { saveFailed(); return; }
-    // The flower before it takes the focus; the first map hands it to the next one, the last to the plus.
-    leaveMap(keys[at - 1] ?? keys[at + 1] ?? ADD_MAP_KEY, wasActive);
-    showToast(stage, 'Map deleted', {
-      duration: UNDO_MS,
-      action: { label: 'Undo', onClick: () => {
-        if (!restoreGardenMap(snapshot)) { saveFailed(); return; }
-        if (activeMapId() === id) onOpenMap?.(id);
-        refresh();
-        nav.setFocusMap(id);
-        focusScene(nav.get().scene);
-        showToast(stage, 'Map restored ✓');
-      } },
-    });
-  }
+  const { openMap, addMap, editMap } = createMapActions({
+    maps: () => maps,
+    mapId: () => mapId,
+    records: {
+      activeMapId, createGardenMap, renameGardenMap, closeGardenMap, reopenGardenMap, deleteGardenMap, restoreGardenMap,
+    },
+    ui: {
+      confirm: confirmDialog,
+      toast: (message, options) => showToast(stage, message, options),
+      mapSheet: openMapSheet,
+      mapMenu: openMapMenu,
+    },
+    nav,
+    refresh: () => refresh(),
+    focusScene: scene => focusScene(scene),
+    focusAfterStep: () => focusAfterStep(),
+    onOpenMap,
+    onLeaveMap,
+    t,
+  });
 
   // ── petal → page ──
   // The petal stays on the flower (Patrik, 2026-12-21): the page pins its own copy to the card.

@@ -1,4 +1,4 @@
-import { setText, setDateText, setTranslatedAttribute } from '../i18n.js';
+import { setDateText, setTranslatedAttribute } from '../i18n.js';
 import { store } from "../store.js";
 import { formatDateKey, getDaysInMonth, parseDateKey, getElementById } from "../core.js";
 import { LAST_MONTH_INDEX } from '../date-utils.js';

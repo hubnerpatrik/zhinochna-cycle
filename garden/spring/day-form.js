@@ -9,7 +9,9 @@
 import { t } from '../../i18n.js';
 import { createSkewTag } from './atl.js';
 import { createUnderline, underlineState } from './underline.js';
-import { getTimeAdjustment } from '../../core.js';
+import { TEMP_FACTORS, getTimeAdjustment } from '../../core.js';
+import { BLEEDING_LABELS } from '../../ui/bleeding-icons.js';
+import { OBSERVATION_LABELS } from '../../ui/observation-labels.js';
 import { NOTE_MAX, bleedingForIntensity, formatTempText, parseTemp, stepTemp } from './day-draft.js';
 import { h, nextId } from './day-dom.js';
 import { REDUCED, SPRING_SNAP, animateTo, prefersReducedMotion, setTo } from './motion.js';
@@ -17,18 +19,17 @@ import { createTimePicker } from './time-picker.js';
 import { createWheelStepper } from '../../ui/wheel-step.js';
 
 const FACTOR_NONE = '__none';
-const FACTORS = [
-  [FACTOR_NONE, 'None'], ['alcohol', 'Alcohol'], ['travel', 'Travel'], ['stress', 'Stress'], ['medication', 'Medication'],
-  ['illness', 'Illness'], ['restlessSleep', 'Restless sleep'], ['newThermometer', 'New thermometer'],
-  ['physicalActivity', 'Physical activity'], ['other', 'Other'],
-];
-const INTENSITY = [['heavy', 'Heavy'], ['medium', 'Moderate'], ['light', 'Light'], ['spotting', 'Spotting']];
-const SENSATION = [['dry', 'Dry'], ['moist', 'Moist'], ['wet', 'Wet']];
-const CONSISTENCY = [['creamy', 'Creamy'], ['slightlyStretchy', 'Slightly stretchy'], ['stretchy', 'Stretchy']];
-const COLOR = [['white', 'White'], ['whiteTranslucent', 'White-translucent'], ['translucent', 'Translucent'], ['other', 'Other']];
-const FIRMNESS = [['hard', 'Hard'], ['soft', 'Soft']];
-const HEIGHT = [['low', 'Low'], ['medium', 'Middle'], ['high', 'High']];
-const OPENNESS = [['closed', 'Closed'], ['medium', 'Medium'], ['open', 'Open']];
+// Options come from the shared label lists (classic day info, exports), so a new value in the
+// data model shows up in both looks. `[value, English label]`, empty "none" left out.
+const optionsOf = labels => Object.entries(labels).filter(([value]) => value !== '');
+const FACTORS = [[FACTOR_NONE, 'None'], ...optionsOf(TEMP_FACTORS)];
+const INTENSITY = optionsOf(BLEEDING_LABELS);
+const SENSATION = optionsOf(OBSERVATION_LABELS.sensation);
+const CONSISTENCY = optionsOf(OBSERVATION_LABELS.consistency);
+const COLOR = optionsOf(OBSERVATION_LABELS.color);
+const FIRMNESS = optionsOf(OBSERVATION_LABELS.cervixFirmness);
+const HEIGHT = optionsOf(OBSERVATION_LABELS.cervixHeight);
+const OPENNESS = optionsOf(OBSERVATION_LABELS.cervixOpenness);
 
 /* ── Entrance motion shared with the page ─────────────────────────────── */
 
