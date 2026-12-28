@@ -113,10 +113,86 @@ function toCss(el, target) {
   return css;
 }
 
+const starts = new WeakMap(); // Animation → { from, to } inline values, when motion wrote every start value
+const NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
+const shape = value => value.replace(NUMBER, '#');
+/** `none` is a skew of 0 (toCss writes either `none` or `skewX(…)`). */
+const asSkew = (value, other) => (value === 'none' && other.startsWith('skewX(') ? 'skewX(0deg)' : value);
+/** The browser reads `translate: 4px 0px` back as `4px`: give it its second length again. */
+const asPair = value => (value.trim().includes(' ') ? value : `${value} 0px`);
+const round = n => String(Math.round(n * 1e4) / 1e4);
+
+/** The inline values `progress` (eased, as the animation reports it) of the way from → to, or null. */
+function poseBetween(from, to, progress) {
+  if (typeof progress !== 'number') return null;
+  const pose = {};
+  for (const [key, end] of Object.entries(to)) {
+    const begin = from[key];
+    if (!begin) return null; // came from the stylesheet: only the browser knows it
+    if (begin === end) { pose[key] = end; continue; }
+    const pair = key === 'translate';
+    const a = pair ? asPair(begin) : asSkew(begin, end);
+    const b = pair ? asPair(end) : asSkew(end, begin);
+    if (shape(a) !== shape(b)) return null;
+    const ends = b.match(NUMBER);
+    let i = 0;
+    pose[key] = a.replace(NUMBER, n => round(Number(n) + (Number(ends[i++]) - Number(n)) * progress));
+  }
+  return pose;
+}
+
+/**
+ * Stops an animation where it is. The pose is worked out from its progress when motion wrote every
+ * start value; commitStyles() would recalculate the styles of the whole document to read it back.
+ */
 function settle(el, animation) {
-  try { animation.commitStyles(); } catch { /* not rendered: nothing to keep */ }
+  const run = starts.get(animation);
+  const pose = run ? poseBetween(run.from, run.to, animation.effect?.getComputedTiming?.().progress) : null;
+  if (pose) Object.assign(el.style, pose);
+  else { try { animation.commitStyles(); } catch { /* not rendered: nothing to keep */ } }
   animation.cancel();
   if (running.get(el) === animation) running.delete(el);
+}
+
+/**
+ * A finished animation ends exactly on its keyframe: write those values instead of commitStyles(),
+ * which recalculates the styles of the whole document to read them back (many times per hover).
+ */
+function land(el, animation, css) {
+  Object.assign(el.style, css);
+  animation.cancel();
+  if (running.get(el) === animation) running.delete(el);
+}
+
+// ─── retargetable single-property animation ───
+
+const propRuns = new WeakMap(); // el → [{ prop, animation, from, to }]
+
+/**
+ * Animates one CSS property to `value`, independently of the element's other properties.
+ * A run of the same property is retargeted from where it is: from its progress when the start
+ * value was written inline, otherwise read back with commitStyles() (a whole-document recalc).
+ */
+export function animateProp(el, prop, value, { duration, easing, delay = 0 }) {
+  const runs = propRuns.get(el) || [];
+  for (const run of runs) {
+    if (run.prop !== prop) continue;
+    const pose = poseBetween({ [prop]: run.from }, { [prop]: run.to }, run.animation.effect?.getComputedTiming?.().progress);
+    if (pose) el.style[prop] = pose[prop];
+    else { try { run.animation.commitStyles(); } catch { /* not rendered: nothing to keep */ } }
+    run.animation.cancel();
+  }
+  const rest = runs.filter(run => run.prop !== prop);
+  propRuns.set(el, rest);
+  if (typeof el.animate !== 'function') { el.style[prop] = value; return Promise.resolve(); }
+  const animation = el.animate([{ [prop]: value }], { duration, easing, delay, fill: 'both' });
+  const entry = { prop, animation, from: el.style[prop] || '', to: value };
+  rest.push(entry);
+  return animation.finished.then(() => {
+    el.style[prop] = value; // the end pose is the keyframe itself
+    animation.cancel();
+    propRuns.set(el, (propRuns.get(el) || []).filter(run => run !== entry));
+  }, () => {});
 }
 
 /** Stops a running animateTo() where it is. */
@@ -152,9 +228,11 @@ export function animateTo(el, target, transition = SPRING_SNAP, { delay = 0, red
 
 function startAnimation(el, css, transition, delay) {
   if (typeof el.animate !== 'function') { Object.assign(el.style, css); return null; }
+  const from = Object.fromEntries(Object.keys(css).map(key => [key, el.style[key] ?? '']));
   const animation = el.animate([css], { duration: transition.duration, easing: transition.easing, delay, fill: 'both' });
+  starts.set(animation, { from, to: css });
   running.set(el, animation);
-  animation.finished.then(() => settle(el, animation), () => {});
+  animation.finished.then(() => land(el, animation, css), () => {});
   return animation;
 }
 

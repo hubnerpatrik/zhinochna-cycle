@@ -68,10 +68,13 @@ const WASH = [...Array(5).fill('crimson'), ...Array(4).fill('sakura'), ...Array(
 /** The hero: a full gerbera inside the astrolabe, the motto running round the rim. */
 function flower(parent) {
   const host = el('div', 'ga-bloom', parent);
-  const art = svg('svg', { viewBox: '-200 -200 400 400' }, host);
+  // Each turning part is its own <svg> over the others: turning a whole drawing is composited,
+  // turning a group inside one repaints the whole astrolabe every frame (2026-12-27 audit).
+  const art = el('div', 'ga-bloom-art', host);
+  const VIEW = '-200 -200 400 400';
 
   // Astrolabe: tick rim with roman numerals and the motto on a circle; turns slowly.
-  const outer = svg('g', { class: 'ga-ring-outer' }, art);
+  const outer = svg('svg', { viewBox: VIEW, class: 'ga-layer ga-ring-outer' }, art);
   svg('circle', { r: 196, class: 'ga-ring-line' }, outer);
   svg('circle', { r: 184, class: 'ga-ring-line' }, outer);
   for (let i = 0; i < 120; i += 1) {
@@ -92,7 +95,7 @@ function flower(parent) {
   const rimText = svg('text', { class: 'ga-rim-text' }, outer);
   const rimPath = svg('textPath', { href: '#ga-rim', startOffset: '0' }, rimText);
 
-  const inner = svg('g', { class: 'ga-ring-inner' }, art);
+  const inner = svg('svg', { viewBox: VIEW, class: 'ga-layer ga-ring-inner' }, art);
   svg('circle', { r: 132, class: 'ga-ring-line is-dashed' }, inner);
   // The cross hairs stop short of the petal tips, so no line runs through the flower.
   for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -103,8 +106,9 @@ function flower(parent) {
 
   // The flower, a simple line drawing (Patrik): 28 outlined petals unfurl from the hub, then the whole
   // head turns very slowly. Nothing is filled, so the paper shows through and nothing is drawn inside.
-  const head = svg('g', { class: 'ga-head' }, art);
-  const turn = svg('g', { transform: 'scale(1.22)' }, svg('g', { class: 'ga-head-turn' }, head));
+  // .ga-head carries the arrival spin and the sign-in exit; its drawing carries the slow turn.
+  const head = el('div', 'ga-head', art);
+  const turn = svg('g', { transform: 'scale(1.22)' }, svg('svg', { viewBox: VIEW, class: 'ga-layer ga-head-turn' }, head));
   // Each petal also carries a hidden wash of colour that the way in fills (playExit).
   const d = petalPath();
   for (let i = 0; i < PETALS; i += 1) {

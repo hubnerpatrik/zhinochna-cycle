@@ -218,7 +218,8 @@ test('the spring chart page hands the chart scene to its module and keeps no cla
   const page = read('garden/spring/chart-page.js');
   assert.match(page, /createChartScene\(/);
   assert.match(page, /scene\.show\(/);
-  assert.match(page, /scene\.hide\(\)/);
+  assert.match(page, /scene\.destroy\(\)/, 'leaving hides the scene for good (destroy() hides it first)');
+  assert.match(read('garden/chart/chart-scene.js'), /destroy\(\) \{\s*this\.hide\(\);/);
   assert.match(page, /scene\.cancelTool\(\)/);
   assert.doesNotMatch(page, /setChartThemeSource|map-scroll|action-toast/);
   assert.doesNotMatch(read('chart-palette.js'), /themeSource|refreshChartTheme/, 'the classic palette has no variant hook');

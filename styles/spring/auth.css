@@ -66,7 +66,10 @@ html.theme-d body.ga-armed > .ga-look {
   width: var(--ga-size); height: var(--ga-size); color: var(--a-ink);
 }
 /* The view box is centred on the hub, and a view-box reference box starts at the user origin (0 0). */
-.ga-ring-outer, .ga-ring-inner, .ga-needle-set, .ga-head, .ga-head-turn, .ga-unfurl { transform-box: view-box; transform-origin: 0 0; }
+.ga-needle-set, .ga-unfurl { transform-box: view-box; transform-origin: 0 0; }
+/* The turning parts are whole drawings stacked in the bloom (composited turns), centred on the hub. */
+.ga-bloom-art, .ga-head, .ga-bloom .ga-layer { position: absolute; inset: 0; }
+.ga-ring-outer, .ga-ring-inner, .ga-head, .ga-head-turn { transform-origin: 50% 50%; }
 /* Wide screens: towards the form, between the title and the plate; phones: out to the left of the flower. */
 .ga-needle-set { transform: rotate(var(--ga-needle, 78deg)); }
 .ga-ring-line { fill: none; stroke: currentColor; stroke-opacity: 0.42; stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -376,7 +379,7 @@ html.theme-d body.ga-arriving .ga-letter { animation: ga-scatter 340ms var(--a-p
 .ga-scatter-3 { --sx: 0.5em; --sy: -0.3em; --sr: -18deg; --ga-delay: 200ms; }
 .ga-scatter-4 { --sx: -0.4em; --sy: 0.5em; --sr: 30deg; --ga-delay: 135ms; }
 .ga-scatter-5 { --sx: 0.7em; --sy: 0.4em; --sr: -36deg; --ga-delay: 185ms; }
-html.theme-d body.ga-arriving .ga-bloom svg { animation: ga-ring-in 620ms var(--a-punch) both; }
+html.theme-d body.ga-arriving .ga-bloom-art { animation: ga-ring-in 620ms var(--a-punch) both; }
 html.theme-d body.ga-arriving .ga-head { animation: ga-spin-in 560ms var(--a-punch) 40ms both; }
 html.theme-d body.ga-arriving .ga-unfurl { animation: ga-unfurl 380ms var(--a-punch) 120ms both; }
 html.theme-d body.ga-arriving .ga-unfurl-1 { animation-delay: 170ms; }

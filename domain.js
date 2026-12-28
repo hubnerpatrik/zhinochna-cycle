@@ -76,11 +76,12 @@ function buildColumn(key, index, model, mapProfile) {
  * computed layout positions and cycle metadata.
  * Consumed by all render functions each cycle.
  */
-export function buildColumns() {
+/** Columns of every day of the active map; pass `model` when the caller already built it. */
+export function buildColumns(model = null) {
   const keys = Object.keys(store.entries).sort();
   if (!keys.length) return [];
 
-  const model = activeCycleModel();
+  model ??= activeCycleModel();
   const mapProfile = store.getActiveMapProfile();
 
   const dates = [];

@@ -151,19 +151,24 @@ export function createChartScene({ document = globalThis.document, parent, getHo
 
   // ─── drawing ───
 
+  // The stored record of the open map, for its name, status and cycle notes. The store's getActiveMap()
+  // would normalise every day of the map on each draw (~25 ms per cycle step with five years of days).
+  const activeMapRecord = () => store.maps?.[store.activeMapId] ?? null;
+
   /** Picks the cycle shown and its columns. A cycle whose start was removed falls back to the one holding that day. */
   function pickColumns() {
     const model = activeCycleModel();
-    const all = buildColumns();
+    const all = buildColumns(model);
     starts = model.starts;
     runs = cycleRuns(all, starts);
     run = pickRun(runs, cycle, month);
     columns = run ? cycleColumns(all, runs, run, model) : monthColumns(month, model);
   }
 
-  function draw() {
+  /** Redraws the page; `picked` when the caller has just run pickColumns() (show). */
+  function draw({ picked = false } = {}) {
     if (!shown || !month) return;
-    pickColumns();
+    if (!picked) pickColumns();
     const coverline = getCycleCoverlineValues();
     const crossDraft = tool === 'cross' ? store.crossCellDraft : null;
     const range = temperatureRange(rangeValues(columns, store.entries, coverline, crossDraft));
@@ -305,7 +310,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
   }
 
   function drawFoot() {
-    const map = store.getActiveMap();
+    const map = activeMapRecord();
     const summary = $('.dc-summary');
     const info = $('.dc-info');
     if (!map) { summary.innerHTML = ''; info.innerHTML = ''; return; }
@@ -363,7 +368,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       return;
     }
     dock.classList.remove('is-prompt');
-    const closed = store.getActiveMap()?.status === 'closed';
+    const closed = activeMapRecord()?.status === 'closed';
     dock.innerHTML = `${TOOLS.map(([id, label, icon]) => `<button type="button" class="dc-tool" data-tool="${id}" aria-label="${escapeHtml(t(label))}">${interfaceIcon(icon)}<span class="dc-tool-label">${escapeHtml(t(label))}</span></button>`).join('<span class="dc-dock-dot" aria-hidden="true">·</span>')}
       <span class="dc-dock-break" aria-hidden="true"></span>
       <span class="dc-zoom">
@@ -671,8 +676,11 @@ export function createChartScene({ document = globalThis.document, parent, getHo
 
   // Past the heading the page slides under the top bar: a paper veil keeps the bar readable.
   root.addEventListener('scroll', () => root.classList.toggle('is-scrolled', root.scrollTop > 24), { passive: true });
-  view.addEventListener('resize', () => { if (shown) { draw(); } });
-  onLanguageChange(() => { if (shown) { draw(); } });
+  // Window and language listeners go with the scene (destroy): each chart visit builds a new one.
+  const listening = new AbortController();
+  const { signal } = listening;
+  view.addEventListener('resize', () => { if (shown) { draw(); } }, { signal });
+  const stopLanguage = onLanguageChange(() => { if (shown) { draw(); } });
 
   return {
     /**
@@ -705,7 +713,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
         enterTimer = view.setTimeout(() => root.classList.remove('is-entering'), ENTER_MS);
         root.scrollTop = 0;
       }
-      draw();
+      draw({ picked: true });
       if (changed) scroll.scrollLeft = 0;
       // The month picked a cycle: note it, so a day opened from here comes back to the same one.
       // A day before the map (see openEarlierDay) stays noted: once written it opens its own run.
@@ -718,6 +726,13 @@ export function createChartScene({ document = globalThis.document, parent, getHo
       shown = false;
       root.hidden = true;
       root.classList.remove('is-entering');
+    },
+    /** Leaves for good: hides and lets go of the window and the language. */
+    destroy() {
+      this.hide();
+      view.clearTimeout(enterTimer);
+      listening.abort();
+      stopLanguage();
     },
     cancelTool,
     get tool() { return tool; },
