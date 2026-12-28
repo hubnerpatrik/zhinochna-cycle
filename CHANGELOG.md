@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): the Markers dialog's three peak types each have their own colour taken from Metaphor: BBT gold, Mucus blue, Cervix flame orange. An unchosen type is a tinted plate with a bar in its colour along the bottom; the chosen one is filled with its colour. The classic look is unchanged.
 - Variant D (`?ui=d`): chart fixes. Reloading the page on the chart no longer ends in “Unable to connect”. Crossing a cell no longer rescales the plot under the pointer, so a second click uncrosses the same cell (coverlines likewise stay where they are dropped until the tool ends). On phones a finger drags a coverline instead of scrolling the page. Starting a chart tool while the chart is scrolled away brings the chart back into view.
 - Variant D (`?ui=d`): sweeping the pointer over the month flower's petals is smoother. A fast sweep redraws the month once a frame, the stem and unchanged texts are no longer rebuilt on every petal, and the flower's hairlines are drawn in a way the browser can reuse while the petals move. Nothing looks different.
 - Variant D (`?ui=d`): the chart's tools work with the keyboard. With the chart focused, Markers opens the selected day's markers on Enter or Space; Cross cells picks a cell with Up and Down and crosses it with Enter or Space (the picked cell is outlined only while you use the keyboard); Coverlines places the line at the selected day with Enter and moves it by 0.05 °C with Up and Down. Screen readers hear the picked cell and the line's height.
