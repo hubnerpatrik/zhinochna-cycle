@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): years on the garden line. Where a new year starts, a small year plate lies on the line between the two maps (it steps aside or hides wherever it would cover a flower, a name or the map's caption), and the timeline names the year. Arrow keys and the wheel meet a wall at the end of a year: the first step bumps softly, the next one crosses with the new year shown big. Choosing a map or a year directly (a click on a flower, the timeline, Home / End, PageUp / PageDown) goes straight there and shows the new year the same way. Nothing is folded away or saved differently.
 - Variant D (`?ui=d`): the chart draws the BBT, mucus and cervix markers in the colours of the Markers dialog's buttons (gold, blue, orange) instead of one teal, a shade deeper in Light mode and lighter in Dark mode so they stay readable.
 - Variant D (`?ui=d`): every map can be downloaded right from its flower, as from its card in classic My Maps. A Download tag hangs beside Edit on the flower (on hover or keyboard focus, on phones on the centred flower), and the map's Edit menu starts with Download map, also inside a map. Both open a short sheet with PDF, Excel and JSON for that map; the active map does not change.
 - Variant D (`?ui=d`): the Markers dialog's three peak types each have their own colour taken from Metaphor: BBT gold, Mucus blue, Cervix flame orange. An unchosen type is a tinted plate with a bar in its colour along the bottom; the chosen one is filled with its colour. The classic look is unchanged.

@@ -167,3 +167,49 @@
 .gs-garden-head:has(.gs-garden-hit:is(:hover, :focus-visible)) .gs-garden-plusdisc { scale: 1.08; }
 .gs-garden-head:has(.gs-garden-hit:is(:hover, :focus-visible)) .gs-garden-plusshadow { translate: 1.5px 1.5px; }
 @media (prefers-reduced-motion: reduce) { .gs-garden-plusrings, .gs-garden-plusdisc, .gs-garden-plusshadow { transition: none; } }
+
+/* ── year stamps: a plate on the strand where a new year starts (garden-scene updateStamp) ── */
+.gs-garden-stamp { pointer-events: none; }
+.gs-garden-stampplate { fill: var(--g-ink); }
+.gs-garden-stampshadow { fill: var(--g-crimson); }
+.gs-garden-stampyear { fill: var(--g-snow); letter-spacing: 0.06em; }
+/* The timeline names the year over the map that starts it, with a hairline before it. */
+.gs-garden-railbtn.starts-year::before {
+  content: ""; position: absolute; left: 0; top: -12px; bottom: 14px; width: 1px;
+  background: color-mix(in srgb, var(--g-ink) 55%, transparent);
+}
+.gs-garden-railbtn .gs-garden-railyear { left: 5px; top: -14px; white-space: nowrap; }
+.gs-garden-railbtn.starts-year:first-of-type::before { display: none; }
+
+/* ── the wall between years: crossing (year-cross.js; Metaphor slash stamp + date stamp) ── */
+.gs-garden-stampbody { transform-box: fill-box; transform-origin: center; }
+.gs-yearcross { position: absolute; inset: 0; overflow: hidden; pointer-events: none; visibility: hidden; }
+.gs-yearcross.is-on { visibility: visible; }
+.gs-yearcross-veil { position: absolute; inset: 0; background: #17131c; opacity: 0; }
+.gs-yearcross-slash {
+  position: absolute; left: 50%; top: 52%; width: 160vmax; height: clamp(8px, 1.4vh, 16px);
+  background: #fffdf8; transform-origin: 0% 50%; opacity: 0;
+}
+.gs-yearcross.is-back .gs-yearcross-slash { transform-origin: 100% 50%; }
+.gs-yearcross-old, .gs-yearcross-stamp { position: absolute; left: 50%; top: 50%; opacity: 0; }
+.gs-yearcross-old {
+  font-family: var(--g-font-display); font-size: clamp(48px, 9vw, 130px); line-height: 1;
+  color: rgb(255 253 248 / 0.55); letter-spacing: 0.02em;
+}
+.gs-yearcross-stamp { display: grid; justify-items: start; }
+.gs-yearcross-label {
+  font-family: var(--g-font-text); font-weight: 700; text-transform: uppercase;
+  font-size: clamp(11px, 1.1vw, 15px); letter-spacing: 0.32em; color: #fffdf8;
+  background: #17131c; padding: 0.3em 0.7em 0.3em 0.8em; margin-left: 0.4em;
+}
+.gs-yearcross-year {
+  position: relative; font-family: var(--g-font-display); line-height: 0.9;
+  font-size: clamp(96px, 19vw, 300px); color: #fffdf8; letter-spacing: 0.01em;
+}
+.gs-yearcross-year::before {
+  content: attr(data-shadow); position: absolute; left: 0.05em; top: 0.05em; z-index: -1; color: #da2149;
+}
+.gs-garden-stamp.is-wall .gs-garden-stampplate { fill: var(--g-crimson); }
+.gs-garden-stamp.is-wall .gs-garden-stampshadow { fill: var(--g-ink); }
+.gs-garden-railyear { transform-origin: left bottom; }
+.gs-garden-railyear.is-wall { color: var(--g-crimson); }

@@ -11,6 +11,10 @@
 //   createGardenScene(ctx, props) → { el, update(props), leave() → Promise }
 //   props: { maps, activeMapId, focusKey, pluckedKey, dimmed, onFocus, onOpen, onAdd, onEditMap, onDownloadMap, viewport }
 //
+// Where a new year starts on the line, a year stamp lies on the strand between its first map and
+// the one before (an ink plate with the year), and the timeline names the year over that map;
+// PageUp / PageDown step by year (stage).
+//
 // A map's own menu (Rename, Close, Delete) hangs on its flower as a small "Edit" bubble (Patrik,
 // 2026-12-23): on desktop it shows while the pointer is on the flower or the flower has the
 // keyboard, and stays a moment so the pointer can reach it; on a phone, which has no hover, it
@@ -20,7 +24,7 @@
 import { getLocale, t } from '../../i18n.js';
 import { escapeHtml } from '../../views/view-utils.js';
 import { formatMonthPeriod } from '../../month-period.js';
-import { ADD_MAP_KEY, mapFlowerLabel, mapFlowers, mapLayoutId, mapName, recordedDaysLabel } from './garden-model.js';
+import { ADD_MAP_KEY, mapFlowerLabel, mapFlowers, mapLayoutId, mapName, recordedDaysLabel, yearMarks } from './garden-model.js';
 import { DIM_SCALE, DIM_SHIFT, depthOpacity, f1, headOpacity, lineLayout, geomAt, headBox, helixPath, stalkShape, tornEnd } from './garden-line.js';
 import {
   BACK_SPEED, EASE_OUT, EASE_WIPE, REDUCED, SPRING_DRIFT, SPRING_SNAP,
@@ -221,6 +225,7 @@ export function createGardenScene(ctx, initialProps) {
 
   // ── per-flower parts ──
   const marks = new Map(); // key → { el }
+  const stamps = new Map(); // year → { el, placed, pos }
   const stalks = new Map();
   const heads = new Map();
   let hoverCap = null; // { key, el }
@@ -262,6 +267,133 @@ export function createGardenScene(ctx, initialProps) {
     else props.onOpen?.(flower.key);
   }
 
+  // ── year stamps ──
+  // A year stamp is a small plate laid on the strand itself, halfway between the last map of a
+  // year and the first of the next: the line reads as an endless calendar. On the line it can
+  // only meet the strand's map names (a name that would reach it is left out), never a flower,
+  // stem or caption; near the caption, at the screen edges or where maps stand too close it is
+  // left out too. Positions are pure geometry (geomAt), so nothing is measured in the DOM.
+  let stampSpecs = new Map(); // tIdx of the year's first map → spec
+  let lineAngle = 0;
+
+  /** Where and how big the stamp of `mark` stands, or null when it has no room. */
+  function stampSpec(mark, focusIndex, r) {
+    const tIdx = mark.index - focusIndex;
+    const a = geomAt(tIdx - 1, r.L, r.vp).node;
+    const b = geomAt(tIdx, r.L, r.vp).node;
+    const gap = Math.hypot(b.x - a.x, b.y - a.y);
+    const near = tIdx === 0 || tIdx === 1;
+    const fontSize = r.compact ? (near ? 13 : 11) : near ? 17 : 13;
+    const w = 4 * fontSize * 0.74 + 20;
+    const h = fontSize + 10;
+    // The plate's box (it lies along the line, so its upright box is a little larger).
+    const cos = Math.cos((r.L.angleDeg * Math.PI) / 180);
+    const sin = Math.sin((r.L.angleDeg * Math.PI) / 180);
+    const box = { w: w * cos + h * sin, h: w * sin + h * cos };
+    const pad = 8;
+    // Flower heads near the stretch (a big head can hang over the line beside it).
+    const heads = [-2, -1, 0, 1].map(d => {
+      const g = geomAt(tIdx + d, r.L, r.vp);
+      return { x: g.node.x + g.lean, y: g.node.y - g.stemH, r: g.size * 0.5 };
+    });
+    const free = p => heads.every(c => {
+      const dx = Math.max(Math.abs(p.x - c.x) - box.w / 2, 0);
+      const dy = Math.max(Math.abs(p.y - c.y) - box.h / 2, 0);
+      return dx * dx + dy * dy > c.r * c.r;
+    });
+    // Below the header (title, annotation) and inside the screen.
+    const onScreen = p => p.x - box.w / 2 >= pad && p.x + box.w / 2 <= r.vp.width - pad
+      && p.y - box.h / 2 >= (r.compact ? 150 : 230) && p.y + box.h / 2 <= r.vp.height - pad;
+    // Halfway if it is free there, else the nearest free spot along the stretch.
+    const spots = [0.5, 0.38, 0.62, 0.26, 0.74].map(k => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }));
+    const fits = p => onScreen(p) && !hitsCaption(p, box, r) && free(p);
+    const p = spots.find(fits) ?? spots[0];
+    const roomy = w + 24 <= gap;
+    const show = !props.dimmed && roomy && fits(p);
+    return { mark, tIdx, p, box, gap, fontSize, w, h, show };
+  }
+
+  /** Whether a stamp's box at `p` reaches the focused map's caption (tags, name, recorded days). */
+  function hitsCaption(p, box, r) {
+    const cap = r.compact
+      ? { left: 0, top: r.vp.height * 0.77 - 44 }
+      : { left: r.vp.width * 0.316 - 24, top: r.vp.height * 0.74 - 56 };
+    return p.y + box.h / 2 + 6 >= cap.top && p.x + box.w / 2 >= cap.left;
+  }
+
+  /** Whether the straight way from `a` to `b` takes a stamp over the caption. */
+  function travelHitsCaption(a, b, box, r) {
+    for (let i = 0; i <= 8; i++) {
+      const k = i / 8;
+      if (hitsCaption({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }, box, r)) return true;
+    }
+    return false;
+  }
+
+  /** One stamp: an ink plate with a crimson offset and the year, turned along the strand. */
+  function updateStamp(stamp, spec, r) {
+    const { p, fontSize, w, h, mark } = spec;
+    const rot = `rotate(${f1(-r.L.angleDeg)})`;
+    const skew = h * 0.35;
+    const plate = (dx, dy) => `M ${f1(-w / 2 + skew + dx)} ${f1(-h / 2 + dy)} H ${f1(w / 2 + dx)} L ${f1(w / 2 - skew + dx)} ${f1(h / 2 + dy)} H ${f1(-w / 2 + dx)} Z`;
+    const html = `<g transform="${rot}"><g class="gs-garden-stampbody">`
+      + `<path class="gs-garden-stampshadow" d="${plate(2.5, 2.5)}"/>`
+      + `<path class="gs-garden-stampplate" d="${plate(0, 0)}"/>`
+      + `<text class="gs-garden-svgdisplay gs-garden-stampyear" x="0" y="0.5" font-size="${fontSize}" text-anchor="middle" dominant-baseline="central">${mark.year}</text>`
+      + '</g></g>';
+    if (changed(stamp.el, 'html', html)) stamp.el.innerHTML = html;
+    const pos = `${f1(p.x)},${f1(p.y)}`;
+    // A stamp whose way to its new place crosses the caption hides for the trip and comes back
+    // once it has landed, so the line's motion never draws it over the caption either.
+    let trip = false;
+    if (!stamp.placed) {
+      stamp.placed = true;
+      setTo(stamp.el, { x: p.x, y: p.y });
+    } else if (stamp.pos !== pos) {
+      trip = !r.reduce && travelHitsCaption(stamp.at, p, spec.box, r);
+      animateTo(stamp.el, { x: p.x, y: p.y }, SPRING_DRIFT);
+    }
+    stamp.pos = pos;
+    stamp.at = p;
+    const o = spec.show ? 1 : 0;
+    if (trip) {
+      changed(stamp.el, 'o', 0);
+      tweenProps(stamp.el, { opacity: '0' }, { duration: 0 });
+    }
+    if (changed(stamp.el, 'o', o)) {
+      const delay = o && (r.growIn || trip) ? 450 : 0;
+      tweenProps(stamp.el, { opacity: String(o) }, r.reduce ? { duration: 0 } : { duration: o ? 300 : 120, easing: DEFAULT_EASE }, delay);
+    }
+  }
+
+  /** Year marks of the line and their specs (before the names, which make room for them). */
+  function planStamps(focusIndex, r) {
+    lineAngle = r.L.angleDeg;
+    const list = yearMarks(flowers.map(f => f.key), props.maps);
+    stampSpecs = new Map(list.map(mark => {
+      const spec = stampSpec(mark, focusIndex, r);
+      return [spec.tIdx, spec];
+    }));
+    return list;
+  }
+
+  function updateStamps(r) {
+    const specs = [...stampSpecs.values()];
+    const years = new Set(specs.map(spec => spec.mark.year));
+    stamps.forEach((v, y) => { if (!years.has(y)) { v.el.remove(); stamps.delete(y); } });
+    specs.forEach(spec => {
+      let stamp = stamps.get(spec.mark.year);
+      if (!stamp) {
+        stamp = { el: svgEl('g', { class: 'gs-garden-stamp', 'data-year': spec.mark.year }), placed: false };
+        stamp.el.style.opacity = '0';
+        changed(stamp.el, 'o', 0);
+        stamps.set(spec.mark.year, stamp);
+        strandSvg.append(stamp.el);
+      }
+      updateStamp(stamp, spec, r);
+    });
+  }
+
   // ── strand marks ──
   /** Rough drawn length of a strand label (display caps ≈ 0.95 em each). */
   function labelWidth(name, fontSize) {
@@ -285,7 +417,14 @@ export function createGardenScene(ctx, initialProps) {
     const before = tIdx < 0;
     const width = labelWidth(flowerName(flower), fontSize);
     // names stay off the receded strand while the bloom / day page is in front
-    const show = !props.dimmed && tIdx !== 0 && Math.abs(tIdx) <= (r.compact ? 1 : 5) && labelFits(g.node, before, width, r);
+    // A year stamp on the stretch the name runs along must stay clear of it.
+    // The name runs along the line from its node; its stretch across must miss every stamp.
+    const reach = ((before ? 12 : 10) + width) * Math.cos((r.L.angleDeg * Math.PI) / 180);
+    const from = before ? g.node.x - reach : g.node.x;
+    const to = before ? g.node.x : g.node.x + reach;
+    const clear = [...stampSpecs.values()].every(stamp => !stamp.show
+      || stamp.p.x + stamp.box.w / 2 + 6 < from || stamp.p.x - stamp.box.w / 2 - 6 > to);
+    const show = !props.dimmed && tIdx !== 0 && Math.abs(tIdx) <= (r.compact ? 1 : 5) && labelFits(g.node, before, width, r) && clear;
     return { show, fontSize, before, width };
   }
 
@@ -765,7 +904,7 @@ export function createGardenScene(ctx, initialProps) {
     return { el: nav, buttons: new Map(), first: true };
   }
 
-  function updateRail(r) {
+  function updateRail(r, years = []) {
     if (r.compact) {
       if (rail) { rail.el.remove(); rail = null; }
       return;
@@ -794,13 +933,18 @@ export function createGardenScene(ctx, initialProps) {
         dWrap.append(diamond);
         const letter = h('span');
         letter.setAttribute('aria-hidden', 'true');
-        el.append(dWrap, letter);
-        b = { el, diamond, letter, first: true };
+        const year = h('span', 'gs-garden-railyear');
+        year.setAttribute('aria-hidden', 'true');
+        el.append(year, dWrap, letter);
+        b = { el, diamond, letter, year, first: true };
         rail.buttons.set(m, b);
       }
       const on = m === props.focusKey;
       const accent = TONE_COLORS[info.hubTone];
-      b.el.setAttribute('aria-label', flowerName(flower));
+      const startsYear = years.find(mark => mark.key === m);
+      b.year.textContent = startsYear ? String(startsYear.year) : '';
+      b.el.classList.toggle('starts-year', Boolean(startsYear));
+      b.el.setAttribute('aria-label', startsYear ? `${flowerName(flower)}, ${t('Year')} ${startsYear.year}` : flowerName(flower));
       setAttrs(b.el, { 'aria-current': on ? 'true' : null, tabindex: on ? '0' : '-1' });
       b.diamond.className = `gs-garden-raildiamond ${isAdd ? 'is-future' : on ? 'is-on' : 'is-off'}`;
       b.diamond.style.background = on && !isAdd ? accent.accent : '';
@@ -939,6 +1083,7 @@ export function createGardenScene(ctx, initialProps) {
 
     updateHeader(r);
     updateStrand(r, focusIndex);
+    const years = planStamps(focusIndex, r);
 
     // marks and stalks (created in line order)
     const keys = new Set(items.map(i => i.flower.key));
@@ -997,7 +1142,8 @@ export function createGardenScene(ctx, initialProps) {
     else if (changed(captionShift, 'x', shiftTarget.x)) animateTo(captionShift, shiftTarget, r.reduce ? REDUCED : SPRING_DRIFT);
     updateCaption(r, focused, nameSize);
 
-    updateRail(r);
+    updateStamps(r);
+    updateRail(r, years);
     updatePlate(r, focused, focusIndex);
     live.textContent = focused && !props.dimmed ? (focused.isAdd ? t('New map') : mapFlowerLabel(focused.info)) : '';
     st.firstRender = false;
@@ -1012,6 +1158,40 @@ export function createGardenScene(ctx, initialProps) {
 
   return {
     el: root,
+
+    /**
+     * The line meets the wall between years (stage): it starts the step by `delta` along the
+     * strand, is held back softly, and the year stamp at the wall swells.
+     */
+    bump(delta, year) {
+      if (gone) return;
+      // The stamp turns crimson for a moment (also the whole bump under reduced motion).
+      // So does the year on the timeline, which is always in sight (a stamp may be hidden).
+      const stamp = stamps.get(year)?.el;
+      const railYear = [...root.querySelectorAll('.gs-garden-railyear')].find(el => el.textContent === String(year));
+      [stamp, railYear].forEach(el => el?.classList.add('is-wall'));
+      later(() => [stamp, railYear].forEach(el => el?.classList.remove('is-wall')), 700);
+      if (prefersReducedMotion()) return;
+      const a = (lineAngle * Math.PI) / 180;
+      const dx = -Math.sign(delta) * 18 * Math.cos(a);
+      const dy = Math.sign(delta) * 18 * Math.sin(a);
+      const push = [
+        { transform: 'translate(0, 0)' },
+        { transform: `translate(${f1(dx)}px, ${f1(dy)}px)`, offset: 0.3 },
+        { transform: 'translate(0, 0)' },
+      ];
+      // The head hosts are display: contents, so each flower moves on its own.
+      [decor, ...headsHost.children, ...hoverHost.children]
+        .forEach(el => el.animate(push, { duration: 440, easing: 'ease-out', composite: 'add' }));
+      railYear?.animate(
+        [{ transform: 'scale(1)' }, { transform: 'scale(1.6)', offset: 0.3 }, { transform: 'scale(1)' }],
+        { duration: 480, easing: 'ease-out' },
+      );
+      stamp?.querySelector('.gs-garden-stampbody')?.animate(
+        [{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.3 }, { transform: 'scale(1)' }],
+        { duration: 480, easing: 'ease-out' },
+      );
+    },
 
     update(next) {
       if (gone) return;
