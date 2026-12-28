@@ -4,7 +4,7 @@
 // is not menstruation. Nothing here predicts or scores anything.
 
 import {
-  addDays, addMonths, dayDifference, dayKeysOfMonth, daysInMonth, longDateLabel, monthKeyOf, monthLabel,
+  addDays, addMonths, dayDifference, dayKeysOfMonth, daysInMonth, longDateLabel, monthKeyOf,
   MONTHS_NOMINATIVE, parseMonthKey, todayKey, weekdayIndex,
 } from './dates.js';
 import { getLanguage, getLocale, t } from '../../i18n.js';

@@ -9,7 +9,6 @@
 //   GardenDefs    – shared SVG defs (grain pattern, rough-edge filter); mount once
 // Every factory returns { el, update(partialProps), leave?() → Promise }; the caller removes `el`.
 
-import { t } from '../../i18n.js';
 import { EASE_OUT, EASE_SLASH, SPRING_SCATTER, animateProp, animateTo, prefersReducedMotion, setTo, tween } from './motion.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

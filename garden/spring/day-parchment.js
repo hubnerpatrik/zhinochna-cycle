@@ -19,7 +19,7 @@ import { addDays, dateLabel, longDateLabel, monthKeyOf, MONTHS_NOMINATIVE, parse
 import { buildEntry, draftKey, isEmptyEntry, lastTempBefore, parseTemp, toDraft } from './day-draft.js';
 import { confirmDialog, showToast } from './day-dialogs.js';
 import { h, icon, nextId, svg } from './day-dom.js';
-import { createDayForm, holdClosed, slideIn } from './day-form.js';
+import { createDayForm } from './day-form.js';
 import { createEmblemRing, createRestingPetal, createTape } from './day-petal.js';
 import { createDayWheel } from './day-wheel.js';
 import { cycleDayOf, cycleStarts, monthInfo } from './garden-model.js';

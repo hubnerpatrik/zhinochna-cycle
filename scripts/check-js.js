@@ -2,7 +2,8 @@ import { spawnSync } from "node:child_process";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const ignored = new Set([".git", "dist", "node_modules"]);
+// .claude holds vendored agent skills, not app code.
+const ignored = new Set([".git", ".claude", "dist", "node_modules"]);
 
 function collectJavaScript(directory) {
   return readdirSync(directory).flatMap(name => {

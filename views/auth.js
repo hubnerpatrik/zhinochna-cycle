@@ -1,6 +1,6 @@
 import { AUTH_NAME_MAX_LENGTH, EMAIL_MAX_LENGTH, VERIFICATION_CODE_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '../form-limits.js';
 import { escapeHtml } from "./view-utils.js";
-import { mountLanguagePicker, setText, t, translateDOM } from "../i18n.js";
+import { mountLanguagePicker, setText, translateDOM } from "../i18n.js";
 import { showFieldError, initializeFieldErrors } from '../ui/field-errors.js';
 import { passwordInput, mountPasswordToggles, hidePasswords } from '../ui/password-toggle.js';
 import { lookSwitchMarkup } from '../ui/look-switch.js';

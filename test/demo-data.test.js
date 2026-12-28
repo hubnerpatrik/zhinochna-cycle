@@ -42,8 +42,6 @@ const garden = await import("../dev/demo-garden.js");
 const { cycleModel } = await import("../cycle-model.js");
 const { demoChoice, demoNamespace } = await import("../dev/local-preview.js");
 
-const GARDEN_TODAY = new Date(2026, 11, 15);
-
 test("the garden demo is selected with ?demo=garden and keeps its own storage", () => {
   assert.equal(demoChoice(""), "default");
   assert.equal(demoChoice("?demo=garden"), "garden");

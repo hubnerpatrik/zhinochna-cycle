@@ -254,7 +254,7 @@ export function createGerbera(props = {}) {
   }
 
   function renderPetal(p, i, ctx) {
-    const { count, activeIndex, bud, marks, colors, w, L, r0, d, hatch, detail } = ctx;
+    const { count, activeIndex, bud, marks, w, L, r0, d, hatch, detail } = ctx;
     const angle = state.fan ? petalAngle(state.fan === 'top' ? 0 : count - 1, count, state.mode)
       : petalAngle(i, count, state.mode) + petalNudge(i, activeIndex);
     const isActive = i === activeIndex;

@@ -28,7 +28,7 @@ npm run db:migrate
 ```
 
 Node ≥ 20.19 (`.nvmrc`). If `node` is not on PATH, say so instead of silently skipping checks.
-`npm run lint` (`scripts/check-js.js`) is only `node --check` over every `.js` file — there is no ESLint/Prettier. CI (`.github/workflows/ci.yml`) runs `npm run check` and `npm run e2e` on pushes to `main` and `develop` and on PRs.
+`npm run lint` runs `node --check` over every `.js` file (`scripts/check-js.js`) and a minimal ESLint (`eslint.config.js`: only `no-undef` and `no-unused-vars`, no formatting rules). CI (`.github/workflows/ci.yml`) runs `npm run check` and `npm run e2e` on pushes to `main` and `develop` and on PRs.
 
 ## Architecture notes
 

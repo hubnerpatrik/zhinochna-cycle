@@ -1,4 +1,4 @@
-import { setText, setDateText, setTranslatedAttribute } from '../i18n.js';
+import { setDateText, setTranslatedAttribute } from '../i18n.js';
 import { applyLayoutClass } from './layout-classes.js';
 import { appendCalendarHeader } from './calendar-shared.js';
 import { store } from "../store.js";
