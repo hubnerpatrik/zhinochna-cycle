@@ -18,6 +18,8 @@
 import { t } from '../../i18n.js';
 import { confirmDialog, showToast } from './day-dialogs.js';
 import { RECORDS_CHANGED } from './records.js';
+import { haptic } from './haptics.js';
+import { shareableFormats, shareFile } from './phone.js';
 
 /** The formats offered, in the order people reach for them; all of them import back. */
 export const EXPORT_CHOICES = Object.freeze([
@@ -25,6 +27,12 @@ export const EXPORT_CHOICES = Object.freeze([
   { format: 'xlsx', label: 'Excel' },
   { format: 'json', label: 'JSON' },
 ]);
+/** The file types the exports carry, for the phone's share sheet. */
+export const EXPORT_MIME_TYPES = Object.freeze({
+  pdf: 'application/pdf',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  json: 'application/json',
+});
 export const IMPORT_ACCEPT = '.json,.pdf,.xlsx,application/json,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 function el(tag, className, parent, text) {
@@ -59,6 +67,20 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
     const button = sheetButton(formats, label);
     button.dataset.exportFormat = format;
     button.addEventListener('click', () => void runExport(format, button));
+    return button;
+  });
+  // Phones: the same files straight into mail, a chat or Drive through the system share sheet,
+  // for the formats this phone accepts (phone.js). Desktop browsers without it show nothing.
+  const sendable = new Set(shareableFormats(EXPORT_MIME_TYPES));
+  const sendRow = el('div', 'gs-data-send', exportSection);
+  sendRow.hidden = sendable.size === 0;
+  el('p', 'gs-sheet-label gs-data-send-label', sendRow, t('Send to an app'));
+  const sendFormats = el('div', 'gs-data-formats', sendRow);
+  const sendButtons = EXPORT_CHOICES.filter(({ format }) => sendable.has(format)).map(({ format, label }) => {
+    const button = sheetButton(sendFormats, label);
+    button.dataset.shareFormat = format;
+    button.setAttribute('aria-label', `${t('Send to an app')}: ${label}`);
+    button.addEventListener('click', () => void runExport(format, button, { share: file => shareFile(file) }));
     return button;
   });
   el('p', 'gs-data-note', exportSection, t('Every file can be imported back.'));
@@ -96,20 +118,22 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
   function setBusy(on) {
     busy = on;
     dialog.setAttribute('aria-busy', String(on));
-    [...exportButtons, choose].forEach(button => { button.disabled = on; });
+    [...exportButtons, ...sendButtons, choose].forEach(button => { button.disabled = on; });
   }
 
   // The map the sheet downloads: the chosen one, or the shown map when opened from the HUD.
   let chosenMapId = null;
 
-  async function runExport(format, button) {
+  async function runExport(format, button, options) {
     const map = getMap(chosenMapId ?? undefined);
     if (busy || !map) return;
+    haptic('tap');
     setBusy(true);
     say('');
-    const result = await mapFiles.exportToFile(map.id, format);
+    const result = await mapFiles.exportToFile(map.id, format, options);
     setBusy(false);
     button.focus();
+    if (!result.cancelled) haptic(result.ok ? 'save' : 'error');
     say(result.message, !result.ok);
   }
 
@@ -161,6 +185,7 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
       dialog.classList.toggle('gs-data--download', download);
       mapName.textContent = map?.name || t('Untitled map');
       exportButtons.forEach(button => { button.hidden = !map; });
+      sendRow.hidden = !map || sendButtons.length === 0;
       say('');
       dialog.dataset.state = 'open';
       if (!dialog.open) dialog.showModal();

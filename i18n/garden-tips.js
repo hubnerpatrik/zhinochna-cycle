@@ -26,4 +26,10 @@ export const gardenTipsMessages = {
   'The chart shows one whole cycle; the arrows under the title step to the previous or next cycle.': ['Graf ukazuje celý jeden cyklus; šipky pod nadpisem přejdou na předchozí nebo další cyklus.', 'Graf ukazuje celý jeden cyklus; šípky pod nadpisom prejdú na predchádzajúci alebo ďalší cyklus.', 'Графік показує цілий цикл; стрілки під заголовком переходять до попереднього чи наступного циклу.'],
   'Click a day to see everything recorded for it.': ['Kliknutím na den uvidíš vše, co je k němu zapsané.', 'Kliknutím na deň uvidíš všetko, čo je k nemu zapísané.', 'Натисніть на день, щоб побачити все, що для нього записано.'],
   "The chart's tools set coverlines, markers, crossed cells and fertile days.": ['Nástroje grafu nastavují pomocné čáry, značky, přeškrtnuté buňky a plodné dny.', 'Nástroje grafu nastavujú pomocné čiary, značky, prečiarknuté bunky a plodné dni.', 'Інструменти графіка задають допоміжні лінії, позначки, закреслені клітинки та плідні дні.'],
+  // Phone features (garden/spring/haptics.js, phone.js): Settings rows and the share sheet.
+  'Turn vibration off': ['Vypnout vibrace', 'Vypnúť vibrácie', 'Вимкнути вібрацію'],
+  'Turn vibration on': ['Zapnout vibrace', 'Zapnúť vibrácie', 'Увімкнути вібрацію'],
+  'Install app': ['Nainstalovat aplikaci', 'Nainštalovať aplikáciu', 'Установити застосунок'],
+  'To add the app to your home screen, tap Share in Safari, then Add to Home Screen.': ['Aplikaci přidáš na plochu v Safari přes Sdílet a pak Přidat na plochu.', 'Aplikáciu pridáš na plochu v Safari cez Zdieľať a potom Pridať na plochu.', 'Щоб додати застосунок на початковий екран, натисніть у Safari «Поділитися», а потім «На початковий екран».'],
+  'Send to an app': ['Poslat do aplikace', 'Poslať do aplikácie', 'Надіслати в застосунок'],
 };

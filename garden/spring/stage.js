@@ -7,6 +7,7 @@
 // it would unmount, like AnimatePresence.
 
 import { themePreference, applyGardenTheme } from './theme.js';
+import { applyThemeColor, createInstallOffer, takeLaunchAction } from './phone.js';
 import { t } from '../../i18n.js';
 import { daysInMonth, monthKeyOf, todayKey } from './dates.js';
 import { ADD_MAP_KEY, createYearWall, mapFirstMonth, mapYear, yearMarks, yearStepKey, mapInfo, mapName, monthInfo, paintTone, walkBounds } from './garden-model.js';
@@ -120,6 +121,8 @@ export function createSpringStage({
   // Dark or light look (theme.js), a device preference shared with the sign-in look.
   const themePref = themePreference();
   applyGardenTheme(themePref.get());
+  // The phone's status bar wears the same look (phone.js).
+  applyThemeColor(themePref.get());
   // The HUD tag and the Settings row both switch it, so each follows the other's change.
   const themeListeners = new Set();
   const theme = {
@@ -127,12 +130,13 @@ export function createSpringStage({
     toggle() {
       const next = themePref.toggle();
       applyGardenTheme(next);
+      applyThemeColor(next);
       themeListeners.forEach(listener => listener(next));
       return next;
     },
     subscribe(listener) { themeListeners.add(listener); return () => themeListeners.delete(listener); },
   };
-  const ctx = { nav, layout, onClassic: toClassic, mayLeave: mayLeaveDay, onLanguage: changeLanguage, onData, account, tips: tipsControl, theme };
+  const ctx = { nav, layout, onClassic: toClassic, mayLeave: mayLeaveDay, onLanguage: changeLanguage, onData, account, tips: tipsControl, theme, install: createInstallOffer() };
 
   const stage = document.createElement('main');
   stage.id = 'garden-stage';
@@ -530,6 +534,11 @@ export function createSpringStage({
   }
 
   render();
+  // Opened from the home-screen "Today" shortcut (manifest): straight to today's day page,
+  // with its month behind it for Back; without a map, the garden line and its plus.
+  if (!initialNav) {
+    takeLaunchAction({ today: () => { goToToday(); if (mapId) openDayPage(todayKey()); } });
+  }
   focusScene(nav.get().scene);
   tips.sceneChanged(nav.get().scene);
 
@@ -577,6 +586,7 @@ export function createSpringStage({
       tips.destroy();
       uninstallSelects();
       uninstallTimePickers();
+      applyThemeColor(null);
       stage.remove();
     },
   };

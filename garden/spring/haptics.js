@@ -15,8 +15,8 @@
 //
 // haptic(name) = haptics.play(name)   name ∈ HAPTIC_PATTERNS; unknown names do nothing
 // haptics.enabled() / setEnabled(on) / toggle()
-// haptics.supported         true where navigator.vibrate exists
-// createHaptics({ navigator, storage, now }) builds another instance (tests).
+// haptics.supported         true on a touch-first device with navigator.vibrate
+// createHaptics({ navigator, storage, now, touchFirst }) builds another instance (tests).
 
 export const HAPTICS_STORAGE_KEY = 'cycle-garden-haptics';
 
@@ -45,8 +45,10 @@ export function createHaptics({
   navigator = globalThis.navigator,
   storage = defaultStorage(),
   now = () => globalThis.performance?.now?.() ?? Date.now(),
+  // Desktop Chrome has navigator.vibrate but no motor: only a touch-first device counts.
+  touchFirst = () => globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? true,
 } = {}) {
-  const supported = typeof navigator?.vibrate === 'function';
+  const supported = typeof navigator?.vibrate === 'function' && touchFirst();
   let on = true;
   try { on = storage?.getItem(HAPTICS_STORAGE_KEY) !== 'off'; } catch { /* Stays on. */ }
   let lastName = '';

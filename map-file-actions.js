@@ -20,8 +20,12 @@ const BACKUP_RESTORED = 'Backup restored ✓';
 export function createMapFileActions({ store, exportMap, readMapImport, readImport, downloadFile }) {
   const read = readImport ?? (async file => ({ kind: 'map', state: await readMapImport(file) }));
   return {
-    /** Downloads one map as PDF, XLSX, JSON or CSV. → { ok, message } */
-    async exportToFile(mapId, format = 'json') {
+    /**
+     * Downloads one map as PDF, XLSX, JSON or CSV. → { ok, message, cancelled? }
+     * share({ contents, mimeType, filename }) → 'shared' | 'cancelled' hands the file to the
+     * phone's share sheet instead (garden/spring/phone.js); without it the file downloads.
+     */
+    async exportToFile(mapId, format = 'json', { share } = {}) {
       const map = store.getMap(mapId);
       if (!map) return { ok: false, message: EXPORT_FAILED };
       try {
@@ -30,6 +34,11 @@ export function createMapFileActions({ store, exportMap, readMapImport, readImpo
           // The account's maps, so the exported cycle summary counts the same history as the screen.
           cycleHistory: buildCycleHistory(store.getPersistentState?.().maps ?? { [mapId]: map }, mapId),
         });
+        if (share) {
+          const outcome = await share({ contents, mimeType, filename });
+          if (outcome === 'cancelled') return { ok: true, cancelled: true, message: '' };
+          return { ok: true, message: `“${map.name || 'Untitled map'}” shared ✓` };
+        }
         downloadFile(contents, mimeType, filename, format === 'json' ? { urlLifetimeMs: BACKUP_URL_LIFETIME_MS } : undefined);
       } catch {
         return { ok: false, message: EXPORT_FAILED };

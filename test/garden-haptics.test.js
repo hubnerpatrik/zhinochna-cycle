@@ -36,6 +36,14 @@ test('unknown names and unsupported devices do nothing and never throw', () => {
   assert.doesNotThrow(() => throwing.play('tap'));
 });
 
+test('a desktop browser with navigator.vibrate but a mouse is not offered vibration', () => {
+  const device = phone();
+  const desktop = createHaptics({ navigator: device.navigator, storage: new MemoryStorage(), touchFirst: () => false });
+  assert.equal(desktop.supported, false);
+  desktop.play('tap');
+  assert.deepEqual(device.calls, []);
+});
+
 test('the off switch is a device preference that survives a reload', () => {
   const storage = new MemoryStorage();
   const device = phone();
