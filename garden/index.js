@@ -73,7 +73,7 @@ export function startGarden({ document = globalThis.document } = {}) {
   const build = (initialNav = null) => createSpringStage({
     root: document.body, readEntries, initialNav,
     mapFiles: host?.mapFiles ?? null,
-    getMap: () => store.getMap(store.getActiveMapId()),
+    getMap: (mapId = store.getActiveMapId()) => store.getMap(mapId),
     onOpenMap: openMap,
     onLeaveMap: leaveMap,
     onClassic: button => switchLook(() => setUiVariant('classic'), { from: button }),

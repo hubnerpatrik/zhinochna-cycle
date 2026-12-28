@@ -73,13 +73,17 @@
 /* A map's Edit bubble on its flower (desktop: hover or keyboard; phone: the centred map).
    The wrapper's left/top is the bubble's centre; the button keeps a 44 px target round the tag. */
 .gs-garden-menuwrap { position: absolute; z-index: 55; width: 0; height: 0; }
+/* Download (when offered) and Edit sit side by side, centred on that point. */
+.gs-garden-menurow { position: absolute; left: 0; top: 0; translate: -50% -50%; display: flex; align-items: center; gap: 2px; }
 .gs-garden-menu {
-  position: absolute; left: 0; top: 0; translate: -50% -50%; display: grid; place-items: center;
+  position: relative; display: grid; place-items: center;
   min-width: 44px; min-height: 44px; padding: 0 4px; white-space: nowrap; cursor: pointer; pointer-events: auto;
   filter: drop-shadow(3px 3px 0 var(--g-crimson));
   transition: filter 160ms ease-out, scale 160ms ease-out;
 }
 .gs-garden-menu .gs-atl-tag { padding: 4px 12px; }
+.gs-garden-menulabel { display: inline-flex; align-items: center; gap: 6px; }
+.gs-garden-menuicon { width: 0.95em; height: 0.95em; flex: none; }
 @media (hover: hover) { .gs-garden-menu:hover { scale: 1.06; filter: drop-shadow(4px 4px 0 var(--g-crimson)); } }
 
 /* Selected month: giant name on a fresh brush stroke. */
