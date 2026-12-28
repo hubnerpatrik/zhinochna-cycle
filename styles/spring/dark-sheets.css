@@ -26,6 +26,17 @@ html[data-garden-theme="dark"].d-active :is(
   --g-ink: #f4efe4;
   --g-ink-soft: #b9b2bd;
   --g-snow: #fffdf8;
+  /* Classic markup inside these sheets (calendar weekdays, field errors, hints) reads the classic
+     app's tokens, which stay dark-on-paper (and the chart page sets --muted for its paper). */
+  --ink: #f4efe4;
+  --text: #f4efe4;
+  --ink-muted: #b9b2bd;
+  --muted: #b9b2bd;
+  --bloom-ink: #f4efe4;
+  --bloom-ink-muted: #b9b2bd;
+  --danger: #ff6f8c;
+  --danger-tint: #3a1520;
+  --action-tint: #6b1f33;
   color-scheme: dark;
 }
 

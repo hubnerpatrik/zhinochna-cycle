@@ -175,6 +175,9 @@ html.d-active :is(.map-dialog, .cycle-summary-dialog, .profile-details-dialog, .
 html.d-active .modal-card .day,
 html.d-active .modal-card .day-switcher-btn,
 html.d-active .modal-card .calendar-nav button { border-radius: 0; background: var(--gs-sheet-bg); border: 1px solid var(--gs-sheet-ink); color: var(--gs-sheet-ink); }
+/* The classic id rule (#fertileRangeCalendar button.day in controls.css) would paint the numbers in
+   the classic ink, dark on the dark sheet. */
+html.d-active #fertileRangeCalendar button.day { color: var(--gs-sheet-ink); }
 html.d-active .modal-card .month-label,
 html.d-active .modal-card #fertileRangeMonthLabel { font-family: var(--gs-sheet-display); font-size: 20px; }
 html.d-active #fertileRangeModal .day.fertile-day {
