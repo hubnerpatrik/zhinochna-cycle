@@ -40,6 +40,8 @@
 .gs-garden-node { stroke: var(--g-ink); }
 .gs-garden-node:not([fill]) { fill: var(--g-ink); }
 .gs-garden-node--add { fill: var(--g-snow); }
+/* A small garden's node: a hollow diamond, so a year reads apart from a single map. */
+.gs-garden-node--group { fill: var(--g-snow); stroke-width: 1.2; }
 .gs-garden-nodename { fill: var(--g-ink-soft); }
 .gs-garden-nodename.is-near { fill: var(--g-ink); }
 
@@ -163,3 +165,30 @@
 .gs-garden-head:has(.gs-garden-hit:is(:hover, :focus-visible)) .gs-garden-plusdisc { scale: 1.08; }
 .gs-garden-head:has(.gs-garden-hit:is(:hover, :focus-visible)) .gs-garden-plusshadow { translate: 1.5px 1.5px; }
 @media (prefers-reduced-motion: reduce) { .gs-garden-plusrings, .gs-garden-plusdisc, .gs-garden-plusshadow { transition: none; } }
+
+/* ── small garden: older maps of one year on one stem (garden-scene createCluster) ── */
+.gs-garden-cluster { position: absolute; inset: 0; }
+.gs-garden-clusterring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--g-ink); }
+.gs-garden-clusterring circle { stroke-opacity: 0.4; stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+.gs-garden-clusterring .gs-garden-clusterdash { stroke-opacity: 0.35; stroke-dasharray: 1.5 4; transform-box: view-box; transform-origin: 50% 50%; transition: rotate 0.6s cubic-bezier(.2,.8,.2,1); }
+.gs-garden-head:has(.gs-garden-hit:is(:hover, :focus-visible)) .gs-garden-clusterdash { rotate: 24deg; }
+.gs-garden-mini { position: absolute; width: 48%; height: 48%; margin: -24% 0 0 -24%; transition: opacity 0.45s ease, scale 0.45s cubic-bezier(.2,.8,.2,1); }
+/* Unfolded: the year's maps stand on the line, so its small garden steps back to an outline. */
+.gs-garden-cluster.is-open .gs-garden-mini { opacity: 0.35; scale: 0.82; }
+.gs-garden-cluster--c1 .gs-garden-mini--s1 { left: 50%; top: 50%; width: 70%; height: 70%; margin: -35% 0 0 -35%; }
+.gs-garden-cluster--c2 .gs-garden-mini--s1 { left: 36%; top: 56%; }
+.gs-garden-cluster--c2 .gs-garden-mini--s2 { left: 64%; top: 42%; }
+.gs-garden-cluster--c3 .gs-garden-mini--s1 { left: 31%; top: 59%; }
+.gs-garden-cluster--c3 .gs-garden-mini--s2 { left: 50%; top: 35%; }
+.gs-garden-cluster--c3 .gs-garden-mini--s3 { left: 69%; top: 59%; }
+.gs-garden-cluster--c4 .gs-garden-mini--s1 { left: 30%; top: 44%; }
+.gs-garden-cluster--c4 .gs-garden-mini--s2 { left: 56%; top: 31%; }
+.gs-garden-cluster--c4 .gs-garden-mini--s3 { left: 44%; top: 66%; }
+.gs-garden-cluster--c4 .gs-garden-mini--s4 { left: 71%; top: 57%; }
+.gs-garden-cluster--c5 .gs-garden-mini { width: 42%; height: 42%; margin: -21% 0 0 -21%; }
+.gs-garden-cluster--c5 .gs-garden-mini--s1 { left: 27%; top: 50%; }
+.gs-garden-cluster--c5 .gs-garden-mini--s2 { left: 46%; top: 29%; }
+.gs-garden-cluster--c5 .gs-garden-mini--s3 { left: 50%; top: 69%; }
+.gs-garden-cluster--c5 .gs-garden-mini--s4 { left: 70%; top: 37%; }
+.gs-garden-cluster--c5 .gs-garden-mini--s5 { left: 73%; top: 63%; }
+@media (prefers-reduced-motion: reduce) { .gs-garden-mini, .gs-garden-clusterdash { transition: none; } }

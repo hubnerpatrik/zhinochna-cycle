@@ -218,3 +218,115 @@ export const mapName = info => info.name || t('Untitled map');
 export function mapFlowerLabel(info) {
   return [mapName(info), ...(info.isActive ? [t('Active map')] : []), recordedDaysLabel(info.recordedDays)].join(', ');
 }
+
+/** "1 map", "4 maps" with the language's plural forms. */
+export function mapCountLabel(count) {
+  return t(`${count} ${count === 1 ? 'map' : 'maps'}`);
+}
+
+// ── small gardens ─────────────────────────────────────────────────────────
+// Older maps fold by year into one small garden on the line (Patrik's notes, item 8). It is a
+// view of the line only: the saved maps never change, and the unfolded years are a device
+// preference (garden-folds.js).
+
+const GROUP_PREFIX = 'year:';
+/** Garden line key of a year's small garden (map ids never start with it). */
+export const groupKey = year => `${GROUP_PREFIX}${year}`;
+export const isGroupKey = key => String(key ?? '').startsWith(GROUP_PREFIX);
+
+/** The year a map belongs to: the year of its last record up to today, else the year it was founded. */
+export function mapYear(map, today = todayKey()) {
+  const entries = map?.entries || {};
+  const last = Object.keys(entries).filter(key => key <= today && hasRecord(entries[key])).sort().at(-1);
+  const created = String(map?.createdAt ?? '');
+  const source = last ?? (/^\d{4}/.test(created) ? created : today);
+  return Number(source.slice(0, 4));
+}
+
+const byCreated = maps => [...maps].sort((a, b) => String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')));
+
+/**
+ * The garden line, oldest first: [{ map } | { year, maps, open }]. Maps of a past year fold into
+ * one small garden when there are at least two of them; the active map always stands on its own,
+ * right after its year. An unfolded year (openYears) keeps its small garden, followed by its maps.
+ */
+function lineOf(maps, { activeMapId = null, openYears = [], today = todayKey() } = {}) {
+  const current = Number(today.slice(0, 4));
+  const sorted = byCreated(maps);
+  const years = new Map();
+  sorted.forEach(map => {
+    if (map.id === activeMapId) return;
+    const year = mapYear(map, today);
+    if (year >= current) return;
+    if (!years.has(year)) years.set(year, []);
+    years.get(year).push(map);
+  });
+  const folded = new Map([...years].filter(([, list]) => list.length >= 2));
+  const line = [];
+  const placed = new Set();
+  sorted.forEach(map => {
+    const year = map.id === activeMapId ? null : mapYear(map, today);
+    const group = year !== null ? folded.get(year) : null;
+    if (!group) { line.push({ map }); return; }
+    if (placed.has(year)) return;
+    placed.add(year);
+    const open = openYears.includes(year);
+    line.push({ year, maps: group, open });
+    if (open) group.forEach(member => line.push({ map: member }));
+  });
+  return line;
+}
+
+/** Keys of the garden line (without the plus). */
+export function gardenLineKeys(maps, options = {}) {
+  return lineOf(maps, options).map(item => (item.map ? item.map.id : groupKey(item.year)));
+}
+
+/** The line key that stands for `key`: a map folded away is reached through its small garden. */
+export function lineKeyOf(maps, key, options = {}) {
+  const line = lineOf(maps, options);
+  if (line.some(item => item.map?.id === key)) return key;
+  const group = line.find(item => item.maps?.some(map => map.id === key));
+  return group ? groupKey(group.year) : key;
+}
+
+/** The garden's flowers: one per map, and one per small garden with its members' flowers. */
+export function gardenFlowers(maps, options = {}) {
+  const { activeMapId = null, today = todayKey() } = options;
+  const flowerOf = map => {
+    const info = mapInfo(map, { activeMapId, today });
+    return { key: map.id, monthKey: info.monthKey, info, petals: monthPetals(info.monthKey, map.entries || {}, today), seed: mapSeed(map.id) };
+  };
+  return lineOf(maps, options).map(item => {
+    if (item.map) return flowerOf(item.map);
+    const members = item.maps.map(flowerOf);
+    const key = groupKey(item.year);
+    const recorded = members.flatMap(f => [f.info.first, f.info.last]).filter(Boolean).sort();
+    return {
+      key,
+      isGroup: true,
+      year: item.year,
+      open: item.open,
+      members,
+      petals: null,
+      seed: mapSeed(key),
+      info: {
+        id: key,
+        name: String(item.year),
+        isActive: false,
+        isClosed: false,
+        mapCount: members.length,
+        recordedDays: members.reduce((sum, f) => sum + f.info.recordedDays, 0),
+        first: recorded[0] ?? null,
+        last: recorded.at(-1) ?? null,
+        hubTone: members.at(-1).info.hubTone,
+        tone: paintTone(today),
+      },
+    };
+  });
+}
+
+/** Accessible label of a small garden. */
+export function groupFlowerLabel(flower) {
+  return [flower.info.name, t('Small garden'), mapCountLabel(flower.info.mapCount), t(flower.open ? 'Unfolded' : 'Folded')].join(', ');
+}
