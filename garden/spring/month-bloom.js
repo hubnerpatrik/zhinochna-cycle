@@ -60,6 +60,15 @@ function setAttr(node, name, value) {
   else if (node.getAttribute(name) !== value) node.setAttribute(name, value);
 }
 
+/**
+ * Sets tabindex only when it changes, compared through the attribute: the tabIndex getter makes
+ * the browser bring the page's style up to date, once per petal on every step of a scrub.
+ */
+function setTab(node, tab) {
+  const value = String(tab);
+  if (node.getAttribute('tabindex') !== value) node.setAttribute('tabindex', value);
+}
+
 const written = new WeakMap(); // node → { style property → last value written here }
 function setStyle(node, styles) {
   let last = written.get(node);
@@ -636,6 +645,8 @@ function createDayPanel(initial) {
     update,
     /** Boxes of the pieces a new day replaces, read while the layout is still clean. */
     measure: () => (parts ? { digits: parts.date.measure(), block: boxOf(parts.block) } : null),
+    /** The day the panel shows now (its record block), or null before the first fill. */
+    shownDay: () => parts?.blockDay ?? null,
     leave() {
       window.clearTimeout(timer);
       const reduce = prefersReducedMotion();
@@ -648,6 +659,9 @@ function createDayPanel(initial) {
 
 /* ── Scene ────────────────────────────────────────────────────────────────── */
 
+/** The panel's leaving pieces without boxes: popOut lets them go where they are, without a layout. */
+const UNMEASURED = Object.freeze({ digits: null, block: null });
+
 export function createMonthBloom(ctx, initialProps) {
   let props = initialProps;
   let alive = true;
@@ -658,6 +672,8 @@ export function createMonthBloom(ctx, initialProps) {
   let layerId = null;
   let mounted = false;
   let lastFocusDay;
+  // Whether the last input inside the flower was a key (then focus follows the highlighted day).
+  let byKeyboard = true;
   let lastDimmed = null;
   let lastTurn = null;
   let lastMonth = null;
@@ -712,6 +728,8 @@ export function createMonthBloom(ctx, initialProps) {
   const el = h('section', 'gs-month');
   const srTitle = h('h2', 'gs-sr-only');
   el.append(srTitle);
+  el.addEventListener('keydown', () => { byKeyboard = true; }, true);
+  el.addEventListener('pointerdown', () => { byKeyboard = false; }, true);
 
   const stage = h('div', 'gs-month-stage');
   const blotBox = h('div', 'gs-month-box', { 'aria-hidden': 'true' });
@@ -813,7 +831,7 @@ export function createMonthBloom(ctx, initialProps) {
       setAttr(b, 'aria-disabled', p.isFuture ? 'true' : null);
       setAttr(b, 'aria-current', p.isToday ? 'date' : null);
       const tab = isStop ? 0 : -1;
-      if (b.tabIndex !== tab) b.tabIndex = tab;
+      setTab(b, tab);
       b.classList.toggle('is-future', p.isFuture);
       b.classList.toggle('is-off', dimmed);
       // Hovering re-renders the bloom; only touch the hit box when its geometry really moved.
@@ -877,7 +895,7 @@ export function createMonthBloom(ctx, initialProps) {
       b.el.classList.toggle('is-tag-only', Math.hypot(out.x - c.x, out.y - c.y) < 40);
       b.el.classList.toggle('is-off', dimmed);
       const tab = dimmed ? -1 : 0;
-      if (b.el.tabIndex !== tab) b.el.tabIndex = tab;
+      setTab(b.el, tab);
       setStyle(b.el, { left: px(c.x), top: px(c.y) });
       setStyle(b.tag, { transform: `translate(calc(${(out.x - c.x).toFixed(1)}px - 50%), calc(${(out.y - c.y).toFixed(1)}px - 50%))` });
       if (!b.el.parentNode) twinsHost.append(b.el);
@@ -890,7 +908,9 @@ export function createMonthBloom(ctx, initialProps) {
     if (!focusDay || focusDay === lastFocusDay) { lastFocusDay = focusDay; return; }
     lastFocusDay = focusDay;
     const active = document.activeElement;
-    if (active instanceof HTMLElement && twinsHost.contains(active) && active.dataset.dayButton !== focusDay) {
+    // Focus follows the day for the keyboard only: a petal a finger pressed holds plain focus, and
+    // moving it on every step of a scrub forced a layout per day (the scrub stuttered on phones).
+    if (byKeyboard && active instanceof HTMLElement && twinsHost.contains(active) && active.dataset.dayButton !== focusDay) {
       twinsHost.querySelector(`[data-day-button="${focusDay}"]`)?.focus();
     }
   }
@@ -909,7 +929,10 @@ export function createMonthBloom(ctx, initialProps) {
 
   function render() {
     // Read first: every write below dirties the layout, and the panel's leaving pieces need their boxes.
-    const frozen = panel?.measure() ?? null;
+    // Only a new day has leaving pieces: measuring on every render forced a layout of the whole
+    // page each time a scene changed behind or in front of the month.
+    // Dimmed behind the day page the panel is wiped away: its pieces leave unseen, unmeasured.
+    const frozen = !props.dimmed && panel && panel.shownDay() !== props.focusDay ? panel.measure() : UNMEASURED;
     dropLeaving();
     derive();
     const reduce = prefersReducedMotion();

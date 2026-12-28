@@ -23,6 +23,15 @@ export const GARDEN_FIELDS = Object.freeze([
   'sex', 'isFertile', 'isPeak', 'other',
 ]);
 
+/**
+ * What the stage draws from, as one string: the same string means nothing on screen can change.
+ * A classic render (router, resize) asks the stage to refresh; comparing this first spared a
+ * whole stage render per scene change on phones.
+ */
+export function recordsSignature(maps, locale) {
+  return JSON.stringify([locale, store.getActiveMapId(), store.profile, maps]);
+}
+
 /** All day records of the active map, each with `isFertile` as the calendar shows it. */
 export function readEntries() {
   const fertile = collectFertileDays();

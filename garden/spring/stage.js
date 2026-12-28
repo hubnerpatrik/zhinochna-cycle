@@ -8,14 +8,14 @@
 
 import { themePreference, applyGardenTheme } from './theme.js';
 import { applyThemeColor, createInstallOffer, takeLaunchAction } from './phone.js';
-import { t } from '../../i18n.js';
+import { getLocale, t } from '../../i18n.js';
 import { daysInMonth, monthKeyOf, todayKey } from './dates.js';
 import { ADD_MAP_KEY, createYearWall, mapFirstMonth, mapYear, yearMarks, yearStepKey, mapInfo, mapName, monthInfo, paintTone, walkBounds } from './garden-model.js';
 import { bloomLayout } from './geometry.js';
 import { MENU_ACCENTS, TONE_COLORS } from './palette.js';
 import { prefersReducedMotion } from './motion.js';
 import { readViewport } from './viewport.js';
-import { createNavStore, onlyFocusDayMoved } from './nav-store.js';
+import { createNavStore, onlyChartCycleNoted, onlyFocusDayMoved } from './nav-store.js';
 import { createNavHistory, restorableNav } from './nav-history.js';
 import { createSharedLayout } from './shared-layout.js';
 import { createGardenDefs } from './atl.js';
@@ -32,7 +32,7 @@ import { createTips } from './tips.js';
 import { createProfileDialog } from './profile-dialog.js';
 import { createDataSheet } from './data-sheet.js';
 import {
-  RECORDS_CHANGED, activeMapId, closeGardenMap, createGardenMap, deleteGardenMap, readMaps,
+  RECORDS_CHANGED, activeMapId, closeGardenMap, createGardenMap, deleteGardenMap, readMaps, recordsSignature,
   renameGardenMap, reopenGardenMap, restoreGardenMap,
 } from './records.js';
 import { openMapMenu, openMapSheet } from './map-dialogs.js';
@@ -248,7 +248,7 @@ export function createSpringStage({
     }
     if (!host) return;
     host.replaceChildren();
-    const effect = createSceneWipe({ shot: { id: Date.now(), ...shot }, onDone: () => effect.el.remove() });
+    const effect = createSceneWipe({ shot: { id: Date.now(), width: viewport.width, height: viewport.height, ...shot }, onDone: () => effect.el.remove() });
     host.append(effect.el);
   }
 
@@ -265,10 +265,17 @@ export function createSpringStage({
     }, scene === 'day' ? 560 : 280);
   }
 
+  // The classic editors the chart opens wear its paper (chart.css html.gs-chart-open). A class
+  // instead of body:has(): a :has() on body re-checks the whole page on every DOM insertion.
+  function syncChartClass() {
+    document.documentElement.classList.toggle('gs-chart-open', !stage.hidden && nav.get().scene === 'chart');
+  }
+
   /** Everything but the month flower: stage attributes, backdrop, HUD, garden line and title. */
   function renderAround(s, common, map) {
     stage.dataset.ambient = s.ambientPaused ? 'paused' : 'running';
     stage.dataset.scene = s.scene;
+    syncChartClass();
     backdrop.update({ scene: s.scene, viewport });
     hud.update({ ...s, mapName: map ? mapName(map) : '' });
 
@@ -355,6 +362,8 @@ export function createSpringStage({
 
   nav.subscribe((s, prev) => {
     if (onlyFocusDayMoved(s, prev)) { render({ bloomOnly: true }); return; }
+    // The chart only noted the cycle it already shows: a whole stage render here doubled the cost of opening it.
+    if (onlyChartCycleNoted(s, prev)) return;
     crossYears(s, prev);
     if (s.scene !== prev.scene) layout.snapshot();
     render();
@@ -528,7 +537,7 @@ export function createSpringStage({
   };
 
   // Keys are heard on the document: after a save or a closed dialog focus may rest on <body>.
-  const onRecords = () => refresh();
+  const onRecords = () => refresh({ force: false });
   stage.addEventListener('wheel', onWheel, { passive: true });
 
   // A click on the veil around a classic editor's <dialog> closes it, like the garden's own sheets
@@ -554,9 +563,15 @@ export function createSpringStage({
   listen(true);
 
   /** Re-reads the maps and the active map's records; another active map sends the visitor to its flower in the garden. */
-  function refresh() {
+  // force: redraw even when the records read the same (an explicit refresh, a stage shown again).
+  let drawnFrom = null;
+  function refresh({ force = true } = {}) {
+    const nextMaps = readMaps();
+    const signature = recordsSignature(nextMaps, getLocale());
+    if (!force && signature === drawnFrom) return;
+    drawnFrom = signature;
     entries = readEntries();
-    maps = readMaps();
+    maps = nextMaps;
     const active = activeMapId();
     if (active !== mapId) {
       mapId = active;
@@ -567,6 +582,7 @@ export function createSpringStage({
     render();
   }
 
+  drawnFrom = recordsSignature(maps, getLocale());
   render();
   // Opened from the home-screen "Today" shortcut (manifest): straight to today's day page,
   // with its month behind it for Back; without a map, the garden line and its plus.
@@ -601,12 +617,14 @@ export function createSpringStage({
     suspend() {
       if (stage.hidden) return;
       stage.hidden = true;
+      syncChartClass();
       clearTimeout(focusTimer);
       listen(false);
     },
     /** Shows a suspended stage again with fresh records and viewport. */
     resume() {
-      if (!stage.hidden) { refresh(); return; }
+      // Shown already: a classic render (router, resize) passes by; redraw only what changed.
+      if (!stage.hidden) { refresh({ force: false }); return; }
       stage.hidden = false;
       listen(true);
       viewport = readViewport();
@@ -614,6 +632,7 @@ export function createSpringStage({
     },
     destroy() {
       clearTimeout(focusTimer);
+      document.documentElement.classList.remove('gs-chart-open');
       listen(false);
       syncNote.destroy();
       yearCross.destroy();

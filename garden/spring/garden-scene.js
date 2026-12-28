@@ -795,10 +795,18 @@ export function createGardenScene(ctx, initialProps) {
       el.addEventListener('pointerleave', () => releaseMenu(key));
       el.addEventListener('focusin', () => holdMenu(key));
       el.addEventListener('focusout', () => releaseMenu(key));
-      menuBubble = { key, el, button, download, half: 35 };
+      const bubble = { key, el, button, download, half: 35, place: null };
+      menuBubble = bubble;
       hoverHost.append(el);
-      // Half the tags' width, measured once, keeps both tags inside the window's edges.
-      menuBubble.half = Math.max(35, row.offsetWidth / 2 + 8);
+      // Half the tags' width, measured once, keeps both tags inside the window's edges. Read from a
+      // ResizeObserver (after layout, before paint): offsetWidth here forced a whole-page layout
+      // in the middle of the garden's render, ~8 ms a scene change on a phone.
+      const sizer = new ResizeObserver(([entry]) => {
+        sizer.disconnect();
+        bubble.half = Math.max(35, entry.contentRect.width / 2 + 8);
+        bubble.place?.();
+      });
+      sizer.observe(row);
       if (r.reduce) setTo(el, { opacity: 0 });
       else setTo(el, { opacity: 0, y: 6, skewX: -10 });
       animateTo(el, { opacity: 1, y: 0, skewX: 0 }, r.reduce ? REDUCED : SPRING_SNAP);
@@ -808,10 +816,14 @@ export function createGardenScene(ctx, initialProps) {
     // Upper right of the drawn flower, inside its hit area, so the pointer never crosses a gap.
     const target = headBox(g, r.vp, false, 1);
     const reach = g.size * (r.compact ? 0.3 : 0.27);
-    const x = Math.max(menuBubble.half, Math.min(r.vp.width - menuBubble.half, target.left + target.width / 2 + reach));
-    const y = Math.max(64, target.top + target.height / 2 - reach);
-    menuBubble.el.style.left = `${f1(x)}px`;
-    menuBubble.el.style.top = `${f1(y)}px`;
+    const bubble = menuBubble;
+    bubble.place = () => {
+      const x = Math.max(bubble.half, Math.min(r.vp.width - bubble.half, target.left + target.width / 2 + reach));
+      const y = Math.max(64, target.top + target.height / 2 - reach);
+      bubble.el.style.left = `${f1(x)}px`;
+      bubble.el.style.top = `${f1(y)}px`;
+    };
+    bubble.place();
   }
 
   // ── focus caption ──

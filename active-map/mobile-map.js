@@ -10,6 +10,7 @@ import { makeSheetDialog } from "../ui/sheet-dialog.js";
 import { applyLayoutClass } from '../ui/layout-classes.js';
 import { ZOOM_MIN, ZOOM_MAX, clampZoom } from './map-gestures.js';
 import { slideIn } from './tab-slide.js';
+import { shellCoversStage } from '../ui/variant-bridge.js';
 
 const MOBILE_AXIS_WIDTH = 48;
 const CHART_BORDER_WIDTH = 2;
@@ -58,8 +59,10 @@ export function createMobileMap({ render, getColumns, interactions }) {
     if (!views.has(id)) views.set(id, { tab: "calendar", zoom: null, left: null, top: null });
     return views.get(id);
   };
+  // Under the garden's stage the classic panels are not drawn (app.js render), and its render
+  // would refresh the stage: a dock resize while the garden shows needs nothing.
   const schedule = () => {
-    if (renderFrame !== null || !active()) return;
+    if (renderFrame !== null || !active() || shellCoversStage()) return;
     renderFrame = requestAnimationFrame(() => { renderFrame = null; render(); });
   };
   function switchTab(tab) {
