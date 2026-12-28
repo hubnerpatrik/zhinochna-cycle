@@ -18,6 +18,15 @@ import { walkBounds } from './garden-model.js';
 const KEPT = ['scene', 'focusMap', 'openMap', 'openMonth', 'focusDay', 'openDay', 'dayReturn', 'chartCycle', 'ambientPaused'];
 
 /**
+ * True when a change only moved the highlighted day inside the open month (a petal hover or a
+ * keyboard step): the rest of the stage has nothing new to draw.
+ */
+export function onlyFocusDayMoved(next, prev) {
+  if (next.scene !== 'month' || prev.scene !== 'month' || next.focusDay === prev.focusDay) return false;
+  return Object.keys(next).every(key => key === 'focusDay' || next[key] === prev[key]);
+}
+
+/**
  * gardenKeys() lists the garden line (map ids, then the plus), so focus steps stay on it.
  * firstMonth() is the open map's first month (mapFirstMonth), which bounds the day walk.
  */

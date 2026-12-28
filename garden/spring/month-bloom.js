@@ -62,12 +62,21 @@ function enter(el, from, to, transition, delay = 0, instant = false) {
   return animateTo(el, to, transition, { delay });
 }
 
-/** AnimatePresence mode="popLayout": freeze the leaving node where it is, play its exit, drop it. */
-function popOut(el, target, transition) {
-  if (el.offsetParent) {
+/** Where a node sits in its offset parent, or null when it is not laid out. */
+function boxOf(el) {
+  return el?.offsetParent ? { top: el.offsetTop, left: el.offsetLeft, width: el.offsetWidth, height: el.offsetHeight } : null;
+}
+
+/**
+ * AnimatePresence mode="popLayout": freeze the leaving node where it is, play its exit, drop it.
+ * `box` is measured before the caller wrote anything (see DayPanel measure()): measuring here, after
+ * the new day's writes, forced a synchronous layout on every petal hover.
+ */
+function popOut(el, target, transition, box = boxOf(el)) {
+  if (box) {
     Object.assign(el.style, {
-      position: 'absolute', top: px(el.offsetTop), left: px(el.offsetLeft),
-      width: px(el.offsetWidth), height: px(el.offsetHeight), pointerEvents: 'none',
+      position: 'absolute', top: px(box.top), left: px(box.left),
+      width: px(box.width), height: px(box.height), pointerEvents: 'none',
     });
   }
   const done = () => el.remove();
@@ -285,7 +294,7 @@ function createDateBlock(compact) {
     return span;
   }
 
-  function update({ current, tone, dayFont, reduce, delay, instant }) {
+  function update({ current, tone, dayFont, reduce, delay, instant, frozen }) {
     const colors = TONE_COLORS[tone];
     const month = Number(current.dateKey.slice(5, 7));
     sr.textContent = `${t(WEEKDAYS[current.weekday])} ${current.day} ${t(monthName(month))}`;
@@ -308,7 +317,7 @@ function createDateBlock(compact) {
     // Digits: the old word slashes out (popLayout), the new one drops in.
     const old = outer;
     if (old) {
-      popOut(old, reduce ? { opacity: 0 } : { opacity: 0, y: dayFont * 0.25, skewX: 14 }, reduce ? tween(80, EASE_DEFAULT) : tween(120, EASE_WIPE));
+      popOut(old, reduce ? { opacity: 0 } : { opacity: 0, y: dayFont * 0.25, skewX: 14 }, reduce ? tween(80, EASE_DEFAULT) : tween(120, EASE_WIPE), frozen);
     }
     outer = buildDigits(current, dayFont, reduce, delay, instant || first);
     digits.insertBefore(outer, suffix);
@@ -322,7 +331,7 @@ function createDateBlock(compact) {
     if (!instant) underline.paintIn(ms(delay * 0.6));
   }
 
-  return { el, update };
+  return { el, update, measure: () => boxOf(outer) };
 }
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -490,7 +499,7 @@ function createDayPanel(initial) {
     parts.mapName.textContent = s.mapName;
     const dayFont = compact ? 84 : Math.round(Math.min(168, Math.max(104, s.height * 0.17)));
     const instant = parts.instant;
-    parts.date.update({ current, tone: s.tone, dayFont, reduce, delay: rowDelay(1), instant });
+    parts.date.update({ current, tone: s.tone, dayFont, reduce, delay: rowDelay(1), instant, frozen: s.frozen?.digits });
 
     // Records block: first fill is silent, a new day crossfades through popLayout.
     const blockKey = `${current.dateKey}|${s.entry ? JSON.stringify(s.entry) : ''}`;
@@ -500,7 +509,7 @@ function createDayPanel(initial) {
       const old = parts.block;
       if (old) {
         if (sameDay) old.remove();
-        else popOut(old, { opacity: 0 }, tween(reduce ? 100 : 80, 'ease-out'));
+        else popOut(old, { opacity: 0 }, tween(reduce ? 100 : 80, 'ease-out'), s.frozen?.block);
       }
       parts.block = buildBlock(instant, first || sameDay);
       parts.scroller.append(parts.block);
@@ -561,6 +570,8 @@ function createDayPanel(initial) {
   return {
     el: root,
     update,
+    /** Boxes of the pieces a new day replaces, read while the layout is still clean. */
+    measure: () => (parts ? { digits: parts.date.measure(), block: boxOf(parts.block) } : null),
     leave() {
       window.clearTimeout(timer);
       const reduce = prefersReducedMotion();
@@ -796,6 +807,8 @@ export function createMonthBloom(ctx, initialProps) {
   }
 
   function render() {
+    // Read first: every write below dirties the layout, and the panel's leaving pieces need their boxes.
+    const frozen = panel?.measure() ?? null;
     derive();
     const reduce = prefersReducedMotion();
     const { focusDay, dimmed, viewport, entries } = props;
@@ -818,7 +831,7 @@ export function createMonthBloom(ctx, initialProps) {
       mapName: props.mapName, walk: props.walk, beforeMap: isBeforeMap(props.monthKey, props.firstMonth),
       onStepDay: props.onStepDay, onEditMap: props.onEditMap,
       entry: entries[current.dateKey], compact, height, dimmed, onFocusDay: props.onFocusDay, onOpenDay: props.onOpenDay,
-      onOpenChart: props.onOpenChart,
+      onOpenChart: props.onOpenChart, frozen,
     };
     if (!panel) { panel = createDayPanel(panelProps); el.prepend(panel.el); } else panel.update(panelProps);
 

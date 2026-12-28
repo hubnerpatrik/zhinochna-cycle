@@ -257,6 +257,9 @@
    its own. Stopped by the garden's motion pause and by reduced motion. */
 .gs-month-compass > .gs-atl-compass { transform-origin: 50% 50%; animation: gs-month-turn 240s linear infinite; }
 .gs-stage[data-ambient="paused"] .gs-month-compass > .gs-atl-compass { animation-play-state: paused; }
+/* Behind the day page the rings are all but hidden, yet each turn step redraws every layer of the
+   stage (day page idle: 12 fps -> 60 in the 2026-12-27 audit). They hold still outside the month. */
+.gs-stage:not([data-scene="month"]) .gs-month-compass > .gs-atl-compass { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
   .gs-month-compass > .gs-atl-compass { animation: none; }
 }

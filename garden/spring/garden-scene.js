@@ -125,7 +125,8 @@ function tweenProps(el, css, transition, delay = 0) {
   const animation = el.animate([css], { duration: transition.duration, easing: transition.easing, delay, fill: 'both' });
   chans.set(name, animation);
   animation.finished.then(() => {
-    try { animation.commitStyles(); } catch { /* detached */ }
+    // The end pose is the keyframe itself: no commitStyles() (a whole-document style recalc).
+    apply();
     animation.cancel();
     if (chans.get(name) === animation) chans.delete(name);
   }, () => {});

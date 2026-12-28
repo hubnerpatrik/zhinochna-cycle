@@ -14,7 +14,7 @@ import { bloomLayout } from './geometry.js';
 import { MENU_ACCENTS, TONE_COLORS } from './palette.js';
 import { prefersReducedMotion } from './motion.js';
 import { readViewport } from './viewport.js';
-import { createNavStore } from './nav-store.js';
+import { createNavStore, onlyFocusDayMoved } from './nav-store.js';
 import { createNavHistory, restorableNav } from './nav-history.js';
 import { createSharedLayout } from './shared-layout.js';
 import { createGardenDefs } from './atl.js';
@@ -348,19 +348,11 @@ export function createSpringStage({
     }, scene === 'day' ? 560 : 280);
   }
 
-  // ── render: mount, update or unmount each scene ──
-  function render() {
-    const s = nav.get();
-    const activeMap = maps.find(m => m.id === mapId);
-    // A flower's heart wears its map's founding month; the paint round it wears today's month.
-    const firstMonth = activeFirstMonth();
-    // walkBounds: how far Previous / Next day and the flower's buds may go (month before the map … today).
-    const common = { viewport, entries, firstMonth, walk: walkBounds(firstMonth), hubTone: activeMap ? mapInfo(activeMap, { activeMapId: mapId }).hubTone : paintTone() };
-    const bloomMonth = s.scene === 'month' || s.scene === 'day' ? s.openMonth : null;
+  /** Everything but the month flower: stage attributes, backdrop, HUD, garden line and title. */
+  function renderAround(s, common, map) {
     stage.dataset.ambient = s.ambientPaused ? 'paused' : 'running';
     stage.dataset.scene = s.scene;
     backdrop.update({ scene: s.scene === 'chart' ? 'month' : s.scene, viewport });
-    const map = maps.find(m => m.id === mapId);
     hud.update({ ...s, mapName: map ? mapName(map) : '' });
 
     const pluckedKey = s.scene === 'title' || s.scene === 'garden' ? null : s.openMap;
@@ -383,6 +375,21 @@ export function createSpringStage({
       onToday: goToToday,
       onProfile: () => profile.open(),
     });
+  }
+
+  // ── render: mount, update or unmount each scene ──
+  // bloomOnly: only the highlighted day moved inside the open month (a petal hover), so the other
+  // scenes, the HUD and the backdrop have nothing new to show and are left alone.
+  function render({ bloomOnly = false } = {}) {
+    const s = nav.get();
+    const activeMap = maps.find(m => m.id === mapId);
+    // A flower's heart wears its map's founding month; the paint round it wears today's month.
+    const firstMonth = activeFirstMonth();
+    // walkBounds: how far Previous / Next day and the flower's buds may go (month before the map … today).
+    const common = { viewport, entries, firstMonth, walk: walkBounds(firstMonth), hubTone: activeMap ? mapInfo(activeMap, { activeMapId: mapId }).hubTone : paintTone() };
+    const bloomMonth = s.scene === 'month' || s.scene === 'day' ? s.openMonth : null;
+    const map = maps.find(m => m.id === mapId);
+    if (!bloomOnly) renderAround(s, common, map);
     bloom.sync(Boolean(bloomMonth), props => createMonthBloom(ctx, props), {
       ...common,
       mapId,
@@ -396,6 +403,7 @@ export function createSpringStage({
       onOpenDay: openDayPage,
       onOpenChart: CHART_READY ? () => nav.openChart(bloomMonth) : null,
     });
+    if (bloomOnly) return;
     day.sync(s.scene === 'day' && Boolean(s.openDay), props => createDayParchment(ctx, props), {
       ...common,
       dateKey: s.openDay,
@@ -414,6 +422,7 @@ export function createSpringStage({
   }
 
   nav.subscribe((s, prev) => {
+    if (onlyFocusDayMoved(s, prev)) { render({ bloomOnly: true }); return; }
     if (s.scene !== prev.scene) layout.snapshot();
     render();
     if (s.scene !== prev.scene) {

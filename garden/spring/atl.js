@@ -10,7 +10,7 @@
 // Every factory returns { el, update(partialProps), leave?() → Promise }; the caller removes `el`.
 
 import { t } from '../../i18n.js';
-import { EASE_OUT, EASE_SLASH, SPRING_SCATTER, animateTo, prefersReducedMotion, setTo, tween } from './motion.js';
+import { EASE_OUT, EASE_SLASH, SPRING_SCATTER, animateProp, animateTo, prefersReducedMotion, setTo, tween } from './motion.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -222,29 +222,6 @@ const STROKES = STROKE_SHAPES.map(shape => ({ dry: strokePath(shape, true), clea
 const CLIP_HIDDEN = 'inset(-20% 104% -20% -4%)';
 const CLIP_SHOWN = 'inset(-20% -4% -20% -4%)';
 
-/** Independent per-property animations (motion's per-property transition), retargetable. */
-const brushRuns = new WeakMap();
-
-function runBrush(el, prop, value, { duration, easing, delay = 0 }) {
-  for (const a of brushRuns.get(el) || []) {
-    if (a.prop !== prop) continue;
-    try { a.animation.commitStyles(); } catch { /* not rendered */ }
-    a.animation.cancel();
-  }
-  const list = (brushRuns.get(el) || []).filter(a => a.prop !== prop);
-  brushRuns.set(el, list);
-  if (typeof el.animate !== 'function') { el.style[prop] = value; return Promise.resolve(); }
-  const animation = el.animate([{ [prop]: value }], { duration, easing, delay, fill: 'both' });
-  const entry = { prop, animation };
-  list.push(entry);
-  return animation.finished.then(() => {
-    try { animation.commitStyles(); } catch { /* not rendered */ }
-    animation.cancel();
-    const rest = (brushRuns.get(el) || []).filter(a => a !== entry);
-    brushRuns.set(el, rest);
-  }, () => {});
-}
-
 /**
  * Dry-brush highlight behind a selected item. Absolutely positioned; size it with
  * className (e.g. "-inset-x-6 inset-y-0"). It is painted from left to right in ~300 ms
@@ -280,13 +257,13 @@ export function createBrushStroke(props = {}) {
 
   const animateActive = () => {
     if (reduce) {
-      runBrush(el, 'opacity', state.active ? '1' : '0', { duration: 120, easing: 'ease-out' });
+      animateProp(el, 'opacity', state.active ? '1' : '0', { duration: 120, easing: 'ease-out' });
     } else if (state.active) {
-      runBrush(el, 'clipPath', CLIP_SHOWN, { duration: 300, easing: EASE_OUT, delay: state.delay * 1000 });
-      runBrush(el, 'opacity', '1', { duration: 50, easing: 'ease-out', delay: state.delay * 1000 });
+      animateProp(el, 'clipPath', CLIP_SHOWN, { duration: 300, easing: EASE_OUT, delay: state.delay * 1000 });
+      animateProp(el, 'opacity', '1', { duration: 50, easing: 'ease-out', delay: state.delay * 1000 });
     } else {
-      runBrush(el, 'clipPath', CLIP_HIDDEN, { duration: 160, easing: EASE_SLASH });
-      runBrush(el, 'opacity', '0', { duration: 160, easing: 'ease-out' });
+      animateProp(el, 'clipPath', CLIP_HIDDEN, { duration: 160, easing: EASE_SLASH });
+      animateProp(el, 'opacity', '0', { duration: 160, easing: 'ease-out' });
     }
   };
 
