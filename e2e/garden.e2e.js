@@ -186,3 +186,29 @@ test('the look switches to classic and back without a reload or an error', async
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('hovering the month flower follows the pointer without redrawing the flower around it', async () => {
+  const { page, errors, close } = await openGarden();
+  try {
+    await openMonth(page);
+    const twins = page.locator('.gs-month-twin:not(.is-future)');
+    await page.waitForFunction(() => !document.querySelector('.gs-month .gs-gerbera [vector-effect]'));
+    // Tag the stem drawing: a hover must keep it, not parse it again.
+    await page.evaluate(() => { document.querySelector('.gs-month-stem svg > *').dataset.kept = '1'; });
+    const target = twins.nth(2);
+    await target.hover();
+    const day = await target.getAttribute('data-day-button');
+    await page.waitForFunction(key => document.querySelector('.gs-month-twin[tabindex="0"]')?.dataset.dayButton === key, day);
+    assert.equal(await page.locator('.gs-month-stem [data-kept]').count(), 1, 'the stem was not rebuilt');
+    // A sweep over several petals in one frame lands on the last one.
+    const keys = await page.evaluate(() => {
+      const buttons = [...document.querySelectorAll('.gs-month-twin:not(.is-future)')].slice(4, 8);
+      for (const b of buttons) b.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+      return buttons.map(b => b.dataset.dayButton);
+    });
+    await page.waitForFunction(key => document.querySelector('.gs-month-twin[tabindex="0"]')?.dataset.dayButton === key, keys.at(-1));
+    assert.deepEqual(errors, []);
+  } finally {
+    await close();
+  }
+});
