@@ -128,3 +128,35 @@ test('creating a map opens it, focuses its flower and confirms', async () => {
   assert.equal(state.focus, 'new-Spring');
   assert.equal(state.toasts.at(-1).message, 'Map created ✓');
 });
+
+test('the map menu offers Download first for every map when the garden can save files', async () => {
+  const offered = [];
+  const downloaded = [];
+  const actions = createMapActions({
+    maps: () => [map('a'), map('b', { status: 'closed' }), map('c')],
+    mapId: () => 'c',
+    records: {}, nav: {}, refresh() {}, focusScene() {}, focusAfterStep() {},
+    ui: {
+      mapMenu: async ({ actions: list }) => { offered.push(list); return 'download'; },
+      download: id => downloaded.push(id),
+    },
+  });
+  await actions.editMap('c');
+  await actions.editMap('b');
+  assert.deepEqual(offered, [['download', 'rename', 'close', 'delete'], ['download', 'rename', 'delete']]);
+  assert.deepEqual(downloaded, ['c', 'b'], 'the chosen map is downloaded, not the active one');
+});
+
+test('downloading a map that is not the active one keeps the active map', () => {
+  const downloaded = [];
+  const actions = createMapActions({
+    maps: () => [map('a'), map('b')],
+    mapId: () => 'b',
+    records: {}, nav: {}, refresh() {}, focusScene() {}, focusAfterStep() {},
+    onOpenMap: () => assert.fail('a download must not open the map'),
+    ui: { download: id => downloaded.push(id) },
+  });
+  actions.downloadMap('a');
+  actions.downloadMap('missing');
+  assert.deepEqual(downloaded, ['a']);
+});

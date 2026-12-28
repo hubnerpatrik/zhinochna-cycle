@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): every map can be downloaded right from its flower, as from its card in classic My Maps. A Download tag hangs beside Edit on the flower (on hover or keyboard focus, on phones on the centred flower), and the map's Edit menu starts with Download map, also inside a map. Both open a short sheet with PDF, Excel and JSON for that map; the active map does not change.
 - Variant D (`?ui=d`): the Markers dialog's three peak types each have their own colour taken from Metaphor: BBT gold, Mucus blue, Cervix flame orange. An unchosen type is a tinted plate with a bar in its colour along the bottom; the chosen one is filled with its colour. The classic look is unchanged.
 - Variant D (`?ui=d`): chart fixes. Reloading the page on the chart no longer ends in “Unable to connect”. Crossing a cell no longer rescales the plot under the pointer, so a second click uncrosses the same cell (coverlines likewise stay where they are dropped until the tool ends). On phones a finger drags a coverline instead of scrolling the page. Starting a chart tool while the chart is scrolled away brings the chart back into view.
 - Variant D (`?ui=d`): sweeping the pointer over the month flower's petals is smoother. A fast sweep redraws the month once a frame, the stem and unchanged texts are no longer rebuilt on every petal, and the flower's hairlines are drawn in a way the browser can reuse while the petals move. Nothing looks different.
