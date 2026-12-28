@@ -192,11 +192,11 @@ export function coverMarkup(geometry, coverline = {}, editing = false) {
 
 /**
  * The sheet's markup. `state`: entries, coverline values, `editingCoverline`, `crossDraft` (the
- * cross-cell draft while that tool is on), `selectedKey`, `todayKey`, `month`, `starts`.
+ * cross-cell draft while that tool is on), `cellCursor` ({ key, temp } of the keyboard's cell), `selectedKey`, `todayKey`, `month`, `starts`.
  */
 export function sheetMarkup(geometry, state) {
   const { columns, colWidth: w } = geometry;
-  const { entries, coverline = {}, editingCoverline = false, crossDraft = null, selectedKey = null, todayKey = '', month = '', starts = [] } = state;
+  const { entries, coverline = {}, editingCoverline = false, crossDraft = null, cellCursor = null, selectedKey = null, todayKey = '', month = '', starts = [] } = state;
   const layout = sheetLayout(geometry, entries);
   const cycleOf = column => cycleNumber(column.key, starts);
   const height = layout.height;
@@ -225,6 +225,12 @@ export function sheetMarkup(geometry, state) {
   // ledger rules
   for (const row of layout.ledger.rows) {
     parts.push(`<path class="dc-led-rule" d="M0,${fixed(layout.ledgerTop + row.y + BANDS.row - 2)}H${geometry.width}"/>`);
+  }
+
+  // the cross-cell tool's keyboard cell (shown only while the keyboard drives the sheet, chart.css)
+  const cursorIndex = cellCursor ? columns.findIndex(column => column.key === cellCursor.key) : -1;
+  if (cursorIndex >= 0 && geometry.inScale(cellCursor.temp)) {
+    parts.push(`<rect class="dc-cell-cursor" x="${fixed(cursorIndex * w + 1)}" y="${fixed(geometry.pointY(cellCursor.temp) - geometry.step / 2 + 1)}" width="${fixed(w - 2)}" height="${fixed(geometry.step - 2)}" rx="2"/>`);
   }
 
   // crossed cells (the draft while the tool is on)
