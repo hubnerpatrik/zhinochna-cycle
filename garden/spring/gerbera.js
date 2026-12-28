@@ -144,17 +144,37 @@ function svg(tag, attrs = {}) {
 
 const NE = { 'vector-effect': 'non-scaling-stroke' };
 let nextId = 0;
+const round3 = n => String(Math.round(n * 1000) / 1000);
 
-function dropEl(y, hollow) {
-  return svg('path', {
+/**
+ * Hairlines are meant in screen pixels. Without a known scale they use vector-effect:
+ * non-scaling-stroke. A scene that knows how many CSS px one flower unit takes (strokeScale)
+ * gets the same widths and dashes written in flower units instead: the browser then caches the
+ * petal paths, where non-scaling strokes are re-tessellated on every repaint (a petal hover
+ * repaints the flower for 0.8 s). `extraScale` undoes a scale the petal's own group adds.
+ */
+export function screenStroke(strokeScale) {
+  if (!strokeScale) return attrs => ({ ...attrs, ...NE });
+  return (attrs, extraScale = 1) => {
+    const k = strokeScale * extraScale;
+    const out = { ...attrs };
+    if (out['stroke-width'] != null) out['stroke-width'] = round3(Number(out['stroke-width']) / k);
+    if (out['stroke-dasharray'] != null) {
+      out['stroke-dasharray'] = String(out['stroke-dasharray']).split(/[\s,]+/).map(v => round3(Number(v) / k)).join(' ');
+    }
+    return out;
+  };
+}
+
+function dropEl(y, hollow, stroke, extraScale) {
+  return svg('path', stroke({
     d: dropPath(y),
     fill: SNOW,
     stroke: hollow ? DATA_COLORS.spotting : INK,
     'stroke-opacity': hollow ? 1 : 0.55,
     'stroke-width': hollow ? 0.9 : 0.5,
     'fill-opacity': hollow ? 0.9 : 1,
-    ...NE,
-  });
+  }, extraScale));
 }
 
 /** Where each legend mark sits along a petal (fractions of its length from the hub). */
@@ -175,16 +195,15 @@ export function petalMarks(p) {
   return [p.hasFactors && 'factor', p.sex && 'sex', p.hasNote && 'symptoms'].filter(Boolean);
 }
 
-function markEl(kind, L, w) {
-  return svg('path', {
+function markEl(kind, L, w, stroke, extraScale) {
+  return svg('path', stroke({
     d: markShape(kind, -L * MARK_SLOTS[kind], Math.min(3.4, Math.max(1.8, w * 0.8))),
     fill: MARK_COLOR[kind],
     stroke: SNOW,
     'stroke-width': 0.8,
     'stroke-linejoin': 'round',
     'paint-order': 'stroke',
-    ...NE,
-  });
+  }, extraScale));
 }
 
 function stop(offset, color) {
@@ -197,9 +216,18 @@ function gradient(id, stops) {
   return g;
 }
 
-/** Writes only the inline styles that changed, so an unchanged petal costs no style invalidation. */
+const writtenStyles = new WeakMap(); // node → { property → value last written here }
+/**
+ * Writes only the inline styles that changed, so an unchanged petal costs no style invalidation.
+ * Compares with what was written last rather than reading el.style back: reading serialises the
+ * declaration, which cost more than the hover itself across 31 petals.
+ */
 function setStyles(el, styles) {
-  for (const [name, value] of Object.entries(styles)) if (el.style[name] !== value) el.style[name] = value;
+  let last = writtenStyles.get(el);
+  if (!last) { last = {}; writtenStyles.set(el, last); }
+  for (const [name, value] of Object.entries(styles)) {
+    if (last[name] !== value) { el.style[name] = value; last[name] = value; }
+  }
 }
 
 function viewBoxStyle(el, transform, extra = {}) {
@@ -209,18 +237,21 @@ function viewBoxStyle(el, transform, extra = {}) {
 // ── the flower ─────────────────────────────────────────────────────────────
 
 /**
- * createGerbera({ petals, tone, mode, activeDay, hoverDay, detachedDay, marks, unfurlStagger, swing, className, style })
+ * createGerbera({ petals, tone, mode, activeDay, hoverDay, detachedDay, marks, unfurlStagger, swing, strokeScale, className, style })
  * swing = { ms, stagger, reverse } times the petals' turn (default 760 ms, 14 ms a petal from the top;
  *   reverse = the bottom petal first). fan = 'top' | 'bottom' stacks every petal on the fan's first or
  *   last petal (a month switch folds the fan down and opens the next from the top); fade hides them.
  * hoverDay only raises a petal (no redraw), so pointer hover stays cheap.
+ * strokeScale = CSS px per flower unit when the scene knows it (see screenStroke); hairlines then
+ *   skip non-scaling-stroke and look the same at that size.
  *   → { el: <svg>, update(partialProps) }
  */
 export function createGerbera(props = {}) {
   const state = {
     petals: [], tone: 'crimson', mode: 'full', activeDay: null, hoverDay: null, detachedDay: null,
-    marks: true, unfurlStagger: true, swing: null, fan: null, fade: false, className: undefined, style: undefined, ...props,
+    marks: true, unfurlStagger: true, swing: null, fan: null, fade: false, strokeScale: null, className: undefined, style: undefined, ...props,
   };
+  let stroke = screenStroke(state.strokeScale);
   const uid = `g${++nextId}`;
 
   const el = svg('svg', { viewBox: FLOWER_VIEWBOX, 'aria-hidden': 'true', focusable: 'false' });
@@ -274,16 +305,19 @@ export function createGerbera(props = {}) {
       opacity: hidden ? '0' : '1',
     });
 
-    const key = petalContentKey(p, { i, count, isActive, angle, bud, marks, w, L, r0, detail, uid });
+    const key = `${petalContentKey(p, { i, count, isActive, angle, bud, marks, w, L, r0, detail, uid })}|${state.strokeScale}`;
     if (node.key === key) return rotateG;
     node.key = key;
+    // The peeled petal's own scale would thicken flower-unit strokes; screen hairlines never grow.
+    const k = isActive ? scale : 1;
+    const ink = attrs => stroke(attrs, k);
 
     const content = [];
     if (isActive) {
       const { sx, sy } = shadowOffset(angle);
       content.push(svg('path', { d: shape, transform: `translate(${sx} ${sy})`, fill: INK, 'fill-opacity': 0.25 }));
     }
-    content.push(svg('path', {
+    content.push(svg('path', ink({
       d: shape,
       // Theme hooks (styles/spring/dark.css): future and unrecorded petals are drawn for paper.
       class: paint.future ? 'gs-petal-face is-future' : !bud && !paint.recorded && !paint.blood ? 'gs-petal-face is-blank' : 'gs-petal-face',
@@ -296,30 +330,28 @@ export function createGerbera(props = {}) {
       'stroke-dasharray': paint.dash,
       'stroke-linecap': paint.linecap,
       'stroke-linejoin': 'round',
-      ...NE,
-    }));
+    })));
     if (detail && p.isFertile && !p.isFuture) content.push(svg('path', { d, fill: `url(#hatch-${uid})` }));
     if (detail && !future) {
       content.push(
-        svg('path', { d, transform: 'rotate(0.9)', fill: 'none', stroke: INK, 'stroke-opacity': recorded || blood ? 0.3 : 0.18, 'stroke-width': 0.6, ...NE }),
-        svg('path', { d: hatch, stroke: blood ? SNOW : INK, 'stroke-opacity': blood ? 0.5 : 0.22, 'stroke-width': 0.55, ...NE }),
-        svg('line', {
+        svg('path', ink({ d, transform: 'rotate(0.9)', fill: 'none', stroke: INK, 'stroke-opacity': recorded || blood ? 0.3 : 0.18, 'stroke-width': 0.6 })),
+        svg('path', ink({ d: hatch, stroke: blood ? SNOW : INK, 'stroke-opacity': blood ? 0.5 : 0.22, 'stroke-width': 0.55 })),
+        svg('line', ink({
           x1: 0, y1: -r0 - 1, x2: 0, y2: -L * 0.86,
           stroke: blood ? SNOW : INK,
           'stroke-opacity': blood ? 0.6 : recorded ? 0.5 : 0.3,
           'stroke-width': 0.6,
-          ...NE,
-        }),
+        })),
       );
     }
-    if (detail && (blood || spot)) content.push(dropEl(-L * 0.8, spot));
-    if (detail && !future) for (const kind of petalMarks(p)) content.push(markEl(kind, L, w));
+    if (detail && (blood || spot)) content.push(dropEl(-L * 0.8, spot, stroke, k));
+    if (detail && !future) for (const kind of petalMarks(p)) content.push(markEl(kind, L, w, stroke, k));
     if (p.isToday && !bud) {
       const g = svg('g');
       g.append(
-        svg('circle', { cx: 0, cy: -L - 4.6, r: 3, fill: SNOW, stroke: INK, 'stroke-width': 1.2, ...NE }),
+        svg('circle', ink({ cx: 0, cy: -L - 4.6, r: 3, fill: SNOW, stroke: INK, 'stroke-width': 1.2 })),
         svg('circle', { cx: 0, cy: -L - 4.6, r: 1.1, fill: INK }),
-        svg('circle', { cx: 0, cy: -L - 4.6, r: 5.4, fill: 'none', stroke: INK, 'stroke-width': 0.9, ...NE }),
+        svg('circle', ink({ cx: 0, cy: -L - 4.6, r: 5.4, fill: 'none', stroke: INK, 'stroke-width': 0.9 })),
       );
       content.push(g);
     }
@@ -334,12 +366,12 @@ export function createGerbera(props = {}) {
       transition: `transform 700ms ${ROTATE_EASE}, opacity 400ms linear`,
     });
     const content = [];
-    if (detail) content.push(svg('circle', { r: HUB_RADIUS + 9, fill: 'none', stroke: INK, 'stroke-opacity': 0.4, 'stroke-width': 0.6, ...NE }));
+    if (detail) content.push(svg('circle', stroke({ r: HUB_RADIUS + 9, fill: 'none', stroke: INK, 'stroke-opacity': 0.4, 'stroke-width': 0.6 })));
     for (const a of FLORETS) {
-      content.push(svg('path', {
+      content.push(svg('path', stroke({
         d: FLORET_PATH, transform: `rotate(${a})`, fill: colors.accent, stroke: INK,
-        'stroke-width': marks ? 0.8 : 0.6, 'stroke-linejoin': 'round', ...NE,
-      }));
+        'stroke-width': marks ? 0.8 : 0.6, 'stroke-linejoin': 'round',
+      })));
     }
     content.push(
       svg('circle', { r: HUB_RADIUS - 4, fill: INK }),
@@ -363,12 +395,12 @@ export function createGerbera(props = {}) {
     const content = [];
     if (bud) {
       for (const a of SEPAL_ANGLES) {
-        content.push(svg('path', {
+        content.push(svg('path', stroke({
           d: SEPAL_PATH, transform: `rotate(${a})`, class: 'gs-gerbera-sepal', stroke: INK,
-          'stroke-width': 0.9, 'stroke-linejoin': 'round', ...NE,
-        }));
+          'stroke-width': 0.9, 'stroke-linejoin': 'round',
+        })));
       }
-      content.push(svg('line', { x1: 0, y1: 1, x2: 0, y2: -24, stroke: INK, 'stroke-opacity': 0.45, 'stroke-width': 0.6, ...NE }));
+      content.push(svg('line', stroke({ x1: 0, y1: 1, x2: 0, y2: -24, stroke: INK, 'stroke-opacity': 0.45, 'stroke-width': 0.6 })));
     }
     sepals.replaceChildren(...content);
   }
@@ -392,7 +424,8 @@ export function createGerbera(props = {}) {
     const className = ['gs-gerbera', state.className].filter(Boolean).join(' ');
     if (el.getAttribute('class') !== className) el.setAttribute('class', className);
     if (state.style) setStyles(el, state.style);
-    const frameKey = [state.tone, bud, state.marks, ctx.detail].join('|');
+    const frameKey = [state.tone, bud, state.marks, ctx.detail, state.strokeScale].join('|');
+    if (frameKey !== lastFrameKey) stroke = screenStroke(state.strokeScale);
     const frameChanged = frameKey !== lastFrameKey;
     lastFrameKey = frameKey;
     if (frameChanged) renderDefs(colors);

@@ -16,7 +16,7 @@
 import { getLocale, t } from '../../i18n.js';
 import { WEEKDAYS, addDays, longDateLabel, monthKeyOf, todayKey } from './dates.js';
 import { isBeforeMap, mapLayoutId, monthInfo, monthPetals, neighbourBuds } from './garden-model.js';
-import { bloomLayout, bloomPoint, petalAngle } from './geometry.js';
+import { FLOWER_VIEWBOX, bloomLayout, bloomPoint, petalAngle } from './geometry.js';
 import {
   EASE_OUT, EASE_WIPE, REDUCED, SPRING_PLUCK, SPRING_SNAP,
   animateTo, play, prefersReducedMotion, setTo, tween, settled,
@@ -35,6 +35,7 @@ import {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const EASE_DEFAULT = 'ease-in-out'; // motion's default tween ease
 const px = n => `${n}px`;
+const VIEWBOX_SIZE = Number(FLOWER_VIEWBOX.split(' ')[2]);
 let uidCounter = 0;
 const nextUid = () => `gsm${++uidCounter}`;
 
@@ -43,6 +44,29 @@ function h(tag, className, attrs) {
   if (className) node.className = className;
   if (attrs) for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
   return node;
+}
+
+/**
+ * Write helpers that skip a value the node already has. A petal hover re-renders the bloom, and
+ * every text node swapped or attribute re-set there makes the browser re-check the document-wide
+ * :has() rules (modal lock, chart theme) on the next style pass.
+ */
+function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+function setAttr(node, name, value) {
+  if (value === null) { if (node.hasAttribute(name)) node.removeAttribute(name); }
+  else if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+}
+
+const written = new WeakMap(); // node → { style property → last value written here }
+function setStyle(node, styles) {
+  let last = written.get(node);
+  if (!last) { last = {}; written.set(node, last); }
+  for (const [name, value] of Object.entries(styles)) {
+    if (last[name] !== value) { node.style[name] = value; last[name] = value; }
+  }
 }
 
 function svgEl(tag, className, attrs) {
@@ -78,10 +102,31 @@ function popOut(el, target, transition, box = boxOf(el)) {
       width: px(box.width), height: px(box.height), pointerEvents: 'none',
     });
   }
-  const done = () => el.remove();
   const animation = animateTo(el, target, transition);
-  if (!animation) done();
-  else animation.finished.then(done, done);
+  if (!animation) el.remove();
+  else animation.finished.then(() => dropLater(el), () => dropLater(el));
+}
+
+/*
+ * A node that has played its exit stays (invisible, inert) until the next render, which removes it
+ * in the same style pass as its own new nodes. Every separate removal made the browser re-check
+ * the document-wide :has() rules once more per hover; a short timer clears what is left once the
+ * pointer rests.
+ */
+const leaving = new Set();
+let leavingTimer = 0;
+function dropLater(el) {
+  if (!el.isConnected) return;
+  el.style.visibility = 'hidden';
+  leaving.add(el);
+  window.clearTimeout(leavingTimer);
+  leavingTimer = window.setTimeout(dropLeaving, 600);
+}
+function dropLeaving() {
+  window.clearTimeout(leavingTimer);
+  leavingTimer = 0;
+  for (const el of leaving) el.remove();
+  leaving.clear();
 }
 
 /* ── Glyphs ───────────────────────────────────────────────────────────────── */
@@ -170,9 +215,14 @@ function createStem(initial) {
   el.append(scope);
   let cancelled = false;
 
+  let markup = null;
   function update(next) {
+    // A hover re-renders the scene with the same geometry: re-parsing the stem would repaint it.
+    const nextMarkup = stemMarkup(next, uid);
+    if (nextMarkup === markup) return;
+    markup = nextMarkup;
     svg.setAttribute('viewBox', `0 0 ${next.width} ${next.height}`);
-    svg.innerHTML = stemMarkup(next, uid);
+    svg.innerHTML = nextMarkup;
     scope.style.transformOrigin = `${next.layout.hx}px ${next.layout.hy}px`;
   }
 
@@ -275,6 +325,7 @@ function createDateBlock(compact) {
   let key = null;
   let outer = null;
   let brush = null;
+  let lastExtras = null;
 
   function buildDigits(current, dayFont, reduce, delay, instant) {
     const span = h('span', 'gs-month-digit-word', { 'aria-hidden': 'true' });
@@ -296,19 +347,22 @@ function createDateBlock(compact) {
   function update({ current, tone, dayFont, reduce, delay, instant, frozen }) {
     const colors = TONE_COLORS[tone];
     const month = Number(current.dateKey.slice(5, 7));
-    sr.textContent = `${t(WEEKDAYS[current.weekday])} ${current.day} ${t(monthName(month))}`;
-    digits.style.height = px(dayFont * 0.8);
-    suffix.style.fontSize = px(dayFont * 0.36);
-    suffix.style.paddingBottom = px(dayFont * 0.02);
-    suffix.textContent = `/${String(month).padStart(2, '0')}`;
-    weekdayEl.textContent = t(WEEKDAYS[current.weekday]);
-    weekdayEl.style.color = colors.ink;
-    extrasHost.replaceChildren();
-    const extras = createExtras(current);
-    if (extras) extrasHost.append(extras);
+    setText(sr, `${t(WEEKDAYS[current.weekday])} ${current.day} ${t(monthName(month))}`);
+    setStyle(digits, { height: px(dayFont * 0.8) });
+    setStyle(suffix, { fontSize: px(dayFont * 0.36), paddingBottom: px(dayFont * 0.02) });
+    setText(suffix, `/${String(month).padStart(2, '0')}`);
+    setText(weekdayEl, t(WEEKDAYS[current.weekday]));
+    setStyle(weekdayEl, { color: colors.ink });
+    const extrasKey = `${current.dateKey}|${current.isToday}|${current.cycleDay}|${getLocale()}`;
+    if (extrasKey !== lastExtras) {
+      lastExtras = extrasKey;
+      extrasHost.replaceChildren();
+      const extras = createExtras(current);
+      if (extras) extrasHost.append(extras);
+    }
 
     if (key === current.dateKey) {
-      if (outer) outer.style.fontSize = px(dayFont);
+      if (outer) setStyle(outer, { fontSize: px(dayFont) });
       return;
     }
     const first = key === null;
@@ -331,6 +385,14 @@ function createDateBlock(compact) {
   }
 
   return { el, update, measure: () => boxOf(outer) };
+}
+
+let shortFormat = null;
+/** "3 Dec" for the neighbour tags; one formatter per language instead of one per render. */
+function shortDate() {
+  const locale = getLocale();
+  if (shortFormat?.locale !== locale) shortFormat = { locale, format: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }) };
+  return shortFormat.format;
 }
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -440,7 +502,7 @@ function createDayPanel(initial) {
     }
     content.append(mapRow, header, ...(beforeRow ? [beforeRow] : []), date.el, scroller, actions, legend);
 
-    parts = { paint, paper, content, header, mapName: mapNameEl, headerName: monthEl, yearTag: year, date, scroller, block: null, blockKey: null, open, openBrush: null, brushKey: null, prev, next, legend };
+    parts = { paint, paper, content, header, mapName: mapNameEl, headerName: monthEl, yearTag: year, date, scroller, block: null, blockKey: null, open, openLabel, openBrush: null, brushKey: null, prev, next, legend };
 
     enter(mapRow, reduce ? { opacity: 0 } : { opacity: 0, x: -30 }, { opacity: 1, x: 0 }, SPRING_SNAP, ms(rowDelay(0)), instant);
     enter(header, reduce ? { opacity: 0 } : { opacity: 0, x: -30 }, { opacity: 1, x: 0 }, SPRING_SNAP, ms(rowDelay(0)), instant);
@@ -487,15 +549,15 @@ function createDayPanel(initial) {
     const reduce = prefersReducedMotion();
     const colors = TONE_COLORS[s.tone];
     const { box, current } = s;
-    Object.assign(root.style, { left: px(box.left), top: px(box.top), width: px(box.width), height: px(box.height) });
-    root.inert = s.dimmed;
+    setStyle(root, { left: px(box.left), top: px(box.top), width: px(box.width), height: px(box.height) });
+    if (root.inert !== s.dimmed) root.inert = s.dimmed;
 
     const padX = compact ? 18 : Math.max(32, Math.round(box.width * 0.085));
-    Object.assign(parts.content.style, {
+    setStyle(parts.content, {
       paddingLeft: px(padX), paddingRight: px(compact ? padX : padX + 12), paddingTop: px(box.contentTop),
     });
-    parts.headerName.textContent = t(s.monthName);
-    parts.mapName.textContent = s.mapName;
+    setText(parts.headerName, t(s.monthName));
+    setText(parts.mapName, s.mapName);
     const dayFont = compact ? 84 : Math.round(Math.min(168, Math.max(104, s.height * 0.17)));
     const instant = parts.instant;
     parts.date.update({ current, tone: s.tone, dayFont, reduce, delay: rowDelay(1), instant, frozen: s.frozen?.digits });
@@ -517,8 +579,8 @@ function createDayPanel(initial) {
     }
 
     // Open petal: brush on the month accent, or a dashed outline for a future day.
-    parts.open.disabled = current.isFuture;
-    parts.open.querySelector('.gs-month-open-label').style.color = current.isFuture ? 'var(--g-ink-soft)' : colors.ink;
+    if (parts.open.disabled !== current.isFuture) parts.open.disabled = current.isFuture;
+    setStyle(parts.openLabel, { color: current.isFuture ? 'var(--g-ink-soft)' : colors.ink });
     const brushKey = `${current.dateKey}|${current.isFuture}`;
     if (parts.brushKey !== brushKey) {
       parts.openBrush?.remove();
@@ -532,8 +594,10 @@ function createDayPanel(initial) {
     }
     // The steps cross into the neighbouring month, as far as the walk goes (walkBounds).
     const day = s.current.dateKey;
-    parts.prev.disabled = Boolean(s.walk) && addDays(day, -1) < s.walk.min;
-    parts.next.disabled = monthKeyOf(addDays(day, 1)) > monthKeyOf(todayKey());
+    const prevOff = Boolean(s.walk) && addDays(day, -1) < s.walk.min;
+    const nextOff = monthKeyOf(addDays(day, 1)) > monthKeyOf(todayKey());
+    if (parts.prev.disabled !== prevOff) parts.prev.disabled = prevOff;
+    if (parts.next.disabled !== nextOff) parts.next.disabled = nextOff;
 
     // Wipe in / out whenever the panel is dimmed or restored.
     if (lastDimmed !== s.dimmed) {
@@ -605,13 +669,13 @@ export function createMonthBloom(ctx, initialProps) {
   const SWING_FOLD = Object.freeze({ ms: 380, stagger: 6 });
   const SWING_OPEN = Object.freeze({ ms: 560, stagger: 4, reverse: true });
   const swingTime = (swing, count) => swing.ms + swing.stagger * Math.max(0, count - 1);
-  let flowerState = null; // { petals, tone, mode, activeDay } of the last render
+  let flowerState = null; // { petals, tone, mode, activeDay, strokeScale } of the last render
 
   function flowerProps() {
-    const { petals, tone, mode, activeDay } = flowerState;
-    if (!swap) return { petals, tone, mode, activeDay, swing: null, fan: null, fade: false };
-    if (swap.phase === 'fold') return { petals: swap.petals, tone, mode, activeDay: null, swing: SWING_FOLD, fan: 'bottom', fade: swap.fade };
-    return { petals, tone, mode, activeDay, swing: SWING_OPEN, fan: swap.phase === 'open' ? 'top' : null, fade: swap.phase === 'open' };
+    const { petals, tone, mode, activeDay, strokeScale } = flowerState;
+    if (!swap) return { petals, tone, mode, activeDay, strokeScale, swing: null, fan: null, fade: false };
+    if (swap.phase === 'fold') return { petals: swap.petals, tone, mode, activeDay: null, strokeScale, swing: SWING_FOLD, fan: 'bottom', fade: swap.fade };
+    return { petals, tone, mode, activeDay, strokeScale, swing: SWING_OPEN, fan: swap.phase === 'open' ? 'top' : null, fade: swap.phase === 'open' };
   }
 
   /** Swap phases only repaint the flower, never the whole scene. */
@@ -679,8 +743,27 @@ export function createMonthBloom(ctx, initialProps) {
     const id = mapLayoutId(props.mapId);
     if (layerId && layerId !== id) ctx.layout.release(layerId, layer);
     layerId = id;
-    ctx.layout.morph(id, layer);
+    const flight = ctx.layout.morph(id, layer);
+    // While the flower flies in from another scene its size changes: hairlines stay in screen
+    // pixels (non-scaling) until it has landed, then switch to the cheaper flower-unit strokes.
+    if (!flight) { setCrisp(); return; }
+    crisp = false;
+    const run = ++flightRun;
+    const landed = () => { if (run === flightRun) setCrisp(); };
+    flight.finished.then(landed, landed);
   }
+
+  let crisp = false;
+  let flightRun = 0;
+  function setCrisp() {
+    if (crisp || !alive) return;
+    crisp = true;
+    if (!flowerState || !gerbera) return;
+    flowerState = { ...flowerState, strokeScale: strokeScaleFor(lastLayout) };
+    paintFlower();
+  }
+  let lastLayout = null;
+  const strokeScaleFor = layout => (crisp && layout ? layout.S / VIEWBOX_SIZE : null);
 
   function whenConnected(fn) {
     if (el.isConnected) { fn(); return; }
@@ -688,6 +771,21 @@ export function createMonthBloom(ctx, initialProps) {
   }
 
   const twinBoxes = new WeakMap(); // twin button → last written geometry key
+
+  // A fast sweep crosses several petals a frame: the first one lights at once, the rest of that
+  // frame collapses into the last petal reached, so the scene renders at most once a frame.
+  let hoverFrame = 0;
+  let hoverPending = null;
+  function hoverDay(dateKey) {
+    if (hoverFrame) { hoverPending = dateKey; return; }
+    props.onFocusDay(dateKey);
+    hoverFrame = requestAnimationFrame(() => {
+      hoverFrame = 0;
+      const next = hoverPending;
+      hoverPending = null;
+      if (alive && next && next !== props.focusDay) props.onFocusDay(next);
+    });
+  }
 
   function syncTwins(layout, dimmed) {
     const { focusDay } = props;
@@ -697,7 +795,7 @@ export function createMonthBloom(ctx, initialProps) {
       let b = twins.get(p.dateKey);
       if (!b) {
         b = h('button', 'g-focus gs-month-twin', { type: 'button', 'data-day-button': p.dateKey });
-        b.addEventListener('pointerenter', () => props.onFocusDay(p.dateKey));
+        b.addEventListener('pointerenter', () => hoverDay(p.dateKey));
         b.addEventListener('focus', () => props.onFocusDay(p.dateKey));
         b.addEventListener('click', () => { if (!b.classList.contains('is-future')) props.onOpenDay(p.dateKey); });
         twins.set(p.dateKey, b);
@@ -708,10 +806,11 @@ export function createMonthBloom(ctx, initialProps) {
       const w = Math.min(44, Math.max(24, spacing));
       const hgt = Math.max(44, 0.55 * layout.R);
       const isStop = focusDay ? p.dateKey === focusDay : i === 0;
-      if (b.getAttribute('aria-label') !== p.label) b.setAttribute('aria-label', p.label);
-      if (p.isFuture) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
-      if (p.isToday) b.setAttribute('aria-current', 'date'); else b.removeAttribute('aria-current');
-      b.tabIndex = isStop ? 0 : -1;
+      setAttr(b, 'aria-label', p.label);
+      setAttr(b, 'aria-disabled', p.isFuture ? 'true' : null);
+      setAttr(b, 'aria-current', p.isToday ? 'date' : null);
+      const tab = isStop ? 0 : -1;
+      if (b.tabIndex !== tab) b.tabIndex = tab;
       b.classList.toggle('is-future', p.isFuture);
       b.classList.toggle('is-off', dimmed);
       // Hovering re-renders the bloom; only touch the hit box when its geometry really moved.
@@ -745,7 +844,6 @@ export function createMonthBloom(ctx, initialProps) {
       ...before.map(dateKey => ({ dateKey, dir: -1, angle: -4 + BUD_GAP })),
       ...after.map(dateKey => ({ dateKey, dir: 1, angle: -4 - (count - 1) * step - BUD_GAP })),
     ];
-    const short = new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'short' });
     const seen = new Set();
     for (const { dateKey, dir, angle: base } of placed) {
       seen.add(dateKey);
@@ -757,7 +855,7 @@ export function createMonthBloom(ctx, initialProps) {
         shape.append(gardenIcon(dir < 0 ? 'chevron-left' : 'chevron-right', 'gs-month-bud-glyph'));
         const tag = h('span', 'gs-month-bud-tag', { 'aria-hidden': 'true' });
         const [y, m, d] = dateKey.split('-').map(Number);
-        const label = short.format(new Date(y, m - 1, d));
+        const label = shortDate().format(new Date(y, m - 1, d));
         tag.textContent = dir < 0 ? `‹ ${label}` : `${label} ›`;
         el.append(shape, tag);
         el.addEventListener('click', () => props.onFocusDay(dateKey));
@@ -775,9 +873,10 @@ export function createMonthBloom(ctx, initialProps) {
       // Where the stage edge pushes the tag onto the mark (phones), the tag alone marks the way.
       b.el.classList.toggle('is-tag-only', Math.hypot(out.x - c.x, out.y - c.y) < 40);
       b.el.classList.toggle('is-off', dimmed);
-      b.el.tabIndex = dimmed ? -1 : 0;
-      Object.assign(b.el.style, { left: px(c.x), top: px(c.y) });
-      b.tag.style.transform = `translate(calc(${(out.x - c.x).toFixed(1)}px - 50%), calc(${(out.y - c.y).toFixed(1)}px - 50%))`;
+      const tab = dimmed ? -1 : 0;
+      if (b.el.tabIndex !== tab) b.el.tabIndex = tab;
+      setStyle(b.el, { left: px(c.x), top: px(c.y) });
+      setStyle(b.tag, { transform: `translate(calc(${(out.x - c.x).toFixed(1)}px - 50%), calc(${(out.y - c.y).toFixed(1)}px - 50%))` });
       if (!b.el.parentNode) twinsHost.append(b.el);
     }
     for (const [key, b] of buds) if (!seen.has(key)) { b.el.remove(); buds.delete(key); }
@@ -802,12 +901,13 @@ export function createMonthBloom(ctx, initialProps) {
   }
 
   function setBox(box, left, top, width, height) {
-    Object.assign(box.style, { left: px(left), top: px(top), width: px(width), height: px(height) });
+    setStyle(box, { left: px(left), top: px(top), width: px(width), height: px(height) });
   }
 
   function render() {
     // Read first: every write below dirties the layout, and the panel's leaving pieces need their boxes.
     const frozen = panel?.measure() ?? null;
+    dropLeaving();
     derive();
     const reduce = prefersReducedMotion();
     const { focusDay, dimmed, viewport, entries } = props;
@@ -821,8 +921,8 @@ export function createMonthBloom(ctx, initialProps) {
     const current = petals[currentIndex];
     el.classList.toggle('is-before-map', isBeforeMap(props.monthKey, props.firstMonth));
     const label = `${t(info.nameNominative)} ${info.year}`;
-    el.setAttribute('aria-label', `${label}, ${t('days')}`);
-    srTitle.textContent = label;
+    setAttr(el, 'aria-label', `${label}, ${t('days')}`);
+    setText(srTitle, label);
 
     // Day panel.
     const panelProps = {
@@ -835,8 +935,8 @@ export function createMonthBloom(ctx, initialProps) {
     if (!panel) { panel = createDayPanel(panelProps); el.prepend(panel.el); } else panel.update(panelProps);
 
     // Stage: the dimmed pose.
-    stage.style.transformOrigin = `${layout.hx}px ${layout.hy}px`;
-    stage.inert = dimmed;
+    setStyle(stage, { transformOrigin: `${layout.hx}px ${layout.hy}px` });
+    if (stage.inert !== dimmed) stage.inert = dimmed;
     if (lastDimmed === null) setTo(stage, dimTarget(reduce, dimmed));
     else if (lastDimmed !== dimmed) animateTo(stage, dimTarget(reduce, dimmed), reduce ? REDUCED : tween(420, EASE_OUT));
 
@@ -854,7 +954,9 @@ export function createMonthBloom(ctx, initialProps) {
     // Another month: the old petals fold shut from the top down, then the new month's petals
     // open from the top down (Patrik, 2026-12-24). Transform only, through the gerbera's swing.
     if (gerbera && lastMonth !== null && lastMonth !== props.monthKey && mode === 'half' && !reduce) startSwap();
-    flowerState = { petals, tone: props.hubTone ?? info.tone, mode, activeDay: focusDay };
+    // The flower is drawn at S px for FLOWER_VIEWBOX: its hairlines can be written in flower units.
+    lastLayout = layout;
+    flowerState = { petals, tone: props.hubTone ?? info.tone, mode, activeDay: focusDay, strokeScale: strokeScaleFor(layout) };
     const gProps = flowerProps();
     if (!gerbera) {
       gerbera = createGerbera({ ...gProps, marks: true, unfurlStagger: true, className: 'gs-month-fill' });
@@ -906,6 +1008,7 @@ export function createMonthBloom(ctx, initialProps) {
     },
     async leave() {
       alive = false;
+      if (hoverFrame) cancelAnimationFrame(hoverFrame);
       timers.forEach(id => window.clearTimeout(id));
       const tasks = [
         panel.leave(),
