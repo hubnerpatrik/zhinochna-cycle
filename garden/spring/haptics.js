@@ -13,7 +13,7 @@
 // The off switch is a device preference (localStorage), like the tips and the theme, never account
 // data; Settings shows it only where the phone can vibrate.
 //
-// haptics.play(name)        name ∈ HAPTIC_PATTERNS; unknown names do nothing
+// haptic(name) = haptics.play(name)   name ∈ HAPTIC_PATTERNS; unknown names do nothing
 // haptics.enabled() / setEnabled(on) / toggle()
 // haptics.supported         true where navigator.vibrate exists
 // createHaptics({ navigator, storage, now }) builds another instance (tests).
@@ -28,6 +28,8 @@ export const HAPTIC_PATTERNS = Object.freeze({
   tap: 10,
   /** A choice was switched on or off, a marker placed or removed. */
   toggle: 16,
+  /** A dragged sheet or panel settled at its end, or was flung shut. */
+  snap: 12,
   /** A day or a map was saved. */
   save: Object.freeze([14, 60, 24]),
   /** The end was reached: no next day, no earlier cycle, a pull past the edge. */
@@ -82,3 +84,8 @@ function defaultStorage() {
 
 /** The app's one instance: every scene imports this. */
 export const haptics = createHaptics();
+
+/** Shorthand for scenes: haptic('tap'). Never throws, returns nothing useful. */
+export function haptic(name) {
+  haptics.play(name);
+}
