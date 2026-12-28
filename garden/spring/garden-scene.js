@@ -158,34 +158,47 @@ const swayStyle = (el, seed) => {
 const flowerName = flower => (flower.isAdd ? t('New map') : flower.isGroup ? flower.info.name : mapName(flower.info));
 /** A plain map flower: one that has a layout id and a menu (not the plus, not a small garden). */
 const isMap = flower => !flower.isAdd && !flower.isGroup;
-/** At most this many small flowers stand in a small garden (the newest maps of the year). */
-const CLUSTER_MAX = 5;
+/** At most this many small flowers ring a small garden (a year of monthly maps fills it). */
+const CLUSTER_MAX = 12;
 
 /**
- * The drawing of a small garden: up to five small flowers of its maps inside a dashed ring,
- * placed by CSS slot classes (gs-garden-cluster--cN, gs-garden-mini--sN).
+ * The drawing of a small garden: a wreath. Its maps' small flowers stand round a ring, apart and
+ * upright, like a clock face (twelve monthly maps fill it), around an ink disc with the year.
+ * Each flower sits on an arm turned by --gs-wreath-a (transform only); the disc matches the plus.
  */
 function createCluster(flower) {
   const el = h('div', 'gs-garden-cluster');
   const ring = svgEl('svg', { class: 'gs-garden-clusterring', viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' });
-  ring.innerHTML = '<circle cx="50" cy="50" r="41"/><circle class="gs-garden-clusterdash" cx="50" cy="50" r="46"/>';
-  el.append(ring);
+  ring.innerHTML = '<circle class="gs-garden-clusterdash" cx="50" cy="50" r="36"/>'
+    + '<g class="gs-garden-clusterdisc"><circle class="gs-garden-plusshadow" cx="51.6" cy="51.6" r="13"/>'
+    + '<circle class="gs-garden-plusbody" cx="50" cy="50" r="13"/>'
+    + '<circle class="gs-garden-plusedge" cx="50" cy="50" r="10.6"/>'
+    + '<text class="gs-garden-svgdisplay gs-garden-clusteryear" x="50" y="50" text-anchor="middle" dominant-baseline="central"></text></g>';
+  const year = ring.querySelector('text');
+  const wreath = h('div', 'gs-garden-wreath');
+  el.append(wreath, ring);
   let sig = null;
-  let minis = [];
   function update(next) {
     const shown = next.members.slice(-CLUSTER_MAX);
     const nextSig = shown.map(f => `${f.key}:${f.info.hubTone}:${f.info.recordedDays}:${f.monthKey}`).join('|');
-    el.classList.toggle('is-open', next.open);
+    const size = shown.length <= 4 ? 'few' : shown.length <= 7 ? 'mid' : 'many';
+    el.className = `gs-garden-cluster gs-garden-cluster--${size}${next.open ? ' is-open' : ''}`;
+    year.textContent = `’${String(next.year).slice(-2)}`;
     if (nextSig === sig) return;
     sig = nextSig;
-    minis.forEach(m => m.remove());
-    el.className = `gs-garden-cluster gs-garden-cluster--c${shown.length}${next.open ? ' is-open' : ''}`;
-    minis = shown.map((member, i) => {
-      const mini = h('div', `gs-garden-mini gs-garden-mini--s${i + 1}`);
-      mini.append(createGerbera({ petals: member.petals, tone: member.info.hubTone, mode: 'full', marks: false, className: 'gs-garden-gerbera' }).el);
-      el.append(mini);
-      return mini;
-    });
+    // Oldest at the top, then clockwise round the ring; up to four spread over the crown only.
+    const full = shown.length > 4;
+    const span = full ? 360 : 50 * (shown.length - 1);
+    const step = shown.length > 1 ? span / (full ? shown.length : shown.length - 1) : 0;
+    const from = full ? 0 : -span / 2;
+    wreath.replaceChildren(...shown.map((member, i) => {
+      const arm = h('div', 'gs-garden-mini');
+      arm.style.setProperty('--gs-wreath-a', `${from + i * step}deg`);
+      const bloom = h('div', 'gs-garden-minibloom');
+      bloom.append(createGerbera({ petals: member.petals, tone: member.info.hubTone, mode: 'full', marks: false, className: 'gs-garden-gerbera' }).el);
+      arm.append(bloom);
+      return arm;
+    }));
   }
   update(flower);
   return { el, update };
