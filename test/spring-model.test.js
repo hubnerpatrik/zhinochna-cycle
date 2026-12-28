@@ -141,3 +141,9 @@ test('the chart remembers the cycle it shows; stepping a cycle moves the flower 
   nav.openChart('2026-12');
   assert.equal(nav.get().chartCycle, null, 'opening the chart again starts from the month');
 });
+
+test('the garden numbers cycles with the shared cycle model', async () => {
+  const shared = await import('../cycle-model.js');
+  assert.equal(cycleStarts, shared.cycleStarts);
+  assert.equal(cycleDayOf, shared.cycleDayOf);
+});

@@ -1,15 +1,15 @@
 // garden/spring/garden-model.js — pure derivations from records: petals, month summaries, cycle days.
 // ─────────────────────────────────────────────
-// Mirrors cycle-model.js: a cycle starts on a recorded menstruation day whose previous day
-// is not menstruation. Nothing here predicts or scores anything.
+// Cycle starts and cycle days come from cycle-model.js, so both looks and every export
+// number the days the same way. Nothing here predicts or scores anything.
 
 import {
-  addDays, addMonths, dayDifference, dayKeysOfMonth, daysInMonth, longDateLabel, monthKeyOf,
+  addDays, addMonths, dayKeysOfMonth, daysInMonth, longDateLabel, monthKeyOf,
   MONTHS_NOMINATIVE, parseMonthKey, todayKey, weekdayIndex,
 } from './dates.js';
 import { getLanguage, getLocale, t } from '../../i18n.js';
 import { monthTone } from './palette.js';
-
+import { cycleDayOf, cycleStarts } from '../../cycle-model.js';
 
 /** Repo-only fields (chart annotations) that do not make a day "recorded" in the garden. */
 const NON_RECORD_FIELDS = new Set(['markers', 'markerColor', 'crossedRows', 'crossedChartTemps']);
@@ -18,20 +18,7 @@ export function hasRecord(entry) {
   return Boolean(entry) && Object.keys(entry).some(field => !NON_RECORD_FIELDS.has(field));
 }
 
-export function cycleStarts(entries) {
-  return Object.keys(entries)
-    .sort()
-    .filter(key => entries[key]?.bleeding === 'menstruation' && entries[addDays(key, -1)]?.bleeding !== 'menstruation');
-}
-
-export function cycleDayOf(dateKey, starts) {
-  let last = null;
-  for (const s of starts) {
-    if (s <= dateKey) last = s;
-    else break;
-  }
-  return last ? dayDifference(dateKey, last) + 1 : null;
-}
+export { cycleDayOf, cycleStarts };
 
 const BLEEDING_LABEL = Object.freeze({ menstruation: 'period', spotting: 'spotting', none: '' });
 
