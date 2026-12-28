@@ -81,7 +81,12 @@
      instead of squeezing the records to nothing above Open petal. */
   overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
 }
-.gs-month-panel.is-compact .gs-month-content { padding-bottom: 16px; }
+/* Phones: the paper's bottom edge is torn into the night, so the scrolling column stops above the
+   tear (text scrolled under it read dark on dark) and fades out over its last few pixels. */
+.gs-month-panel.is-compact .gs-month-content {
+  bottom: 26px; padding-bottom: 12px;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent);
+}
 
 /* The map the flower belongs to: its name in the display face, Rename as a small underlined word. */
 .gs-month-map { display: flex; align-items: baseline; gap: 12px; min-width: 0; margin-bottom: 10px; }

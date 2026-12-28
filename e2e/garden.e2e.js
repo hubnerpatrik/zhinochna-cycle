@@ -310,6 +310,56 @@ test('the chart dock prompt is readable on its ink strip in dark and light mode'
   }
 });
 
+test('the fertile range calendar shows its weekdays and day numbers in dark and light mode', async () => {
+  for (const theme of ['dark', 'light']) {
+    const { page, errors, close } = await openGarden({ theme });
+    await openMonth(page);
+    await page.locator('.gs-month-chart').click();
+    await page.locator('.dc-tool[data-tool="fertile"]').click();
+    await page.locator('#fertileRangeModal:not(.hidden) #fertileRangeCalendar button.day').first().waitFor();
+    const days = await page.locator('#fertileRangeCalendar button.day').evaluateAll(buttons => {
+      // Computed colours can come as oklab(); a 1 px canvas turns any CSS colour into rgb().
+      const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const rgb = color => {
+        pen.clearRect(0, 0, 1, 1);
+        pen.fillStyle = color;
+        pen.fillRect(0, 0, 1, 1);
+        const [r, g, b] = pen.getImageData(0, 0, 1, 1).data;
+        return `rgb(${r}, ${g}, ${b})`;
+      };
+      const card = getComputedStyle(buttons[0].closest('.modal-card')).backgroundColor;
+      const weekdays = [...document.querySelectorAll('#fertileRangeModal .calendar-weekday')].map(label => ({
+        day: label.textContent.trim(),
+        text: rgb(getComputedStyle(label).color),
+        ground: rgb(card),
+      }));
+      return [...weekdays, ...buttons.map(button => ({
+        day: button.textContent.trim(),
+        text: rgb(getComputedStyle(button).color),
+        ground: rgb(getComputedStyle(button).backgroundColor),
+      }))];
+    });
+    assert.ok(days.length >= 35);
+    for (const { day, text, ground } of days) {
+      assert.ok(contrastRatio(text, ground) >= 4.5, `${theme} day ${day}: ${text} on ${ground}`);
+    }
+    assert.deepEqual(errors, []);
+    await close();
+  }
+});
+
+test('on a phone the month panel text stops above the torn paper edge', async () => {
+  const { page, errors, close } = await openGarden({ width: 320, height: 700, theme: 'dark' });
+  await openMonth(page);
+  const { column, paper } = await page.locator('.gs-month-content').evaluate(content => ({
+    column: content.getBoundingClientRect().bottom,
+    paper: content.closest('.gs-month-panel').getBoundingClientRect().bottom,
+  }));
+  assert.ok(paper - column >= 20, `the scrolling column ends ${paper - column}px above the panel edge`);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
 async function openChart(page) {
   await openMonth(page);
   await page.locator('.gs-month-chart').click();
