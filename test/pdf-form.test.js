@@ -157,3 +157,19 @@ test('PDF draws the coverline the chart shows, never an older stored one as well
     assert.equal(horizontal.length, 1, 'one horizontal coverline, as on screen');
   } finally { globalThis.document = previousDocument; globalThis.Image = previousImage; }
 });
+
+test('PDF covers the printed day numbers before the first recorded period and writes none', async () => {
+  const { context, texts, fills } = recordingContext();
+  const previousDocument = globalThis.document;
+  const previousImage = globalThis.Image;
+  globalThis.Image = class { async decode() {} };
+  globalThis.document = { createElement: () => ({ getContext: () => context, toBlob: done => done(new Blob([new Uint8Array([255, 216, 255, 217])])) }) };
+  setLanguage('en');
+  try {
+    await mapPdf({ name: 'Mid', entries: { '2026-03-01': { temp: 36.4 }, '2026-03-02': { temp: 36.5 }, '2026-03-03': { bleeding: 'menstruation' } } });
+    // The first sheet holds the two days before the period: white boxes over the cycle-day rows, no numbers.
+    const covered = fills.filter(fill => fill.fillStyle === '#fff' && Math.abs(fill.y - 92) < 0.5);
+    assert.equal(covered.length >= 2, true, 'both days of the first sheet are covered');
+    assert.equal(texts.some(entry => entry.text === '1' && Math.abs(entry.y - 100) < 0.5), false);
+  } finally { globalThis.document = previousDocument; globalThis.Image = previousImage; }
+});

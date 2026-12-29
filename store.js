@@ -53,6 +53,16 @@ export {
 
 /* ─── store ───────────────────────────────── */
 
+const sameName = (first, second) => {
+  const left = String(first ?? "").trim().toLocaleLowerCase();
+  return left !== "" && left === String(second ?? "").trim().toLocaleLowerCase();
+};
+
+/** True when an imported map was the exporter's own map and the exporter's name is this profile's. */
+function isOwnExportedMap(sourceMap, profileSnapshot, profile) {
+  return sourceMap.profileSnapshotLocked !== true && sameName(profileSnapshot?.name, profile?.name);
+}
+
 export class Store {
   constructor(persistence = createPersistence()) {
     this.persistence = persistence;
@@ -393,12 +403,15 @@ export class Store {
     if (importedMaps.length !== 1) throw new Error("A shared-map backup must contain exactly one map.");
     const sourceMap = importedMaps[0];
     const mapId = Object.hasOwn(this.maps, sourceMap.id) ? this._generateMapId() : sourceMap.id;
+    const profileSnapshot = sourceMap.profileSnapshot || importedState.profile;
     const importedMap = {
       ...sourceMap,
       id: mapId,
       status: "closed",
-      profileSnapshot: sourceMap.profileSnapshot || importedState.profile,
-      profileSnapshotLocked: true,
+      profileSnapshot,
+      // A map exported from this person's own account comes back as theirs: editable and part
+      // of their cycle history. Anyone else's map, or one that was already someone else's, stays read-only.
+      profileSnapshotLocked: !isOwnExportedMap(sourceMap, profileSnapshot, this.profile),
     };
     const currentState = this.getPersistentState();
     const nextState = {
