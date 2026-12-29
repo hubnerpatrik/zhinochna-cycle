@@ -16,6 +16,8 @@ import { RECORDS_CHANGED } from './records.js';
 
 export function createChartPage(ctx, props) {
   let current = props;
+  // The cycle the chart picked and noted itself (onCycle follow: false): it is already drawn.
+  let noted = null;
   const el = document.createElement('div');
   el.className = 'gs-chart-host';
 
@@ -32,7 +34,10 @@ export function createChartPage(ctx, props) {
       render: () => window.dispatchEvent(new Event(RECORDS_CHANGED)),
     }),
     onUp: () => current.onBack(),
-    onCycle: (key, options) => current.onCycle?.(key, options),
+    onCycle: (key, options) => {
+      noted = options?.follow === false ? key : null;
+      current.onCycle?.(key, options);
+    },
   });
 
   function show() {
@@ -46,7 +51,8 @@ export function createChartPage(ctx, props) {
     /** Cancels an open chart tool (Esc steps out of the tool before it leaves the page). */
     cancelTool: () => scene.cancelTool(),
     update(next) {
-      const changed = next.monthKey !== current.monthKey || next.mapId !== current.mapId || next.cycleKey !== current.cycleKey;
+      const cycleChanged = next.cycleKey !== current.cycleKey && next.cycleKey !== noted;
+      const changed = next.monthKey !== current.monthKey || next.mapId !== current.mapId || cycleChanged;
       current = next;
       if (changed) show();
       else scene.refresh();

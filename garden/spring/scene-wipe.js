@@ -20,9 +20,13 @@ function div(className, parent) {
 
 function buildSplash(shot, back, onDone) {
   const root = div('gs-wipe');
-  const x = shot.x ?? window.innerWidth * 0.6;
-  const y = shot.y ?? window.innerHeight * 0.5;
-  const size = Math.max(window.innerWidth, window.innerHeight) * 0.9;
+  // The stage passes its viewport: reading window.innerWidth here, right after the scene's DOM
+  // writes, forced a whole-page layout at the start of every pluck and tear (~30 ms on a phone).
+  const width = shot.width ?? window.innerWidth;
+  const height = shot.height ?? window.innerHeight;
+  const x = shot.x ?? width * 0.6;
+  const y = shot.y ?? height * 0.5;
+  const size = Math.max(width, height) * 0.9;
   const box = div('gs-wipe-splash', root);
   box.style.left = `${x - size / 2}px`;
   box.style.top = `${y - size / 2}px`;
@@ -64,7 +68,7 @@ function buildSweep(shot, back, onDone) {
   return root;
 }
 
-/** createSceneWipe({ shot: { id, kind, color, direction, x?, y? }, onDone }) → { el } */
+/** createSceneWipe({ shot: { id, kind, color, direction, x?, y?, width?, height? }, onDone }) → { el } */
 export function createSceneWipe({ shot, onDone = () => {} }) {
   const wrapper = document.createElement('div');
   wrapper.className = 'gs-wipe-host';

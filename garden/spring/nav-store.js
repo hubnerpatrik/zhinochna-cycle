@@ -26,6 +26,12 @@ export function onlyFocusDayMoved(next, prev) {
   return Object.keys(next).every(key => key === 'focusDay' || next[key] === prev[key]);
 }
 
+/** Only the chart noted the cycle it picked (showChartCycle follow: false): nothing on screen moves. */
+export function onlyChartCycleNoted(next, prev) {
+  if (next.scene !== 'chart' || prev.scene !== 'chart' || next.chartCycle === prev.chartCycle) return false;
+  return Object.keys(next).every(key => key === 'chartCycle' || next[key] === prev[key]);
+}
+
 /**
  * gardenKeys() lists the garden line (map ids, then the plus), so focus steps stay on it.
  * firstMonth() is the open map's first month (mapFirstMonth), which bounds the day walk.
@@ -59,7 +65,10 @@ export function createNavStore({ today = todayKey, gardenKeys = () => [], firstM
   const get = () => state;
   function set(patch) {
     const prev = state;
-    state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
+    const next = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
+    // Nothing moved (a focused petal reporting the day it already shows): no whole-stage render.
+    if (Object.keys(next).every(key => next[key] === prev[key])) return;
+    state = next;
     listeners.forEach(fn => fn(state, prev));
   }
   const subscribe = fn => { listeners.add(fn); return () => listeners.delete(fn); };
