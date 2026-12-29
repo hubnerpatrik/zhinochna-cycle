@@ -40,10 +40,11 @@ test("cycle days count calendar days across the spring DST change", () => {
   assert.equal(model.cycleDay("2026-04-05"), 8);
 });
 
-test("cycle day is null and cycle ID is the first cycle before any start", () => {
+test("cycle day is null and cycle ID is cycle-0 before any start", () => {
   const model = cycleModel({ entries: { "2026-08-10": { bleeding: "menstruation" } } });
   assert.equal(model.cycleDay("2026-08-09"), null);
-  assert.equal(model.cycleId("2026-08-09"), "cycle-1");
+  // Days before the first start are the end of an earlier, unrecorded cycle, not the first cycle.
+  assert.equal(model.cycleId("2026-08-09"), "cycle-0");
   assert.equal(model.cycleId("2026-08-10"), "cycle-1");
 });
 

@@ -39,9 +39,11 @@ test("column cycle IDs advance only when a new cycle start occurs", () => {
   assert.equal(ids["2026-08-25"], "cycle-2");
 });
 
-test("columns number days from the map's first day before any cycle start", () => {
+test("days before the first cycle start have no cycle day and their own cycle group", () => {
   store.entries = { "2026-09-10": { temp: 36.4 }, "2026-09-12": { bleeding: "menstruation" } };
-  assert.deepEqual(buildColumns().map(column => column.cycleDay), [1, 2, 1]);
+  // As in the calendar and the new look: those days belong to a cycle that began before the map.
+  assert.deepEqual(buildColumns().map(column => column.cycleDay), [null, null, 1]);
+  assert.deepEqual(buildColumns().map(column => column.cycleId), ["cycle-0", "cycle-0", "cycle-1"]);
 });
 
 test('charts include unrecorded days and calendar-based cycle numbers without inserting records', () => {

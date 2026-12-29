@@ -37,9 +37,9 @@ export function cycleModel({ entries = {}, fertileRange = null } = {}) {
     cycleDay(key) {
       return cycleDayOf(key, starts);
     },
-    /** Stable ID such as "cycle-2"; days before the first start belong to "cycle-1". */
+    /** Stable ID such as "cycle-2"; days before the first start belong to "cycle-0". */
     cycleId(key) {
-      return `cycle-${startIndex(key) + 1 || 1}`;
+      return `cycle-${startIndex(key) + 1}`;
     },
     isFertile(key) {
       return entries[key]?.isFertile === true

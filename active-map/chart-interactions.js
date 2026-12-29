@@ -6,6 +6,7 @@ import {
   getCoverlineDragTarget,
   handleCanvasClick,
   renderChart,
+  renderedPixelRatio,
   updateCoverlineDrag,
 } from "../chart.js";
 import { chartPointY, pixelXToColumnKey, pixelYToChartCellTemp, getElementById } from "../core.js";
@@ -15,7 +16,7 @@ const POINT_HIT_RADIUS = 18;
 export function canvasPointerPosition(event, canvas) {
   const rect = canvas.getBoundingClientRect();
   if (!rect.width || !rect.height) return null;
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = renderedPixelRatio(canvas);
   return {
     x: (event.clientX - rect.left) * (canvas.width / dpr / rect.width),
     y: (event.clientY - rect.top) * (canvas.height / dpr / rect.height),

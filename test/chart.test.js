@@ -289,3 +289,17 @@ test("coverline endpoints may cross so users can freely rebuild the shape", () =
   assert.equal(store.coverlines.default.verticalTopTemp, 36.1);
   assert.equal(store.coverlines.default.verticalBottomTemp, 36.5);
 });
+
+test('a long chart keeps its canvas within browser limits instead of going blank', async () => {
+  const { chartPixelRatio, groupColumnsByCycle } = await import('../chart.js');
+  assert.equal(chartPixelRatio(2000, 840, 2), 2, 'short maps stay sharp');
+  // 700 days at 50 px on a Retina screen: 70 000 px would exceed the 32 767 px side limit.
+  const ratio = chartPixelRatio(35000, 840, 2);
+  assert.ok(ratio > 0 && 35000 * ratio <= 32767);
+  // iPhone and iPad allow 16.7 million pixels per canvas.
+  const phone = chartPixelRatio(6000, 400, 3, { maxArea: 16_777_216 });
+  assert.ok(6000 * phone * 400 * phone <= 16_777_216);
+  // Days before the first period form their own group, so no line joins them to day 1.
+  const groups = groupColumnsByCycle([{ cycleId: 'cycle-0' }, { cycleId: 'cycle-1' }, { cycleId: 'cycle-1' }]);
+  assert.deepEqual(groups.map(group => group.columns.length), [1, 2]);
+});
