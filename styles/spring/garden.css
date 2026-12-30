@@ -48,7 +48,6 @@
 .gs-garden-stalksvg { position: absolute; left: 0; top: 0; overflow: visible; }
 .gs-garden-stem { stroke: var(--g-leaf); }
 .gs-garden-leaf { fill: var(--g-leaf); stroke: var(--g-ink); transform-box: fill-box; transform-origin: 50% 50%; }
-.gs-garden-leaf--lime { fill: var(--g-lime); }
 .gs-garden-stub { fill: var(--g-lime); stroke: var(--g-ink); }
 .gs-garden-fibre { stroke: var(--g-ink); }
 
