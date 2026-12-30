@@ -494,14 +494,17 @@ test('on a phone a swipe walks the days, a vertical drag still scrolls, and a sh
   await page.locator('.gs-day-save').waitFor();
   const heading = () => page.locator('.gs-day-heading').innerText();
   const before = await heading();
-  await drag(page, [300, 500], [90, 505]);
+  // Swipe over a section bar: a swipe that starts on a field is left to the field.
+  const barBox = await page.locator('.gs-day-bar').first().boundingBox();
+  const y = Math.round(barBox.y + barBox.height / 2);
+  await drag(page, [300, y], [90, y + 5]);
   await page.waitForFunction(text => document.querySelector('.gs-day-heading')?.innerText !== text, before);
   const next = await heading();
-  await drag(page, [90, 500], [300, 505]);
+  await drag(page, [90, y], [300, y + 5]);
   await page.waitForFunction(text => document.querySelector('.gs-day-heading')?.innerText === text, before);
   assert.notEqual(next, before);
   // Near the screen edge the phone's back gesture wins: nothing steps.
-  await drag(page, [8, 500], [220, 505]);
+  await drag(page, [8, y], [220, y + 5]);
   assert.equal(await heading(), before, 'an edge swipe is left to the system');
   // Up and down is still the page's scroll.
   const scroll = () => page.evaluate(() => document.querySelector('[data-day-scroll]').scrollTop);
@@ -518,6 +521,36 @@ test('on a phone a swipe walks the days, a vertical drag still scrolls, and a sh
   assert.ok(Math.abs(box.y + box.height - 844) <= 1, 'the sheet stands on the bottom edge');
   await drag(page, [200, box.y + 100], [200, box.y + 320]);
   await page.waitForFunction(() => !document.querySelector('dialog.gs-settings').open);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('on a phone the day page keeps a section rail: a tap jumps, the read section is lit, filled ones are marked', async () => {
+  const { page, errors, close } = await openGarden({ width: 390, height: 844, touch: true });
+  await page.evaluate(() => { navigator.vibrate = pattern => { (window.buzz ||= []).push(pattern); return true; }; });
+  await openTodayPage(page);
+  const rail = page.getByRole('navigation', { name: 'Sections' });
+  const item = name => rail.getByRole('button', { name });
+  await item('Temperature').waitFor();
+  assert.equal(await item('Temperature').getAttribute('aria-current'), 'true');
+  // A tap brings the Cervix section under the rail; the date has rolled into the rail.
+  await item('Cervix').tap();
+  await page.waitForFunction(() => document.querySelectorAll('.gs-day-rail-item')[3].getAttribute('aria-current') === 'true');
+  const railBox = await rail.boundingBox();
+  const barBox = await page.locator('.gs-day-bar').nth(3).boundingBox();
+  assert.ok(Math.abs(barBox.y - (railBox.y + railBox.height)) < 20, 'the section bar sits right under the rail');
+  assert.ok(await rail.evaluate(el => el.classList.contains('is-condensed')), 'the day number shows in the rail');
+  // Choosing a cervix height marks the section as filled and answers with a vibration.
+  const cervixFilled = () => page.evaluate(() => document.querySelectorAll('.gs-day-rail-item')[3].classList.contains('is-filled'));
+  const height = page.getByRole('group', { name: 'Height' }).getByRole('button').last();
+  await height.tap();
+  assert.equal(await height.getAttribute('aria-pressed'), 'true');
+  assert.equal(await cervixFilled(), true);
+  assert.ok((await page.evaluate(() => window.buzz?.length ?? 0)) >= 1, 'a choice answers with a vibration');
+  // Save stands alone in the bottom bar; Clear day waits under the last section.
+  const foot = page.locator('.gs-day-foot');
+  assert.equal(await foot.getByRole('button', { name: 'Clear day' }).count(), 0);
+  assert.equal(await page.locator('[data-day-scroll] .gs-day-clear-end').getByRole('button', { name: 'Clear day' }).count(), 1);
   assert.deepEqual(errors, []);
   await close();
 });

@@ -20,6 +20,8 @@ import { buildEntry, draftKey, isEmptyEntry, lastTempBefore, parseTemp, toDraft 
 import { confirmDialog, showToast } from './day-dialogs.js';
 import { h, icon, nextId, svg } from './day-dom.js';
 import { createDayForm } from './day-form.js';
+import { DAY_SECTIONS, currentSection, filledSections } from './day-sections.js';
+import { haptic } from './haptics.js';
 import { createEmblemRing, createRestingPetal, createTape } from './day-petal.js';
 import { createDayWheel } from './day-wheel.js';
 import { cycleDayOf, cycleStarts, monthInfo } from './garden-model.js';
@@ -33,6 +35,8 @@ import { clearEntry, readEntry, saveEntry } from './records.js';
 const PANEL_TOP = 124;
 const PANEL_BOTTOM = 22;
 const TOAST_MS = 6000;
+/** Space between the phone's section rail and a section bar it jumped to. */
+const RAIL_GAP = 12;
 // Gentle leave of the pinned specimen: slow start, soft landing (no snap).
 const EASE_PEEL = 'cubic-bezier(.45,0,.35,1)';
 const LEAVE_MS = 520;
@@ -184,9 +188,11 @@ export function createDayParchment(ctx, initialProps) {
     const key = state.props.dateKey;
     if (!saveEntry(key, buildEntry(state.draft))) {
       state.saveState = 'failed';
+      haptic('error');
       render();
       return;
     }
+    haptic('save');
     followSaved(readEntry(key));
     state.saveState = 'saved';
     state.saveCount += 1;
@@ -213,6 +219,7 @@ export function createDayParchment(ctx, initialProps) {
     if (cleared) followSaved(readEntry(key));
     state.draft = toDraft(undefined);
     state.saveState = cleared ? 'idle' : 'failed';
+    haptic(cleared ? 'toggle' : 'error');
     render();
     if (cleared) toast('Day cleared', { duration: TOAST_MS, action: { label: 'Undo', onClick: () => restore(key, previous) } });
   }
@@ -325,7 +332,9 @@ export function createDayParchment(ctx, initialProps) {
 
     /* Header. */
     let index = 0; // position among the content's animated children
-    const header = h('header', `gs-day-header ${compact ? 'gs-day-pad--compact' : 'gs-day-pad'}`);
+    // Phones: the date heading is the top of the scrolling form, so it rolls away and gives the
+    // observations the whole sheet; the sticky section rail below it keeps the date and the way around.
+    const header = h('header', `gs-day-header ${compact ? 'gs-day-header--inline' : 'gs-day-pad'}`);
     const headRow = h('div', `gs-day-headrow${compact ? ' gs-day-headrow--compact' : ''}`);
 
     if (compact) {
@@ -384,7 +393,8 @@ export function createDayParchment(ctx, initialProps) {
     v.prev.addEventListener('click', () => shiftDay(addDays(state.props.dateKey, -1)));
     v.next.addEventListener('click', () => shiftDay(addDays(state.props.dateKey, 1)));
 
-    header.append(headRow, tags, h('span', `gs-day-rule gs-day-rule--bottom${compact ? ' gs-day-rule--compact' : ''}`, { 'aria-hidden': 'true' }));
+    // Phones: the rail's ink edge right below stands in for the heading's rule.
+    header.append(...[headRow, tags, compact ? null : h('span', 'gs-day-rule gs-day-rule--bottom', { 'aria-hidden': 'true' })].filter(Boolean));
 
     /* Form and save bar. */
     const form = h('form', 'gs-day-form', { novalidate: true });
@@ -412,15 +422,18 @@ export function createDayParchment(ctx, initialProps) {
     foot.append(h('span', `gs-day-rule gs-day-rule--top${compact ? ' gs-day-rule--compact' : ''}`, { 'aria-hidden': 'true' }));
     // tabindex -1: after Save disables its button, focus lands here instead of falling to the page.
     v.status = h('p', `gs-day-status${compact ? ' gs-day-status--compact' : ''}`, { 'aria-live': 'polite', tabindex: '-1' });
-    v.clear = h('button', `gs-day-caps gs-day-caps--danger g-focus${compact ? ' gs-day-clear--compact' : ''}`, { type: 'button' }, t('Clear day'));
+    v.clear = h('button', 'gs-day-caps gs-day-caps--danger g-focus', { type: 'button' }, t('Clear day'));
     v.clear.addEventListener('click', () => { onClear(); });
     v.save = h('button', `gs-day-save g-focus${compact ? ' gs-day-save--compact' : ''}`, { type: 'submit' });
     v.saveDeep = createBrushStroke({ color: 'var(--g-paper-deep)', variant: 1, bristles: false, className: 'gs-day-fill' });
     v.saveBrush = createBrushStroke({ color: 'var(--g-crimson)', variant: 1, active: false, className: 'gs-day-fill' });
     v.saveText = h('span', 'gs-day-save-text', null, t('Save'));
     v.save.append(v.saveDeep.el, v.saveBrush.el, v.saveText);
+    // Phones: Save owns the thumb bar alone; the rarely used, destructive Clear day waits under the
+    // last section, where it can't be hit on the way to Save.
+    if (compact) scroll.append(h('div', 'gs-day-clear-end', null, v.clear));
     foot.append(
-      v.status, v.clear,
+      ...[v.status, compact ? null : v.clear].filter(Boolean),
       h('div', `gs-day-save-wrap${compact ? ' gs-day-save-wrap--compact' : ''}`, null, [
         compact ? null : h('span', 'gs-day-save-line', { 'aria-hidden': 'true' }),
         v.save,
@@ -428,7 +441,12 @@ export function createDayParchment(ctx, initialProps) {
     );
     reduce ? fade(foot) : reveal(foot, { opacity: 0, y: 28 }, { opacity: 1, y: 0 }, SPRING_SNAP, 300);
     form.append(scroll, foot);
-    v.content.append(header, form);
+    if (compact) {
+      scroll.prepend(header, buildRail(v, scroll, v.form.sections));
+      v.content.append(form);
+    } else {
+      v.content.append(header, form);
+    }
 
     /* Specimen (desktop). */
     if (!compact) buildSpecimen(v, { reveal, fade, reduce, animate, queue });
@@ -438,6 +456,58 @@ export function createDayParchment(ctx, initialProps) {
     state.view = v;
     if (animate) queueMicrotask(() => queue.forEach(run => run()));
     return v;
+  }
+
+  /**
+   * Phones: a sticky rail of the section numerals under the date. A tap scrolls to the section,
+   * the section being read is lit, a section that holds an observation gets a teal stroke, and once
+   * the big date has rolled away the rail shows the day's number at its left.
+   */
+  function buildRail(v, scroller, sections) {
+    const mini = h('span', 'gs-day-rail-date', { 'aria-hidden': 'true' }, [
+      v.railDay = h('span', 'gs-day-rail-daynum'),
+      v.railWeek = h('span', 'gs-day-rail-week'),
+    ]);
+    const list = h('div', 'gs-day-rail-list');
+    v.railButtons = DAY_SECTIONS.map((section, index) => {
+      const button = h('button', 'gs-day-rail-item g-focus', { type: 'button', 'aria-label': t(section.title) },
+        h('span', 'gs-day-rail-numeral', { 'aria-hidden': 'true' }, section.numeral));
+      button.addEventListener('click', () => {
+        haptic('tap');
+        // The section's ink bar lands a little under the rail (the first section: back to the date).
+        const top = index === 0 ? 0 : sections[index].bar.offsetTop - rail.offsetHeight - RAIL_GAP;
+        scroller.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      });
+      list.append(button);
+      return button;
+    });
+    const rail = h('nav', 'gs-day-rail', { 'aria-label': t('Sections') }, [mini, list]);
+    v.rail = rail;
+    v.railActive = -1;
+
+    let frame = 0;
+    const spy = () => {
+      frame = 0;
+      if (state.left || state.view !== v) return;
+      const railH = rail.offsetHeight;
+      const index = currentSection({
+        tops: sections.map(s => s.el.offsetTop - railH),
+        scrollTop: scroller.scrollTop,
+        viewHeight: scroller.clientHeight,
+        scrollHeight: scroller.scrollHeight,
+      });
+      // The date sits in the rail once the heading has rolled under it.
+      rail.classList.toggle('is-condensed', scroller.scrollTop > rail.offsetTop - railH * 0.5);
+      if (index === v.railActive) return;
+      v.railActive = index;
+      v.railButtons.forEach((button, i) => {
+        if (i === index) button.setAttribute('aria-current', 'true');
+        else button.removeAttribute('aria-current');
+      });
+    };
+    scroller.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(spy); }, { passive: true });
+    requestAnimationFrame(spy);
+    return rail;
   }
 
   /** Pressed-petal specimen: card behind, the landing slot, then tape, pin line and tag on top. */
@@ -549,6 +619,11 @@ export function createDayParchment(ctx, initialProps) {
     v.next.disabled = addDays(dateKey, 1) > today;
     v.blotA.update?.({ color: tone.accent });
     v.emblemBlot?.update?.({ color: tone.tint });
+    if (v.railDay) {
+      v.railDay.textContent = String(date.getDate());
+      v.railWeek.textContent = t(weekday);
+      filledSections(state.draft).forEach((filled, i) => v.railButtons[i].classList.toggle('is-filled', filled));
+    }
     if (v.tagNum) { v.tagNum.textContent = String(date.getDate()); v.tagWeek.textContent = t(weekday); }
 
     /* Specimen and the resting petal. */
@@ -592,6 +667,8 @@ export function createDayParchment(ctx, initialProps) {
   }
 
   function renderStatus(v) {
+    // Phones show "Day saved" in the toast; the stamp stays for screen readers, a failure stays in sight.
+    v.status.classList.toggle('is-failed', state.saveState === 'failed');
     if (state.saveState === 'failed') {
       if (v.statusKind !== 'failed') {
         v.status.textContent = t('Changes could not be saved in this browser. Keep the page open to keep them.');
