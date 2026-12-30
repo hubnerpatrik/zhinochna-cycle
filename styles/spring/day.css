@@ -128,7 +128,6 @@
   border-color: color-mix(in oklab, var(--g-crimson-deep) 60%, transparent); color: var(--g-crimson-deep);
 }
 .gs-day-caps--danger:hover { background: var(--g-crimson-deep); color: var(--g-snow); }
-.gs-day-clear--compact { margin-right: auto; }
 /* Desktop foot: CLEAR DAY ── Save read on one centre line; the connector replaces the underline. */
 .gs-day-foot:not(.gs-day-foot--compact) .gs-day-caps--danger { height: 2rem; border-bottom-color: transparent; }
 .gs-day-icon { width: 1rem; height: 1rem; flex-shrink: 0; }
@@ -475,21 +474,83 @@ label.gs-day-label { user-select: none; }
   .gs-day-tags-nav .gs-day-caps--icon { width: 2.25rem; height: 2.25rem; }
   .gs-day-tags .gs-atl-tag { flex: none; padding-inline: 7px; }
   .gs-day-tags .gs-atl-tag-text { white-space: nowrap; font-size: 10px; letter-spacing: 0.12em; }
-  /* Clear day and Save share one line instead of stacking (saves ~70 px of form height). */
-  .gs-day-save--compact { min-width: 140px; padding: 0 1.25rem; }
+  .gs-day-save--compact { min-width: 0; padding: 0 1.25rem; }
+}
+
+/* ── Phones: the date rolls away, a section rail stays, Save owns the bar ── */
+/* Inside the padded scroll area the heading needs no side padding of its own. */
+.gs-day-header--inline { padding-top: 1.25rem; padding-bottom: 0.75rem; }
+.gs-day-panel--compact .gs-day-scroll { position: relative; scroll-padding-top: 4rem; scroll-padding-bottom: 1rem; padding-top: 0; }
+.gs-day-panel--compact .gs-day-section:first-of-type { padding-top: 1.25rem; }
+
+/* The rail: section numerals on the paper, lit like a chosen cell; it sticks under the sheet's top edge. */
+.gs-day-rail {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 0.5rem;
+  margin: 0 -0.75rem; padding: 0.375rem 0.75rem;
+  box-shadow: 0 2px 0 var(--g-ink);
+}
+/* Under the heading it lies on the paper; once the heading rolls under it, it gets a sheet of its own. */
+.gs-day-rail.is-condensed { background: var(--g-snow); }
+.gs-day-rail-date {
+  display: flex; align-items: baseline; gap: 0.375rem; min-width: 0; margin-right: auto; white-space: nowrap;
+  opacity: 0; translate: 0 6px; transition: opacity 180ms ease-out, translate 180ms ease-out;
+}
+.gs-day-rail.is-condensed .gs-day-rail-date { opacity: 1; translate: 0 0; }
+.gs-day-rail-daynum { font-family: var(--g-font-display); font-size: 26px; line-height: 1; color: var(--g-ink); }
+.gs-day-rail-week { font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: var(--g-ink-soft); }
+.gs-day-rail-list { display: flex; flex: none; }
+.gs-day-rail-item {
+  position: relative; display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem;
+  color: var(--g-ink-soft); transition: color 150ms;
+}
+/* The lit numeral stands on a sheared ink slab (the section bars' cut), drawn behind it. */
+.gs-day-rail-item::before {
+  content: ""; position: absolute; inset: 5px 2px; background: var(--gs-ink-tex), var(--g-ink);
+  clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); opacity: 0; transition: opacity 150ms;
+}
+.gs-day-rail-item[aria-current="true"] { color: var(--g-snow); }
+.gs-day-rail-item[aria-current="true"]::before { opacity: 1; }
+/* A section with an observation: a teal stroke under its numeral. */
+.gs-day-rail-item::after {
+  content: ""; position: absolute; left: 50%; bottom: 2px; width: 14px; height: 3px; margin-left: -7px;
+  background: var(--g-teal); transform: skewX(-20deg) scaleX(0); transition: transform 180ms ease-out;
+}
+.gs-day-rail-item.is-filled::after { transform: skewX(-20deg) scaleX(1); }
+.gs-day-rail-numeral { position: relative; font-family: var(--g-font-display); font-size: 19px; line-height: 1; }
+@media (max-width: 359px) {
+  .gs-day-rail-week { display: none; }
+  .gs-day-rail-item { width: 2.625rem; }
+}
+
+/* Clear day under the last section, away from Save. */
+.gs-day-clear-end { display: flex; justify-content: center; padding-top: 2rem; }
+
+/* The bar holds Save alone, as wide as the thumb's reach; the saved stamp stays for screen readers
+   (the toast says it on screen), a failure stays in sight above Save. */
+.gs-day-foot--compact { flex-wrap: nowrap; }
+.gs-day-foot--compact .gs-day-save-wrap--compact { flex: 1 1 auto; margin-left: 0; }
+.gs-day-foot--compact .gs-day-save--compact { width: 100%; }
+.gs-day-status--compact:not(.is-failed) {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.gs-day-foot--compact:has(.gs-day-status.is-failed) { flex-wrap: wrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-day-rail-date, .gs-day-rail-item, .gs-day-rail-item::before, .gs-day-rail-item::after { transition: none; }
 }
 
 /* ── Short windows (laptops, zoom 200 %) ───────────────────────────── */
 /* The header no longer fits beside a usable form: the whole page scrolls as one, the date
    scrolls away and the Save bar stays pinned at the bottom of the paper. */
+/* Phones already scroll the date with the form (see "Phones" above), so this is wide pages only. */
 @media (max-height: 640px) {
   .gs-day-panel:not(.gs-day-panel--compact) { top: 76px; bottom: 12px; }
-  .gs-day-content { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scroll-padding-bottom: 96px; }
-  .gs-day-form { flex: none; }
-  .gs-day-scroll { flex: none; overflow: visible; }
-  .gs-day-foot { position: sticky; bottom: 0; z-index: 20; background: var(--g-snow); }
-  .gs-day-daynum { font-size: 80px; line-height: 1.2; }
-  .gs-day-monthline { font-size: 28px; white-space: normal; }
+  .gs-day-panel:not(.gs-day-panel--compact) .gs-day-content { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scroll-padding-bottom: 96px; }
+  .gs-day-panel:not(.gs-day-panel--compact) .gs-day-form { flex: none; }
+  .gs-day-panel:not(.gs-day-panel--compact) .gs-day-scroll { flex: none; overflow: visible; }
+  .gs-day-panel:not(.gs-day-panel--compact) .gs-day-foot { position: sticky; bottom: 0; z-index: 20; background: var(--g-snow); }
+  .gs-day-panel:not(.gs-day-panel--compact) .gs-day-daynum { font-size: 80px; line-height: 1.2; }
+  .gs-day-panel:not(.gs-day-panel--compact) .gs-day-monthline { font-size: 28px; white-space: normal; }
 }
 
 /* ── Month flower (wide desktop, left of the specimen) ─────────────── */
