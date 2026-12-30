@@ -560,6 +560,53 @@ test('on a phone a swipe walks the days, a vertical drag still scrolls, and a sh
   await close();
 });
 
+/** Presses the main mouse button on a list, pulls it by dy in small steps, pauses, lets go. */
+async function mouseDrag(page, list, dy) {
+  const box = await list.boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(x, y + dy * i / 10);
+  await page.waitForTimeout(150); // a pause before letting go: no glide
+  await page.mouse.up();
+}
+
+test('the time pickers turn by click and drag with the mouse', async () => {
+  const { page, errors, close } = await openGarden();
+  await openTodayPage(page);
+  const field = page.locator('.gs-time-text');
+  // The day page moves focus once it has settled in; open the card after that.
+  await page.waitForTimeout(1000);
+  await page.locator('.gs-time-trigger').click();
+  const minutes = page.locator('.gs-time-panel .gs-time-col').nth(1);
+  await minutes.waitFor();
+  await page.waitForTimeout(300); // the card settles under the field
+  const start = await field.inputValue();
+  // Pulling the minutes up by five rows leaves five minutes later in the middle.
+  await mouseDrag(page, minutes, -200);
+  await page.waitForFunction(before => document.querySelector('.gs-time-text').value !== before, start);
+  const [hh, mm] = (start || '07:00').split(':').map(Number);
+  assert.equal(await field.inputValue(), `${String(hh).padStart(2, '0')}:${String(Math.min(59, mm + 5)).padStart(2, '0')}`);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Close' }).first().click().catch(() => {});
+
+  // The classic drum in the new-map sheet: 40 px rows, minutes in steps of five.
+  await page.goto(`${harness.base}/?ui=d`);
+  await page.getByRole('button', { name: 'Enter the garden' }).click();
+  await page.locator('.gs-stage [aria-label="New map"]:visible').first().click();
+  const sheet = page.locator('dialog[open]');
+  await sheet.locator('.time-picker-toggle').click();
+  const input = sheet.locator('.time-picker input');
+  const before = await input.inputValue();
+  await mouseDrag(page, sheet.locator('.time-picker-options').nth(0), -80);
+  await page.waitForFunction(value => document.querySelector('dialog[open] .time-picker input').value !== value, before);
+  const hour = Number((before || '08:00').split(':')[0]);
+  assert.equal((await input.inputValue()).slice(0, 2), String(hour + 2).padStart(2, '0'));
+  assert.deepEqual(errors, []);
+  await close();
+});
+
 test('a flower opening into its month never swings petals through the hidden half, and its stem waits for the head', async () => {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844, touch: true }]) {
     const { page, errors, close } = await openGarden({ ...viewport, motion: true });

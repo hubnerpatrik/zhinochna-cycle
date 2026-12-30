@@ -6,13 +6,14 @@
 // hours and minutes; the chosen number sits on the garden's teal swathe, the pointer draws it
 // faded under a number (garden/spring/underline.js, the drop-downs' choice list). Keyboard: arrows move inside a
 // column, Tab goes to the next one, Enter or Esc closes, Home/End jump. Mouse: one click per
-// column. "Now" fills in the current time. Alt+↓ in the field opens the card. The card floats on the stage (fixed, under the field) so no later row can cover it;
+// column, or click and drag a column (ui/drag-scroll.js) to pick the number left in the middle. "Now" fills in the current time. Alt+↓ in the field opens the card. The card floats on the stage (fixed, under the field) so no later row can cover it;
 // it follows the field when the page scrolls and closes once the field scrolls away. It never owns data: `onChange("HH:MM" | "")` reports every pick.
 //
 //   createTimePicker({ id, label, onChange }) → { el, set(value) }
 
 import { t } from '../../i18n.js';
 import { applyLayoutClass } from '../../ui/layout-classes.js';
+import { attachDragScroll } from '../../ui/drag-scroll.js';
 import { createWheelStepper } from '../../ui/wheel-step.js';
 import { h, icon, nextId } from './day-dom.js';
 import { attachUnderline } from './underline.js';
@@ -78,6 +79,18 @@ function createColumn({ label, values, onPick, onClose }) {
     const value = Number(option.dataset.value);
     show(value, { scroll: false });
     onPick(value);
+  });
+  // Click and drag with the mouse scrolls the column; the number left in the middle is picked.
+  attachDragScroll(list, {
+    onEnd() {
+      const middle = list.scrollTop + list.clientHeight / 2;
+      const nearest = options.reduce((best, option) => (
+        Math.abs(option.offsetTop + option.offsetHeight / 2 - middle) < Math.abs(best.offsetTop + best.offsetHeight / 2 - middle) ? option : best
+      ));
+      const value = Number(nearest.dataset.value);
+      show(value, { smooth: true });
+      onPick(value);
+    },
   });
   function move(key) {
     const index = selected == null ? -1 : values.indexOf(selected);

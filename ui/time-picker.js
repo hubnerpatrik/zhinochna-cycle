@@ -1,4 +1,5 @@
 import { setText, setTranslatedAttribute } from '../i18n.js';
+import { attachDragScroll } from './drag-scroll.js';
 import { createWheelStepper } from './wheel-step.js';
 
 const TIME_INPUT_LENGTH = 5;
@@ -78,9 +79,10 @@ export function enhanceTimeInputs(root) {
         dispatchTimeChange(input);
         sync();
       };
+      const dragging = () => list.classList.contains("is-drag-scrolling");
       const settle = () => {
         clearTimeout(timer);
-        if (!interacting || panel.hidden) return;
+        if (!interacting || panel.hidden || dragging()) return;
         interacting = false;
         const index = Math.max(0, Math.min(count / step - 1, Math.round(list.scrollTop / OPTION_ROW_HEIGHT)));
         select(index);
@@ -99,6 +101,8 @@ export function enhanceTimeInputs(root) {
         list.scrollTo({ top: index * OPTION_ROW_HEIGHT, behavior: "smooth" });
       }, { passive: false });
       list.addEventListener("pointerdown", () => { interacting = true; });
+      // Click and drag with the mouse turns the drum like a finger; it snaps to the middle row on release.
+      attachDragScroll(list, { onEnd: () => { interacting = true; settle(); } });
       // The browser says when scrolling (including its momentum) has ended; the timer is only the fallback.
       if ("onscrollend" in window) list.addEventListener("scrollend", settle);
       else list.addEventListener("scroll", () => {
