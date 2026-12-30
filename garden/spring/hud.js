@@ -21,6 +21,7 @@ import { currentRelease } from '../../release-notes.js';
 import { createReleaseSheet } from './release-sheet.js';
 import { gardenIcon } from './icons.js';
 import { haptic, haptics } from './haptics.js';
+import { SHEET_BACK } from './sheet-back.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -253,7 +254,7 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
   if (ctx.onData) {
     const data = menuItem();
     data.label.replaceChildren(svg('share', 'gs-hud-icon'), t('Import & export'));
-    data.button.addEventListener('click', () => { close(); ctx.onData(); });
+    data.button.addEventListener('click', () => { close(); backHere(ctx.onData({ back: true }), data.button); });
     startGroup();
   }
 
@@ -292,7 +293,7 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
   tipsItem?.button.addEventListener('click', () => { ctx.tips.toggle(); syncTips(); });
   const news = menuItem();
   news.label.replaceChildren(svg('sparkle', 'gs-hud-icon'), t("What's new"));
-  news.button.addEventListener('click', () => { close(); onNews(); });
+  news.button.addEventListener('click', () => { close(); backHere(onNews({ back: true }), news.button); });
   // The changelog is a page on GitHub: a link that looks like the other rows.
   const changelog = el('a', rowClass(), menu);
   changelog.href = currentRelease.changelogUrl;
@@ -339,6 +340,13 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
     motion.label.replaceChildren(svg(paused ? 'play' : 'pause', 'gs-hud-icon'), t(paused ? 'Resume garden motion' : 'Pause garden motion'));
   }
 
+  // A sheet opened from a row returns here with its Back, the focus on that row (sheet-back.js).
+  async function backHere(closed, row) {
+    if (await closed !== SHEET_BACK) return;
+    open();
+    row.focus();
+  }
+
   function close() {
     if (!dialog.open || dialog.dataset.state === 'closed') return;
     dialog.dataset.state = 'closed';
@@ -361,20 +369,22 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
   dialog.addEventListener('click', event => { if (event.target === dialog) close(); });
 
+  function open() {
+    if (dialog.open && dialog.dataset.state === 'open') return;
+    syncMotion();
+    syncAccount();
+    syncTips();
+    syncBuzz();
+    syncInstall();
+    installHint.hidden = true;
+    syncLook();
+    dialog.dataset.state = 'open';
+    if (!dialog.open) dialog.showModal();
+    motion.button.focus();
+  }
+
   return {
-    open() {
-      if (dialog.open && dialog.dataset.state === 'open') return;
-      syncMotion();
-      syncAccount();
-      syncTips();
-      syncBuzz();
-      syncInstall();
-      installHint.hidden = true;
-      syncLook();
-      dialog.dataset.state = 'open';
-      if (!dialog.open) dialog.showModal();
-      motion.button.focus();
-    },
+    open,
     syncMotion() { if (dialog.open) syncMotion(); },
     isOpen: () => dialog.open,
   };
@@ -426,7 +436,7 @@ export function createHud(ctx, props) {
   }
   // What's new: a tag with the garden's crimson mark while the release is unread.
   const releaseSheet = createReleaseSheet(root, { onChange: () => update({}) });
-  const openNews = () => releaseSheet.open();
+  const openNews = options => releaseSheet.open(options);
   const news = hudButton(group);
   news.label.append(svg('sparkle', 'gs-hud-icon gs-hud-icon--small'));
   span('gs-hud-wide-only', t("What's new"), news.label);
@@ -434,7 +444,7 @@ export function createHud(ctx, props) {
   span('gs-hud-news-mark', undefined, news.button).setAttribute('aria-hidden', 'true');
   news.button.classList.add('gs-hud-news');
   news.button.setAttribute('aria-haspopup', 'dialog');
-  news.button.addEventListener('click', openNews);
+  news.button.addEventListener('click', () => openNews());
   const newsButton = news.button;
   // Dark and light look (theme.js): an icon tag wearing the look it leads to.
   let themeButton = null;
