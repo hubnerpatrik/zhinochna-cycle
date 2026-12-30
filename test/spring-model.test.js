@@ -4,7 +4,7 @@ import { longDateLabel, dayOfMonthLabel, daysInMonth } from '../garden/spring/da
 import { crumbItems } from '../garden/spring/hud.js';
 import { cycleStarts, cycleDayOf, monthPetals, monthInfo, hasRecord } from '../garden/spring/garden-model.js';
 import { createNavStore } from '../garden/spring/nav-store.js';
-import { petalAngle, petalHalfWidth, bloomLayout, bloomPoint } from '../garden/spring/geometry.js';
+import { petalAngle, petalHalfWidth, bloomLayout, bloomPoint, PHONE_BAR_HEIGHT } from '../garden/spring/geometry.js';
 
 test('dates handle month lengths and leap years', () => {
   assert.deepEqual(['2028-02', '2026-02', '2026-04', '2026-12'].map(daysInMonth), [29, 28, 30, 31]);
@@ -148,16 +148,19 @@ test('the garden numbers cycles with the shared cycle model', async () => {
   assert.equal(cycleDayOf, shared.cycleDayOf);
 });
 
-test('a short phone keeps the month panel tall enough for its day buttons above the fan', () => {
-  // 320 × 640 (small Android) and 375 × 667 (iPhone SE): Open petal / Previous / Next sat under the fan.
-  for (const [w, h] of [[320, 640], [375, 667], [360, 640]]) {
+test('a phone keeps the month panel tall enough for its records and the hub above the tab bar', () => {
+  // Open petal / Previous / Next moved into the bottom tab bar (2026-12-30): the panel keeps the
+  // date, the records and the note; the fan stands on the bar instead of the bottom edge.
+  for (const [w, h] of [[320, 640], [375, 667], [360, 640], [390, 844]]) {
     const l = bloomLayout(w, h, true);
     const panelBottom = l.hy - l.R * 1.06 - 6;
-    assert.ok(panelBottom >= 470, `${w}x${h}: panel ends at ${Math.round(panelBottom)}`);
+    assert.ok(panelBottom >= 410, `${w}x${h}: panel ends at ${Math.round(panelBottom)}`);
     assert.ok(l.R >= 100, `${w}x${h}: fan radius ${l.R}`);
+    // The hub's centre never hides behind the bar.
+    assert.ok(l.hy <= h - PHONE_BAR_HEIGHT - 8, `${w}x${h}: hub at ${Math.round(l.hy)}`);
   }
-  // Tall phones keep their fan.
+  // Tall phones keep their fan and show the whole hub above the bar.
   const tall = bloomLayout(390, 844, true);
   assert.equal(Math.round(tall.R * 10) / 10, 167.7);
-  assert.equal(Math.round(tall.hy), Math.round(844 - tall.R * 0.4));
+  assert.ok(tall.hy + 21 * tall.k <= 844 - PHONE_BAR_HEIGHT, 'whole hub above the bar');
 });

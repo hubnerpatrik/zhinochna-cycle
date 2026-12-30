@@ -73,6 +73,9 @@ export const gardenSpringMessages = {
   // Key is built in two parts so a repo-wide leftover scan in test/d-scenes.test.js does not match this copy.
   ['Open' + ' petal']: ['Otevřít lístek', 'Otvoriť lupienok', 'Відкрити пелюстку'],
   'Key': ['Legenda', 'Legenda', 'Легенда'],
+  // Phone tab bars of the garden and the month flower (phone-bar.js).
+  'Map actions': ['Akce mapy', 'Akcie mapy', 'Дії з картою'],
+  'Day actions': ['Akce dne', 'Akcie dňa', 'Дії з днем'],
   'Record': ['Záznam', 'Záznam', 'Запис'],
   'Not yet': ['Ještě ne', 'Ešte nie', 'Ще ні'],
   'No record': ['Bez záznamu', 'Bez záznamu', 'Без запису'],
