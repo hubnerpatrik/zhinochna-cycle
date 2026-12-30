@@ -62,8 +62,13 @@ export function discSeeds(count = 54, radius = HUB_RADIUS - 6) {
   });
 }
 
-/** px the phone's month panel needs above the fan: date, record rows, note and the day buttons. */
-const COMPACT_PANEL_MIN = 470;
+/**
+ * px the phone's month panel needs above the fan: date, record rows and note. Open petal and the
+ * day steps live in the tab bar on the bottom edge (phone-bar.js) since 2026-12-30.
+ */
+const COMPACT_PANEL_MIN = 410;
+/** px the phone tab bar takes above the bottom edge (styles/spring/phone-bar.css), safe area aside. */
+export const PHONE_BAR_HEIGHT = 68;
 
 /**
  * Where the open (plucked) flower sits on screen. Shared by the bloom scene and the flight.
@@ -71,13 +76,13 @@ const COMPACT_PANEL_MIN = 470;
  */
 export function bloomLayout(width, height, compact) {
   if (compact) {
-    // Fan opens upward from a hub near the bottom edge; the day panel takes the top.
+    // Fan opens upward from a hub just above the tab bar; the day panel takes the top.
     let R = Math.max(80, Math.min(width * 0.43, height * 0.26));
-    let drop = Math.max(60, R * 0.4);
-    // Short phones (640-670 px high): the fan sinks and shrinks so the panel above it keeps its
-    // Open petal / Previous / Next row on screen (they sat under the fan, 2026-12-28).
+    let drop = Math.max(R * 0.4, PHONE_BAR_HEIGHT + HUB_RADIUS * (R / 100) + 10);
+    // Short phones (under ~700 px high): the hub tucks half behind the bar and the fan shrinks
+    // so the panel above it keeps its records on screen.
     if (height - drop - R * 1.06 - 6 < COMPACT_PANEL_MIN) {
-      drop = 44;
+      drop = PHONE_BAR_HEIGHT + 12;
       R = Math.max(80, Math.min(R, (height - drop - 6 - COMPACT_PANEL_MIN) / 1.06));
     }
     const S = 2.2 * R;
