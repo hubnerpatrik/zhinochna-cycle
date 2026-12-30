@@ -102,6 +102,12 @@ export function headBox(g, vp, dimmed, opacity, lift = 0, bud = false) {
   return { left: c.x - (g.size * s) / 2, top: c.y - (g.size * s) / 2, width: g.size * s, height: g.size * s, opacity };
 }
 
+/** Centre of the focused head at rest (the point the garden's backdrop ring frames). */
+export function focusHeadCentre(vp) {
+  const box = headBox(geomAt(0, lineLayout(vp), vp), vp, false, 1);
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+}
+
 export function monthSeed(monthKey) {
   const [y, m] = monthKey.split('-').map(Number);
   return y * 12 + m;
