@@ -247,24 +247,13 @@ function createStem(initial) {
   }
 
   update(initial);
-  // Hidden until the flower head has landed: a stem standing at its place while the head still
-  // flew in from the garden hung apart from it (2026-12-30).
   setTo(el, { opacity: 0 });
-  let shown = false;
+  animateTo(el, { opacity: 1, y: 0 }, tween(200, EASE_DEFAULT));
+  if (!prefersReducedMotion()) void shake();
 
   return {
     el,
     update,
-    /** Grows the stem out of the landed head, then lets it sway once. */
-    reveal() {
-      if (shown || cancelled) return;
-      shown = true;
-      const reduce = prefersReducedMotion();
-      animateTo(el, { opacity: 1 }, reduce ? REDUCED : tween(200, EASE_DEFAULT));
-      if (reduce) return;
-      setTo(scope, { scaleY: 0.3 });
-      void settled(animateTo(scope, { scaleY: 1 }, SPRING_SNAP)).then(() => { if (!cancelled) void shake(); });
-    },
     leave() {
       cancelled = true;
       return settled(animateTo(el, { opacity: 0, y: 40 }, tween(180, EASE_WIPE)));
@@ -734,7 +723,7 @@ const UNMEASURED = Object.freeze({ digits: null, block: null });
 export function createMonthBloom(ctx, initialProps) {
   let props = initialProps;
   let alive = true;
-  const mode = 'half';
+  let mode = 'full';
   let petals = [];
   let info = null;
   let memo = { monthKey: null, entries: null };
@@ -761,7 +750,7 @@ export function createMonthBloom(ctx, initialProps) {
     const { petals, tone, mode, activeDay, strokeScale } = flowerState;
     if (!swap) return { petals, tone, mode, activeDay, strokeScale, swing: null, fan: null, fade: false };
     if (swap.phase === 'fold') return { petals: swap.petals, tone, mode, activeDay: null, strokeScale, swing: SWING_FOLD, fan: 'bottom', fade: swap.fade };
-    return { petals, tone, mode, activeDay, strokeScale, swing: SWING_OPEN, fan: swap.phase === 'open' ? 'top' : null, fade: swap.phase === 'open' && swap.fade };
+    return { petals, tone, mode, activeDay, strokeScale, swing: SWING_OPEN, fan: swap.phase === 'open' ? 'top' : null, fade: swap.phase === 'open' };
   }
 
   /** Swap phases only repaint the flower, never the whole scene. */
@@ -782,21 +771,16 @@ export function createMonthBloom(ctx, initialProps) {
     later(() => { if (alive && swap?.run === run && swap.phase === 'fold') { swap.fade = true; paintFlower(); } }, Math.max(0, foldMs - 160));
     later(() => {
       if (!alive || swap?.run !== run) return;
-      swap = { phase: 'open', petals: null, run, fade: true };
+      swap.phase = 'open';
       paintFlower();
-      unfurl(run);
+      // Two frames so the closed new petals are laid down before they turn open.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!alive || swap?.run !== run) return;
+        swap.phase = 'unfurl';
+        paintFlower();
+        later(() => { if (alive && swap?.run === run) { swap = null; paintFlower(); } }, swingTime(SWING_OPEN, flowerState.petals.length) + 60);
+      }));
     }, foldMs);
-  }
-
-  /** The closed fan (phase 'open') turns open from the top down, its bottom petal leading. */
-  function unfurl(run) {
-    // Two frames so the closed petals are laid down before they turn open.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!alive || swap?.run !== run) return;
-      swap.phase = 'unfurl';
-      paintFlower();
-      later(() => { if (alive && swap?.run === run) { swap = null; paintFlower(); } }, swingTime(SWING_OPEN, flowerState.petals.length) + 60);
-    }));
   }
 
   const el = h('section', 'gs-month');
@@ -809,8 +793,8 @@ export function createMonthBloom(ctx, initialProps) {
   const blotBox = h('div', 'gs-month-box', { 'aria-hidden': 'true' });
   const compassBox = h('div', 'gs-month-box gs-month-compass', { 'aria-hidden': 'true' });
   const flowerBox = h('div', 'gs-month-box gs-month-flowerbox');
-  const layer = h('div', 'gs-month-fill gs-month-flight');
-  const rotator = h('div', 'gs-month-fill gs-month-turn');
+  const layer = h('div', 'gs-month-fill');
+  const rotator = h('div', 'gs-month-fill');
   layer.append(rotator);
   flowerBox.append(layer);
   const twinsHost = h('div', 'gs-month-twins');
@@ -839,10 +823,10 @@ export function createMonthBloom(ctx, initialProps) {
     const flight = ctx.layout.morph(id, layer);
     // While the flower flies in from another scene its size changes: hairlines stay in screen
     // pixels (non-scaling) until it has landed, then switch to the cheaper flower-unit strokes.
-    if (!flight) { setCrisp(); stem?.reveal(); return; }
+    if (!flight) { setCrisp(); return; }
     crisp = false;
     const run = ++flightRun;
-    const landed = () => { stem?.reveal(); if (run === flightRun) setCrisp(); };
+    const landed = () => { if (run === flightRun) setCrisp(); };
     flight.finished.then(landed, landed);
   }
 
@@ -1064,9 +1048,10 @@ export function createMonthBloom(ctx, initialProps) {
       gerbera = createGerbera({ ...gProps, marks: true, unfurlStagger: true, className: 'gs-month-fill' });
       rotator.append(gerbera.el);
     } else paintFlower();
-    // The fan arrives in its final turn: it opens from the top instead of spinning into place.
-    if (lastTurn === null) setTo(rotator, { rotate: layout.turn });
-    else if (lastTurn !== layout.turn) animateTo(rotator, { rotate: layout.turn }, reduce ? REDUCED : SPRING_PLUCK);
+    if (lastTurn === null) {
+      if (reduce) setTo(rotator, { rotate: layout.turn });
+      else { setTo(rotator, { rotate: 0 }); animateTo(rotator, { rotate: layout.turn }, SPRING_PLUCK); }
+    } else if (lastTurn !== layout.turn) animateTo(rotator, { rotate: layout.turn }, reduce ? REDUCED : SPRING_PLUCK);
     lastTurn = layout.turn;
 
     syncTwins(layout, dimmed);
@@ -1095,12 +1080,9 @@ export function createMonthBloom(ctx, initialProps) {
     enter(blotBox, reduce ? { opacity: 0 } : { opacity: 0, scale: 0.4, rotate: -14 }, { opacity: 0.92, scale: 1, rotate: 0 }, SPRING_SNAP, 180);
     enter(compassBox, reduce ? { opacity: 0 } : { opacity: 0, rotate: -30, scale: 0.9 }, { opacity: 0.2, rotate: 0, scale: 1 }, tween(800, EASE_OUT), 300);
   }
-  // The fan flies in closed and opens from the top down while the head grows, as a month switch
-  // opens its fan. Folding a full flower into the half fan swung the petals of its other half
-  // through the bottom of the fan (2026-12-30).
-  if (!prefersReducedMotion()) swap = { phase: 'open', petals: null, run: ++swapRun, fade: true };
   render();
-  if (swap) unfurl(swap.run);
+  // Mount as a full flower, then fold into the left half-fan while the head grows.
+  later(() => { if (alive) { mode = 'half'; render(); } }, 60);
   whenConnected(claimFlower);
 
   return {
