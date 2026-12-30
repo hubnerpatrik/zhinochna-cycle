@@ -520,7 +520,6 @@ export function createGardenScene(ctx, initialProps) {
       const ld = shape.leaves[i];
       const lf = first;
       if (changed(leaf, 'd', ld)) morphD(leaf, ld, morph, lf);
-      leaf.classList.toggle('gs-garden-leaf--lime', i === 0 && item.t === 0);
       if (lf) {
         const ld2 = r.growIn ? delay + 400 + i * 100 : 0;
         leaf.style.opacity = '0';
