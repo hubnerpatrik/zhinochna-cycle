@@ -11,6 +11,7 @@
 import { t } from '../../i18n.js';
 import { animateTo, setTo, tween, seeded, prefersReducedMotion, EASE_OUT, REDUCED } from './motion.js';
 import { createCompassLines, createPaintBlot } from './atl.js';
+import { focusHeadCentre } from './garden-line.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -136,7 +137,9 @@ export const MASS_POSES = {
 
 export const COMPASS_POSES = {
   title: [{ cx: 0.74, cy: 0.42, size: 0.56, r: 0, o: 0 }],
-  garden: [{ cx: 0.44, cy: 0.45, size: 0.5, r: 40, o: 1 }],
+  // The garden's ring is the reticle of the focused flower: centred on its head, not on a
+  // screen fraction (a fixed fraction drifted off the flower on any screen but 1440x900).
+  garden: [{ onFocus: true, size: 0.5, r: 40, o: 1 }],
   month: [{ cx: 0.82, cy: 0.54, size: 0.6, r: 15, o: 0 }],
   day: [{ cx: 0.5, cy: 0.5, size: 0.7, r: -10, o: 0 }],
 };
@@ -147,6 +150,19 @@ const HAIRLINE_SHIFT = {
   month: { x: 0.05, o: 0.9 },
   day: { x: 0, o: 0.55 },
 };
+
+/**
+ * Pose of each ring box for a scene: { base, x, y, scale, rotate, opacity }. The box is `base`
+ * px square and scaled/rotated about its centre, so its centre lands on x + base / 2, y + base / 2.
+ */
+export function compassTarget(scene, vp) {
+  const vmax = Math.max(vp.width, vp.height);
+  const base = 0.6 * vmax;
+  return COMPASS_POSES[scene].map(p => {
+    const c = p.onFocus ? focusHeadCentre(vp) : { x: p.cx * vp.width, y: p.cy * vp.height };
+    return { base, x: c.x - base / 2, y: c.y - base / 2, scale: (p.size * vmax) / base, rotate: p.r, opacity: p.o };
+  });
+}
 
 /** The scene's note in the backdrop corner (a catalog key, shown in capitals with the year). */
 export const BACKDROP_NOTES = {
@@ -484,13 +500,10 @@ export function createSpringBackdrop(props) {
   }
 
   function placeCompasses(next, vp, reduce, initial) {
-    const vmax = Math.max(vp.width, vp.height);
-    COMPASS_POSES[next].forEach((p, i) => {
-      const base = 0.6 * vmax;
+    compassTarget(next, vp).forEach(({ base, ...target }, i) => {
       const box = compasses[i];
       box.style.width = `${base}px`;
       box.style.height = `${base}px`;
-      const target = { x: p.cx * vp.width - base / 2, y: p.cy * vp.height - base / 2, scale: (p.size * vmax) / base, rotate: p.r, opacity: p.o };
       if (initial || reduce) setTo(box, target);
       else animateTo(box, target, tween(800, EASE_OUT), { delay: 50 });
     });
