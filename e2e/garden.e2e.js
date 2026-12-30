@@ -251,6 +251,17 @@ test('the look switches to classic and back without a reload or an error', async
   await close();
 });
 
+test('the focused flower in the garden keeps its leaves the same green as the others', async () => {
+  const { page, errors, close } = await openGarden();
+  await page.getByRole('button', { name: 'Enter the garden' }).click();
+  await page.locator('.gs-garden-hit').first().waitFor();
+  await page.locator('.gs-garden-leaf').first().waitFor({ state: 'attached' });
+  const fills = await page.locator('.gs-garden-leaf').evaluateAll(leaves => [...new Set(leaves.map(leaf => getComputedStyle(leaf).fill))]);
+  assert.equal(fills.length, 1, `leaves use more than one colour: ${fills.join(', ')}`);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
 test('hovering the month flower follows the pointer without redrawing the flower around it', async () => {
   const { page, errors, close } = await openGarden();
   try {

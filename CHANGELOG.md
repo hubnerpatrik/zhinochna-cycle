@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): in the garden, the flower in front no longer lights up one of its stem leaves in lime. Both leaves stay the same green as on every other flower.
 - Time pickers: the hour and minute columns can be grabbed with the mouse and dragged, as with a finger on a phone. A quick flick keeps them turning and slowing down; the number left in the middle is chosen. A plain click on a number still picks it. Works in the new look's day page and new-map sheet and in the classic time picker; nothing looks different.
 - Variant D (`?ui=d`): Settings rows are in a logical order, in three groups with a small gap between them: Import & export first, then the look and feel (Dark/Light mode, Pause garden motion, vibration on phones), then help and the app (tips, What's new, Changelog, Install app). Nothing else changed.
 - Variant D (`?ui=d`): the day page asks "Different measurement time" again, as the classic editor does. The map's usual measurement time applies unless the switch is on; only then the time field slides in under it, with the shift against the usual time. A time typed and then switched off is not saved.
