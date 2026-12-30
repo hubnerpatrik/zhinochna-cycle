@@ -459,13 +459,40 @@ export function drawMarkers(context, columns) {
 
 /* ─── render ──────────────────────────────── */
 
+// Browsers draw nothing on a canvas past these sizes: 32 767 px a side (Safari, Firefox; Chrome
+// allows 65 535) and an area of about 268 million pixels, 16.7 million on iPhone and iPad.
+const MAX_CANVAS_SIDE = 32_767;
+const MAX_CANVAS_AREA = 268_435_456;
+const IOS_MAX_CANVAS_AREA = 16_777_216;
+const renderedPixelRatios = new WeakMap();
+
+/**
+ * The backing-store scale for a chart of `width` × `height` CSS pixels: the device pixel ratio,
+ * lowered only as far as needed to stay inside the canvas limits, so a long map stays visible.
+ */
+export function chartPixelRatio(width, height, devicePixelRatio = 1, { maxArea = MAX_CANVAS_AREA } = {}) {
+  const limits = [devicePixelRatio, MAX_CANVAS_SIDE / Math.max(width, 1), MAX_CANVAS_SIDE / Math.max(height, 1),
+    Math.sqrt(maxArea / Math.max(width * height, 1))];
+  return Math.min(...limits);
+}
+
+const isAppleTouchDevice = () => /iPad|iPhone|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/** The scale the chart canvas was last drawn at (for pointer coordinates). */
+export function renderedPixelRatio(canvas) {
+  return renderedPixelRatios.get(canvas) ?? (window.devicePixelRatio || 1);
+}
+
 /** Main chart render — sets up canvas, scales for DPR, and runs the full draw pipeline. */
 export function renderChart(columns, { coverlineSelected = false } = {}) {
   const canvas = getElementById("tempChart");
   if (!canvas) return;
 
   const width = chartWidth(columns);
-  const pixelRatio = window.devicePixelRatio || 1;
+  const pixelRatio = chartPixelRatio(width, LAYOUT.chartHeight, window.devicePixelRatio || 1,
+    { maxArea: isAppleTouchDevice() ? IOS_MAX_CANVAS_AREA : MAX_CANVAS_AREA });
+  renderedPixelRatios.set(canvas, pixelRatio);
   const context = canvas.getContext("2d");
   const cycleGroups = groupColumnsByCycle(columns);
 

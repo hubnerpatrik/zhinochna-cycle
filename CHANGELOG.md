@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Classic chart: days recorded before the map's first period no longer count as cycle days 1, 2, 3… of the first cycle. They show no cycle day number, form their own group separated from the first cycle by the red cycle line, and the temperature line no longer joins them to the first cycle. A very long map (about two years of days) no longer turns the whole chart blank: the canvas is drawn at a slightly lower sharpness instead of past the browser's size limit.
 - Importing a map you exported from your own account (JSON, PDF or Excel) brings it back as your own map: it counts in your cycle summary history and its settings can be edited. It is recognised by your profile name; a map from anyone else, or one that was already someone else's, stays read-only as before.
 - PDF and Excel: days before the first recorded period no longer get cycle day numbers 1, 2, 3…, which looked like the start of a cycle. They are left blank, as in the calendar and the new look.
 - Variant D (`?ui=d`): smoother on phones. Opening and closing the chart, the day page and the month no longer freeze for a moment at the start (on a slowed-down phone test the longest pause went from 0.5 s to 0.2 s): the garden no longer redraws the whole stage two or three times per change, nor when the hidden classic page re-renders under it. Running a finger along the month's petals does about half the work per day (focus no longer chases the finger). Nothing looks different and nothing is saved differently.

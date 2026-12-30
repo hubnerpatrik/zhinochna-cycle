@@ -39,8 +39,8 @@ function buildColumn(key, index, model, mapProfile) {
     centerX: columnCenterX(index),
 
     cycleId: model.cycleId(key),
-    // Before the first recorded cycle start the chart numbers days from the map's first day.
-    cycleDay: model.cycleDay(key) ?? index + 1,
+    // Null before the first recorded cycle start, as in the calendar: those days end an earlier cycle.
+    cycleDay: model.cycleDay(key),
 
     temp: raw.temp ?? null,
     tempFactors: raw.tempFactors ?? "",
