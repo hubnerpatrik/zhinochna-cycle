@@ -17,11 +17,15 @@
 
 import { applyLayoutClass } from '../../ui/layout-classes.js';
 import { createUnderline, underlineState } from './underline.js';
+import { prefersReducedMotion } from './motion.js';
+import { haptic } from './haptics.js';
 
 const ENHANCED = new WeakMap();
 const SCOPE = '.gs-stage select, dialog select, .modal select';
 const GAP = 6;
 const EDGE = 8;
+// The list fades out after a pick, so the swathe is seen landing on the chosen option.
+const CLOSE_MS = 120;
 let nextId = 0;
 
 /** Index reached from `from` by a navigation key over `count` options (skipping disabled ones). */
@@ -128,6 +132,7 @@ export function enhanceSelect(select) {
   let underlines = [];
   let typed = '';
   let typedTimer = 0;
+  let closing = null;
   const options = () => Array.from(select.options);
   const disabledFlags = () => options().map(o => o.disabled || o.parentElement?.disabled === true);
 
@@ -149,7 +154,7 @@ export function enhanceSelect(select) {
     get() { return nativeIndex.get.call(this); },
     set(next) { nativeIndex.set.call(this, next); refresh(); },
   });
-  const observer = new MutationObserver(() => { refresh(); if (!list.hidden) build(); });
+  const observer = new MutationObserver(() => { refresh(); if (wrap.classList.contains('is-open')) build(); });
   observer.observe(select, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'selected', 'label'] });
 
   function build() {
@@ -210,8 +215,18 @@ export function enhanceSelect(select) {
     });
   }
 
+  // Hides the list at once; a close still fading out is cut short.
+  function hideList() {
+    closing?.cancel();
+    closing = null;
+    list.classList.remove('is-closing');
+    if (topLayer && list.matches(':popover-open')) list.hidePopover();
+    list.hidden = true;
+  }
+
   function open() {
-    if (!list.hidden || trigger.disabled) return;
+    if (wrap.classList.contains('is-open') || trigger.disabled) return;
+    hideList();
     build();
     list.hidden = false;
     if (topLayer) list.showPopover();
@@ -224,10 +239,15 @@ export function enhanceSelect(select) {
     document.addEventListener('scroll', onScroll, true);
   }
 
-  function close() {
-    if (list.hidden) return;
-    if (topLayer && list.matches(':popover-open')) list.hidePopover();
-    list.hidden = true;
+  function close({ fade = false } = {}) {
+    if (!wrap.classList.contains('is-open')) return;
+    if (fade && !prefersReducedMotion() && typeof list.animate === 'function') {
+      // Only opacity moves; the list no longer takes clicks while it fades.
+      list.classList.add('is-closing');
+      closing = list.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLOSE_MS, easing: 'ease-in', fill: 'forwards' });
+      const done = closing;
+      done.finished.then(() => { if (closing === done) hideList(); }, () => {});
+    } else hideList();
     trigger.setAttribute('aria-expanded', 'false');
     trigger.removeAttribute('aria-activedescendant');
     wrap.classList.remove('is-open');
@@ -255,11 +275,11 @@ export function enhanceSelect(select) {
     if (event.target !== list && !list.contains(event.target)) close();
   }
 
-  trigger.addEventListener('click', () => (list.hidden ? open() : close()));
+  const isOpen = () => wrap.classList.contains('is-open');
+  trigger.addEventListener('click', () => (isOpen() ? close() : open()));
   trigger.addEventListener('keydown', event => {
     const { key } = event;
-    const isOpen = !list.hidden;
-    if (!isOpen) {
+    if (!isOpen()) {
       if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(key)) {
         event.preventDefault();
         open();
@@ -283,7 +303,7 @@ export function enhanceSelect(select) {
     } else if (key === 'Enter' || key === ' ') {
       event.preventDefault();
       pick(active);
-      close();
+      close({ fade: true });
     } else if (key === 'Tab') {
       pick(active);
       close();
@@ -309,10 +329,14 @@ export function enhanceSelect(select) {
     if (item && item.getAttribute('aria-disabled') !== 'true') highlight(Number(item.dataset.index), false);
   });
   list.addEventListener('click', event => {
+    // The list lives inside the field's wrapper, often inside a <label>: without this the click
+    // reaches the label, which "clicks" its first control (the trigger) and reopens the list.
+    event.preventDefault();
     const item = event.target.closest?.('.gs-select-option');
-    if (!item || item.getAttribute('aria-disabled') === 'true') return;
+    if (!item || item.getAttribute('aria-disabled') === 'true' || !isOpen()) return;
     pick(Number(item.dataset.index));
-    close();
+    haptic('tap');
+    close({ fade: true });
     trigger.focus();
   });
   // A <label for> click lands on the hidden select: hand focus to the trigger.
