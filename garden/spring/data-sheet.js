@@ -28,9 +28,9 @@ import { SHEET_BACK, leaveLabel } from './sheet-back.js';
 
 /** The formats offered, in the order people reach for them; all of them import back. */
 export const EXPORT_CHOICES = Object.freeze([
-  { format: 'pdf', label: 'PDF' },
-  { format: 'xlsx', label: 'Excel' },
-  { format: 'json', label: 'JSON' },
+  { format: 'pdf', label: 'PDF', hint: 'Chart and table to print' },
+  { format: 'xlsx', label: 'Excel', hint: 'Table for a spreadsheet app' },
+  { format: 'json', label: 'JSON', hint: 'Backup of the whole map' },
 ]);
 /** The file types the exports carry, for the phone's share sheet. */
 export const EXPORT_MIME_TYPES = Object.freeze({
@@ -67,9 +67,15 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
   // Named only when the share row below offers the same formats a second way.
   const saveLabel = el('p', 'gs-sheet-label gs-data-save-label', exportSection, t('Save the file'));
   const formats = el('div', 'gs-data-formats', exportSection);
-  const exportButtons = EXPORT_CHOICES.map(({ format, label }) => {
+  const exportButtons = EXPORT_CHOICES.map(({ format, label, hint }) => {
     const button = sheetButton(formats, label);
     button.dataset.exportFormat = format;
+    // Phones stack the formats as rows and say what each file is for (hud.css shows it there only);
+    // the word stays the button's name, the line its description.
+    const note = el('span', 'gs-data-hint', button.firstElementChild, t(hint));
+    note.id = `gs-data-hint-${format}`;
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-describedby', note.id);
     button.addEventListener('click', () => void runExport(format, button));
     return button;
   });

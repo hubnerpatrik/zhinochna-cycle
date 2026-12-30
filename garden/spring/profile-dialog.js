@@ -95,7 +95,9 @@ export function createProfileDialog(host) {
     dialog.dataset.state = 'open';
     styleSave();
     if (!dialog.open) dialog.showModal();
-    body.querySelector('input[name="name"]')?.focus();
+    // On a phone the keyboard would cover the sheet the moment it opens: the finger picks the field
+    // (showModal has already focused the first control, Close or the language).
+    if (!globalThis.matchMedia?.('(pointer: coarse)').matches) body.querySelector('input[name="name"]')?.focus();
   }
 
   // The classic editor's save button gets the shared sheet button look (views/profile.js stays as is).

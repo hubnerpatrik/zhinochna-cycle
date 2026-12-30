@@ -279,6 +279,8 @@ a.gs-settings-item { text-decoration: none; }
 .gs-data-note { margin: 12px 0 14px; font-size: 14px; line-height: 1.45; color: var(--gs-sheet-soft); }
 .gs-data-import .gs-data-note { margin-top: 0; }
 .gs-data-file { display: none; }
+/* What each file is for: phones only (touch.css), where the formats stack as rows. */
+.gs-data-hint { display: none; }
 .gs-data-status { margin: 16px 0 0; font-size: 14px; line-height: 1.4; color: var(--gs-sheet-ink); }
 .gs-data-status:empty { display: none; }
 .gs-data-status.is-error { color: var(--gs-sheet-accent); }

@@ -42,6 +42,7 @@ import { createSyncNote } from './sync-note.js';
 import { installSelectMenus } from './select-menu.js';
 import { installClassicTimePickerUnderlines } from './time-picker.js';
 import { attachSwipe, installSheetDrag } from './swipe.js';
+import { installPhoneSheets } from './phone-sheets.js';
 import { haptic } from './haptics.js';
 
 const WHEEL_STEP = 100;
@@ -414,6 +415,7 @@ export function createSpringStage({
   };
   const detachSwipe = attachSwipe(stage, swipeMode);
   const uninstallSheetDrag = installSheetDrag(document, { onSnap: () => haptic('snap') });
+  const uninstallPhoneSheets = installPhoneSheets(document);
 
   // ── stepping ──
   // Arrows and the wheel walk the line map by map and meet a wall where a year ends: the first
@@ -642,6 +644,7 @@ export function createSpringStage({
       applyThemeColor(null);
       detachSwipe();
       uninstallSheetDrag();
+      uninstallPhoneSheets();
       stage.remove();
     },
   };

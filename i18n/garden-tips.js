@@ -32,4 +32,8 @@ export const gardenTipsMessages = {
   'Install app': ['Nainstalovat aplikaci', 'Nainštalovať aplikáciu', 'Установити застосунок'],
   'To add the app to your home screen, tap Share in Safari, then Add to Home Screen.': ['Aplikaci přidáš na plochu v Safari přes Sdílet a pak Přidat na plochu.', 'Aplikáciu pridáš na plochu v Safari cez Zdieľať a potom Pridať na plochu.', 'Щоб додати застосунок на початковий екран, натисніть у Safari «Поділитися», а потім «На початковий екран».'],
   'Send to an app': ['Poslat do aplikace', 'Poslať do aplikácie', 'Надіслати в застосунок'],
+  // Download map on phones: what each file is for, under its button.
+  'Chart and table to print': ['Graf a tabulka k tisku', 'Graf a tabuľka na tlač', 'Графік і таблиця для друку'],
+  'Table for a spreadsheet app': ['Tabulka pro tabulkový program', 'Tabuľka pre tabuľkový program', 'Таблиця для табличного редактора'],
+  'Backup of the whole map': ['Záloha celé mapy', 'Záloha celej mapy', 'Резервна копія всієї карти'],
 };

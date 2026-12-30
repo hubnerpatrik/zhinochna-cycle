@@ -92,7 +92,11 @@ export function openMapSheet({ mode = 'create', name = '', back = false } = {}) 
 
     (document.querySelector('.gs-stage') || document.body).append(dialog);
     translateDOM(dialog);
-    if (creating) enhanceTimeInputs(dialog);
+    if (creating) {
+      enhanceTimeInputs(dialog);
+      // Phones show the digit keys for the age (views/map-settings-fields.js is shared with classic).
+      dialog.querySelector('input[name="age"]')?.setAttribute('inputmode', 'numeric');
+    }
     dialog.showModal();
     input.focus();
     if (!creating) input.select();
