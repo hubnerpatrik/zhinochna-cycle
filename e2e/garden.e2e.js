@@ -404,14 +404,15 @@ test('on a phone a coverline follows the finger without scrolling the page', asy
   await openChart(page);
   await page.locator('.dc-tool[data-tool="coverline"]').tap();
   const box = await page.locator('.dc-sheet').boundingBox();
-  await page.touchscreen.tap(box.x + box.width / 2, box.y + 220);
+  // Placed left of the screen's middle, so the line reaches well across the screen.
+  await page.touchscreen.tap(160, box.y + 220);
   const lineY = () => page.evaluate(() => Number(/M[\d.]+,([\d.]+)H/.exec(document.querySelector('.dc-cover-layer').innerHTML)[1]));
   const scrolled = () => page.evaluate(() => document.querySelector('.dc-scene').scrollTop);
   const fromY = await lineY();
   const startScroll = await scrolled();
   const cdp = await page.context().newCDPSession(page);
-  // On the line, right of where it was placed and inside the screen (the sheet runs past it).
-  const x = box.x + box.width / 2 + 40;
+  // On the line, right of where it was placed (clear of its end handle) and inside the screen.
+  const x = 290;
   const y = box.y + fromY;
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
   for (let step = 1; step <= 10; step += 1) {
@@ -420,7 +421,8 @@ test('on a phone a coverline follows the finger without scrolling the page', asy
   }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   assert.equal(await scrolled(), startScroll, 'the page stays put');
-  assert.ok(Math.abs(fromY - 50 - await lineY()) <= 10, 'the line is under the finger');
+  const toY = await lineY();
+  assert.ok(Math.abs(fromY - 50 - toY) <= 10, `the line is under the finger (${fromY} -> ${toY})`);
   assert.deepEqual(errors, []);
   await close();
 });
@@ -453,7 +455,7 @@ test('on a phone the chart reads days under a held finger, zooms with two finger
   await touch('touchStart', [[middle - 30, y], [middle + 30, y]]);
   for (let step = 1; step <= 6; step += 1) await touch('touchMove', [[middle - 30 - step * 6, y], [middle + 30 + step * 6, y]]);
   await touch('touchEnd', []);
-  assert.notEqual(await page.locator('.dc-zoom-label').textContent(), '100 %');
+  assert.notEqual(await page.locator('.dc-chart-zoom .dc-zoom-label').textContent(), '100 %');
 
   // A swipe over the heading steps to the cycle before.
   await page.evaluate(() => document.querySelector('.dc-scene').scrollTo(0, 0));
@@ -520,4 +522,43 @@ test('on a phone a swipe walks the days, a vertical drag still scrolls, and a sh
   await page.waitForFunction(() => !document.querySelector('dialog.gs-settings').open);
   assert.deepEqual(errors, []);
   await close();
+});
+
+test('on a phone the chart tools sit in one bar on the bottom edge, zoom sits on the chart and the day actions are thumb-sized', async () => {
+  for (const [width, height] of [[390, 844], [320, 640]]) {
+    const { page, errors, close } = await openGarden({ width, height, touch: true });
+    await openChart(page);
+    const dock = page.locator('.dc-dock');
+    const bar = await dock.boundingBox();
+    assert.ok(Math.abs(bar.y + bar.height - height) <= 1, `${width}: the bar stands on the bottom edge`);
+    assert.ok(bar.x <= 0 && bar.width >= width - 1, `${width}: the bar spans the screen`);
+    assert.ok(bar.height <= 80, `${width}: one row (${bar.height} px)`);
+    const tabs = await dock.locator('button').evaluateAll(buttons => buttons.filter(b => b.offsetParent).map(b => b.getBoundingClientRect()));
+    assert.equal(tabs.length, 5, 'four tools and Save Map');
+    assert.ok(tabs.every(box => box.height >= 44 && box.width >= 44), `${width}: every tab is thumb-sized`);
+    assert.equal(new Set(tabs.map(box => Math.round(box.top))).size, 1, `${width}: the tabs share one row`);
+    // Zoom moves onto the chart's corner; pinch has its visible twin there.
+    const zoomIn = page.locator('.dc-chart-zoom [data-zoom="1"]');
+    assert.ok(await zoomIn.isVisible(), 'zoom sits on the chart');
+    await zoomIn.tap();
+    await page.waitForFunction(() => document.querySelector('.dc-chart-zoom .dc-zoom-label').textContent !== '100 %');
+    // The day's actions and the cycle step are easy to hit.
+    for (const selector of ['.dc-readout-actions .dc-link', '.dc-cycle-step:not([hidden])']) {
+      const heights = await page.locator(selector).evaluateAll(items => items.map(item => item.getBoundingClientRect().height));
+      assert.ok(heights.length && heights.every(h => h >= 44), `${width}: ${selector} ${heights}`);
+    }
+    // The last of the page is not hidden under the bar.
+    await page.evaluate(() => { const scene = document.querySelector('.dc-scene'); scene.scrollTo(0, scene.scrollHeight); });
+    const lastBottom = await page.locator('.dc-info .dc-link').last().evaluate(item => item.getBoundingClientRect().bottom);
+    assert.ok(lastBottom <= bar.y, `${width}: the page ends above the bar`);
+    // A tool turns the bar into its prompt with large actions, still on the bottom edge.
+    await dock.locator('[data-tool="coverline"]').tap();
+    const prompt = await dock.boundingBox();
+    assert.ok(Math.abs(prompt.y + prompt.height - height) <= 1, 'the prompt stands on the bottom edge');
+    const actions = await dock.locator('.dc-dock-btn').evaluateAll(items => items.map(item => item.getBoundingClientRect().height));
+    assert.ok(actions.every(h => h >= 44), `actions ${actions}`);
+    await dock.locator('[data-act="cancel"]').tap();
+    assert.deepEqual(errors, []);
+    await close();
+  }
 });
