@@ -65,6 +65,29 @@ async function saveTemperature(page, value) {
   await page.getByText('Day saved').first().waitFor();
 }
 
+test('a different measurement time is saved only while its switch is on, as in classic', async () => {
+  const { page, errors, close } = await openGarden();
+  const key = await todayKey(page);
+  await openTodayPage(page);
+  const timeField = page.locator('.gs-time-text');
+  const timeSwitch = page.getByRole('switch', { name: 'Different measurement time' });
+  // The demo day may already have a time: start from the switch off.
+  await timeSwitch.uncheck();
+  assert.equal(await timeField.count(), 0, 'the time field is hidden while the switch is off');
+  await timeSwitch.check();
+  await timeField.fill('6:30');
+  await timeField.press('Enter');
+  await saveTemperature(page, '36.70');
+  assert.equal((await storedDay(page, key))?.measurementTime, '06:30');
+
+  await timeSwitch.uncheck();
+  await page.locator('.gs-day-save').click();
+  await page.getByText('Day saved').first().waitFor();
+  assert.equal((await storedDay(page, key))?.measurementTime, undefined);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
 test('a day saved in the garden is stored and still there after a reload', async () => {
   const { page, errors, close } = await openGarden();
   const key = await todayKey(page);
