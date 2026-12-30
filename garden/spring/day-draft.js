@@ -24,6 +24,8 @@ export function isEmptyEntry(entry) {
 export function toDraft(e) {
   return {
     temp: e?.temp != null ? Number(e.temp).toFixed(2) : '',
+    // Classic's "Different measurement time" checkbox: the time is only kept while it is on.
+    timeDifferent: Boolean(e?.measurementTime),
     measurementTime: e?.measurementTime ?? '',
     tempFactors: e?.tempFactors ?? '',
     tempFactorsOther: e?.tempFactorsOther ?? '',
@@ -93,7 +95,7 @@ export function buildEntry(d) {
   const out = {};
   const temp = parseTemp(d.temp).value;
   if (temp != null) out.temp = temp;
-  if (d.measurementTime) out.measurementTime = d.measurementTime;
+  if (d.timeDifferent && d.measurementTime) out.measurementTime = d.measurementTime;
   if (d.tempFactors) {
     out.tempFactors = d.tempFactors;
     const other = d.tempFactorsOther.trim();

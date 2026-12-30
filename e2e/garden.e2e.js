@@ -14,9 +14,9 @@ let harness;
 before(async () => { harness = await startHarness(); });
 after(async () => { await harness?.close(); });
 
-/** A fresh demo account in the new look, English, tips off, reduced motion (faster, same flows). */
-async function openGarden({ width = 1440, height = 900, touch = false, theme } = {}) {
-  const context = await harness.browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', acceptDownloads: true, hasTouch: touch, isMobile: touch });
+/** A fresh demo account in the new look, English, tips off, reduced motion (faster, same flows) unless motion is asked for. */
+async function openGarden({ width = 1440, height = 900, touch = false, theme, motion = false } = {}) {
+  const context = await harness.browser.newContext({ viewport: { width, height }, reducedMotion: motion ? 'no-preference' : 'reduce', acceptDownloads: true, hasTouch: touch, isMobile: touch });
   await context.addInitScript(() => {
     if (sessionStorage.getItem('e2e-seeded')) return;
     sessionStorage.setItem('e2e-seeded', '1');
@@ -64,6 +64,29 @@ async function saveTemperature(page, value) {
   await page.locator('.gs-day-save').click();
   await page.getByText('Day saved').first().waitFor();
 }
+
+test('a different measurement time is saved only while its switch is on, as in classic', async () => {
+  const { page, errors, close } = await openGarden();
+  const key = await todayKey(page);
+  await openTodayPage(page);
+  const timeField = page.locator('.gs-time-text');
+  const timeSwitch = page.getByRole('switch', { name: 'Different measurement time' });
+  // The demo day may already have a time: start from the switch off.
+  await timeSwitch.uncheck();
+  assert.equal(await timeField.count(), 0, 'the time field is hidden while the switch is off');
+  await timeSwitch.check();
+  await timeField.fill('6:30');
+  await timeField.press('Enter');
+  await saveTemperature(page, '36.70');
+  assert.equal((await storedDay(page, key))?.measurementTime, '06:30');
+
+  await timeSwitch.uncheck();
+  await page.locator('.gs-day-save').click();
+  await page.getByText('Day saved').first().waitFor();
+  assert.equal((await storedDay(page, key))?.measurementTime, undefined);
+  assert.deepEqual(errors, []);
+  await close();
+});
 
 test('a day saved in the garden is stored and still there after a reload', async () => {
   const { page, errors, close } = await openGarden();
@@ -520,6 +543,149 @@ test('on a phone a swipe walks the days, a vertical drag still scrolls, and a sh
   assert.ok(Math.abs(box.y + box.height - 844) <= 1, 'the sheet stands on the bottom edge');
   await drag(page, [200, box.y + 100], [200, box.y + 320]);
   await page.waitForFunction(() => !document.querySelector('dialog.gs-settings').open);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('a flower opening into its month never swings petals through the hidden half, and its stem waits for the head', async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844, touch: true }]) {
+    const { page, errors, close } = await openGarden({ ...viewport, motion: true });
+    await page.getByRole('button', { name: 'Enter the garden' }).click();
+    await page.locator('.gs-garden-hit').first().waitFor();
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => {
+      // Samples every frame of the opening: each petal's on-screen angle (its own turn plus the
+      // rotator's) and whether the stem shows while the flower is still flying in.
+      window.__opening = { worst: 0, stemEarly: false, frames: 0 };
+      const angleOf = el => {
+        const m = new DOMMatrix(getComputedStyle(el).transform);
+        return Math.atan2(m.b, m.a) * 180 / Math.PI;
+      };
+      const t0 = performance.now();
+      const loop = () => {
+        const month = document.querySelector('.gs-month');
+        const rotator = month?.querySelector('.gs-month-turn');
+        if (month && rotator) {
+          const o = window.__opening;
+          o.frames += 1;
+          // The rotator turns through the CSS rotate property, the petals through transform.
+          const turn = angleOf(rotator) + (parseFloat(getComputedStyle(rotator).rotate) || 0);
+          const settledTurn = innerWidth <= 640 ? 90 : 0;
+          for (const anchor of month.querySelectorAll('[data-petal-anchor]')) {
+            const g = anchor.parentNode.parentNode;
+            // Angle measured from the fan's middle (-90° before the layout turn): the open half is ±90°.
+            let a = angleOf(g) + turn - settledTurn + 90;
+            a = ((a + 540) % 360) - 180;
+            o.worst = Math.max(o.worst, Math.abs(a));
+          }
+          const flying = month.querySelector('.gs-month-flight')?.getAnimations().some(x => x.playState === 'running');
+          const stem = month.querySelector('.gs-month-stem');
+          if (flying && stem && Number(getComputedStyle(stem).opacity) > 0.05) o.stemEarly = true;
+        }
+        if (performance.now() - t0 < 2500) requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    });
+    await page.locator('.gs-garden-hit').first().click();
+    await page.waitForTimeout(2700);
+    const o = await page.evaluate(() => window.__opening);
+    assert.ok(o.frames > 10, `sampled ${o.frames} frames`);
+    assert.ok(o.worst <= 95, `${viewport.width} px: a petal swung ${o.worst.toFixed(0)}° from the fan's middle`);
+    assert.equal(o.stemEarly, false, `${viewport.width} px: the stem showed while the head was still flying in`);
+    assert.deepEqual(errors, []);
+    await close();
+  }
+});
+
+test('a window opened from a menu goes back to that menu; a click outside closes them all', async () => {
+  const { page, errors, close } = await openGarden();
+  const settings = page.locator('dialog.gs-settings');
+  const openSettings = async () => {
+    await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
+    await settings.waitFor();
+  };
+  const backTo = async (sheet, menu, row) => {
+    await sheet.getByRole('button', { name: 'Back' }).click();
+    await sheet.waitFor({ state: 'hidden' });
+    await menu.waitFor();
+    await page.waitForFunction(label => document.activeElement?.textContent?.trim() === label, row);
+  };
+
+  // Settings → What's new → Back, and → Import & export → Esc.
+  await openSettings();
+  await settings.getByRole('button', { name: "What's new" }).click();
+  const news = page.locator('dialog.gs-release');
+  await news.waitFor();
+  await backTo(news, settings, "What's new");
+  await settings.getByRole('button', { name: 'Import & export' }).click();
+  const data = page.locator('dialog.gs-data');
+  await data.waitFor();
+  await page.keyboard.press('Escape');
+  await data.waitFor({ state: 'hidden' });
+  await settings.waitFor();
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Import & export');
+  await settings.getByRole('button', { name: 'Close' }).click();
+  await settings.waitFor({ state: 'hidden' });
+
+  // Opened straight from the HUD, What's new has nothing to go back to.
+  await page.locator('.gs-hud-news').click();
+  await news.getByRole('button', { name: 'Close' }).click();
+  await news.waitFor({ state: 'hidden' });
+  assert.equal(await settings.isVisible(), false);
+
+  // A map's menu → Rename map → Back, → Download map → Back, then a click outside closes all.
+  await openMonth(page);
+  await page.locator('.gs-month-rename').click();
+  const menu = page.locator('dialog.gs-map-menu');
+  await menu.waitFor();
+  await menu.getByRole('button', { name: 'Rename map' }).click();
+  const rename = page.locator('dialog.gs-map-sheet');
+  await rename.waitFor();
+  await backTo(rename, menu, 'Rename map');
+  await menu.getByRole('button', { name: 'Download map' }).click();
+  await data.waitFor();
+  await backTo(data, menu, 'Download map');
+  await menu.getByRole('button', { name: 'Download map' }).click();
+  await data.waitFor();
+  await page.mouse.click(5, 5);
+  await data.waitFor({ state: 'hidden' });
+  await page.waitForTimeout(300);
+  assert.equal(await menu.count(), 0, 'a click outside closes the window and its menu');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('a drop-down inside a label closes on a pick instead of opening again', async () => {
+  const { page, errors, close } = await openGarden();
+  await page.getByRole('button', { name: 'Enter the garden' }).click();
+  await page.getByRole('button', { name: 'New map' }).first().click();
+  const sheet = page.locator('dialog.gs-map-sheet');
+  await sheet.waitFor();
+  // Wait until the sheet has slid into place, so the fixed list opens where the field rests.
+  await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
+  const combo = sheet.getByRole('combobox');
+  const list = page.locator(`#${await combo.getAttribute('aria-controls')}`);
+  await combo.click();
+  await list.waitFor();
+  await list.getByRole('option', { name: 'Vaginal' }).click();
+  await list.waitFor({ state: 'hidden' });
+  // The list must stay shut: a click bubbling to the wrapping <label> used to reopen it.
+  await page.waitForTimeout(300);
+  assert.equal(await combo.getAttribute('aria-expanded'), 'false');
+  assert.equal(await list.isVisible(), false);
+  assert.equal(await sheet.locator('select[name=measurementMethod]').inputValue(), 'vaginal');
+  assert.match(await combo.innerText(), /Vaginal/);
+  // The field's caption still opens it, like a native select's label.
+  await sheet.getByText('Measurement method', { exact: true }).click();
+  await list.waitFor();
+  assert.equal(await combo.getAttribute('aria-expanded'), 'true', 'the caption opens the list');
+  // A click on the list's padding (no option) neither picks nor toggles it.
+  const box = await list.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + 3);
+  await page.waitForTimeout(300);
+  assert.equal(await combo.getAttribute('aria-expanded'), 'true', 'a click on the padding keeps it open');
+  await page.keyboard.press('Escape');
+  await list.waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
   await close();
 });
