@@ -173,15 +173,29 @@ test('a deleted map is gone, and Undo brings it back with its days', async () =>
   await close();
 });
 
-test('a map exported as JSON imports back as a new map', async () => {
+test('a map downloaded as JSON imports back as a new map, each from its own sheet', async () => {
   const { page, errors, close } = await openGarden();
   const before = Object.keys(await storedMaps(page));
-  await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Import & export' }).click();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'JSON' }).click()]);
+  await openMonth(page);
+  await page.locator('.gs-month-rename').click();
+  await page.getByRole('menuitem', { name: 'Download map' }).or(page.getByRole('button', { name: 'Download map' })).click();
+  const sheet = page.locator('dialog.gs-data');
+  await sheet.getByRole('heading', { name: 'Download map' }).waitFor();
+  assert.equal(await sheet.locator('.gs-data-import').isVisible(), false, 'downloading shows no import');
+  assert.equal(await sheet.getByText(/import/i).count(), 0, 'nothing in the download sheet talks about import');
+  assert.equal(await sheet.locator('[data-share-format]').filter({ visible: true }).count(), 0, 'no second row of buttons on a desktop');
+  const [download] = await Promise.all([page.waitForEvent('download'), sheet.getByRole('button', { name: 'JSON' }).click()]);
   const buffer = await readFile(await download.path());
   assert.match(buffer.toString('utf8'), /"maps"/);
+  // Opened from the map's menu, Back returns there; Esc then closes the menu.
+  await sheet.getByRole('button', { name: 'Back' }).click();
+  await sheet.waitFor({ state: 'hidden' });
+  await page.keyboard.press('Escape');
 
+  await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Import a map' }).click();
+  await sheet.getByRole('heading', { name: 'Import a map' }).waitFor();
+  assert.equal(await sheet.locator('[data-export-format]').filter({ visible: true }).count(), 0, 'importing offers no downloads');
   // The importer goes by the file's name and type, as a picked file has them.
   await page.locator('.gs-data-file').setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/json', buffer });
   await page.getByText(/imported ✓/).first().waitFor();
@@ -200,7 +214,7 @@ test('Settings lists its rows in groups: data, look and feel, then help and the 
   const rows = page.locator('dialog.gs-settings .gs-settings-item:not([hidden])');
   await rows.first().waitFor();
   const labels = (await rows.allInnerTexts()).map(text => text.trim());
-  assert.deepEqual(labels, ['Import & export', 'Light mode', 'Pause garden motion', 'Show tips', "What's new", 'Changelog']);
+  assert.deepEqual(labels, ['Import a map', 'Light mode', 'Pause garden motion', 'Show tips', "What's new", 'Changelog']);
   const groupStarts = await page.locator('dialog.gs-settings .gs-settings-item--group:not([hidden])').allInnerTexts();
   assert.deepEqual(groupStarts.map(text => text.trim()), ['Light mode', 'Show tips']);
   assert.deepEqual(errors, []);
@@ -704,19 +718,19 @@ test('a window opened from a menu goes back to that menu; a click outside closes
     await page.waitForFunction(label => document.activeElement?.textContent?.trim() === label, row);
   };
 
-  // Settings → What's new → Back, and → Import & export → Esc.
+  // Settings → What's new → Back, and → Import a map → Esc.
   await openSettings();
   await settings.getByRole('button', { name: "What's new" }).click();
   const news = page.locator('dialog.gs-release');
   await news.waitFor();
   await backTo(news, settings, "What's new");
-  await settings.getByRole('button', { name: 'Import & export' }).click();
+  await settings.getByRole('button', { name: 'Import a map' }).click();
   const data = page.locator('dialog.gs-data');
   await data.waitFor();
   await page.keyboard.press('Escape');
   await data.waitFor({ state: 'hidden' });
   await settings.waitFor();
-  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Import & export');
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Import a map');
   await settings.getByRole('button', { name: 'Close' }).click();
   await settings.waitFor({ state: 'hidden' });
 
