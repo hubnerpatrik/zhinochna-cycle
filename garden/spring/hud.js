@@ -7,9 +7,9 @@
 // Port of the HUD in the prototype app-shell.tsx (routing / Toaster plumbing is not part of it).
 //
 // createHud(ctx, props) → { el, update({ scene, mapName, openMonth, openDay, ambientPaused }) }
-// ctx = { nav, onClassic, onLanguage, onData } — Back dispatches window "garden:back"; the sheet's
-// motion button calls ctx.nav.toggleAmbient(); onData opens "Import & export" (Patrik, 2026-12-22:
-// a quiet share tag in the garden scene and a row in Settings).
+// ctx = { nav, onClassic, onLanguage, onImport } — Back dispatches window "garden:back"; the sheet's
+// motion button calls ctx.nav.toggleAmbient(); onImport opens "Import a map" (a quiet tag in the
+// garden scene and a row in Settings; downloads stay on each map, Patrik 2026-12-30).
 // Since 2026-12-23 "Classic view" stays in every scene and a "What's new" tag opens the release
 // notes (release-sheet.js); Settings links them and the changelog too (Patrik's release notes).
 
@@ -251,10 +251,10 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
   };
 
   // Your data.
-  if (ctx.onData) {
+  if (ctx.onImport) {
     const data = menuItem();
-    data.label.replaceChildren(svg('share', 'gs-hud-icon'), t('Import & export'));
-    data.button.addEventListener('click', () => { close(); backHere(ctx.onData({ back: true }), data.button); });
+    data.label.replaceChildren(svg('import', 'gs-hud-icon'), t('Import a map'));
+    data.button.addEventListener('click', () => { close(); backHere(ctx.onImport({ back: true }), data.button); });
     startGroup();
   }
 
@@ -422,16 +422,17 @@ export function createHud(ctx, props) {
     group.append(classicButton);
     classicButton.addEventListener('click', () => ctx.onClassic(classicButton));
   }
-  // Import & export: an icon-only tag, only in the garden scene, so it never competes with a day.
+  // Import a map: an icon-only tag, only in the garden scene, so it never competes with a day.
+  // Downloading lives on each map (its flower's Download tag and Edit menu), never here.
   let dataButton = null;
-  if (ctx.onData) {
+  if (ctx.onImport) {
     const data = hudButton(group);
-    data.label.append(svg('share', 'gs-hud-icon gs-hud-icon--small'));
+    data.label.append(svg('import', 'gs-hud-icon gs-hud-icon--small'));
     data.button.classList.add('gs-hud-data');
-    data.button.title = t('Import & export');
-    data.button.setAttribute('aria-label', t('Import & export'));
+    data.button.title = t('Import a map');
+    data.button.setAttribute('aria-label', t('Import a map'));
     data.button.setAttribute('aria-haspopup', 'dialog');
-    data.button.addEventListener('click', () => ctx.onData());
+    data.button.addEventListener('click', () => ctx.onImport());
     dataButton = data.button;
   }
   // What's new: a tag with the garden's crimson mark while the release is unread.

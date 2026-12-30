@@ -173,15 +173,29 @@ test('a deleted map is gone, and Undo brings it back with its days', async () =>
   await close();
 });
 
-test('a map exported as JSON imports back as a new map', async () => {
+test('a map downloaded as JSON imports back as a new map, each from its own sheet', async () => {
   const { page, errors, close } = await openGarden();
   const before = Object.keys(await storedMaps(page));
-  await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Import & export' }).click();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'JSON' }).click()]);
+  await openMonth(page);
+  await page.locator('.gs-month-rename').click();
+  await page.getByRole('menuitem', { name: 'Download map' }).or(page.getByRole('button', { name: 'Download map' })).click();
+  const sheet = page.locator('dialog.gs-data');
+  await sheet.getByRole('heading', { name: 'Download map' }).waitFor();
+  assert.equal(await sheet.locator('.gs-data-import').isVisible(), false, 'downloading shows no import');
+  assert.equal(await sheet.getByText(/import/i).count(), 0, 'nothing in the download sheet talks about import');
+  assert.equal(await sheet.locator('[data-share-format]').filter({ visible: true }).count(), 0, 'no second row of buttons on a desktop');
+  const [download] = await Promise.all([page.waitForEvent('download'), sheet.getByRole('button', { name: 'JSON' }).click()]);
   const buffer = await readFile(await download.path());
   assert.match(buffer.toString('utf8'), /"maps"/);
+  // Opened from the map's menu, Back returns there; Esc then closes the menu.
+  await sheet.getByRole('button', { name: 'Back' }).click();
+  await sheet.waitFor({ state: 'hidden' });
+  await page.keyboard.press('Escape');
 
+  await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Import a map' }).click();
+  await sheet.getByRole('heading', { name: 'Import a map' }).waitFor();
+  assert.equal(await sheet.locator('[data-export-format]').filter({ visible: true }).count(), 0, 'importing offers no downloads');
   // The importer goes by the file's name and type, as a picked file has them.
   await page.locator('.gs-data-file').setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/json', buffer });
   await page.getByText(/imported ✓/).first().waitFor();
@@ -200,7 +214,7 @@ test('Settings lists its rows in groups: data, look and feel, then help and the 
   const rows = page.locator('dialog.gs-settings .gs-settings-item:not([hidden])');
   await rows.first().waitFor();
   const labels = (await rows.allInnerTexts()).map(text => text.trim());
-  assert.deepEqual(labels, ['Import & export', 'Light mode', 'Pause garden motion', 'Show tips', "What's new", 'Changelog']);
+  assert.deepEqual(labels, ['Import a map', 'Light mode', 'Pause garden motion', 'Show tips', "What's new", 'Changelog']);
   const groupStarts = await page.locator('dialog.gs-settings .gs-settings-item--group:not([hidden])').allInnerTexts();
   assert.deepEqual(groupStarts.map(text => text.trim()), ['Light mode', 'Show tips']);
   assert.deepEqual(errors, []);
@@ -451,14 +465,15 @@ test('on a phone a coverline follows the finger without scrolling the page', asy
   await openChart(page);
   await page.locator('.dc-tool[data-tool="coverline"]').tap();
   const box = await page.locator('.dc-sheet').boundingBox();
-  await page.touchscreen.tap(box.x + box.width / 2, box.y + 220);
+  // Placed left of the screen's middle, so the line reaches well across the screen.
+  await page.touchscreen.tap(160, box.y + 220);
   const lineY = () => page.evaluate(() => Number(/M[\d.]+,([\d.]+)H/.exec(document.querySelector('.dc-cover-layer').innerHTML)[1]));
   const scrolled = () => page.evaluate(() => document.querySelector('.dc-scene').scrollTop);
   const fromY = await lineY();
   const startScroll = await scrolled();
   const cdp = await page.context().newCDPSession(page);
-  // On the line, right of where it was placed and inside the screen (the sheet runs past it).
-  const x = box.x + box.width / 2 + 40;
+  // On the line, right of where it was placed (clear of its end handle) and inside the screen.
+  const x = 290;
   const y = box.y + fromY;
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
   for (let step = 1; step <= 10; step += 1) {
@@ -467,7 +482,8 @@ test('on a phone a coverline follows the finger without scrolling the page', asy
   }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   assert.equal(await scrolled(), startScroll, 'the page stays put');
-  assert.ok(Math.abs(fromY - 50 - await lineY()) <= 10, 'the line is under the finger');
+  const toY = await lineY();
+  assert.ok(Math.abs(fromY - 50 - toY) <= 10, `the line is under the finger (${fromY} -> ${toY})`);
   assert.deepEqual(errors, []);
   await close();
 });
@@ -500,7 +516,7 @@ test('on a phone the chart reads days under a held finger, zooms with two finger
   await touch('touchStart', [[middle - 30, y], [middle + 30, y]]);
   for (let step = 1; step <= 6; step += 1) await touch('touchMove', [[middle - 30 - step * 6, y], [middle + 30 + step * 6, y]]);
   await touch('touchEnd', []);
-  assert.notEqual(await page.locator('.dc-zoom-label').textContent(), '100 %');
+  assert.notEqual(await page.locator('.dc-chart-zoom .dc-zoom-label').textContent(), '100 %');
 
   // A swipe over the heading steps to the cycle before.
   await page.evaluate(() => document.querySelector('.dc-scene').scrollTo(0, 0));
@@ -541,14 +557,17 @@ test('on a phone a swipe walks the days, a vertical drag still scrolls, and a sh
   await page.locator('.gs-day-save').waitFor();
   const heading = () => page.locator('.gs-day-heading').innerText();
   const before = await heading();
-  await drag(page, [300, 500], [90, 505]);
+  // Swipe over a section bar: a swipe that starts on a field is left to the field.
+  const barBox = await page.locator('.gs-day-bar').first().boundingBox();
+  const y = Math.round(barBox.y + barBox.height / 2);
+  await drag(page, [300, y], [90, y + 5]);
   await page.waitForFunction(text => document.querySelector('.gs-day-heading')?.innerText !== text, before);
   const next = await heading();
-  await drag(page, [90, 500], [300, 505]);
+  await drag(page, [90, y], [300, y + 5]);
   await page.waitForFunction(text => document.querySelector('.gs-day-heading')?.innerText === text, before);
   assert.notEqual(next, before);
   // Near the screen edge the phone's back gesture wins: nothing steps.
-  await drag(page, [8, 500], [220, 505]);
+  await drag(page, [8, y], [220, y + 5]);
   assert.equal(await heading(), before, 'an edge swipe is left to the system');
   // Up and down is still the page's scroll.
   const scroll = () => page.evaluate(() => document.querySelector('[data-day-scroll]').scrollTop);
@@ -565,6 +584,36 @@ test('on a phone a swipe walks the days, a vertical drag still scrolls, and a sh
   assert.ok(Math.abs(box.y + box.height - 844) <= 1, 'the sheet stands on the bottom edge');
   await drag(page, [200, box.y + 100], [200, box.y + 320]);
   await page.waitForFunction(() => !document.querySelector('dialog.gs-settings').open);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('on a phone the day page keeps a section rail: a tap jumps, the read section is lit, filled ones are marked', async () => {
+  const { page, errors, close } = await openGarden({ width: 390, height: 844, touch: true });
+  await page.evaluate(() => { navigator.vibrate = pattern => { (window.buzz ||= []).push(pattern); return true; }; });
+  await openTodayPage(page);
+  const rail = page.getByRole('navigation', { name: 'Sections' });
+  const item = name => rail.getByRole('button', { name });
+  await item('Temperature').waitFor();
+  assert.equal(await item('Temperature').getAttribute('aria-current'), 'true');
+  // A tap brings the Cervix section under the rail; the date has rolled into the rail.
+  await item('Cervix').tap();
+  await page.waitForFunction(() => document.querySelectorAll('.gs-day-rail-item')[3].getAttribute('aria-current') === 'true');
+  const railBox = await rail.boundingBox();
+  const barBox = await page.locator('.gs-day-bar').nth(3).boundingBox();
+  assert.ok(Math.abs(barBox.y - (railBox.y + railBox.height)) < 20, 'the section bar sits right under the rail');
+  assert.ok(await rail.evaluate(el => el.classList.contains('is-condensed')), 'the day number shows in the rail');
+  // Choosing a cervix height marks the section as filled and answers with a vibration.
+  const cervixFilled = () => page.evaluate(() => document.querySelectorAll('.gs-day-rail-item')[3].classList.contains('is-filled'));
+  const height = page.getByRole('group', { name: 'Height' }).getByRole('button').last();
+  await height.tap();
+  assert.equal(await height.getAttribute('aria-pressed'), 'true');
+  assert.equal(await cervixFilled(), true);
+  assert.ok((await page.evaluate(() => window.buzz?.length ?? 0)) >= 1, 'a choice answers with a vibration');
+  // Save stands alone in the bottom bar; Clear day waits under the last section.
+  const foot = page.locator('.gs-day-foot');
+  assert.equal(await foot.getByRole('button', { name: 'Clear day' }).count(), 0);
+  assert.equal(await page.locator('[data-day-scroll] .gs-day-clear-end').getByRole('button', { name: 'Clear day' }).count(), 1);
   assert.deepEqual(errors, []);
   await close();
 });
@@ -680,19 +729,19 @@ test('a window opened from a menu goes back to that menu; a click outside closes
     await page.waitForFunction(label => document.activeElement?.textContent?.trim() === label, row);
   };
 
-  // Settings → What's new → Back, and → Import & export → Esc.
+  // Settings → What's new → Back, and → Import a map → Esc.
   await openSettings();
   await settings.getByRole('button', { name: "What's new" }).click();
   const news = page.locator('dialog.gs-release');
   await news.waitFor();
   await backTo(news, settings, "What's new");
-  await settings.getByRole('button', { name: 'Import & export' }).click();
+  await settings.getByRole('button', { name: 'Import a map' }).click();
   const data = page.locator('dialog.gs-data');
   await data.waitFor();
   await page.keyboard.press('Escape');
   await data.waitFor({ state: 'hidden' });
   await settings.waitFor();
-  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Import & export');
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Import a map');
   await settings.getByRole('button', { name: 'Close' }).click();
   await settings.waitFor({ state: 'hidden' });
 
@@ -757,4 +806,43 @@ test('a drop-down inside a label closes on a pick instead of opening again', asy
   await list.waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
   await close();
+});
+
+test('on a phone the chart tools sit in one bar on the bottom edge, zoom sits on the chart and the day actions are thumb-sized', async () => {
+  for (const [width, height] of [[390, 844], [320, 640]]) {
+    const { page, errors, close } = await openGarden({ width, height, touch: true });
+    await openChart(page);
+    const dock = page.locator('.dc-dock');
+    const bar = await dock.boundingBox();
+    assert.ok(Math.abs(bar.y + bar.height - height) <= 1, `${width}: the bar stands on the bottom edge`);
+    assert.ok(bar.x <= 0 && bar.width >= width - 1, `${width}: the bar spans the screen`);
+    assert.ok(bar.height <= 80, `${width}: one row (${bar.height} px)`);
+    const tabs = await dock.locator('button').evaluateAll(buttons => buttons.filter(b => b.offsetParent).map(b => b.getBoundingClientRect()));
+    assert.equal(tabs.length, 5, 'four tools and Save Map');
+    assert.ok(tabs.every(box => box.height >= 44 && box.width >= 44), `${width}: every tab is thumb-sized`);
+    assert.equal(new Set(tabs.map(box => Math.round(box.top))).size, 1, `${width}: the tabs share one row`);
+    // Zoom moves onto the chart's corner; pinch has its visible twin there.
+    const zoomIn = page.locator('.dc-chart-zoom [data-zoom="1"]');
+    assert.ok(await zoomIn.isVisible(), 'zoom sits on the chart');
+    await zoomIn.tap();
+    await page.waitForFunction(() => document.querySelector('.dc-chart-zoom .dc-zoom-label').textContent !== '100 %');
+    // The day's actions and the cycle step are easy to hit.
+    for (const selector of ['.dc-readout-actions .dc-link', '.dc-cycle-step:not([hidden])']) {
+      const heights = await page.locator(selector).evaluateAll(items => items.map(item => item.getBoundingClientRect().height));
+      assert.ok(heights.length && heights.every(h => h >= 44), `${width}: ${selector} ${heights}`);
+    }
+    // The last of the page is not hidden under the bar.
+    await page.evaluate(() => { const scene = document.querySelector('.dc-scene'); scene.scrollTo(0, scene.scrollHeight); });
+    const lastBottom = await page.locator('.dc-info .dc-link').last().evaluate(item => item.getBoundingClientRect().bottom);
+    assert.ok(lastBottom <= bar.y, `${width}: the page ends above the bar`);
+    // A tool turns the bar into its prompt with large actions, still on the bottom edge.
+    await dock.locator('[data-tool="coverline"]').tap();
+    const prompt = await dock.boundingBox();
+    assert.ok(Math.abs(prompt.y + prompt.height - height) <= 1, 'the prompt stands on the bottom edge');
+    const actions = await dock.locator('.dc-dock-btn').evaluateAll(items => items.map(item => item.getBoundingClientRect().height));
+    assert.ok(actions.every(h => h >= 44), `actions ${actions}`);
+    await dock.locator('[data-act="cancel"]').tap();
+    assert.deepEqual(errors, []);
+    await close();
+  }
 });
