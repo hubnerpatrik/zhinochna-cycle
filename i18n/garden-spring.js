@@ -108,6 +108,7 @@ export const gardenSpringMessages = {
 
   // Day scene.
   'Clear day': ['Vymazat den', 'Vymazať deň', 'Очистити день'],
+  Sections: ['Oddíly', 'Oddiely', 'Розділи'],
   'Clear day?': ['Vymazat den?', 'Vymazať deň?', 'Очистити день?'],
   'All observations from': ['Všechna pozorování ze dne', 'Všetky pozorovania zo dňa', 'Усі спостереження за'],
   'will be removed.': ['budou odstraněna.', 'budú odstránené.', 'буде видалено.'],
