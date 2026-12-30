@@ -50,8 +50,9 @@ test('an export is sent through the share sheet with the file alone', async () =
   await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
   await page.getByRole('button', { name: 'Import a map' }).click();
   assert.equal(await page.locator('[data-share-format]').filter({ visible: true }).count(), 0, 'importing sends nothing');
-  await page.locator('dialog.gs-data').getByRole('button', { name: 'Close' }).click();
+  await page.locator('dialog.gs-data').getByRole('button', { name: 'Back' }).click();
   await page.locator('dialog.gs-data').waitFor({ state: 'hidden' });
+  await page.locator('dialog.gs-settings, dialog:has(.gs-settings-item)').getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Enter the garden' }).click();
   await page.locator('.gs-garden-hit').first().click();
   await page.locator('.gs-month-rename').click();

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ADD_MAP_KEY } from '../garden/spring/garden-model.js';
 import { UNDO_MS, createMapActions } from '../garden/spring/map-actions.js';
+import { SHEET_BACK } from '../garden/spring/sheet-back.js';
 
 const map = (id, extra = {}) => ({ id, name: id, createdAt: '2026-01-01', status: 'open', entries: {}, ...extra });
 
@@ -159,4 +160,77 @@ test('downloading a map that is not the active one keeps the active map', () => 
   actions.downloadMap('a');
   actions.downloadMap('missing');
   assert.deepEqual(downloaded, ['a']);
+});
+
+test('Back from Rename map returns to the map menu, with focus on Rename', async () => {
+  const menus = [];
+  const sheets = [];
+  const answers = ['rename', null];
+  const actions = createMapActions({
+    maps: () => [map('a'), map('b')],
+    mapId: () => 'b',
+    records: { renameGardenMap: () => assert.fail('going back must not rename') },
+    nav: {}, refresh() {}, focusScene() {}, focusAfterStep() {},
+    ui: {
+      mapMenu: async options => { menus.push(options); return answers.shift(); },
+      mapSheet: async options => { sheets.push(options); return SHEET_BACK; },
+      toast: () => assert.fail('nothing happened, so nothing is announced'),
+    },
+  });
+  await actions.editMap('a');
+  assert.equal(menus.length, 2, 'the menu opens again after Back');
+  assert.equal(menus[1].focus, 'rename', 'the row the visitor came from has the focus');
+  assert.equal(sheets[0].back, true, 'the rename sheet offers Back, not Cancel');
+});
+
+test('Back from Download map returns to the map menu; a rename done from the menu ends it', async () => {
+  const menus = [];
+  const answers = ['download', 'rename'];
+  const downloads = [];
+  const renamed = [];
+  const actions = createMapActions({
+    maps: () => [map('a'), map('b')],
+    mapId: () => 'b',
+    records: { renameGardenMap: (id, name) => renamed.push([id, name]) },
+    nav: {}, refresh() {}, focusScene() {}, focusAfterStep() {},
+    ui: {
+      mapMenu: async options => { menus.push(options); return answers.shift() ?? null; },
+      mapSheet: async () => ({ name: 'Autumn' }),
+      download: async (id, options) => { downloads.push([id, options]); return SHEET_BACK; },
+      toast() {},
+    },
+  });
+  await actions.editMap('a');
+  assert.deepEqual(downloads, [['a', { back: true }]]);
+  assert.equal(menus.length, 2, 'Back from the download sheet opens the menu again, a finished rename does not');
+  assert.equal(menus[1].focus, 'download');
+  assert.deepEqual(renamed, [['a', 'Autumn']]);
+});
+
+test('closing a sheet opened from the map menu without Back closes it all', async () => {
+  let menus = 0;
+  const actions = createMapActions({
+    maps: () => [map('a')],
+    mapId: () => 'a',
+    records: {}, nav: {}, refresh() {}, focusScene() {}, focusAfterStep() {},
+    ui: {
+      mapMenu: async () => { menus += 1; return 'rename'; },
+      mapSheet: async () => null,
+      download: async () => null,
+    },
+  });
+  await actions.editMap('a');
+  assert.equal(menus, 1);
+});
+
+test('the Download tag on a flower opens the download sheet without a way back to a menu', () => {
+  const downloads = [];
+  const actions = createMapActions({
+    maps: () => [map('a')],
+    mapId: () => 'a',
+    records: {}, nav: {}, refresh() {}, focusScene() {}, focusAfterStep() {},
+    ui: { download: (id, options) => downloads.push([id, options]) },
+  });
+  actions.downloadMap('a');
+  assert.deepEqual(downloads, [['a', undefined]]);
 });

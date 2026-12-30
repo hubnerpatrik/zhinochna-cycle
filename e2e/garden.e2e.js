@@ -164,8 +164,10 @@ test('a map downloaded as JSON imports back as a new map, each from its own shee
   const [download] = await Promise.all([page.waitForEvent('download'), sheet.getByRole('button', { name: 'JSON' }).click()]);
   const buffer = await readFile(await download.path());
   assert.match(buffer.toString('utf8'), /"maps"/);
-  await sheet.getByRole('button', { name: 'Close' }).click();
+  // Opened from the map's menu, Back returns there; Esc then closes the menu.
+  await sheet.getByRole('button', { name: 'Back' }).click();
   await sheet.waitFor({ state: 'hidden' });
+  await page.keyboard.press('Escape');
 
   await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
   await page.getByRole('button', { name: 'Import a map' }).click();
@@ -530,6 +532,64 @@ test('on a phone a swipe walks the days, a vertical drag still scrolls, and a sh
   assert.ok(Math.abs(box.y + box.height - 844) <= 1, 'the sheet stands on the bottom edge');
   await drag(page, [200, box.y + 100], [200, box.y + 320]);
   await page.waitForFunction(() => !document.querySelector('dialog.gs-settings').open);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('a window opened from a menu goes back to that menu; a click outside closes them all', async () => {
+  const { page, errors, close } = await openGarden();
+  const settings = page.locator('dialog.gs-settings');
+  const openSettings = async () => {
+    await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
+    await settings.waitFor();
+  };
+  const backTo = async (sheet, menu, row) => {
+    await sheet.getByRole('button', { name: 'Back' }).click();
+    await sheet.waitFor({ state: 'hidden' });
+    await menu.waitFor();
+    await page.waitForFunction(label => document.activeElement?.textContent?.trim() === label, row);
+  };
+
+  // Settings → What's new → Back, and → Import a map → Esc.
+  await openSettings();
+  await settings.getByRole('button', { name: "What's new" }).click();
+  const news = page.locator('dialog.gs-release');
+  await news.waitFor();
+  await backTo(news, settings, "What's new");
+  await settings.getByRole('button', { name: 'Import a map' }).click();
+  const data = page.locator('dialog.gs-data');
+  await data.waitFor();
+  await page.keyboard.press('Escape');
+  await data.waitFor({ state: 'hidden' });
+  await settings.waitFor();
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Import a map');
+  await settings.getByRole('button', { name: 'Close' }).click();
+  await settings.waitFor({ state: 'hidden' });
+
+  // Opened straight from the HUD, What's new has nothing to go back to.
+  await page.locator('.gs-hud-news').click();
+  await news.getByRole('button', { name: 'Close' }).click();
+  await news.waitFor({ state: 'hidden' });
+  assert.equal(await settings.isVisible(), false);
+
+  // A map's menu → Rename map → Back, → Download map → Back, then a click outside closes all.
+  await openMonth(page);
+  await page.locator('.gs-month-rename').click();
+  const menu = page.locator('dialog.gs-map-menu');
+  await menu.waitFor();
+  await menu.getByRole('button', { name: 'Rename map' }).click();
+  const rename = page.locator('dialog.gs-map-sheet');
+  await rename.waitFor();
+  await backTo(rename, menu, 'Rename map');
+  await menu.getByRole('button', { name: 'Download map' }).click();
+  await data.waitFor();
+  await backTo(data, menu, 'Download map');
+  await menu.getByRole('button', { name: 'Download map' }).click();
+  await data.waitFor();
+  await page.mouse.click(5, 5);
+  await data.waitFor({ state: 'hidden' });
+  await page.waitForTimeout(300);
+  assert.equal(await menu.count(), 0, 'a click outside closes the window and its menu');
   assert.deepEqual(errors, []);
   await close();
 });

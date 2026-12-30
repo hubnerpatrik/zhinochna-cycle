@@ -109,7 +109,7 @@ export function createSpringStage({
   const toClassic = onClassic ? async button => { if (await mayLeaveDay()) onClassic(button); } : null;
   // Download and import need the app's map files; without them (no host yet) the HUD leaves import out.
   let dataSheet = null;
-  const onImport = mapFiles ? () => dataSheet?.importMap() : null;
+  const onImport = mapFiles ? options => dataSheet?.importMap(options) : null;
   // First-run tips: a card the first time each scene opens; Settings hides or restarts them.
   let tips = null;
   const tipsControl = {
@@ -200,7 +200,7 @@ export function createSpringStage({
       toast: (message, options) => showToast(stage, message, options),
       mapSheet: openMapSheet,
       mapMenu: openMapMenu,
-      download: mapFiles ? id => dataSheet?.download(id) : undefined,
+      download: mapFiles ? (id, { back = false } = {}) => dataSheet?.download(id, { back }) : undefined,
     },
     nav,
     refresh: () => refresh(),

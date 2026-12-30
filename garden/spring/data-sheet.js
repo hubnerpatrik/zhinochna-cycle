@@ -10,7 +10,11 @@
 //   map as a new map, keeps the shown one and offers to open the new one.
 // The file work is the classic one (map-file-actions.js through the app host).
 //
-// createDataSheet(host, { mapFiles, getMap, onOpenMap }) → { download(mapId?), importMap() }
+// Opened from a menu (back: true: Settings, a map's menu), its Close says Back and returns to that
+// menu; Esc and a pull down go back too, a click outside closes everything.
+//
+// createDataSheet(host, { mapFiles, getMap, onOpenMap }) → { download(mapId?, { back }?), importMap({ back }?) }
+//   both resolve once the sheet is gone: SHEET_BACK after Back, otherwise null
 //   mapFiles = { exportToFile(mapId, format), importFromFile(file) } (map-file-actions.js)
 //   getMap(mapId?) → that map, or the shown map without an id, or null;
 //   onOpenMap(mapId) shows another map in the garden.
@@ -20,6 +24,7 @@ import { confirmDialog, showToast } from './day-dialogs.js';
 import { RECORDS_CHANGED } from './records.js';
 import { haptic } from './haptics.js';
 import { shareableFormats, shareFile } from './phone.js';
+import { SHEET_BACK, leaveLabel } from './sheet-back.js';
 
 /** The formats offered, in the order people reach for them; all of them import back. */
 export const EXPORT_CHOICES = Object.freeze([
@@ -105,7 +110,8 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
   status.setAttribute('role', 'status');
 
   const actions = el('div', 'gs-sheet-actions', dialog);
-  sheetButton(actions, t('Close'), 'primary').addEventListener('click', () => hide());
+  const leaveButton = sheetButton(actions, t('Close'), 'primary');
+  leaveButton.addEventListener('click', () => hide(backTo));
 
   function say(message, error = false) {
     status.textContent = message ? t(message) : '';
@@ -121,6 +127,9 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
 
   // The map the sheet downloads: the chosen one, or the shown map without an id.
   let chosenMapId = null;
+  // SHEET_BACK while a menu opened the sheet (its Close goes back there), else null.
+  let backTo = null;
+  let resolveClosed = () => {};
 
   async function runExport(format, button, options) {
     const map = getMap(chosenMapId ?? undefined);
@@ -160,19 +169,26 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
     showToast(host, result.message, { duration: 8000, action: { label: 'Open map', onClick: () => onOpenMap(result.map.id) } });
   }
 
-  function hide() {
+  function hide(outcome = null) {
     if (!dialog.open || dialog.dataset.state === 'closed') return;
     dialog.dataset.state = 'closed';
+    const resolve = resolveClosed;
+    resolveClosed = () => {};
     // The pop-out runs 150 ms; then the dialog leaves the top layer and focus returns.
-    window.setTimeout(() => { if (dialog.dataset.state === 'closed') dialog.close(); }, 150);
+    window.setTimeout(() => {
+      if (dialog.dataset.state === 'closed') dialog.close();
+      resolve(outcome);
+    }, 150);
   }
 
-  dialog.addEventListener('cancel', event => { event.preventDefault(); if (!busy) hide(); });
+  dialog.addEventListener('cancel', event => { event.preventDefault(); if (!busy) hide(backTo); });
   dialog.addEventListener('click', event => { if (event.target === dialog && !busy) hide(); });
 
-  function show(download, mapId) {
-    if (dialog.open && dialog.dataset.state === 'open') return;
+  function show(download, mapId, back) {
+    if (dialog.open && dialog.dataset.state === 'open') return Promise.resolve(null);
     chosenMapId = mapId;
+    backTo = back ? SHEET_BACK : null;
+    leaveButton.firstElementChild.textContent = t(leaveLabel(back, 'Close'));
     const map = download ? getMap(mapId ?? undefined) : null;
     title.textContent = t(download ? 'Download map' : 'Import a map');
     exportSection.hidden = !download;
@@ -184,11 +200,12 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
     say('');
     dialog.dataset.state = 'open';
     if (!dialog.open) dialog.showModal();
-    (download ? (map ? exportButtons[0] : dialog.querySelector('.gs-sheet-actions .gs-sheet-btn')) : choose).focus();
+    (download ? (map ? exportButtons[0] : leaveButton) : choose).focus();
+    return new Promise(resolve => { resolveClosed = resolve; });
   }
 
   return {
-    download: (mapId = null) => show(true, mapId),
-    importMap: () => show(false, null),
+    download: (mapId = null, { back = false } = {}) => show(true, mapId, back),
+    importMap: ({ back = false } = {}) => show(false, null, back),
   };
 }
