@@ -50,3 +50,12 @@ test('accents.css loads after the classic dialog styles it overrides', () => {
   const imports = [...readFileSync(new URL('index.css', spring), 'utf8').matchAll(/@import url\("\.\/([^"]+)"\)/g)].map(m => m[1]);
   assert.ok(imports.indexOf('accents.css') > imports.indexOf('classic-sheets.css'));
 });
+
+test('the classic field hover (white box, grey border) does not reach the new look', () => {
+  const css = strip(readFileSync(new URL('theme.css', styles), 'utf8'));
+  const hover = [...css.matchAll(/([^{}]+)\{[^{}]*\}/g)].map(m => m[1]).filter(sel => /\b(input|select):hover/.test(sel));
+  assert.ok(hover.length > 0);
+  for (const selector of hover) for (const part of selector.split(',')) {
+    if (/^\s*(input|select):hover/.test(part.trim()) || /@media[^]*?(input|select):hover/.test(part)) assert.match(part, /html:not\(\.d-active\)/, part.trim());
+  }
+});

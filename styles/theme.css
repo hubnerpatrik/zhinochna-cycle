@@ -533,9 +533,10 @@ select {
   box-shadow: none;
 }
 
+/* Classic fields only: in the new look this hover would paint a white box on the garden's lined fields. */
 @media (hover: hover) {
-  input:hover,
-  select:hover {
+  :where(html:not(.d-active)) input:hover,
+  :where(html:not(.d-active)) select:hover {
     border-color: color-mix(in srgb, var(--ink) 22%, transparent);
     background: var(--surface);
   }
