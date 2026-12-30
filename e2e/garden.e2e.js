@@ -150,15 +150,27 @@ test('a deleted map is gone, and Undo brings it back with its days', async () =>
   await close();
 });
 
-test('a map exported as JSON imports back as a new map', async () => {
+test('a map downloaded as JSON imports back as a new map, each from its own sheet', async () => {
   const { page, errors, close } = await openGarden();
   const before = Object.keys(await storedMaps(page));
-  await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Import & export' }).click();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'JSON' }).click()]);
+  await openMonth(page);
+  await page.locator('.gs-month-rename').click();
+  await page.getByRole('menuitem', { name: 'Download map' }).or(page.getByRole('button', { name: 'Download map' })).click();
+  const sheet = page.locator('dialog.gs-data');
+  await sheet.getByRole('heading', { name: 'Download map' }).waitFor();
+  assert.equal(await sheet.locator('.gs-data-import').isVisible(), false, 'downloading shows no import');
+  assert.equal(await sheet.getByText(/import/i).count(), 0, 'nothing in the download sheet talks about import');
+  assert.equal(await sheet.locator('[data-share-format]').filter({ visible: true }).count(), 0, 'no second row of buttons on a desktop');
+  const [download] = await Promise.all([page.waitForEvent('download'), sheet.getByRole('button', { name: 'JSON' }).click()]);
   const buffer = await readFile(await download.path());
   assert.match(buffer.toString('utf8'), /"maps"/);
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await sheet.waitFor({ state: 'hidden' });
 
+  await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Import a map' }).click();
+  await sheet.getByRole('heading', { name: 'Import a map' }).waitFor();
+  assert.equal(await sheet.locator('[data-export-format]').filter({ visible: true }).count(), 0, 'importing offers no downloads');
   // The importer goes by the file's name and type, as a picked file has them.
   await page.locator('.gs-data-file').setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/json', buffer });
   await page.getByText(/imported ✓/).first().waitFor();

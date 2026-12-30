@@ -1,16 +1,16 @@
-// garden/spring/data-sheet.js — "Import & export" as a paper sheet over the garden.
+// garden/spring/data-sheet.js — "Download map" and "Import a map" as paper sheets over the garden.
 // ─────────────────────────────────────────────
-// Patrik (2026-12-22): import and export must be reachable in the garden without getting in
-// the way. The HUD's quiet share tag (garden scene) and a row in Settings open this sheet.
-// Export downloads the shown map as PDF, Excel or JSON; each embeds the backup, so every file
-// imports back. Import adds the file's map as a new map, keeps the shown one and offers to open
-// the new one. The file work is the classic one (map-file-actions.js through the app host).
+// Patrik (2026-12-30): download and import must be clearly separate. One paper sheet serves
+// both, but it only ever shows one of them:
+// - download(mapId): the map's Edit menu and the Download tag on its flower, for any map, as
+//   classic My Maps offers a download on every map card. PDF, Excel or JSON (each embeds the
+//   backup); phones also get a row that sends the file through the system share sheet. The
+//   active map does not change.
+// - importMap(): the HUD's import tag (garden scene) and the Settings row. Import adds the file's
+//   map as a new map, keeps the shown one and offers to open the new one.
+// The file work is the classic one (map-file-actions.js through the app host).
 //
-// The same sheet also downloads one chosen map (open({ mapId, download: true })): the map's menu
-// and the Download tag on its flower open it for any map, as classic My Maps offers a download on
-// every map card. Then it shows only the formats, and the active map does not change.
-//
-// createDataSheet(host, { mapFiles, getMap, onOpenMap }) → { open({ mapId, download }?) }
+// createDataSheet(host, { mapFiles, getMap, onOpenMap }) → { download(mapId?), importMap() }
 //   mapFiles = { exportToFile(mapId, format), importFromFile(file) } (map-file-actions.js)
 //   getMap(mapId?) → that map, or the shown map without an id, or null;
 //   onOpenMap(mapId) shows another map in the garden.
@@ -57,11 +57,10 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
   const title = el('h2', 'gs-sheet-title', dialog);
   title.id = 'gs-data-title';
 
-  const exportSection = el('section', 'gs-data-section', dialog);
-  exportSection.setAttribute('aria-labelledby', 'gs-data-export-label');
-  const exportLabel = el('h3', 'gs-sheet-label', exportSection);
-  exportLabel.id = 'gs-data-export-label';
+  const exportSection = el('section', 'gs-data-section gs-data-export', dialog);
   const mapName = el('p', 'gs-data-map', exportSection);
+  // Named only when the share row below offers the same formats a second way.
+  const saveLabel = el('p', 'gs-sheet-label gs-data-save-label', exportSection, t('Save the file'));
   const formats = el('div', 'gs-data-formats', exportSection);
   const exportButtons = EXPORT_CHOICES.map(({ format, label }) => {
     const button = sheetButton(formats, label);
@@ -70,8 +69,10 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
     return button;
   });
   // Phones: the same files straight into mail, a chat or Drive through the system share sheet,
-  // for the formats this phone accepts (phone.js). Desktop browsers without it show nothing.
-  const sendable = new Set(shareableFormats(EXPORT_MIME_TYPES));
+  // for the formats this phone accepts (phone.js). Desktops get none: there a second row of the
+  // same buttons only read as something else (Patrik, 2026-12-30).
+  const touchFirst = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
+  const sendable = new Set(touchFirst ? shareableFormats(EXPORT_MIME_TYPES) : []);
   const sendRow = el('div', 'gs-data-send', exportSection);
   sendRow.hidden = sendable.size === 0;
   el('p', 'gs-sheet-label gs-data-send-label', sendRow, t('Send to an app'));
@@ -83,11 +84,8 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
     button.addEventListener('click', () => void runExport(format, button, { share: file => shareFile(file) }));
     return button;
   });
-  el('p', 'gs-data-note', exportSection, t('Every file can be imported back.'));
 
-  const importSection = el('section', 'gs-data-section', dialog);
-  importSection.setAttribute('aria-labelledby', 'gs-data-import-label');
-  el('h3', 'gs-sheet-label', importSection, t('Import a map')).id = 'gs-data-import-label';
+  const importSection = el('section', 'gs-data-section gs-data-import', dialog);
   el('p', 'gs-data-note', importSection, t('Adds a map from a PDF, Excel or JSON file exported by this app. Your current maps stay as they are.'));
   const input = el('input', 'gs-data-file', importSection);
   input.type = 'file';
@@ -121,7 +119,7 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
     [...exportButtons, ...sendButtons, choose].forEach(button => { button.disabled = on; });
   }
 
-  // The map the sheet downloads: the chosen one, or the shown map when opened from the HUD.
+  // The map the sheet downloads: the chosen one, or the shown map without an id.
   let chosenMapId = null;
 
   async function runExport(format, button, options) {
@@ -172,24 +170,25 @@ export function createDataSheet(host, { mapFiles, getMap, onOpenMap }) {
   dialog.addEventListener('cancel', event => { event.preventDefault(); if (!busy) hide(); });
   dialog.addEventListener('click', event => { if (event.target === dialog && !busy) hide(); });
 
+  function show(download, mapId) {
+    if (dialog.open && dialog.dataset.state === 'open') return;
+    chosenMapId = mapId;
+    const map = download ? getMap(mapId ?? undefined) : null;
+    title.textContent = t(download ? 'Download map' : 'Import a map');
+    exportSection.hidden = !download;
+    importSection.hidden = download;
+    mapName.textContent = map?.name || t('Untitled map');
+    exportButtons.forEach(button => { button.hidden = !map; });
+    sendRow.hidden = !map || sendButtons.length === 0;
+    saveLabel.hidden = sendRow.hidden;
+    say('');
+    dialog.dataset.state = 'open';
+    if (!dialog.open) dialog.showModal();
+    (download ? (map ? exportButtons[0] : dialog.querySelector('.gs-sheet-actions .gs-sheet-btn')) : choose).focus();
+  }
+
   return {
-    open({ mapId = null, download = false } = {}) {
-      if (dialog.open && dialog.dataset.state === 'open') return;
-      chosenMapId = mapId;
-      const map = getMap(mapId ?? undefined);
-      title.textContent = t(download ? 'Download map' : 'Import & export');
-      // Downloading one map: the title says what happens, the map's name says which map.
-      exportLabel.textContent = t('Export this map');
-      exportLabel.hidden = download;
-      importSection.hidden = download;
-      dialog.classList.toggle('gs-data--download', download);
-      mapName.textContent = map?.name || t('Untitled map');
-      exportButtons.forEach(button => { button.hidden = !map; });
-      sendRow.hidden = !map || sendButtons.length === 0;
-      say('');
-      dialog.dataset.state = 'open';
-      if (!dialog.open) dialog.showModal();
-      (map ? exportButtons[0] : choose).focus();
-    },
+    download: (mapId = null) => show(true, mapId),
+    importMap: () => show(false, null),
   };
 }

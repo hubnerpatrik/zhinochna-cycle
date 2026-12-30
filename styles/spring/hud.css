@@ -266,9 +266,6 @@ html:not([data-garden-theme="dark"]) .gs-hud-group .gs-hud-theme { border-color:
 a.gs-settings-item { text-decoration: none; }
 .gs-settings-item[hidden], .gs-settings-hint[hidden] { display: none; }
 .gs-settings-hint { margin: 14px 0 0; font-size: 15px; line-height: 1.45; }
-.gs-data-section + .gs-data-section {
-  margin-top: 20px; padding-top: 16px; border-top: 1px dashed color-mix(in oklab, var(--gs-sheet-ink) 35%, transparent);
-}
 .gs-data-map {
   margin: 0 0 14px; overflow: hidden; font-family: var(--gs-sheet-display); font-size: 22px; line-height: 1.15;
   text-overflow: ellipsis; white-space: nowrap;
@@ -278,12 +275,13 @@ a.gs-settings-item { text-decoration: none; }
 .gs-data-formats .gs-sheet-btn { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
 .gs-data-section > .gs-sheet-btn { margin-left: 4px; }
 .gs-data-note { margin: 12px 0 14px; font-size: 14px; line-height: 1.45; color: var(--gs-sheet-soft); }
-.gs-data-section:first-of-type .gs-data-note { margin-bottom: 0; }
+.gs-data-import .gs-data-note { margin-top: 0; }
 .gs-data-file { display: none; }
 .gs-data-status { margin: 16px 0 0; font-size: 14px; line-height: 1.4; color: var(--gs-sheet-ink); }
 .gs-data-status:empty { display: none; }
 .gs-data-status.is-error { color: var(--gs-sheet-accent); }
-.gs-data .gs-sheet-btn[hidden], .gs-data-send[hidden] { display: none; }
+.gs-data .gs-sheet-btn[hidden], .gs-data-send[hidden], .gs-data-section[hidden], .gs-data-save-label[hidden] { display: none; }
+.gs-data-save-label { margin: 0 0 10px; }
 /* Phones: the same formats again, sent through the system share sheet (garden/spring/phone.js). */
 .gs-data-send { margin-top: 16px; }
 .gs-data-send-label { margin: 0 0 10px; }
@@ -394,12 +392,11 @@ a.gs-settings-item { text-decoration: none; }
 /* Phones: What's new and Import & export live in Settings too, so their tags give the row room
    (with Sign out the row ran past the right edge at 320 px). */
 @media (max-width: 419px) { .gs-hud-button.gs-hud-news, .gs-hud-button.gs-hud-data { display: none; } }
-/* Short phone screens: the share row makes Import & export taller, so its gaps tighten and the
+/* Short phone screens: the share row makes Download map taller, so its gaps tighten and the
    title above the sheet stays on screen. */
 @media (max-height: 700px) {
   .gs-data .gs-data-map { margin-bottom: 8px; }
   .gs-data .gs-data-send { margin-top: 10px; }
   .gs-data .gs-data-send-label { margin-bottom: 6px; }
   .gs-data .gs-data-note { margin-block: 8px; }
-  .gs-data .gs-data-section + .gs-data-section { margin-top: 10px; padding-top: 10px; }
 }

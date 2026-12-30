@@ -107,9 +107,9 @@ export function createSpringStage({
     if (await mayLeaveDay()) onLanguage?.(code);
   };
   const toClassic = onClassic ? async button => { if (await mayLeaveDay()) onClassic(button); } : null;
-  // Import & export needs the app's map files; without them (no host yet) the HUD leaves it out.
+  // Download and import need the app's map files; without them (no host yet) the HUD leaves import out.
   let dataSheet = null;
-  const onData = mapFiles ? () => dataSheet?.open() : null;
+  const onImport = mapFiles ? () => dataSheet?.importMap() : null;
   // First-run tips: a card the first time each scene opens; Settings hides or restarts them.
   let tips = null;
   const tipsControl = {
@@ -138,7 +138,7 @@ export function createSpringStage({
     },
     subscribe(listener) { themeListeners.add(listener); return () => themeListeners.delete(listener); },
   };
-  const ctx = { nav, layout, onClassic: toClassic, mayLeave: mayLeaveDay, onLanguage: changeLanguage, onData, account, tips: tipsControl, theme, install: createInstallOffer() };
+  const ctx = { nav, layout, onClassic: toClassic, mayLeave: mayLeaveDay, onLanguage: changeLanguage, onImport, account, tips: tipsControl, theme, install: createInstallOffer() };
 
   const stage = document.createElement('main');
   stage.id = 'garden-stage';
@@ -200,7 +200,7 @@ export function createSpringStage({
       toast: (message, options) => showToast(stage, message, options),
       mapSheet: openMapSheet,
       mapMenu: openMapMenu,
-      download: mapFiles ? id => dataSheet?.open({ mapId: id, download: true }) : undefined,
+      download: mapFiles ? id => dataSheet?.download(id) : undefined,
     },
     nav,
     refresh: () => refresh(),

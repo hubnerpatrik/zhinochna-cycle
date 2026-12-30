@@ -48,7 +48,16 @@ test('an export is sent through the share sheet with the file alone', async () =
   const { page, errors, close } = await openPhone();
   await page.locator('.gs-title-word').first().waitFor();
   await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Import & export' }).click();
+  await page.getByRole('button', { name: 'Import a map' }).click();
+  assert.equal(await page.locator('[data-share-format]').filter({ visible: true }).count(), 0, 'importing sends nothing');
+  await page.locator('dialog.gs-data').getByRole('button', { name: 'Close' }).click();
+  await page.locator('dialog.gs-data').waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Enter the garden' }).click();
+  await page.locator('.gs-garden-hit').first().click();
+  await page.locator('.gs-month-rename').click();
+  await page.getByRole('menuitem', { name: 'Download map' }).or(page.getByRole('button', { name: 'Download map' })).click();
+  await page.locator('dialog.gs-data').getByRole('heading', { name: 'Download map' }).waitFor();
+  assert.equal(await page.getByText('Save the file').isVisible(), true, 'the share row is named apart from the plain download');
   const send = page.locator('[data-share-format]');
   assert.deepEqual(await send.evaluateAll(nodes => nodes.map(n => n.dataset.shareFormat)), ['pdf'], 'only what the phone takes');
   await send.first().click();
