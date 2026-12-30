@@ -34,9 +34,6 @@ html[data-garden-theme="dark"].d-active :is(
   --muted: #b9b2bd;
   --bloom-ink: #f4efe4;
   --bloom-ink-muted: #b9b2bd;
-  --danger: #ff6f8c;
-  --danger-tint: #3a1520;
-  --action-tint: #6b1f33;
   color-scheme: dark;
 }
 

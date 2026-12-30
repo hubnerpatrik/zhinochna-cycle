@@ -1,0 +1,57 @@
+/* styles/spring/accents.css — no classic accent in the new look (?ui=d).
+   Classic markup reused by the garden (map settings, Edit Day, the fertile-range calendar, cycle
+   summary, form fields) reads the classic app's accent tokens: coral for focus rings, carets and
+   the primary action, a coral or pink tint for text selection and chosen states, a brick red for
+   errors. While the new look is on, those tokens carry the garden's own accents instead: ink (snow
+   at night) for focus and the primary action, the teal swathe for selection, crimson for errors.
+   Classic (no .d-active) keeps its tokens untouched. */
+
+html.d-active {
+  --action: #17131c;
+  --action-hover: #17131c;
+  --action-ink: #fffdf8;
+  --action-soft: #17131c;
+  --action-tint: rgb(30 159 164 / 0.24);
+  --action-fill: #17131c;
+  --action-fill-hover: #17131c;
+  --action-fill-ink: #fffdf8;
+  --accent: #17131c;
+  --focus-ring: 0 0 0 2px #fffdf8, 0 0 0 4.5px #17131c;
+  --danger: #a8173a;
+  --danger-tint: #fbe3e8;
+  --danger-line: #da2149;
+  --danger-ring: rgb(218 33 73 / 0.14);
+}
+
+/* Night: snow marks on the dark panels; paper panels of the day page keep ink (below). */
+html.d-active[data-garden-theme="dark"] {
+  --action: #f4efe4;
+  --action-hover: #f4efe4;
+  --action-ink: #121016;
+  --action-soft: #f4efe4;
+  --action-tint: rgb(30 159 164 / 0.42);
+  --action-fill: #f4efe4;
+  --action-fill-hover: #f4efe4;
+  --action-fill-ink: #121016;
+  --accent: #f4efe4;
+  --focus-ring: 0 0 0 2px #121016, 0 0 0 4.5px #f4efe4;
+  --danger: #ff6f8c;
+  --danger-tint: #3a1520;
+  --danger-line: #ff6f8c;
+  --danger-ring: rgb(255 111 140 / 0.18);
+}
+
+/* Text selection: the teal swathe, letters keep their own colour (classic: coral tint, dark ink). */
+html.d-active ::selection {
+  background: var(--action-tint);
+  color: var(--g-ink, var(--ink));
+}
+
+/* The caret is the letters' colour, not classic coral (classic sets it on every field). */
+html.d-active :is(input, textarea) { caret-color: currentColor; }
+
+/* The "Classic view" button wears the look it leads to, so it keeps the classic accent. */
+html.d-active .look-switch--classic {
+  --action-soft: #e0674f;
+  --action-tint: #fdeae4;
+}
