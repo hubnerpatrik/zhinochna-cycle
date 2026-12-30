@@ -171,6 +171,19 @@ test('a map exported as JSON imports back as a new map', async () => {
   await close();
 });
 
+test('Settings lists its rows in groups: data, look and feel, then help and the app', async () => {
+  const { page, errors, close } = await openGarden();
+  await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
+  const rows = page.locator('dialog.gs-settings .gs-settings-item:not([hidden])');
+  await rows.first().waitFor();
+  const labels = (await rows.allInnerTexts()).map(text => text.trim());
+  assert.deepEqual(labels, ['Import & export', 'Light mode', 'Pause garden motion', 'Show tips', "What's new", 'Changelog']);
+  const groupStarts = await page.locator('dialog.gs-settings .gs-settings-item--group:not([hidden])').allInnerTexts();
+  assert.deepEqual(groupStarts.map(text => text.trim()), ['Light mode', 'Show tips']);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
 test('the year shown when the garden steps into another year stays on screen on a phone', async () => {
   const { page, errors, close } = await openGarden({ width: 320, height: 700 });
   // A second map a year earlier, so the garden line has a wall between two years.

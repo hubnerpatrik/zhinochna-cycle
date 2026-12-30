@@ -229,17 +229,35 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
   // The settings are a menu (Metaphor's System list): words on hairlines, the one under the
   // pointer or the keyboard focus on the crimson swathe. Close stays the sheet's ink button.
   const menu = el('div', 'gs-settings-menu', dialog);
+  // Rows come in three groups, each opened by a small gap: your data, how the garden looks and
+  // feels, then help and the app itself. A group's first row carries the gap even when an
+  // earlier row of it is hidden (vibration and install exist only on some devices).
   let seed = 0;
+  let groupStart = false;
+  const startGroup = () => { groupStart = true; };
+  const rowClass = () => {
+    const className = groupStart ? 'g-focus gs-settings-item gs-settings-item--group' : 'g-focus gs-settings-item';
+    groupStart = false;
+    return className;
+  };
+  const underline = button => attachUnderline(button, { kind: 'option', color: 'var(--gs-sheet-accent, #da2149)', seed: seed++, className: 'gs-settings-ul' }, { mode: 'cursor' });
   const menuItem = () => {
-    const button = el('button', 'g-focus gs-settings-item', menu);
+    const button = el('button', rowClass(), menu);
     button.type = 'button';
     const label = span('gs-settings-btn-label', undefined, button);
-    attachUnderline(button, { kind: 'option', color: 'var(--gs-sheet-accent, #da2149)', seed: seed++, className: 'gs-settings-ul' }, { mode: 'cursor' });
+    underline(button);
     return { button, label };
   };
-  const motion = menuItem();
-  motion.button.addEventListener('click', () => { ctx.nav.toggleAmbient(); syncMotion(); });
-  // Dark or light look (theme.js): the row names the look it leads to, like the HUD's tag.
+
+  // Your data.
+  if (ctx.onData) {
+    const data = menuItem();
+    data.label.replaceChildren(svg('share', 'gs-hud-icon'), t('Import & export'));
+    data.button.addEventListener('click', () => { close(); ctx.onData(); });
+    startGroup();
+  }
+
+  // Look and feel. Dark or light look (theme.js): the row names the look it leads to, like the HUD's tag.
   const lookItem = ctx.theme ? menuItem() : null;
   const syncLook = () => {
     if (!lookItem) return;
@@ -247,20 +265,8 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
     lookItem.label.replaceChildren(svg(next === 'dark' ? 'moon' : 'sun', 'gs-hud-icon'), t(next === 'dark' ? 'Dark mode' : 'Light mode'));
   };
   lookItem?.button.addEventListener('click', () => { ctx.theme.toggle(); syncLook(); });
-  if (ctx.onData) {
-    const data = menuItem();
-    data.label.replaceChildren(svg('share', 'gs-hud-icon'), t('Import & export'));
-    data.button.addEventListener('click', () => { close(); ctx.onData(); });
-  }
-  // First-run tips (tips.js): hide them, or show them again from the start.
-  const tipsItem = ctx.tips ? menuItem() : null;
-  const syncTips = () => {
-    if (!tipsItem) return;
-    const tipsOn = ctx.tips.enabled();
-    tipsItem.button.setAttribute('aria-pressed', String(tipsOn));
-    tipsItem.label.replaceChildren(svg('bubble', 'gs-hud-icon'), t(tipsOn ? 'Hide tips' : 'Show tips'));
-  };
-  tipsItem?.button.addEventListener('click', () => { ctx.tips.toggle(); syncTips(); });
+  const motion = menuItem();
+  motion.button.addEventListener('click', () => { ctx.nav.toggleAmbient(); syncMotion(); });
   // Vibration (haptics.js): only where the phone can vibrate; turning it on answers with a buzz.
   const buzzItem = haptics.supported ? menuItem() : null;
   const syncBuzz = () => {
@@ -273,6 +279,28 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
     if (haptics.toggle()) haptic('toggle');
     syncBuzz();
   });
+
+  // Help and the app. First-run tips (tips.js): hide them, or show them again from the start.
+  startGroup();
+  const tipsItem = ctx.tips ? menuItem() : null;
+  const syncTips = () => {
+    if (!tipsItem) return;
+    const tipsOn = ctx.tips.enabled();
+    tipsItem.button.setAttribute('aria-pressed', String(tipsOn));
+    tipsItem.label.replaceChildren(svg('bubble', 'gs-hud-icon'), t(tipsOn ? 'Hide tips' : 'Show tips'));
+  };
+  tipsItem?.button.addEventListener('click', () => { ctx.tips.toggle(); syncTips(); });
+  const news = menuItem();
+  news.label.replaceChildren(svg('sparkle', 'gs-hud-icon'), t("What's new"));
+  news.button.addEventListener('click', () => { close(); onNews(); });
+  // The changelog is a page on GitHub: a link that looks like the other rows.
+  const changelog = el('a', rowClass(), menu);
+  changelog.href = currentRelease.changelogUrl;
+  changelog.target = '_blank';
+  changelog.rel = 'noopener noreferrer';
+  const changelogLabel = span('gs-settings-btn-label', undefined, changelog);
+  changelogLabel.replaceChildren(svg('scroll', 'gs-hud-icon'), t('Changelog'));
+  underline(changelog);
   // Home-screen install (phone.js): Android's own prompt, or Safari's steps on an iPhone.
   const installItem = ctx.install ? menuItem() : null;
   installItem?.label.replaceChildren(svg('download', 'gs-hud-icon'), t('Install app'));
@@ -288,17 +316,6 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
     }
     installHint.hidden = false;
   });
-  const news = menuItem();
-  news.label.replaceChildren(svg('sparkle', 'gs-hud-icon'), t("What's new"));
-  news.button.addEventListener('click', () => { close(); onNews(); });
-  // The changelog is a page on GitHub: a link that looks like the other rows.
-  const changelog = el('a', 'g-focus gs-settings-item', menu);
-  changelog.href = currentRelease.changelogUrl;
-  changelog.target = '_blank';
-  changelog.rel = 'noopener noreferrer';
-  const changelogLabel = span('gs-settings-btn-label', undefined, changelog);
-  changelogLabel.replaceChildren(svg('scroll', 'gs-hud-icon'), t('Changelog'));
-  attachUnderline(changelog, { kind: 'option', color: 'var(--gs-sheet-accent, #da2149)', seed: seed++, className: 'gs-settings-ul' }, { mode: 'cursor' });
   const installHint = el('p', 'gs-sheet-text gs-settings-hint', dialog);
   installHint.textContent = t('To add the app to your home screen, tap Share in Safari, then Add to Home Screen.');
   installHint.hidden = true;
