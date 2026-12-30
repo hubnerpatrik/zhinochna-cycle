@@ -75,12 +75,16 @@ const capitalise = text => text.charAt(0).toLocaleUpperCase(getLocale()) + text.
 const monthName = (month, options = { month: 'long' }) => new Intl.DateTimeFormat(getLocale(), options).format(new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1));
 const dateOf = key => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8)));
 
+/** [id, name, icon, the short name under the icon on the phone's tab bar] */
 const TOOLS = [
-  ['coverline', 'Coverlines', 'coverlines'],
-  ['markers', 'Markers', 'markers'],
-  ['cross', 'Cross cells', 'cross'],
-  ['fertile', 'Fertile range', 'fertile'],
+  ['coverline', 'Coverlines', 'coverlines', 'Lines'],
+  ['markers', 'Markers', 'markers', 'Markers'],
+  ['cross', 'Cross cells', 'cross', 'Cross out'],
+  ['fertile', 'Fertile range', 'fertile', 'Fertile range'],
 ];
+
+/** A dock word: the full name, and the short one the phone's tab bar shows (chart.css). */
+const dockLabel = (label, short) => `<span class="dc-tool-label">${escapeHtml(t(label))}</span><span class="dc-tool-short" aria-hidden="true">${escapeHtml(t(short))}</span>`;
 
 const SCENE_MARKUP = `
   <div class="dc-ground" aria-hidden="true"></div>
@@ -100,6 +104,7 @@ const SCENE_MARKUP = `
       <section class="dc-readout dc-stg" aria-live="polite"></section>
     </header>
     <div class="dc-chart dc-stg">
+      <div class="dc-chart-zoom" role="group"></div>
       <svg class="dc-gutter" aria-hidden="true"></svg>
       <div class="dc-scroll" tabindex="0">
         <svg class="dc-sheet" role="img"><g class="dc-sheet-body"></g></svg>
@@ -136,7 +141,7 @@ export function createChartScene({ document = globalThis.document, parent, getHo
   const readout = $('.dc-readout');
   const daybar = $('.dc-daybar');
   const bubble = $('.dc-scrub');
-  const phone = () => Boolean(view.matchMedia?.(PHONE_QUERY).matches);
+  const chartZoom = $('.dc-chart-zoom');
   let mapId = null;
   let month = null;
   /** First day of the cycle asked for; null lets the month pick it. */
@@ -438,37 +443,31 @@ export function createChartScene({ document = globalThis.document, parent, getHo
           : [['cancel', 'Cancel'], ['save', 'Save']];
       dock.innerHTML = `<p class="dc-prompt">${escapeHtml(t(prompts[tool]))}</p>${actions.map(([action, label]) => `<button type="button" class="dc-dock-btn dc-dock-${action}" data-act="${action}"${action === 'delete' && !hasCoverline() ? ' disabled' : ''}>${escapeHtml(t(label))}</button>`).join('')}`;
       dock.classList.add('is-prompt');
-      dock.classList.remove('is-tight');
+      drawChartZoom();
       underlineDock();
       return;
     }
     dock.classList.remove('is-prompt');
     const closed = activeMapRecord()?.status === 'closed';
-    dock.innerHTML = `${TOOLS.map(([id, label, icon]) => `<button type="button" class="dc-tool" data-tool="${id}" aria-label="${escapeHtml(t(label))}">${interfaceIcon(icon)}<span class="dc-tool-label">${escapeHtml(t(label))}</span></button>`).join('<span class="dc-dock-dot" aria-hidden="true">·</span>')}
-      <span class="dc-dock-break" aria-hidden="true"></span>
-      <span class="dc-zoom">
-        <button type="button" class="dc-zoom-btn" data-zoom="-1" aria-label="${escapeHtml(t('Zoom out'))}"${level === 0 ? ' disabled' : ''}>−</button>
-        <span class="dc-zoom-label">${Math.round(ZOOM_LEVELS[level] * 100)} %</span>
-        <button type="button" class="dc-zoom-btn" data-zoom="1" aria-label="${escapeHtml(t('Zoom in'))}"${level === ZOOM_LEVELS.length - 1 ? ' disabled' : ''}>+</button>
-      </span>
-      <button type="button" class="dc-save" data-act="save-map"${closed ? ' disabled' : ''}>${escapeHtml(t('Save Map'))}</button>`;
+    dock.innerHTML = `${TOOLS.map(([id, label, icon, short]) => `<button type="button" class="dc-tool" data-tool="${id}" aria-label="${escapeHtml(t(label))}">${interfaceIcon(icon)}${dockLabel(label, short)}</button>`).join('<span class="dc-dock-dot" aria-hidden="true">·</span>')}
+      <span class="dc-zoom">${zoomMarkup()}</span>
+      <button type="button" class="dc-save" data-act="save-map" aria-label="${escapeHtml(t('Save Map'))}"${closed ? ' disabled' : ''}>${interfaceIcon('save')}${dockLabel('Save Map', 'Save')}</button>`;
     underlineDock();
-    fitDock();
+    drawChartZoom();
     if (endedTool && hadFocus) dock.querySelector(`[data-tool="${endedTool}"]`)?.focus({ preventScroll: true });
     endedTool = null;
   }
 
-  /**
-   * On a narrow window the labelled dock can wrap to three rows (always at 320 px, in Czech even
-   * at 390 px). Then it turns tight: the tools show their icons only (names stay as aria-labels)
-   * and zoom with Save Map take the second row.
-   */
-  function fitDock() {
-    dock.classList.remove('is-tight');
-    if (!phone()) return;
-    const tops = [...dock.querySelectorAll('button')].map(button => button.offsetTop).sort((a, b) => a - b);
-    const rows = tops.filter((top, index) => index === 0 || top - tops[index - 1] > 12).length;
-    dock.classList.toggle('is-tight', rows > 2);
+  /** − 100 % +: in the dock on a wide window, on the chart's corner on a phone, tools on or off (chart.css). */
+  function zoomMarkup() {
+    return `<button type="button" class="dc-zoom-btn" data-zoom="-1" aria-label="${escapeHtml(t('Zoom out'))}"${level === 0 ? ' disabled' : ''}>−</button>
+      <span class="dc-zoom-label">${Math.round(ZOOM_LEVELS[level] * 100)} %</span>
+      <button type="button" class="dc-zoom-btn" data-zoom="1" aria-label="${escapeHtml(t('Zoom in'))}"${level === ZOOM_LEVELS.length - 1 ? ' disabled' : ''}>+</button>`;
+  }
+
+  function drawChartZoom() {
+    chartZoom.setAttribute('aria-label', t('Zoom'));
+    chartZoom.innerHTML = zoomMarkup();
   }
 
   const hasCoverline = () => Object.keys(getCycleCoverlineValues()).length > 0;

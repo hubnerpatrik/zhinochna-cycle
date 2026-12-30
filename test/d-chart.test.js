@@ -238,7 +238,7 @@ test('zoom keeps a day readable and the 0.05 °C cell at least 18 px', async () 
 
 test('the label gutter narrows on a phone and its row names fit it', async () => {
   const { gutterWidth } = await import('../garden/chart/chart-scene.js');
-  const { fitLabel, gutterMarkup } = await import('../garden/chart/chart-draw.js');
+  const { fitLabel, fitLines, gutterMarkup } = await import('../garden/chart/chart-draw.js');
   assert.equal(gutterWidth(1440), 150, 'a wide window keeps the full gutter');
   assert.equal(gutterWidth(760), 150);
   assert.ok(gutterWidth(390) <= 96, 'a phone gives the plot the room');
@@ -250,6 +250,10 @@ test('the label gutter narrows on a phone and its row names fit it', async () =>
   assert.ok(cut.endsWith('…') && measure(cut) <= 60, cut);
   assert.equal(fitLabel('Additional symptoms', 60, measure), 'Additiona…');
   assert.doesNotMatch(fitLabel('Peak Mucus', 36, measure), / …$/, 'no space before the ellipsis');
+  assert.deepEqual(fitLines('Sex', 60, measure), ['Sex']);
+  assert.deepEqual(fitLines('Height / Opening', 60, measure), ['Height /', 'Opening'], 'two lines split at a space');
+  assert.deepEqual(fitLines('Additional symptoms', 60, measure), ['Additional', 'symptoms']);
+  assert.equal(fitLines('Extraordinarily long', 60, measure).length, 1, 'no split that fits: one shortened line');
 
   const plot = createGeometry({ columns: [{ key: 'a', temp: 36.5 }], colWidth: 30, top: 30, step: 18, range: { min: 36.0, max: 37.0 } });
   const layout = { axisTop: 300, ledgerTop: 360, ledger: { rows: [{ label: 'Additional symptoms', group: 'symptoms', y: 0 }] } };
@@ -258,7 +262,9 @@ test('the label gutter narrows on a phone and its row names fit it', async () =>
   assert.match(wide, />Cycle day</);
   const narrow = gutterMarkup(plot, layout, 84, { compact: true, measure });
   assert.match(narrow, />CD</, 'the cycle day row uses its short name');
-  assert.match(narrow, />Additional s…</, 'a long row name ends in an ellipsis within the gutter');
+  assert.match(narrow, /<tspan[^>]*>Additional<\/tspan><tspan[^>]*>symptoms<\/tspan>/, 'on a phone a long row name takes two lines instead of an ellipsis');
+  const tiny = gutterMarkup(plot, { ...layout, ledger: { rows: [{ label: 'Extraordinarily long', group: 'symptoms', y: 0 }] } }, 84, { compact: true, measure });
+  assert.match(tiny, /…/, 'a word too long even for two lines still ends in an ellipsis');
   assert.match(narrow, /x="80"/, 'labels sit closer to the plot');
   const long = text => text.length * 9;
   const fitted = gutterMarkup(plot, layout, 150, { measure: long });
@@ -273,13 +279,15 @@ test('the desktop chart keeps its label gutter inside the page', () => {
   assert.ok(padding + margin >= 0, `the gutter starts ${padding + margin}px from the page edge`);
 });
 
-test('a tight phone dock keeps every tool name as its accessible label', () => {
+test('the phone tab bar keeps every full tool name as its accessible label and a short one under the icon', () => {
   const chart = read('garden/chart/chart-scene.js');
   assert.match(chart, /class="dc-tool" data-tool="\$\{id\}" aria-label="\$\{escapeHtml\(t\(label\)\)\}">\$\{interfaceIcon\(icon\)\}/);
-  assert.match(chart, /if \(!phone\(\)\) return;/, 'the desktop dock never turns tight');
   assert.match(chart, /PHONE_QUERY = '\(max-width: 760px\), \(max-height: 520px\) and \(orientation: landscape\)'/, 'only a phone, upright or on its side');
   const css = read('styles/spring/chart.css');
-  assert.match(css, /\.dc-dock\.is-tight \.dc-tool-label \{ display: none; \}/);
+  assert.match(css, /\.gs-chart-host \.dc-dock :is\(\.dc-tool, \.dc-save\) \.interface-duotone,\n\.gs-chart-host \.dc-tool-short \{ display: none; \}/, 'the desktop dock stays full words only');
+  assert.match(css, /\.gs-chart-host \.dc-dock :is\(\.dc-tool, \.dc-save\) \.interface-duotone \{ display: block;/, 'the phone shows the icons');
+  assert.match(css, /\.gs-chart-host \.dc-dock \.dc-tool-short \{ display: block;/, 'the phone shows a short name under each icon');
+  assert.match(chart, /class="dc-save" data-act="save-map" aria-label="\$\{escapeHtml\(t\('Save Map'\)\)\}"/, 'Save Map keeps its full name for screen readers');
 });
 
 test('cancelling a coverline tool that changed nothing writes nothing to the store', () => {

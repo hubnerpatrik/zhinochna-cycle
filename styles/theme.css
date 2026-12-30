@@ -50,6 +50,9 @@
   scrollbar-width: none; scroll-snap-type: y mandatory; touch-action: pan-y;
 }
 .time-picker-options::-webkit-scrollbar { display: none; }
+/* A list grabbed with the mouse (ui/drag-scroll.js) follows the pointer freely; snapping returns on release. */
+.is-drag-scrolling { scroll-snap-type: none !important; user-select: none; }
+.is-drag-scrolling, .is-drag-scrolling * { cursor: grabbing !important; }
 .time-picker-options button {
   display: block; width: 100%; height: 40px; min-height: 40px; margin: 0; padding: 0;
   border: 0; border-radius: 9px; background: transparent; color: var(--text);
