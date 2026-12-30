@@ -4,8 +4,11 @@
 // map the settings stored with it (views/map-settings-fields.js, classic time picker restyled
 // by classic-sheets.css). Saving goes through records.js (store.createMap / store.renameMap).
 //
-//   openMapSheet({ mode: 'create' | 'rename', name }) → Promise<{ name, settings } | null>
-//   openMapMenu({ name, actions }) → Promise<'download' | 'rename' | 'close' | 'delete' | null>
+//   openMapSheet({ mode: 'create' | 'rename', name, back }) → Promise<{ name, settings } | SHEET_BACK | null>
+//     back: opened from the map's menu, so Cancel becomes Back and Back, Esc or a pull down
+//     resolve SHEET_BACK (sheet-back.js); a click outside still resolves null
+//   openMapMenu({ name, actions, focus }) → Promise<'download' | 'rename' | 'close' | 'delete' | null>
+//     focus: the row that gets the focus (the one the visitor came back from)
 
 import { t, translateDOM } from '../../i18n.js';
 import { store } from '../../store.js';
@@ -14,6 +17,7 @@ import { enhanceTimeInputs } from '../../ui/time-picker.js';
 import { readMapSettings, renderMapSettingsFields } from '../../views/map-settings-fields.js';
 import { h, icon, nextId } from './day-dom.js';
 import { attachUnderline } from './underline.js';
+import { SHEET_BACK, leaveLabel } from './sheet-back.js';
 
 const CLOSE_MS = 150;
 let open = false;
@@ -24,7 +28,7 @@ function sheetButton(label, variant, type = 'button') {
   return button;
 }
 
-export function openMapSheet({ mode = 'create', name = '' } = {}) {
+export function openMapSheet({ mode = 'create', name = '', back = false } = {}) {
   if (open) return Promise.resolve(null);
   open = true;
   const creating = mode === 'create';
@@ -36,7 +40,7 @@ export function openMapSheet({ mode = 'create', name = '' } = {}) {
     const input = h('input', 'gs-map-name', { name: 'mapName', type: 'text', required: '', maxlength: String(MAP_NAME_MAX_LENGTH), autocomplete: 'off', enterkeyhint: 'done' });
     input.value = name;
     field.append(h('span', 'gs-sheet-label', null, t('Map name')), input);
-    const cancel = sheetButton(t('Cancel'));
+    const cancel = sheetButton(t(leaveLabel(back, 'Cancel')));
     const submit = sheetButton(t(creating ? 'Create' : 'Save'), 'primary', 'submit');
     form.append(h('h2', 'gs-sheet-title', { id: titleId }, t(creating ? 'New map' : 'Rename map')), field);
     if (creating) {
@@ -79,8 +83,9 @@ export function openMapSheet({ mode = 'create', name = '' } = {}) {
       if (!value) { showError(true); input.focus(); return; }
       settle({ name: value, settings: creating ? readMapSettings(dialog) : null });
     });
-    cancel.addEventListener('click', () => settle(null));
-    dialog.addEventListener('cancel', event => { event.preventDefault(); settle(null); });
+    const leave = back ? SHEET_BACK : null;
+    cancel.addEventListener('click', () => settle(leave));
+    dialog.addEventListener('cancel', event => { event.preventDefault(); settle(leave); });
     dialog.addEventListener('click', event => { if (event.target === dialog) settle(null); });
     // The stage's own Esc handling must not see keys meant for the sheet.
     dialog.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
@@ -108,7 +113,7 @@ const MAP_ACTIONS = Object.freeze([
  * that follows. Resolves with the chosen action once the sheet is gone, or null (Cancel, Esc,
  * outside click).
  */
-export function openMapMenu({ name = '', actions = ['rename', 'close', 'delete'] } = {}) {
+export function openMapMenu({ name = '', actions = ['rename', 'close', 'delete'], focus = null } = {}) {
   if (open) return Promise.resolve(null);
   open = true;
   return new Promise(resolve => {
@@ -116,7 +121,8 @@ export function openMapMenu({ name = '', actions = ['rename', 'close', 'delete']
     const dialog = h('dialog', 'gs-sheet gs-sheet--staged gs-settings gs-map-menu', { 'aria-labelledby': titleId });
     const title = h('h2', 'gs-sheet-title gs-map-menu-title', { id: titleId }, name || t('Map'));
     const menu = h('div', 'gs-settings-menu');
-    const items = MAP_ACTIONS.filter(([value]) => actions.includes(value)).map(([value, label, glyph], seed) => {
+    const shown = MAP_ACTIONS.filter(([value]) => actions.includes(value));
+    const items = shown.map(([value, label, glyph], seed) => {
       const button = h('button', 'g-focus gs-settings-item', { type: 'button' });
       button.append(h('span', 'gs-settings-btn-label', null, [icon(glyph, 'gs-hud-icon'), t(label)]));
       attachUnderline(button, { kind: 'option', color: 'var(--gs-sheet-accent, #da2149)', seed, className: 'gs-settings-ul' }, { mode: 'cursor' });
@@ -156,6 +162,6 @@ export function openMapMenu({ name = '', actions = ['rename', 'close', 'delete']
     (document.querySelector('.gs-stage') || document.body).append(dialog);
     dialog.dataset.state = 'open';
     dialog.showModal();
-    items[0].focus();
+    items[Math.max(0, shown.findIndex(([value]) => value === focus))].focus();
   });
 }

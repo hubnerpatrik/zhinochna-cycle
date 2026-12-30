@@ -554,3 +554,96 @@ test('on a phone the day page keeps a section rail: a tap jumps, the read sectio
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('a window opened from a menu goes back to that menu; a click outside closes them all', async () => {
+  const { page, errors, close } = await openGarden();
+  const settings = page.locator('dialog.gs-settings');
+  const openSettings = async () => {
+    await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
+    await settings.waitFor();
+  };
+  const backTo = async (sheet, menu, row) => {
+    await sheet.getByRole('button', { name: 'Back' }).click();
+    await sheet.waitFor({ state: 'hidden' });
+    await menu.waitFor();
+    await page.waitForFunction(label => document.activeElement?.textContent?.trim() === label, row);
+  };
+
+  // Settings → What's new → Back, and → Import & export → Esc.
+  await openSettings();
+  await settings.getByRole('button', { name: "What's new" }).click();
+  const news = page.locator('dialog.gs-release');
+  await news.waitFor();
+  await backTo(news, settings, "What's new");
+  await settings.getByRole('button', { name: 'Import & export' }).click();
+  const data = page.locator('dialog.gs-data');
+  await data.waitFor();
+  await page.keyboard.press('Escape');
+  await data.waitFor({ state: 'hidden' });
+  await settings.waitFor();
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Import & export');
+  await settings.getByRole('button', { name: 'Close' }).click();
+  await settings.waitFor({ state: 'hidden' });
+
+  // Opened straight from the HUD, What's new has nothing to go back to.
+  await page.locator('.gs-hud-news').click();
+  await news.getByRole('button', { name: 'Close' }).click();
+  await news.waitFor({ state: 'hidden' });
+  assert.equal(await settings.isVisible(), false);
+
+  // A map's menu → Rename map → Back, → Download map → Back, then a click outside closes all.
+  await openMonth(page);
+  await page.locator('.gs-month-rename').click();
+  const menu = page.locator('dialog.gs-map-menu');
+  await menu.waitFor();
+  await menu.getByRole('button', { name: 'Rename map' }).click();
+  const rename = page.locator('dialog.gs-map-sheet');
+  await rename.waitFor();
+  await backTo(rename, menu, 'Rename map');
+  await menu.getByRole('button', { name: 'Download map' }).click();
+  await data.waitFor();
+  await backTo(data, menu, 'Download map');
+  await menu.getByRole('button', { name: 'Download map' }).click();
+  await data.waitFor();
+  await page.mouse.click(5, 5);
+  await data.waitFor({ state: 'hidden' });
+  await page.waitForTimeout(300);
+  assert.equal(await menu.count(), 0, 'a click outside closes the window and its menu');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('a drop-down inside a label closes on a pick instead of opening again', async () => {
+  const { page, errors, close } = await openGarden();
+  await page.getByRole('button', { name: 'Enter the garden' }).click();
+  await page.getByRole('button', { name: 'New map' }).first().click();
+  const sheet = page.locator('dialog.gs-map-sheet');
+  await sheet.waitFor();
+  // Wait until the sheet has slid into place, so the fixed list opens where the field rests.
+  await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
+  const combo = sheet.getByRole('combobox');
+  const list = page.locator(`#${await combo.getAttribute('aria-controls')}`);
+  await combo.click();
+  await list.waitFor();
+  await list.getByRole('option', { name: 'Vaginal' }).click();
+  await list.waitFor({ state: 'hidden' });
+  // The list must stay shut: a click bubbling to the wrapping <label> used to reopen it.
+  await page.waitForTimeout(300);
+  assert.equal(await combo.getAttribute('aria-expanded'), 'false');
+  assert.equal(await list.isVisible(), false);
+  assert.equal(await sheet.locator('select[name=measurementMethod]').inputValue(), 'vaginal');
+  assert.match(await combo.innerText(), /Vaginal/);
+  // The field's caption still opens it, like a native select's label.
+  await sheet.getByText('Measurement method', { exact: true }).click();
+  await list.waitFor();
+  assert.equal(await combo.getAttribute('aria-expanded'), 'true', 'the caption opens the list');
+  // A click on the list's padding (no option) neither picks nor toggles it.
+  const box = await list.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + 3);
+  await page.waitForTimeout(300);
+  assert.equal(await combo.getAttribute('aria-expanded'), 'true', 'a click on the padding keeps it open');
+  await page.keyboard.press('Escape');
+  await list.waitFor({ state: 'hidden' });
+  assert.deepEqual(errors, []);
+  await close();
+});
