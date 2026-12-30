@@ -534,3 +534,38 @@ test('on a phone a swipe walks the days, a vertical drag still scrolls, and a sh
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('a drop-down inside a label closes on a pick instead of opening again', async () => {
+  const { page, errors, close } = await openGarden();
+  await page.getByRole('button', { name: 'Enter the garden' }).click();
+  await page.getByRole('button', { name: 'New map' }).first().click();
+  const sheet = page.locator('dialog.gs-map-sheet');
+  await sheet.waitFor();
+  // Wait until the sheet has slid into place, so the fixed list opens where the field rests.
+  await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
+  const combo = sheet.getByRole('combobox');
+  const list = page.locator(`#${await combo.getAttribute('aria-controls')}`);
+  await combo.click();
+  await list.waitFor();
+  await list.getByRole('option', { name: 'Vaginal' }).click();
+  await list.waitFor({ state: 'hidden' });
+  // The list must stay shut: a click bubbling to the wrapping <label> used to reopen it.
+  await page.waitForTimeout(300);
+  assert.equal(await combo.getAttribute('aria-expanded'), 'false');
+  assert.equal(await list.isVisible(), false);
+  assert.equal(await sheet.locator('select[name=measurementMethod]').inputValue(), 'vaginal');
+  assert.match(await combo.innerText(), /Vaginal/);
+  // The field's caption still opens it, like a native select's label.
+  await sheet.getByText('Measurement method', { exact: true }).click();
+  await list.waitFor();
+  assert.equal(await combo.getAttribute('aria-expanded'), 'true', 'the caption opens the list');
+  // A click on the list's padding (no option) neither picks nor toggles it.
+  const box = await list.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + 3);
+  await page.waitForTimeout(300);
+  assert.equal(await combo.getAttribute('aria-expanded'), 'true', 'a click on the padding keeps it open');
+  await page.keyboard.press('Escape');
+  await list.waitFor({ state: 'hidden' });
+  assert.deepEqual(errors, []);
+  await close();
+});
