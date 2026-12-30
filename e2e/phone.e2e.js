@@ -56,7 +56,7 @@ test('an export is sent through the share sheet with the file alone', async () =
   await page.getByRole('button', { name: 'Enter the garden' }).click();
   await page.locator('.gs-garden-hit').first().click();
   await page.locator('.gs-month-rename').click();
-  await page.getByRole('menuitem', { name: 'Download map' }).or(page.getByRole('button', { name: 'Download map' })).click();
+  await page.getByRole('menuitem', { name: 'Download map', exact: true }).or(page.getByRole('button', { name: 'Download map', exact: true })).click();
   await page.locator('dialog.gs-data').getByRole('heading', { name: 'Download map' }).waitFor();
   assert.equal(await page.getByText('Save the file').isVisible(), true, 'the share row is named apart from the plain download');
   const send = page.locator('[data-share-format]');

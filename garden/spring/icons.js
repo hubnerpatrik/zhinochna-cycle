@@ -124,6 +124,10 @@ export const GARDEN_ICONS = Object.freeze({
       + poly([[8.8, 11.4], [10.6, 11.4], [10.4, 19.4], [9.1, 19.4]])
       + poly([[13.4, 11.4], [15.2, 11.4], [14.9, 19.4], [13.6, 19.4]]),
   ],
+  // New map: two crossed blades, the upright one slanted like the set's bars.
+  plus: [poly([[11.2, 2], [14.2, 2], [13, 22], [10, 22]]) + poly([[2, 10.4], [22, 10.9], [22, 13.6], [2, 13.1]])],
+  // Open: one gerbera petal, a long blade with a pointed tip and a notch at its root.
+  petal: [poly([[12, 1.5], [15.6, 7], [16.4, 13.5], [14.6, 19.5], [12, 22.5], [9.4, 19.5], [7.6, 13.5], [8.4, 7]]) + poly([[12, 6], [12.9, 13], [12, 19], [11.1, 13]])],
   'octagon-x': [poly([[7.8, 1.5], [16.2, 1.5], [22.5, 7.8], [22.5, 16.2], [16.2, 22.5], [7.8, 22.5], [1.5, 16.2], [1.5, 7.8]]) + blades(0.5)],
 });
 
