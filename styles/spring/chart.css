@@ -603,14 +603,7 @@
   --line: color-mix(in srgb, #17131c 18%, transparent);
   --line-soft: color-mix(in srgb, #17131c 8%, transparent);
   --hairline: color-mix(in srgb, #17131c 14%, transparent);
-  --action: #17131c;
-  --action-hover: #17131c;
-  --action-ink: #fffdf8;
-  --action-soft: #f2a7b8;
-  --action-tint: #f8d3db;
-  --action-fill: #17131c;
-  --action-fill-hover: #17131c;
-  --action-fill-ink: #fffdf8;
+  /* Accent tokens (--action*) come from accents.css for the whole new look. */
   --font-sans: "Zahrada Text", "Palatino Linotype", Palatino, Georgia, serif;
 }
 
