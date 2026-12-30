@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): the day page asks "Different measurement time" again, as the classic editor does. The map's usual measurement time applies unless the switch is on; only then the time field slides in under it, with the shift against the usual time. A time typed and then switched off is not saved.
 - Variant D (`?ui=d`): the big ring around the garden's centred flower ("Circle of spring") is centred on the flower on every screen. It used to stand at a fixed place on the screen, so it sat slightly off the flower at 1440 × 900 and far off on other shapes (about 180 px on a portrait tablet, 100 px on an ultrawide screen).
 - Classic chart: days recorded before the map's first period no longer count as cycle days 1, 2, 3… of the first cycle. They show no cycle day number, form their own group separated from the first cycle by the red cycle line, and the temperature line no longer joins them to the first cycle. A very long map (about two years of days) no longer turns the whole chart blank: the canvas is drawn at a slightly lower sharpness instead of past the browser's size limit.
 - Importing a map you exported from your own account (JSON, PDF or Excel) brings it back as your own map: it counts in your cycle summary history and its settings can be edited. It is recognised by your profile name; a map from anyone else, or one that was already someone else's, stays read-only as before.
