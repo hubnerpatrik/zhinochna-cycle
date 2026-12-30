@@ -111,7 +111,8 @@ test('short windows scroll the whole day page and month panel instead of squeezi
   assert.match(read('styles/spring/day.css'), /\.gs-day-foot \{ position: sticky; bottom: 0;/);
   const month = read('styles/spring/month.css');
   assert.match(month, /\.gs-month-scroller \{ flex-shrink: 0;/);
-  assert.match(month, /\.gs-month-panel\.is-compact \.gs-month-actions \{ flex-wrap: nowrap; \}/, 'both day arrows stay on one line at 320 px');
+  // Phones moved Open petal and both day arrows into one row of the tab bar (2026-12-30).
+  assert.match(read('styles/spring/phone-bar.css'), /grid-auto-flow: column;/, 'the day buttons stay on one line at 320 px');
 });
 
 test('phones hide the HUD tags that Settings also offers, so the row fits with Sign out (U7)', () => {

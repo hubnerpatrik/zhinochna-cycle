@@ -3,6 +3,8 @@
 // A big half gerbera on the right (hub right, one petal per calendar day fanning left), focusable
 // petal twins laid over the drawn petals, and a white paper panel on the left with the lifted
 // day in huge Didone numerals.
+// On a phone Previous, Open petal and Next sit in the ink tab bar on the bottom edge (phone-bar.js)
+// and the legend folds away under "Key" (2026-12-30).
 // The panel's head names the map (with Edit: rename, close, delete) and the month shown. The month
 // is no control: a flower is one month. Previous / Next day walk past its first or last petal into
 // the neighbouring month and the flower follows; small buds at the flower's ends show those
@@ -27,6 +29,7 @@ import {
 } from './atl.js';
 import { createUnderline } from './underline.js';
 import { gardenIcon } from './icons.js';
+import { createPhoneBar } from './phone-bar.js';
 import { createGerbera, markShape } from './gerbera.js';
 import {
   counterBlot, bezier, compassReach, factsOf, noteOf, panelBox, raggedEdge,
@@ -293,13 +296,10 @@ function createRow(compact, label, text, glyph) {
   return row;
 }
 
-function createStepButton(dir, compact, onClick) {
-  const full = dir < 0 ? t('Previous day') : t('Next day');
-  const short = dir < 0 ? t('Previous') : t('Next');
+function createStepButton(dir, onClick) {
   const button = h('button', 'g-focus gs-month-step', { type: 'button' });
-  if (compact) button.setAttribute('aria-label', full);
   const label = h('span', 'gs-month-step-label');
-  label.textContent = compact ? short : full;
+  label.textContent = dir < 0 ? t('Previous day') : t('Next day');
   const arrow = text => {
     const a = h('span', `gs-month-step-arrow ${dir < 0 ? 'is-prev' : 'is-next'}`, { 'aria-hidden': 'true' });
     a.textContent = text;
@@ -425,6 +425,10 @@ function createDayPanel(initial) {
   let entered = false;
   let lastDimmed = null;
   let parts = null;
+  // Phones: Previous, Open petal and Next live in the tab bar on the bottom edge (phone-bar.js).
+  // Made once and kept across month rebuilds, so it does not rise again on every month.
+  let bar = null;
+  let keyOpen = false;
   const root = h('div', 'gs-month-panel');
   const timer = window.setTimeout(() => { entered = true; }, 900);
   const rowDelay = i => (entered ? i * 0.025 : 0.42 + i * 0.04);
@@ -473,6 +477,16 @@ function createDayPanel(initial) {
     edit.setAttribute('aria-label', t('Edit map'));
     edit.addEventListener('click', () => s.onEditMap?.());
     mapRow.append(mapNameEl, edit);
+    // Phones fold the legend away under "Key": the fan gets the room, the legend opens on demand.
+    let keyToggle = null;
+    if (compact) {
+      keyToggle = h('button', 'g-focus gs-month-keytoggle', { type: 'button', 'aria-expanded': String(keyOpen) });
+      const keyLabel = h('span');
+      keyLabel.textContent = t('Key');
+      keyToggle.append(keyLabel);
+      keyToggle.addEventListener('click', () => setKeyOpen(!keyOpen));
+      mapRow.append(keyToggle);
+    }
 
     // Header: year tag, month name, hairline.
     const header = h('div', 'gs-month-header');
@@ -503,16 +517,37 @@ function createDayPanel(initial) {
 
     // Actions: Open petal, divider, Previous / Next day.
     const actions = h('div', 'gs-month-actions');
-    const open = h('button', 'g-focus gs-month-open', { type: 'button' });
-    const openLabel = h('span', 'gs-month-open-label');
-    openLabel.textContent = t('Open petal');
-    open.append(openLabel);
-    open.addEventListener('click', () => s.onOpenDay(s.current.dateKey));
-    const prev = createStepButton(-1, compact, () => s.onStepDay?.(-1));
-    const next = createStepButton(1, compact, () => s.onStepDay?.(1));
-    actions.append(open, h('span', 'gs-month-actions-divider', { 'aria-hidden': 'true' }), prev, next);
+    let open; let openLabel = null; let prev; let next;
+    if (compact) {
+      if (!bar) {
+        bar = createPhoneBar({
+          label: t('Day actions'),
+          items: [
+            { key: 'prev', icon: 'chevron-left', text: t('Previous'), aria: t('Previous day'), className: 'gs-month-barstep', onClick: () => s.onStepDay?.(-1) },
+            { key: 'open', icon: 'petal', text: t('Open petal'), primary: true, className: 'gs-month-baropen', onClick: () => s.onOpenDay(s.current.dateKey) },
+            { key: 'next', icon: 'chevron-right', text: t('Next'), aria: t('Next day'), className: 'gs-month-barstep', onClick: () => s.onStepDay?.(1) },
+          ],
+        });
+      }
+      open = bar.buttons.get('open');
+      prev = bar.buttons.get('prev');
+      next = bar.buttons.get('next');
+    } else {
+      bar?.el.remove();
+      bar = null;
+      open = h('button', 'g-focus gs-month-open', { type: 'button' });
+      openLabel = h('span', 'gs-month-open-label');
+      openLabel.textContent = t('Open petal');
+      open.append(openLabel);
+      open.addEventListener('click', () => s.onOpenDay(s.current.dateKey));
+      prev = createStepButton(-1, () => s.onStepDay?.(-1));
+      next = createStepButton(1, () => s.onStepDay?.(1));
+      actions.append(open, h('span', 'gs-month-actions-divider', { 'aria-hidden': 'true' }), prev, next);
+    }
 
-    const legend = h('ul', 'gs-month-legend', { 'aria-label': t('Key') });
+    const legend = h('ul', `gs-month-legend${compact ? ' is-folded' : ''}${compact && keyOpen ? ' is-open' : ''}`, { 'aria-label': t('Key') });
+    if (compact) legend.id = `gs-month-key-${s.monthKey}`;
+    keyToggle?.setAttribute('aria-controls', legend.id);
     for (const l of LEGEND) {
       const li = h('li', 'gs-month-legend-item');
       const label = h('span');
@@ -520,14 +555,20 @@ function createDayPanel(initial) {
       li.append(createGlyph(l.kind, 'gs-month-glyph is-s'), label);
       legend.append(li);
     }
-    content.append(mapRow, header, ...(beforeRow ? [beforeRow] : []), date.el, scroller, actions, legend);
+    content.append(mapRow, header, ...(beforeRow ? [beforeRow] : []), date.el, scroller, ...(compact ? [] : [actions]));
+    // On a phone the legend hangs over the fan, outside the scrolling paper.
+    if (compact) {
+      legend.addEventListener('click', () => setKeyOpen(false));
+      root.append(legend);
+    }
+    else content.append(legend);
 
-    parts = { paint, paper, content, header, mapName: mapNameEl, headerName: monthEl, yearTag: year, date, scroller, block: null, blockKey: null, open, openLabel, openBrush: null, brushKey: null, prev, next, legend };
+    parts = { paint, paper, content, header, mapName: mapNameEl, headerName: monthEl, yearTag: year, date, scroller, block: null, blockKey: null, open, openLabel, openBrush: null, brushKey: null, prev, next, legend, keyToggle };
 
     enter(mapRow, reduce ? { opacity: 0 } : { opacity: 0, x: -30 }, { opacity: 1, x: 0 }, SPRING_SNAP, ms(rowDelay(0)), instant);
     enter(header, reduce ? { opacity: 0 } : { opacity: 0, x: -30 }, { opacity: 1, x: 0 }, SPRING_SNAP, ms(rowDelay(0)), instant);
-    enter(actions, reduce ? { opacity: 0 } : { opacity: 0, x: -30 }, { opacity: 1, x: 0 }, SPRING_SNAP, ms(rowDelay(9)), instant);
-    enter(legend, { opacity: 0 }, { opacity: 1 }, tween(300, EASE_DEFAULT), ms(rowDelay(10)), instant);
+    if (!compact) enter(actions, reduce ? { opacity: 0 } : { opacity: 0, x: -30 }, { opacity: 1, x: 0 }, SPRING_SNAP, ms(rowDelay(9)), instant);
+    if (!compact) enter(legend, { opacity: 0 }, { opacity: 1 }, tween(300, EASE_DEFAULT), ms(rowDelay(10)), instant);
     lastDimmed = null;
     parts.instant = instant;
   }
@@ -599,11 +640,12 @@ function createDayPanel(initial) {
       parts.blockDay = current.dateKey;
     }
 
-    // Open petal: brush on the month accent, or a dashed outline for a future day.
+    // Open petal: brush on the month accent, or a dashed outline for a future day (the phone's bar
+    // button only goes inactive).
     if (parts.open.disabled !== current.isFuture) parts.open.disabled = current.isFuture;
-    setStyle(parts.openLabel, { color: current.isFuture ? 'var(--g-ink-soft)' : colors.ink });
+    if (parts.openLabel) setStyle(parts.openLabel, { color: current.isFuture ? 'var(--g-ink-soft)' : colors.ink });
     const brushKey = `${current.dateKey}|${current.isFuture}`;
-    if (parts.brushKey !== brushKey) {
+    if (!compact && parts.brushKey !== brushKey) {
       parts.openBrush?.remove();
       if (current.isFuture) {
         parts.openBrush = h('span', 'gs-month-open-dashed', { 'aria-hidden': 'true' });
@@ -619,6 +661,11 @@ function createDayPanel(initial) {
     const nextOff = monthKeyOf(addDays(day, 1)) > monthKeyOf(todayKey());
     if (parts.prev.disabled !== prevOff) parts.prev.disabled = prevOff;
     if (parts.next.disabled !== nextOff) parts.next.disabled = nextOff;
+    // Behind the day page the bar steps aside: the day page brings its own Save bar.
+    if (bar) {
+      bar.setHidden(s.dimmed);
+      if (s.dimmed && keyOpen) setKeyOpen(false);
+    }
 
     // Wipe in / out whenever the panel is dimmed or restored.
     if (lastDimmed !== s.dimmed) {
@@ -635,6 +682,14 @@ function createDayPanel(initial) {
       }
       lastDimmed = s.dimmed;
     }
+  }
+
+  /** Phones: shows or folds the legend that hangs over the fan. */
+  function setKeyOpen(open) {
+    keyOpen = open;
+    if (!parts?.keyToggle) return;
+    parts.keyToggle.setAttribute('aria-expanded', String(open));
+    parts.legend.classList.toggle('is-open', open);
   }
 
   function update(next) {
@@ -658,8 +713,11 @@ function createDayPanel(initial) {
     measure: () => (parts ? { digits: parts.date.measure(), block: boxOf(parts.block) } : null),
     /** The day the panel shows now (its record block), or null before the first fill. */
     shownDay: () => parts?.blockDay ?? null,
+    /** The phone's tab bar, or null on wider windows; the scene hangs it on its own root. */
+    bar: () => bar,
     leave() {
       window.clearTimeout(timer);
+      bar?.setHidden(true);
       const reduce = prefersReducedMotion();
       const hidden = wipeHidden(reduce);
       return Promise.all([parts.paint, parts.paper].map(el => settled(animateTo(el, hidden, reduce ? REDUCED : tween(200, EASE_WIPE)))));
@@ -975,6 +1033,8 @@ export function createMonthBloom(ctx, initialProps) {
       onOpenChart: props.onOpenChart, frozen,
     };
     if (!panel) { panel = createDayPanel(panelProps); el.prepend(panel.el); } else panel.update(panelProps);
+    const bar = panel.bar();
+    if (bar && bar.el.parentNode !== el) el.append(bar.el);
 
     // Stage: the dimmed pose.
     setStyle(stage, { transformOrigin: `${layout.hx}px ${layout.hy}px` });

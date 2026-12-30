@@ -490,7 +490,7 @@ test('on a phone a swipe walks the days, a vertical drag still scrolls, and a sh
   assert.notEqual(await monthDay(), today, 'the fan stepped to an earlier day');
   // A person's next tap comes a moment later; a tap in the same instant can land as a fling stop.
   await page.waitForTimeout(300);
-  await page.locator('.gs-month-open').tap();
+  await page.getByRole('navigation', { name: 'Day actions' }).getByRole('button', { name: 'Open petal' }).tap();
   await page.locator('.gs-day-save').waitFor();
   const heading = () => page.locator('.gs-day-heading').innerText();
   const before = await heading();
@@ -518,6 +518,71 @@ test('on a phone a swipe walks the days, a vertical drag still scrolls, and a sh
   assert.ok(Math.abs(box.y + box.height - 844) <= 1, 'the sheet stands on the bottom edge');
   await drag(page, [200, box.y + 100], [200, box.y + 320]);
   await page.waitForFunction(() => !document.querySelector('dialog.gs-settings').open);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('on a phone the garden and the month keep their actions in a tab bar under the thumb', async () => {
+  const { page, errors, close } = await openGarden({ width: 390, height: 844, touch: true });
+  await page.getByRole('button', { name: 'Enter the garden' }).tap();
+  const mapBar = page.getByRole('navigation', { name: 'Map actions' });
+  await mapBar.waitFor();
+  // The flower stays clear: no Edit / Download tags hang on it any more.
+  assert.equal(await page.locator('.gs-garden-menuwrap').count(), 0, 'no tags over the flower');
+  const barBox = await mapBar.boundingBox();
+  assert.ok(Math.abs(barBox.y + barBox.height - 844) <= 1, 'the bar stands on the bottom edge');
+  for (const name of ['New map', 'Download map: Demo Map', 'Edit map: Demo Map', 'Open map: Demo Map']) {
+    const box = await mapBar.getByRole('button', { name }).boundingBox();
+    assert.ok(box.height >= 44, `${name}: ${box.height}px tall`);
+  }
+
+  // A second map: the diamonds show both and the plus; a tap brings a map to the front.
+  await mapBar.getByRole('button', { name: 'New map' }).tap();
+  const sheet = page.locator('dialog.gs-map-sheet');
+  await sheet.waitFor();
+  await sheet.locator('input[type=text]').first().fill('Second');
+  await sheet.getByRole('button', { name: 'Create', exact: true }).tap();
+  await sheet.waitFor({ state: 'hidden' });
+  const pager = page.getByRole('navigation', { name: 'Map timeline' });
+  await page.waitForFunction(() => document.querySelectorAll('.gs-garden-pagerbtn').length === 3);
+  await page.waitForTimeout(400);
+  await pager.getByRole('button', { name: 'Demo Map' }).tap();
+  await page.waitForFunction(() => /^demo map$/i.test(document.querySelector('.gs-garden-pagerbtn.is-on')?.getAttribute('aria-label') ?? ''));
+  await page.waitForTimeout(400);
+
+  // Open map opens the centred map's month; its own bar walks the days and opens one.
+  await mapBar.getByRole('button', { name: 'Open map: Demo Map' }).tap();
+  const dayBar = page.getByRole('navigation', { name: 'Day actions' });
+  await dayBar.waitFor();
+  await page.waitForTimeout(300);
+  const date = () => page.locator('.gs-month-date').innerText();
+  const today = await date();
+  await dayBar.getByRole('button', { name: 'Previous day' }).tap();
+  await page.waitForFunction(text => document.querySelector('.gs-month-date')?.innerText !== text, today);
+
+  // The legend folds away under Key and opens over the fan.
+  const legend = page.locator('.gs-month-legend');
+  assert.equal(await legend.isVisible(), false, 'the legend starts folded');
+  await page.getByRole('button', { name: 'Key' }).tap();
+  await legend.waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Key' }).getAttribute('aria-expanded'), 'true');
+  await legend.tap();
+  await legend.waitFor({ state: 'hidden' });
+
+  // Behind the day page the month's bar steps aside for the day page's own Save.
+  await dayBar.getByRole('button', { name: 'Open petal' }).tap();
+  await page.locator('.gs-day-save').waitFor();
+  await dayBar.waitFor({ state: 'hidden' });
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('wide windows keep the flower tags and the month buttons, without a tab bar', async () => {
+  const { page, errors, close } = await openGarden();
+  await openMonth(page);
+  assert.equal(await page.locator('.gs-phone-bar').count(), 0, 'no tab bar on the desktop');
+  assert.ok(await page.locator('.gs-month-actions .gs-month-open').isVisible(), 'Open petal stays in the panel');
+  assert.ok(await page.locator('.gs-month-panel .gs-month-legend').isVisible(), 'the legend stays open');
   assert.deepEqual(errors, []);
   await close();
 });

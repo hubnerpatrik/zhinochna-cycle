@@ -20,6 +20,11 @@
 // keyboard, and stays a moment so the pointer can reach it; on a phone, which has no hover, it
 // stays on the centred flower. Beside it hangs "Download" (when the app can save files): any map
 // downloads straight from its flower, as from its card in classic My Maps, without opening it.
+//
+// On a phone (2026-12-30) the flower stays clear: the centred map's actions (New map, Download,
+// Edit, Open map) sit in the ink tab bar on the bottom edge (phone-bar.js), as the chart's tools
+// and the day page's Save do, and a row of diamonds above it shows which map of how many is in
+// front (a tap brings that map forward; a swipe still walks them).
 
 import { getLocale, t } from '../../i18n.js';
 import { escapeHtml } from '../../views/view-utils.js';
@@ -35,9 +40,13 @@ import { createCounterPlate, createSkewTag } from './atl.js';
 import { createUnderline } from './underline.js';
 import { createGerbera } from './gerbera.js';
 import { gardenIcon } from './icons.js';
+import { createPhoneBar } from './phone-bar.js';
+import { PHONE_BAR_HEIGHT } from './geometry.js';
 
 /** Side of the fixed head box in px; must match `.gs-garden-headbox` in styles/spring/garden.css. */
 const HEAD_BOX = 400;
+/** px of the phone's row of map diamonds above the tab bar; matches `.gs-garden-pager`. */
+const PAGER_HEIGHT = 40;
 /** ms after the caption starts moving in until the map name has landed and its swathe paints in. */
 const NAME_LANDS = 220;
 /** motion's default tween ease for properties without an explicit one. */
@@ -237,6 +246,8 @@ export function createGardenScene(ctx, initialProps) {
   let caption = null; // { key, el, brush, span, ... }
   let rail = null;
   let plate = null;
+  let phoneBar = null; // the phone's tab bar (createPhoneBar)
+  let pager = null; // { el, buttons } the phone's map diamonds
 
   function holdMenu(key) {
     clearTimeout(menuHideTimer);
@@ -975,6 +986,74 @@ export function createGardenScene(ctx, initialProps) {
     }
   }
 
+  // ── phone tab bar and map diamonds ──
+  function updatePhoneBar(r, focused) {
+    if (!r.compact || !focused) {
+      if (phoneBar) { phoneBar.el.remove(); phoneBar = null; }
+      return;
+    }
+    if (!phoneBar) {
+      const items = [
+        { key: 'add', icon: 'plus', text: t('New map'), popup: 'dialog', onClick: () => props.onAdd?.() },
+        ...(props.onDownloadMap ? [{ key: 'download', icon: 'download', text: t('Download'), popup: 'dialog', onClick: () => props.onDownloadMap?.(props.focusKey) }] : []),
+        { key: 'edit', icon: 'pencil', text: t('Edit'), popup: 'dialog', onClick: () => props.onEditMap?.(props.focusKey) },
+        { key: 'open', icon: 'petal', text: t('Open map'), primary: true, className: 'gs-garden-baropen', onClick: () => openFocused() },
+      ];
+      phoneBar = createPhoneBar({ label: t('Map actions'), items });
+      root.append(phoneBar.el);
+    }
+    const isAdd = Boolean(focused.isAdd);
+    phoneBar.setDisabled('download', isAdd);
+    phoneBar.setDisabled('edit', isAdd);
+    phoneBar.setText('open', isAdd ? t('Create map') : t('Open map'));
+    const name = flowerName(focused);
+    phoneBar.buttons.get('download')?.setAttribute('aria-label', `${t('Download map')}: ${name}`);
+    phoneBar.buttons.get('edit')?.setAttribute('aria-label', `${t('Edit map')}: ${name}`);
+    phoneBar.buttons.get('open')?.setAttribute('aria-label', isAdd ? t('Create map') : `${t('Open map')}: ${name}`);
+    phoneBar.setHidden(Boolean(props.dimmed));
+  }
+
+  /** The bar's Open: the centred map opens (the plus creates one), as a tap on its flower does. */
+  function openFocused() {
+    const flower = flowers.find(f => f.key === props.focusKey) ?? flowers.find(f => f.key === props.activeMapId);
+    if (!flower) return;
+    if (flower.isAdd) props.onAdd?.();
+    else props.onOpen?.(flower.key);
+  }
+
+  function updatePager(r) {
+    if (!r.compact || flowers.length < 2) {
+      if (pager) { pager.el.remove(); pager = null; }
+      return;
+    }
+    if (!pager) {
+      const el = h('nav', 'gs-garden-pager');
+      el.setAttribute('aria-label', t('Map timeline'));
+      el.dataset.noSwipe = '';
+      root.append(el);
+      pager = { el, buttons: new Map() };
+    }
+    const keys = flowers.map(f => f.key);
+    pager.buttons.forEach((b, k) => { if (!keys.includes(k)) { b.remove(); pager.buttons.delete(k); } });
+    flowers.forEach(flower => {
+      let b = pager.buttons.get(flower.key);
+      if (!b) {
+        b = h('button', 'g-focus gs-garden-pagerbtn', [h('span', 'gs-garden-pagerdiamond')]);
+        b.type = 'button';
+        b.addEventListener('click', () => props.onFocus?.(flower.key));
+        pager.buttons.set(flower.key, b);
+      }
+      const on = flower.key === props.focusKey;
+      b.classList.toggle('is-on', on);
+      b.classList.toggle('is-add', Boolean(flower.isAdd));
+      b.classList.toggle('is-active-map', Boolean(flower.info?.isActive));
+      setAttrs(b, { 'aria-current': on ? 'true' : null, 'aria-label': flower.isAdd ? t('New map') : flowerName(flower) });
+      b.firstChild.style.background = on && !flower.isAdd ? TONE_COLORS[flower.info.hubTone].accent : '';
+      pager.el.append(b);
+    });
+    pager.el.classList.toggle('is-hidden', Boolean(props.dimmed));
+  }
+
   // ── bottom-right plate ──
   function updatePlate(r, focused, focusIndex) {
     if (r.compact || !focused) {
@@ -1138,13 +1217,18 @@ export function createGardenScene(ctx, initialProps) {
     const hoveredItem = st.hoverKey && st.hoverKey !== props.focusKey ? items.find(i => i.flower.key === st.hoverKey) : undefined;
     updateHoverCaption(r, hoveredItem && !props.dimmed ? hoveredItem : null);
     // The Edit bubble: the hovered or keyboard-held map on desktop, the centred map on a phone.
-    const bubbleKey = props.dimmed || st.entering ? null : compact ? focused?.key : menuKey;
+    const bubbleKey = props.dimmed || st.entering || compact ? null : menuKey;
     const bubbleItem = bubbleKey && bubbleKey !== ADD_MAP_KEY ? items.find(i => i.flower.key === bubbleKey) : undefined;
     updateMenuBubble(r, bubbleItem ?? null);
 
     const nameLen = focused ? Math.max(4, flowerName(focused).length) * 0.9 : 8;
     const nameSize = compact ? Math.min(50, (W * 0.76) / nameLen) : Math.min(106, (W * 0.56) / nameLen);
-    if (compact) { captionHost.style.left = '18px'; captionHost.style.right = '18px'; captionHost.style.top = `${H * 0.77}px`; }
+    if (compact) {
+      // The caption stands on the map diamonds, which stand on the tab bar.
+      const captionHeight = 30 + nameSize * 1.1 + 34;
+      captionHost.style.left = '18px'; captionHost.style.right = '18px';
+      captionHost.style.top = `${f1(Math.min(H * 0.77, H - PHONE_BAR_HEIGHT - PAGER_HEIGHT - captionHeight))}px`;
+    }
     else { captionHost.style.left = `${W * 0.316}px`; captionHost.style.right = ''; captionHost.style.top = `${H * 0.74}px`; }
     const capTarget = { opacity: props.dimmed ? 0 : 1 };
     if (!captionHost.dataset.placed) { captionHost.dataset.placed = '1'; setTo(captionHost, capTarget); changed(captionHost, 'o', props.dimmed); }
@@ -1157,6 +1241,8 @@ export function createGardenScene(ctx, initialProps) {
     updateStamps(r);
     updateRail(r, years);
     updatePlate(r, focused, focusIndex);
+    updatePhoneBar(r, focused);
+    updatePager(r);
     live.textContent = focused && !props.dimmed ? (focused.isAdd ? t('New map') : mapFlowerLabel(focused.info)) : '';
     st.firstRender = false;
   }
@@ -1228,6 +1314,8 @@ export function createGardenScene(ctx, initialProps) {
       if (hoverCap) hoverCap.el.remove();
       clearTimeout(menuHideTimer);
       if (menuBubble) menuBubble.el.remove();
+      phoneBar?.setHidden(true);
+      pager?.el.classList.add('is-hidden');
       return Promise.all(jobs).then(() => {});
     },
   };

@@ -21,7 +21,7 @@ html[data-garden-theme="dark"] .gs-stage {
 /* Paper panels keep the day's tokens. */
 html[data-garden-theme="dark"] :is(
   .gs-hud-button, .gs-hud-plate, .gs-hud-langs, .gs-month-sheet, .gs-month-panel-paper, .gs-day-paper, .gs-day-sheet, .gs-day-form, .gs-day-card,
-  .gs-select-list, .gs-time-panel, .gs-atl-plate
+  .gs-select-list, .gs-time-panel, .gs-atl-plate, .gs-month-legend.is-folded
 ) {
   --g-paper: #f6f2e9;
   --g-paper-deep: #ebe3d3;

@@ -1,0 +1,90 @@
+/* styles/spring/phone-bar.css — the garden's and the month flower's tab bar on a phone's bottom edge
+   (garden/spring/phone-bar.js). Same strip as the chart's phone dock: an ink band with a torn top
+   edge, a glyph over a short name per button, the main action in blush. Wider windows never show it. */
+
+.gs-phone-bar { display: none; }
+
+@media (max-width: 640px) {
+  .gs-phone-bar {
+    --gs-bar-ink: var(--g-snow);
+    --gs-bar-main: color-mix(in srgb, var(--g-sakura) 55%, var(--g-snow));
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    padding: 10px max(4px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+    background: url("./textures/ink.webp") 0 0 / 240px 240px, var(--g-ink);
+    color: var(--gs-bar-ink);
+    clip-path: polygon(0 7px, 22% 2px, 48% 6px, 76% 1px, 100% 5px, 100% 100%, 0 100%);
+    pointer-events: auto;
+    animation: gs-phone-bar-in 420ms cubic-bezier(.2, .8, .2, 1) backwards;
+    transition: transform 240ms cubic-bezier(.4, 0, .2, 1), opacity 240ms ease, visibility 0s;
+  }
+  .gs-phone-bar.is-hidden {
+    transform: translateY(110%); opacity: 0; visibility: hidden;
+    transition: transform 240ms cubic-bezier(.4, 0, .2, 1), opacity 240ms ease, visibility 0s linear 240ms;
+  }
+
+  .gs-phone-bar-item {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 54px;
+    margin: 0;
+    padding: 4px 2px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: var(--g-font-text);
+    font-size: clamp(0.6875rem, 3.5vw, 0.8125rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0.02em;
+    text-align: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* The press: a sheared rose slab behind the glyph and name, like the chart's tools. */
+  .gs-phone-bar-item::before {
+    content: "";
+    position: absolute;
+    inset: 2px 6px;
+    z-index: -1;
+    transform: skewX(-12deg) scaleX(0.9);
+    opacity: 0;
+    background: color-mix(in srgb, var(--g-sakura) 45%, transparent);
+    transition: opacity 120ms ease, transform 120ms ease;
+  }
+  .gs-phone-bar-item:active:enabled::before { opacity: 1; transform: skewX(-12deg) scaleX(1); }
+  .gs-phone-bar-item:disabled { opacity: 0.35; cursor: default; }
+  .gs-phone-bar-item.is-primary { color: var(--gs-bar-main); }
+  .gs-phone-bar-item.is-primary .gs-phone-bar-name { border-bottom: 2px solid currentColor; padding-bottom: 1px; }
+  .gs-phone-bar-item.is-on { color: var(--gs-bar-main); }
+  .gs-phone-bar-icon { display: block; width: 24px; height: 24px; }
+  .gs-phone-bar-name { display: block; max-width: 100%; overflow-wrap: anywhere; }
+  .gs-phone-bar-item.g-focus:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; box-shadow: none; }
+}
+
+/* Dark mode keeps the strip black with light words (the token swap would make it a pale band). */
+html[data-garden-theme="dark"] .gs-phone-bar {
+  --gs-bar-ink: var(--g-ink);
+  --gs-bar-main: color-mix(in srgb, var(--g-sakura) 60%, var(--g-ink));
+  background: url("./textures/ink.webp") 0 0 / 240px 240px, #0a090d;
+}
+
+@keyframes gs-phone-bar-in {
+  from { opacity: 0; transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-phone-bar { animation-duration: 1ms; transition-duration: 1ms; }
+}

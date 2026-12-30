@@ -94,15 +94,15 @@
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-family: var(--g-font-display); font-size: 22px; line-height: 1.1; color: var(--g-ink);
 }
-.gs-month-rename {
+:is(.gs-month-rename, .gs-month-keytoggle) {
   flex: none; min-height: 32px; padding: 0 2px; color: var(--g-ink-soft);
   font-family: var(--g-font-text); font-size: 13px; font-weight: 700; letter-spacing: 0.02em;
 }
-.gs-month-rename > span { border-bottom: 1px solid color-mix(in srgb, var(--g-ink) 40%, transparent); transition: border-color 160ms ease-out, color 160ms ease-out; }
-@media (hover: hover) { .gs-month-rename:hover > span { color: var(--g-ink); border-bottom-color: var(--g-crimson); } }
+:is(.gs-month-rename, .gs-month-keytoggle) > span { border-bottom: 1px solid color-mix(in srgb, var(--g-ink) 40%, transparent); transition: border-color 160ms ease-out, color 160ms ease-out; }
+@media (hover: hover) { :is(.gs-month-rename, .gs-month-keytoggle):hover > span { color: var(--g-ink); border-bottom-color: var(--g-crimson); } }
 .gs-month-panel.is-compact .gs-month-map { margin-bottom: 2px; }
 .gs-month-panel.is-compact .gs-month-map-name { font-size: 17px; }
-.gs-month-panel.is-compact .gs-month-rename { min-height: 28px; }
+.gs-month-panel.is-compact :is(.gs-month-rename, .gs-month-keytoggle) { min-height: 28px; }
 
 /* Above the date block, whose big numerals overhang it, so the Graph tag stays clickable. */
 .gs-month-header { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; }
@@ -194,18 +194,15 @@
 
 /* Actions. */
 .gs-month-actions { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 28px; }
-.gs-month-panel.is-compact .gs-month-actions { margin-top: 12px; }
 .gs-month-open {
   position: relative; display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center;
   min-height: 56px; padding: 0 32px; transition: transform 150ms cubic-bezier(.4, 0, .2, 1), translate 150ms cubic-bezier(.4, 0, .2, 1);
 }
-.gs-month-panel.is-compact .gs-month-open { min-height: 48px; padding: 0 20px; }
 .gs-month-open:enabled:hover { translate: 0 -2px; }
 .gs-month-open:enabled:active { translate: 0 1px; }
 .gs-month-open-label {
   position: relative; font-family: var(--g-font-text); font-weight: 700; letter-spacing: 0.02em; font-size: 20px;
 }
-.gs-month-panel.is-compact .gs-month-open-label { font-size: 17px; }
 .gs-month-open-dashed { position: absolute; inset: 4px; border: 1px dashed color-mix(in srgb, var(--g-ink) 50%, transparent); }
 .gs-month-open-brush { left: -4px; top: -4%; height: 108%; width: calc(100% + 8px); }
 .gs-month-actions-divider {
@@ -231,30 +228,19 @@
   border-top: 1px solid color-mix(in srgb, var(--g-ink) 30%, transparent); font-family: var(--g-font-text);
   color: var(--g-ink-soft); column-gap: 20px; row-gap: 8px; padding-top: 14px; font-size: 14px; line-height: 1.3;
 }
-.gs-month-panel.is-compact .gs-month-legend { column-gap: 12px; row-gap: 4px; padding-top: 8px; font-size: 12px; }
 .gs-month-legend-item { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-.gs-month-panel.is-compact .gs-month-legend-item { gap: 5px; }
 .gs-month-legend .gs-month-glyph { width: 15px; height: 15px; }
-.gs-month-panel.is-compact .gs-month-legend .gs-month-glyph { width: 13px; height: 13px; }
 
-/* The narrowest phones: the day steps keep only their arrows (their names stay as aria-labels). */
+/* The narrowest phones. */
 @media (max-width: 359px) {
-  .gs-month-panel.is-compact .gs-month-step-label { display: none; }
-  /* Both arrows stay on the line of Open petal (Ukrainian sent "Next" alone to a second line);
-     a long name wraps inside the button instead. */
-  .gs-month-panel.is-compact .gs-month-actions { flex-wrap: nowrap; }
-  .gs-month-panel.is-compact .gs-month-open { flex: 0 1 auto; min-width: 0; padding: 0 14px; }
-  .gs-month-panel.is-compact .gs-month-open-label { white-space: normal; text-align: center; line-height: 1.15; }
   /* The panel's height is fixed by the flower below it: the records keep the earlier, tighter sizes
-     so at least two rows show above Open petal. */
+     so at least two rows show above the fan. */
   .gs-month-row.is-compact { min-height: 26px; grid-template-columns: 16px 88px 1fr; }
   .gs-month-row.is-compact .gs-month-row-label { font-size: 12px; }
   .gs-month-row.is-compact .gs-month-row-text { font-size: 15px; }
   .gs-month-inkbar.is-compact .gs-month-inkbar-label { font-size: 14px; }
   .gs-month-note.is-compact { font-size: 15px; }
   .gs-month-panel.is-compact .gs-month-weekday { font-size: 13px; }
-  .gs-month-panel.is-compact .gs-month-open-label { font-size: 15px; }
-  .gs-month-panel.is-compact .gs-month-legend { font-size: 11px; }
 }
 
 /* The dial rings behind the flower keep turning, very slowly (one turn in four minutes, as on the
@@ -265,17 +251,34 @@
 /* Behind the day page the rings are all but hidden, yet each turn step redraws every layer of the
    stage (day page idle: 12 fps -> 60 in the 2026-12-27 audit). They hold still outside the month. */
 .gs-stage:not([data-scene="month"]) .gs-month-compass > .gs-atl-compass { animation-play-state: paused; }
-/* Short phones (under 700 px high, e.g. 320 × 640, iPhone SE): a tighter panel, so Open petal,
-   Previous and Next stay above the fan (geometry.js sinks the fan to the same end). */
+/* Short phones (under 700 px high, e.g. 320 × 640, iPhone SE): a tighter panel, so the records
+   stay above the fan (geometry.js sinks the fan to the same end). */
 @media (max-height: 699px) {
   .gs-month-date.is-compact { margin-top: 6px; }
   .gs-month-panel.is-compact .gs-month-scroller { margin-top: 4px; }
   .gs-month-row.is-compact { min-height: 26px; }
   .gs-month-inkbar.is-compact.is-gap-s { margin-top: 4px; }
-  .gs-month-panel.is-compact .gs-month-actions { margin-top: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .gs-month-compass > .gs-atl-compass { animation: none; }
 }
 @keyframes gs-month-turn { to { transform: rotate(360deg); } }
+
+/* ── Phones (2026-12-30): Previous / Open petal / Next live in the tab bar on the bottom edge
+   (phone-bar.js); the legend folds away under "Key" and hangs over the fan when asked for. ── */
+.gs-month-panel.is-compact .gs-month-map { align-items: center; }
+.gs-month-keytoggle { margin-left: auto; }
+.gs-month-keytoggle[aria-expanded="true"] > span { color: var(--g-ink); border-bottom-color: var(--g-crimson); }
+.gs-month-legend.is-folded {
+  position: absolute; top: calc(100% + 4px); left: 12px; right: 12px; z-index: 6;
+  margin: 0; padding: 10px 14px; border-top: 0; row-gap: 6px; column-gap: 14px; font-size: 13px;
+  background: url("./textures/sheet.webp") center / 360px auto, var(--g-snow); color: var(--g-ink-soft);
+  box-shadow: 4px 4px 0 var(--g-ink);
+  pointer-events: auto; cursor: pointer;
+  opacity: 0; transform: translateY(-8px); visibility: hidden;
+  transition: opacity 180ms ease, transform 220ms cubic-bezier(.2, .8, .2, 1), visibility 0s linear 220ms;
+}
+.gs-month-legend.is-folded.is-open { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
+.gs-month-legend.is-folded .gs-month-glyph { width: 14px; height: 14px; }
+@media (prefers-reduced-motion: reduce) { .gs-month-legend.is-folded { transition-duration: 1ms; } }

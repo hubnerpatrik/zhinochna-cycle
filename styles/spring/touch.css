@@ -22,8 +22,8 @@
   .look-switch.gs-hud-classic { min-height: 44px; min-width: 44px; }
   .gs-day-caps--icon { min-width: 44px; min-height: 44px; }
   /* Small tags in the month header keep their look; an invisible margin takes the finger. */
-  .gs-month-rename, .gs-month-chart { position: relative; }
-  .gs-month-rename::after, .gs-month-chart::after { content: ""; position: absolute; inset: -8px -6px; }
+  .gs-month-rename, .gs-month-keytoggle, .gs-month-chart { position: relative; }
+  .gs-month-rename::after, .gs-month-keytoggle::after, .gs-month-chart::after { content: ""; position: absolute; inset: -8px -6px; }
 }
 
 /* ── bottom sheets (phones) ─────────────────────────────────────────────────────────────── */
