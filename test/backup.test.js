@@ -328,3 +328,38 @@ test("backup filenames use the local calendar date", () => {
     else process.env.TZ = originalTimeZone;
   }
 });
+
+test("a map exported from the same person's account comes back as their own map", async () => {
+  const { buildCycleHistory } = await import("../cycle-summary.js");
+  const { store: author, map } = populatedStore();
+  // Every day of August is recorded, so the cycle history has no gaps.
+  for (let day = 1; day <= 31; day++) {
+    const key = `2026-08-${String(day).padStart(2, "0")}`;
+    author.entries[key] = { ...author.entries[key], bleeding: day === 1 || day === 29 ? "menstruation" : "none" };
+  }
+  author.save();
+  const backup = author.createMapBackup(map.id);
+
+  // The same person on a new account or device: their own map joins their cycle history.
+  const owner = new Store(new LocalStorageAdapter(new MemoryStorage()));
+  owner.saveProfile({ name: "Ada" });
+  const mine = owner.importMapBackup(backup);
+  assert.equal(mine.profileSnapshotLocked, false);
+  assert.equal(owner.updateMapSettings(mine.id, { usualMeasurementTime: "07:00" }), true);
+  const current = owner.createMap("Next cycle");
+  for (let day = 1; day <= 26; day++) owner.entries[`2026-09-${String(day).padStart(2, "0")}`] = { bleeding: day === 26 ? "menstruation" : "none" };
+  owner.save();
+  assert.deepEqual(buildCycleHistory(owner.getPersistentState().maps, current.id).map(cycle => cycle.length), [28, 28]);
+
+  // Someone else keeps it read-only, and a map that was already someone else's stays theirs.
+  const friend = new Store(new LocalStorageAdapter(new MemoryStorage()));
+  friend.saveProfile({ name: "Bea" });
+  assert.equal(friend.importMapBackup(backup).profileSnapshotLocked, true);
+  const parsed = JSON.parse(backup);
+  const lockedSource = { ...parsed.data.maps[map.id], profileSnapshotLocked: true };
+  const alreadyShared = JSON.stringify({ ...parsed, data: { ...parsed.data, maps: { [map.id]: lockedSource }, activeMapId: null } });
+  assert.equal(owner.importMapBackup(alreadyShared).profileSnapshotLocked, true);
+  const nameless = new Store(new LocalStorageAdapter(new MemoryStorage()));
+  nameless.saveProfile({ name: "" });
+  assert.equal(nameless.importMapBackup(backup).profileSnapshotLocked, true, "no name, no match");
+});

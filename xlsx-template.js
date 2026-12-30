@@ -29,7 +29,7 @@ export function addObservationSheets(files, map, backup, { cycleHistory = null }
     let data = row(1, cell(map.name || t('Untitled map'), 0, 1, 2), 26);
     data += row(2, cell(`${page.dates[0] || ''} – ${page.dates.at(-1) || ''}`, 0, 2, 2), 22);
     data += row(3, cell(t('Date'), 0, 3) + dayCells(3, date => date?.slice(5) || ''), 30);
-    data += row(4, cell(t('Cycle day'), 0, 4) + dayCells(4, (date, i) => date ? page.offset + i + 1 : ''));
+    data += row(4, cell(t('Cycle day'), 0, 4) + dayCells(4, (date, i) => date && page.cycle ? page.offset + i + 1 : ''));
     for (let r = 5; r < 25; r++) data += row(r, '', 14);
     data += row(25, cell(t('Temperature'), 0, 25) + dayCells(25, date => map.entries[date]?.temp ?? '', 3));
     TEMPLATE_ROWS.forEach(([label, , value], i) => {

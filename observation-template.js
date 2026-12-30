@@ -7,7 +7,7 @@ import { CERVIX_FIRMNESS_CODES } from './ui/observation-labels.js';
 export const TEMPLATE_DAYS = 43;
 export function templatePages(map) {
   const keys = Object.keys(map.entries || {}).sort();
-  if (!keys.length) return [{ dates: [], start: null, offset: 0 }];
+  if (!keys.length) return [{ dates: [], start: null, offset: 0, cycle: false }];
   const starts = cycleStarts(map.entries);
   const boundaries = [...new Set([keys[0], ...starts])].sort();
   const pages = [];
@@ -16,7 +16,8 @@ export function templatePages(map) {
     const end = index + 1 < boundaries.length ? Date.parse(boundaries[index + 1] + 'T00:00:00Z') - MILLISECONDS_PER_DAY : Date.parse(keys.at(-1) + 'T00:00:00Z');
     for (let time = first; time <= end; time += TEMPLATE_DAYS * MILLISECONDS_PER_DAY) {
       const dates = Array.from({ length: Math.min(TEMPLATE_DAYS, (end - time) / MILLISECONDS_PER_DAY + 1) }, (_, day) => new Date(time + day * MILLISECONDS_PER_DAY).toISOString().slice(0, 10));
-      pages.push({ dates, start, offset: (time - first) / MILLISECONDS_PER_DAY });
+      // `cycle`: the sheet belongs to a recorded cycle; the days before the first period have no cycle day.
+      pages.push({ dates, start, offset: (time - first) / MILLISECONDS_PER_DAY, cycle: starts.includes(start) });
       if (pages.length > 1000) throw new Error('Map is too long to export.');
     }
   });
