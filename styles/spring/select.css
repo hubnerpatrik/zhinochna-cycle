@@ -32,6 +32,8 @@
 }
 
 .gs-select-list[hidden] { display: none; }
+/* Fading out after a pick: the next click goes to whatever is under it. */
+.gs-select-list.is-closing { pointer-events: none; }
 .gs-select-option {
   position: relative; isolation: isolate;
   display: flex; align-items: center; min-height: 2.5rem; padding: 0 0.75rem 0 1.625rem; cursor: pointer; user-select: none;
