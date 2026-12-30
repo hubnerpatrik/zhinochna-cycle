@@ -5,7 +5,7 @@
 // one being read (currentSection) and dots the ones that hold an observation (filledSections).
 
 export const DAY_SECTIONS = Object.freeze([
-  { numeral: 'I', title: 'Temperature', fields: ['temp', 'measurementTime', 'tempFactors', 'tempFactorsOther'] },
+  { numeral: 'I', title: 'Temperature', fields: ['temp', 'timeDifferent', 'tempFactors', 'tempFactorsOther'] },
   { numeral: 'II', title: 'Period', fields: ['bleedingIntensity', 'sediment'] },
   { numeral: 'III', title: 'Mucus', fields: ['sensation', 'stretch', 'visible', 'consistency', 'color', 'colorOther'] },
   { numeral: 'IV', title: 'Cervix', fields: ['cervixFirmness', 'cervixOpenness', 'cervixHeight'] },

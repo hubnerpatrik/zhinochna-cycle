@@ -148,6 +148,25 @@ function createSwitchRow(env, { label, field, seed }) {
   };
 }
 
+/** The measurement time picker with the shift against the map's usual time (classic hint). */
+function createTimeField(env) {
+  const row = createRow(env, 2);
+  const id = nextId('gs-day-time');
+  const time = createTimePicker({ id, label: t('Measurement time'), onChange: value => env.set('measurementTime', value) });
+  const hint = h('p', 'gs-day-hint', { 'aria-live': 'polite' });
+  row.add(h('label', labelClass(env.compact), { for: id }, t('Measurement time')), time.el, hint);
+  return {
+    row,
+    sync(draft) {
+      time.set(draft.measurementTime);
+      const adjustment = draft.measurementTime ? getTimeAdjustment(draft.measurementTime, env.usualTime?.()) : 0;
+      const text = adjustment ? t(`≈ ${adjustment > 0 ? '+' : ''}${adjustment.toFixed(2)} °C vs usual time`) : '';
+      if (hint.textContent !== text) hint.textContent = text;
+      hint.hidden = !text;
+    },
+  };
+}
+
 /** A labelled single-line text field (the "Other …" follow-ups). */
 function createTextField(env, { label, field, seed }) {
   const row = createRow(env, seed);
@@ -258,25 +277,11 @@ export function createDayForm(env) {
     },
   });
 
-  const timeRow = createRow(env, 1);
-  const timeId = nextId('gs-day-time');
-  const timeHintId = nextId('gs-day-time-hint');
-  const time = createTimePicker({ id: timeId, label: t('Measurement time'), onChange: value => env.set('measurementTime', value) });
-  // Like the classic editor: how far the reading shifts against the map's usual measurement time.
-  const timeHint = h('p', 'gs-day-hint', { id: timeHintId, 'aria-live': 'polite' });
-  timeRow.add(h('label', labelClass(env.compact), { for: timeId }, t('Measurement time')), time.el, timeHint);
-  s1.el.append(timeRow.el);
-  s1.rows.push(timeRow.el);
-  synced.push({
-    sync(draft) {
-      time.set(draft.measurementTime);
-      const adjustment = draft.measurementTime ? getTimeAdjustment(draft.measurementTime, env.usualTime?.()) : 0;
-      const text = adjustment ? t(`≈ ${adjustment > 0 ? '+' : ''}${adjustment.toFixed(2)} °C vs usual time`) : '';
-      if (timeHint.textContent !== text) timeHint.textContent = text;
-      timeHint.hidden = !text;
-    },
-  });
-
+  // Like the classic editor: the map's usual measurement time applies unless "Different
+  // measurement time" is switched on; only then the time picker slides in under the switch.
+  const timeSwitch = createSwitchRow(env, { label: 'Different measurement time', field: 'timeDifferent', seed: 1 });
+  addStatic(s1, timeSwitch);
+  const timeControl = createTimeField(env);
   addStatic(s1, createSelectRow(env, { label: 'Influence factors', field: 'tempFactors', options: FACTORS, seed: 2, none: FACTOR_NONE }));
   const factorOther = createTextField(env, { label: 'Other influence factor', field: 'tempFactorsOther', seed: 3 });
   sections.push(s1);
@@ -332,17 +337,19 @@ export function createDayForm(env) {
 
   /* Conditional follow-up rows: mounted at the end of their section, sliding in when they appear. */
   const conditional = [
+    { control: timeControl, section: s1, after: timeSwitch.row.el, when: d => d.timeDifferent },
     { control: factorOther, section: s1, when: d => d.tempFactors === 'other' },
     { control: colorOther, section: s3, when: d => d.color === 'other' },
   ];
 
   function sync(draft) {
     synced.forEach(c => c.sync(draft));
-    conditional.forEach(({ control, section, when }) => {
+    conditional.forEach(({ control, section, after, when }) => {
       const show = when(draft);
       const mounted = control.row.el.isConnected;
       if (show && !mounted) {
-        section.el.append(control.row.el);
+        if (after) after.after(control.row.el);
+        else section.el.append(control.row.el);
         slideIn(control.row.el);
       } else if (!show && mounted) {
         control.row.el.remove();
