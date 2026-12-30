@@ -221,6 +221,8 @@ html:not([data-garden-theme="dark"]) .gs-hud-group .gs-hud-theme { border-color:
   transition: color 120ms ease-out;
 }
 .gs-settings-item:has(> .gs-ul.is-on) { color: var(--gs-sheet-bg); }
+/* A small gap opens each group of rows (data · look and feel · help and the app). */
+.gs-settings-item--group { margin-top: 14px; }
 .gs-settings-item .gs-hud-icon { width: 18px; height: 18px; flex: none; }
 .gs-settings-ul { left: -6px; right: -10px; top: -4px; bottom: -4px; z-index: -1; }
 .gs-settings-ul.gs-ul { --ul-line-y: calc(50% + 0.62em); --ul-line-left: 10px; --ul-line-over: 0px; --ul-shine-w: 74%; }

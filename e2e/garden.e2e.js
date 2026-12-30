@@ -14,9 +14,9 @@ let harness;
 before(async () => { harness = await startHarness(); });
 after(async () => { await harness?.close(); });
 
-/** A fresh demo account in the new look, English, tips off, reduced motion (faster, same flows). */
-async function openGarden({ width = 1440, height = 900, touch = false, theme } = {}) {
-  const context = await harness.browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', acceptDownloads: true, hasTouch: touch, isMobile: touch });
+/** A fresh demo account in the new look, English, tips off, reduced motion (faster, same flows) unless motion is asked for. */
+async function openGarden({ width = 1440, height = 900, touch = false, theme, motion = false } = {}) {
+  const context = await harness.browser.newContext({ viewport: { width, height }, reducedMotion: motion ? 'no-preference' : 'reduce', acceptDownloads: true, hasTouch: touch, isMobile: touch });
   await context.addInitScript(() => {
     if (sessionStorage.getItem('e2e-seeded')) return;
     sessionStorage.setItem('e2e-seeded', '1');
@@ -64,6 +64,29 @@ async function saveTemperature(page, value) {
   await page.locator('.gs-day-save').click();
   await page.getByText('Day saved').first().waitFor();
 }
+
+test('a different measurement time is saved only while its switch is on, as in classic', async () => {
+  const { page, errors, close } = await openGarden();
+  const key = await todayKey(page);
+  await openTodayPage(page);
+  const timeField = page.locator('.gs-time-text');
+  const timeSwitch = page.getByRole('switch', { name: 'Different measurement time' });
+  // The demo day may already have a time: start from the switch off.
+  await timeSwitch.uncheck();
+  assert.equal(await timeField.count(), 0, 'the time field is hidden while the switch is off');
+  await timeSwitch.check();
+  await timeField.fill('6:30');
+  await timeField.press('Enter');
+  await saveTemperature(page, '36.70');
+  assert.equal((await storedDay(page, key))?.measurementTime, '06:30');
+
+  await timeSwitch.uncheck();
+  await page.locator('.gs-day-save').click();
+  await page.getByText('Day saved').first().waitFor();
+  assert.equal((await storedDay(page, key))?.measurementTime, undefined);
+  assert.deepEqual(errors, []);
+  await close();
+});
 
 test('a day saved in the garden is stored and still there after a reload', async () => {
   const { page, errors, close } = await openGarden();
@@ -181,6 +204,19 @@ test('a map downloaded as JSON imports back as a new map, each from its own shee
   const added = (await storedMaps(page))[after.find(key => !before.includes(key))];
   const original = (await storedMaps(page))[before[0]];
   assert.deepEqual(Object.keys(added.entries).sort(), Object.keys(original.entries).sort());
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('Settings lists its rows in groups: data, look and feel, then help and the app', async () => {
+  const { page, errors, close } = await openGarden();
+  await page.locator('.gs-hud-button', { hasText: 'Settings' }).click();
+  const rows = page.locator('dialog.gs-settings .gs-settings-item:not([hidden])');
+  await rows.first().waitFor();
+  const labels = (await rows.allInnerTexts()).map(text => text.trim());
+  assert.deepEqual(labels, ['Import a map', 'Light mode', 'Pause garden motion', 'Show tips', "What's new", 'Changelog']);
+  const groupStarts = await page.locator('dialog.gs-settings .gs-settings-item--group:not([hidden])').allInnerTexts();
+  assert.deepEqual(groupStarts.map(text => text.trim()), ['Light mode', 'Show tips']);
   assert.deepEqual(errors, []);
   await close();
 });
@@ -534,6 +570,56 @@ test('on a phone a swipe walks the days, a vertical drag still scrolls, and a sh
   await page.waitForFunction(() => !document.querySelector('dialog.gs-settings').open);
   assert.deepEqual(errors, []);
   await close();
+});
+
+test('a flower opening into its month never swings petals through the hidden half, and its stem waits for the head', async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844, touch: true }]) {
+    const { page, errors, close } = await openGarden({ ...viewport, motion: true });
+    await page.getByRole('button', { name: 'Enter the garden' }).click();
+    await page.locator('.gs-garden-hit').first().waitFor();
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => {
+      // Samples every frame of the opening: each petal's on-screen angle (its own turn plus the
+      // rotator's) and whether the stem shows while the flower is still flying in.
+      window.__opening = { worst: 0, stemEarly: false, frames: 0 };
+      const angleOf = el => {
+        const m = new DOMMatrix(getComputedStyle(el).transform);
+        return Math.atan2(m.b, m.a) * 180 / Math.PI;
+      };
+      const t0 = performance.now();
+      const loop = () => {
+        const month = document.querySelector('.gs-month');
+        const rotator = month?.querySelector('.gs-month-turn');
+        if (month && rotator) {
+          const o = window.__opening;
+          o.frames += 1;
+          // The rotator turns through the CSS rotate property, the petals through transform.
+          const turn = angleOf(rotator) + (parseFloat(getComputedStyle(rotator).rotate) || 0);
+          const settledTurn = innerWidth <= 640 ? 90 : 0;
+          for (const anchor of month.querySelectorAll('[data-petal-anchor]')) {
+            const g = anchor.parentNode.parentNode;
+            // Angle measured from the fan's middle (-90° before the layout turn): the open half is ±90°.
+            let a = angleOf(g) + turn - settledTurn + 90;
+            a = ((a + 540) % 360) - 180;
+            o.worst = Math.max(o.worst, Math.abs(a));
+          }
+          const flying = month.querySelector('.gs-month-flight')?.getAnimations().some(x => x.playState === 'running');
+          const stem = month.querySelector('.gs-month-stem');
+          if (flying && stem && Number(getComputedStyle(stem).opacity) > 0.05) o.stemEarly = true;
+        }
+        if (performance.now() - t0 < 2500) requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    });
+    await page.locator('.gs-garden-hit').first().click();
+    await page.waitForTimeout(2700);
+    const o = await page.evaluate(() => window.__opening);
+    assert.ok(o.frames > 10, `sampled ${o.frames} frames`);
+    assert.ok(o.worst <= 95, `${viewport.width} px: a petal swung ${o.worst.toFixed(0)}° from the fan's middle`);
+    assert.equal(o.stemEarly, false, `${viewport.width} px: the stem showed while the head was still flying in`);
+    assert.deepEqual(errors, []);
+    await close();
+  }
 });
 
 test('a window opened from a menu goes back to that menu; a click outside closes them all', async () => {
