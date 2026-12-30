@@ -211,3 +211,14 @@ test("Excel writes the observation card's codes, so no two influence factors sha
     }
   } finally { setLanguage('en'); }
 });
+
+test('days before the first recorded period get no cycle day number in Excel', () => {
+  const midCycle = { id: 'mid', name: 'Mid', entries: {
+    '2026-03-01': { temp: 36.4 }, '2026-03-02': { temp: 36.5 }, '2026-03-03': { bleeding: 'menstruation' }, '2026-03-04': { bleeding: 'menstruation' },
+  } };
+  const parts = storedZipParts(mapXlsx(midCycle));
+  const row4 = name => [...parts.get(name).match(/<row r="4"[^>]*>(.*?)<\/row>/)[1].matchAll(/<c r="([A-Z]+)4"[^>]*>(?:<v>([^<]*)<\/v>|<is><t>([^<]*)<\/t><\/is>)/g)]
+    .slice(1, 3).map(match => match[2] ?? match[3]);
+  assert.deepEqual(row4('xl/worksheets/sheet2.xml'), ['', ''], 'the sheet before the first period');
+  assert.deepEqual(row4('xl/worksheets/sheet3.xml'), ['1', '2'], 'the first cycle counts from its first period day');
+});

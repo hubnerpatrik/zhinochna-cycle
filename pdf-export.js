@@ -23,6 +23,8 @@ const CHART_TOP = 102;
 const CHART_BOTTOM = 423;
 const FERTILE_ROW_Y = 834.3;
 const OTHER_TIME_STRIP = 30;
+// Baselines of the card's printed cycle-day rows.
+const CYCLE_DAY_ROWS = [100, 479, 716, 839];
 
 export async function mapPdf(map, backup = serializeMapBackup(map), { cycleHistory = null } = {}) {
   const image = new Image();
@@ -68,11 +70,18 @@ export async function mapPdf(map, backup = serializeMapBackup(map), { cycleHisto
       [manual.firstMucus, 474.5, 0], [manual.qualityMucus, 474.5, 1], [manual.qualityDays, 474.5, 2], [manual.mucusPeak, 474.5, 3],
       [summary.bbtRise, 658.5, 0], [summary.mucusPlus4, 658.5, 1], [summary.cervixPlus4, 658.5, 2], [summary.bbtPhase, 593.5, 3], [summary.mucusPhase, 658.5, 3],
     ]) write(value, x, 913.6 + row * 13, { max: 38 });
+    // Days before the first recorded period have no cycle day: the printed numbers are covered.
+    if (!page.cycle && page.dates.length) {
+      ctx.fillStyle = '#fff';
+      for (let index = 0; index < GRID_DAYS; index++) {
+        for (const y of CYCLE_DAY_ROWS) ctx.fillRect(GRID_LEFT + index * step + .6, y - 8, step - 1.2, 9);
+      }
+    }
     const days = page.dates.map((date, index) => ({ date, index, e: exportDay(model, map.entries, date), x: GRID_LEFT + (index + .5) * step }));
     for (const { date, index, e, x } of days) {
       vertical(formDate(date), x + 2.3, 87.5, { size: 6.5, bold: false, max: 22 });
       // Continuation sheets retain the actual cycle day, including days >43.
-      if (page.offset) for (const y of [100, 479, 716, 839]) {
+      if (page.offset && page.cycle) for (const y of CYCLE_DAY_ROWS) {
         ctx.fillStyle = '#fff'; ctx.fillRect(GRID_LEFT + index * step + .6, y - 8, step - 1.2, 9);
         write(page.offset + index + 1, x, y, { size: 6, color: PRINT_INK });
       }
