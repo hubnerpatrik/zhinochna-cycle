@@ -509,9 +509,9 @@
   opacity: 0.5;
 }
 
-/* Tool icons and the row break are only for the tight phone dock (see fitDock in chart-scene.js). */
-.gs-chart-host .dc-tool .interface-duotone,
-.gs-chart-host .dc-dock-break { display: none; }
+/* The icons and short names are only for the phone's tab bar (see the phone rules below). */
+.gs-chart-host .dc-dock :is(.dc-tool, .dc-save) .interface-duotone,
+.gs-chart-host .dc-tool-short { display: none; }
 
 .gs-chart-host .dc-zoom {
   display: inline-flex;
@@ -663,6 +663,10 @@
   from { opacity: 0; transform: translate(-50%, 24px); }
 }
 
+@keyframes dc-dock-bar {
+  from { opacity: 0; transform: translateY(100%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gs-chart-host .dc-scene.is-entering :is(.dc-stg, .dc-line-group, .dc-points, .dc-dock),
   .gs-chart-host .dc-sheet.is-zooming .dc-sheet-body {
@@ -674,33 +678,102 @@
   .gs-chart-host .dc-scene:not([hidden]) { --dc-grid: color-mix(in srgb, var(--d-ink) 30%, transparent); --dc-grid-major: var(--d-ink); }
 }
 
-/* ─── a phone or a narrow window: one column, the dock wraps above the home bar ─── */
+/* ─── a phone or a narrow window: one column, the dock is a tab bar on the bottom edge ─── */
+.gs-chart-host .dc-chart-zoom { display: none; }
+
 @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
-  .gs-chart-host .dc-page { padding: 76px 14px 150px 14px; }
+  .gs-chart-host .dc-page { padding: 76px 14px calc(100px + env(safe-area-inset-bottom)) 14px; }
   .gs-chart-host .dc-head { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-right: 0; gap: 14px; }
   .gs-chart-host .dc-title { font-size: clamp(1.75rem, 9vw, 2.5rem); white-space: normal; overflow-wrap: anywhere; }
   .gs-chart-host .dc-readout-date { font-size: 1.375rem; }
-  .gs-chart-host .dc-chart { margin-left: 0; }
+  .gs-chart-host .dc-chart { position: relative; margin-left: 0; }
+  /* Room above the plot for the zoom on its corner. */
+  .gs-chart-host .dc-scene .dc-chart { margin-top: 34px; }
   .gs-chart-host .dc-foot { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .gs-chart-host .dc-dock button { min-height: 32px; padding: 2px 6px; font-size: 0.875rem; }
-  .gs-chart-host .dc-zoom { margin-left: 4px; padding-left: 8px; }
-  .gs-chart-host .dc-dock-dot { display: none; }
-  .gs-chart-host .dc-dock { bottom: calc(12px + env(safe-area-inset-bottom)); flex-wrap: wrap; justify-content: center; width: calc(100vw - 20px); max-width: none; gap: 0 2px; padding: 6px 12px; }
-  /* Tighter zoom and save keep the dock to two rows on a 390 px phone (three on 320 px). */
-  .gs-chart-host .dc-dock .dc-zoom-btn { min-width: 32px; padding-inline: 4px; }
-  .gs-chart-host .dc-zoom-label { min-width: 3.4em; font-size: 0.8125rem; }
-  .gs-chart-host .dc-dock .dc-save { margin-left: 6px; }
-  /* An open tool: its prompt reads as one line across the dock, the actions sit together under it. */
-  .gs-chart-host .dc-dock.is-prompt { row-gap: 2px; padding-top: 8px; }
-  .gs-chart-host .dc-dock.is-prompt .dc-prompt { flex: 1 0 100%; margin: 0; font-size: 0.875rem; line-height: 1.3; text-align: center; }
-  .gs-chart-host .dc-dock.is-prompt :is(.dc-dock-save, .dc-dock-done) { margin-left: 6px; }
-  /* Tight: the labelled dock would take three rows. Icon tools on row one, zoom and save on row two. */
-  .gs-chart-host .dc-dock.is-tight { justify-content: space-around; row-gap: 2px; }
-  .gs-chart-host .dc-dock.is-tight .dc-tool { display: inline-grid; place-items: center; min-width: 44px; min-height: 34px; padding: 2px 8px; }
-  .gs-chart-host .dc-dock.is-tight .dc-tool .interface-duotone { display: block; width: 22px; height: 22px; }
-  .gs-chart-host .dc-dock.is-tight .dc-tool-label { display: none; }
-  .gs-chart-host .dc-dock.is-tight .dc-dock-break { display: block; flex: 1 0 100%; height: 0; }
-  .gs-chart-host .dc-dock.is-tight .dc-zoom { margin-left: 0; padding-left: 0; border-left: 0; }
+
+  /* The tools, each an icon over its name, and Save Map share one row on the bottom edge, above
+     the home bar. The strip keeps its ink and a torn top edge. Zoom moves onto the chart. */
+  .gs-chart-host .dc-dock {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0;
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    padding: 10px max(4px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+    clip-path: polygon(0 7px, 22% 2px, 48% 6px, 76% 1px, 100% 5px, 100% 100%, 0 100%);
+    transform: none;
+  }
+  .gs-chart-host .dc-dock-dot,
+  .gs-chart-host .dc-dock .dc-zoom { display: none; }
+  .gs-chart-host .dc-dock :is(.dc-tool, .dc-save) {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    min-height: 54px;
+    margin: 0;
+    padding: 4px 2px;
+    font-family: var(--d-font-body);
+    font-size: clamp(0.6875rem, 3.5vw, 0.8125rem);
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gs-chart-host .dc-dock .dc-tool-label { display: none; }
+  .gs-chart-host .dc-dock .dc-tool-short { display: block; max-width: 100%; }
+  .gs-chart-host .dc-dock :is(.dc-tool, .dc-save) .interface-duotone { display: block; width: 24px; height: 24px; }
+  .gs-chart-host .dc-dock :is(.dc-tool, .dc-save)::before { inset: 2px 6px; }
+  .gs-chart-host .dc-dock :is(.dc-tool, .dc-save):active::before { background: color-mix(in srgb, var(--d-rose) 45%, transparent); }
+  /* Save Map keeps its blush, as a word colour on the strip. */
+  .gs-chart-host .dc-dock .dc-save { color: var(--dc-save-ink, var(--d-blush)); }
+  .gs-chart-host .dc-dock .dc-save:not(:active)::before { background: none; }
+  .gs-chart-host .dc-dock-ul { left: 4px; right: 4px; }
+
+  /* The bar rises from the bottom edge as the page enters (the wide dock's keyframes centre it). */
+  .gs-chart-host .dc-scene.is-entering .dc-dock { animation-name: dc-dock-bar; }
+
+  /* An open tool: its prompt across the strip, the actions as equal thumb-sized buttons under it. */
+  .gs-chart-host .dc-dock.is-prompt { display: flex; flex-wrap: wrap; gap: 4px 6px; padding-top: 12px; }
+  .gs-chart-host .dc-dock.is-prompt .dc-prompt { flex: 1 0 100%; margin: 0 0 2px; font-size: 0.875rem; line-height: 1.3; text-align: center; }
+  .gs-chart-host .dc-dock.is-prompt .dc-dock-btn { flex: 1 1 0; min-height: 46px; margin: 0; padding: 4px 6px; font-size: 1rem; }
+
+  /* − 100 % + on the chart's top corner, over the empty band above the plot. */
+  .gs-chart-host .dc-chart-zoom {
+    position: absolute;
+    top: -16px;
+    right: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    padding: 0 4px 0 10px;
+    background: url("./textures/ink.webp") 0 0 / 240px 240px, var(--d-ink);
+    color: var(--dc-dock-ink, var(--d-paper-hi));
+    clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .gs-chart-host .dc-chart-zoom .dc-zoom-btn {
+    min-width: 44px;
+    min-height: 40px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: var(--d-font-body);
+    font-size: 1.375rem;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gs-chart-host .dc-chart-zoom .dc-zoom-btn:disabled { opacity: 0.35; cursor: default; }
+  .gs-chart-host .dc-chart-zoom .dc-zoom-btn:active:not(:disabled) { color: var(--d-blush); }
+  .gs-chart-host .dc-chart-zoom .dc-zoom-btn:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  .gs-chart-host .dc-chart-zoom .dc-zoom-label { min-width: 3.4em; font-size: 0.8125rem; }
 }
 
 /* The chart layer lets clicks through to nothing; the page itself takes them. The stage's HUD
@@ -775,13 +848,22 @@
   .gs-chart-host .dc-kicker { display: none; }
   .gs-chart-host .dc-title { font-size: clamp(1.625rem, 8vw, 2.25rem); }
   .gs-chart-host .dc-sub { font-size: 0.9375rem; }
-  .gs-chart-host .dc-cycles { margin-top: 2px; min-height: 32px; flex-wrap: wrap; }
+  .gs-chart-host .dc-cycles { margin-top: 2px; min-height: 44px; flex-wrap: wrap; gap: 0 16px; }
   .gs-chart-host .dc-head { gap: 10px; }
   .gs-chart-host .dc-readout-date { font-size: 1.25rem; }
   .gs-chart-host .dc-readout-values { margin-top: 4px; font-size: 0.9375rem; }
   .gs-chart-host .dc-readout-facts { font-size: 0.8125rem; }
-  .gs-chart-host .dc-readout-actions { gap: 0 12px; margin-top: 2px; }
-  .gs-chart-host .dc-readout-actions .dc-link { font-size: 0.875rem; }
+  /* The day's three actions are thumb-sized; Edit Day, the main one, wears the blush. */
+  .gs-chart-host .dc-readout-actions { gap: 0 14px; margin-top: 6px; }
+  .gs-chart-host .dc-readout-actions .dc-link { min-height: 44px; font-size: 0.875rem; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+  .gs-chart-host .dc-readout-actions .dc-link[data-day="edit"]::before { background: var(--d-blush); }
+  .gs-chart-host .dc-readout-actions .dc-link:active::before { background: var(--d-blush); }
+  .gs-chart-host .dc-cycle-step { min-height: 44px; -webkit-tap-highlight-color: transparent; }
+  .gs-chart-host .dc-cycle-step:active::before { background: var(--d-blush); }
+  /* The next cycle sits on the right, the way a swipe brings it. */
+  .gs-chart-host .dc-cycle-step[data-cycle="1"] { margin-left: auto; }
+  .gs-chart-host .dc-daybar .dc-daybar-edit { min-height: 40px; }
+  .gs-chart-host .dc-gutter.is-compact .dc-row-name.is-two { font-size: 0.625rem; }
   .gs-chart-host .dc-chart { margin-top: 6px; }
 }
 

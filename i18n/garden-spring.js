@@ -11,12 +11,10 @@ export const gardenSpringMessages = {
   'PROFILE': ['PROFIL', 'PROFIL', 'ПРОФІЛЬ'],
   'Profile and settings': ['Profil a nastavení', 'Profil a nastavenia', 'Профіль і налаштування'],
   'profile': ['profil', 'profil', 'профіль'],
-  // Import & export sheet (HUD ⇅ tag and Settings).
-  'Import & export': ['Import a export', 'Import a export', 'Імпорт і експорт'],
-  'Export this map': ['Exportovat tuto mapu', 'Exportovať túto mapu', 'Експортувати цю карту'],
+  // Download map sheet (each map's Download tag and Edit menu) and Import a map sheet (HUD tag and Settings).
+  'Save the file': ['Uložit soubor', 'Uložiť súbor', 'Зберегти файл'],
   'Download': ['Stáhnout', 'Stiahnuť', 'Завантажити'],
   'Download map': ['Stáhnout mapu', 'Stiahnuť mapu', 'Завантажити карту'],
-  'Every file can be imported back.': ['Každý soubor jde zase importovat.', 'Každý súbor sa dá znova importovať.', 'Кожен файл можна знову імпортувати.'],
   'Import a map': ['Importovat mapu', 'Importovať mapu', 'Імпортувати карту'],
   'Adds a map from a PDF, Excel or JSON file exported by this app. Your current maps stay as they are.': [
     'Přidá mapu ze souboru PDF, Excel nebo JSON exportovaného z této aplikace. Stávající mapy zůstanou beze změny.',
@@ -110,6 +108,7 @@ export const gardenSpringMessages = {
 
   // Day scene.
   'Clear day': ['Vymazat den', 'Vymazať deň', 'Очистити день'],
+  Sections: ['Oddíly', 'Oddiely', 'Розділи'],
   'Clear day?': ['Vymazat den?', 'Vymazať deň?', 'Очистити день?'],
   'All observations from': ['Všechna pozorování ze dne', 'Všetky pozorovania zo dňa', 'Усі спостереження за'],
   'will be removed.': ['budou odstraněna.', 'budú odstránené.', 'буде видалено.'],

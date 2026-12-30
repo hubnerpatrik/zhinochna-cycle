@@ -16,6 +16,8 @@ import { NOTE_MAX, bleedingForIntensity, formatTempText, parseTemp, stepTemp } f
 import { h, nextId } from './day-dom.js';
 import { REDUCED, SPRING_SNAP, animateTo, prefersReducedMotion, setTo } from './motion.js';
 import { createTimePicker } from './time-picker.js';
+import { DAY_SECTIONS } from './day-sections.js';
+import { haptic } from './haptics.js';
 import { createWheelStepper } from '../../ui/wheel-step.js';
 
 const FACTOR_NONE = '__none';
@@ -92,9 +94,12 @@ function createChoice(env, { legend, field, options, clearable, seed, context, p
     const button = h('button', 'gs-day-cell g-focus', { type: 'button', 'aria-pressed': 'false', 'data-state': 'off' }, [marker, t(label, context)]);
     button.addEventListener('click', () => {
       if (env.getDraft()[field] === value) {
-        if (clearable) pick('');
+        if (!clearable) return;
+        haptic('toggle');
+        pick('');
         return;
       }
+      haptic('toggle');
       pick(value);
     });
     return { value, button, marker };
@@ -125,7 +130,7 @@ function createSwitchRow(env, { label, field, seed }) {
   const no = h('span', 'gs-day-switch-half', null, [noMarker, t('No')]);
   const yes = h('span', 'gs-day-switch-half', null, [yesMarker, t('Yes')]);
   const labels = h('span', 'gs-day-switch-labels', { 'aria-hidden': 'true' }, [no, yes]);
-  input.addEventListener('change', () => env.set(field, input.checked));
+  input.addEventListener('change', () => { haptic('toggle'); env.set(field, input.checked); });
   row.add(
     h('label', `${labelClass(env.compact)} gs-day-label--pointer`, { for: id }, t(label)),
     h('div', 'gs-day-switch', null, [input, thumb, labels]),
@@ -139,6 +144,25 @@ function createSwitchRow(env, { label, field, seed }) {
       yes.classList.toggle('is-on', on);
       noMarker.hidden = on;
       yesMarker.hidden = !on;
+    },
+  };
+}
+
+/** The measurement time picker with the shift against the map's usual time (classic hint). */
+function createTimeField(env) {
+  const row = createRow(env, 2);
+  const id = nextId('gs-day-time');
+  const time = createTimePicker({ id, label: t('Measurement time'), onChange: value => env.set('measurementTime', value) });
+  const hint = h('p', 'gs-day-hint', { 'aria-live': 'polite' });
+  row.add(h('label', labelClass(env.compact), { for: id }, t('Measurement time')), time.el, hint);
+  return {
+    row,
+    sync(draft) {
+      time.set(draft.measurementTime);
+      const adjustment = draft.measurementTime ? getTimeAdjustment(draft.measurementTime, env.usualTime?.()) : 0;
+      const text = adjustment ? t(`≈ ${adjustment > 0 ? '+' : ''}${adjustment.toFixed(2)} °C vs usual time`) : '';
+      if (hint.textContent !== text) hint.textContent = text;
+      hint.hidden = !text;
     },
   };
 }
@@ -193,7 +217,7 @@ export function createDayForm(env) {
   };
 
   /* I Temperature */
-  const s1 = createSection(env, { numeral: 'I', title: 'Temperature' });
+  const s1 = createSection(env, DAY_SECTIONS[0]);
   const tempRow = createRow(env, 0);
   const tempId = nextId('gs-day-temp');
   const tempErrorId = nextId('gs-day-temp-error');
@@ -210,7 +234,7 @@ export function createDayForm(env) {
   };
   const stepButton = (delta, glyph, label) => {
     const button = h('button', 'gs-day-temp-step g-focus', { type: 'button', 'aria-label': t(label), 'aria-controls': tempId }, h('span', null, { 'aria-hidden': 'true' }, glyph));
-    button.addEventListener('click', () => stepBy(delta));
+    button.addEventListener('click', () => { haptic('tick'); stepBy(delta); });
     return button;
   };
   tempInput.addEventListener('keydown', event => {
@@ -253,31 +277,17 @@ export function createDayForm(env) {
     },
   });
 
-  const timeRow = createRow(env, 1);
-  const timeId = nextId('gs-day-time');
-  const timeHintId = nextId('gs-day-time-hint');
-  const time = createTimePicker({ id: timeId, label: t('Measurement time'), onChange: value => env.set('measurementTime', value) });
-  // Like the classic editor: how far the reading shifts against the map's usual measurement time.
-  const timeHint = h('p', 'gs-day-hint', { id: timeHintId, 'aria-live': 'polite' });
-  timeRow.add(h('label', labelClass(env.compact), { for: timeId }, t('Measurement time')), time.el, timeHint);
-  s1.el.append(timeRow.el);
-  s1.rows.push(timeRow.el);
-  synced.push({
-    sync(draft) {
-      time.set(draft.measurementTime);
-      const adjustment = draft.measurementTime ? getTimeAdjustment(draft.measurementTime, env.usualTime?.()) : 0;
-      const text = adjustment ? t(`≈ ${adjustment > 0 ? '+' : ''}${adjustment.toFixed(2)} °C vs usual time`) : '';
-      if (timeHint.textContent !== text) timeHint.textContent = text;
-      timeHint.hidden = !text;
-    },
-  });
-
+  // Like the classic editor: the map's usual measurement time applies unless "Different
+  // measurement time" is switched on; only then the time picker slides in under the switch.
+  const timeSwitch = createSwitchRow(env, { label: 'Different measurement time', field: 'timeDifferent', seed: 1 });
+  addStatic(s1, timeSwitch);
+  const timeControl = createTimeField(env);
   addStatic(s1, createSelectRow(env, { label: 'Influence factors', field: 'tempFactors', options: FACTORS, seed: 2, none: FACTOR_NONE }));
   const factorOther = createTextField(env, { label: 'Other influence factor', field: 'tempFactorsOther', seed: 3 });
   sections.push(s1);
 
   /* II Period: the intensity decides the kind of bleeding, as in the classic Period editor */
-  const s2 = createSection(env, { numeral: 'II', title: 'Period' });
+  const s2 = createSection(env, DAY_SECTIONS[1]);
   addStatic(s2, createChoice(env, {
     legend: 'Period intensity', field: 'bleedingIntensity', options: INTENSITY, clearable: true, seed: 1,
     pick: value => { env.set('bleeding', bleedingForIntensity(value)); env.set('bleedingIntensity', value); },
@@ -286,7 +296,7 @@ export function createDayForm(env) {
   sections.push(s2);
 
   /* III Mucus */
-  const s3 = createSection(env, { numeral: 'III', title: 'Mucus' });
+  const s3 = createSection(env, DAY_SECTIONS[2]);
   addStatic(s3, createChoice(env, { legend: 'Sensation', field: 'sensation', options: SENSATION, clearable: true, seed: 0 }));
   addStatic(s3, createSwitchRow(env, { label: 'Slippery when wiping?', field: 'stretch', seed: 1 }));
   addStatic(s3, createSwitchRow(env, { label: 'Presence of discharge?', field: 'visible', seed: 2 }));
@@ -296,7 +306,7 @@ export function createDayForm(env) {
   sections.push(s3);
 
   /* IV Cervix */
-  const s4 = createSection(env, { numeral: 'IV', title: 'Cervix' });
+  const s4 = createSection(env, DAY_SECTIONS[3]);
   addStatic(s4, createChoice(env, { legend: 'Firmness', field: 'cervixFirmness', options: FIRMNESS, clearable: true, seed: 1 }));
   addStatic(s4, createChoice(env, { legend: 'Openness', field: 'cervixOpenness', options: OPENNESS, clearable: true, seed: 0, context: 'cervix' }));
   addStatic(s4, createChoice(env, { legend: 'Height', field: 'cervixHeight', options: HEIGHT, clearable: true, seed: 2 }));
@@ -306,7 +316,7 @@ export function createDayForm(env) {
      the chart only (Markers, Fertile range), never on the day page (Patrik, 2026-12-23). */
 
   /* V Other */
-  const s5 = createSection(env, { numeral: 'V', title: 'Other' });
+  const s5 = createSection(env, DAY_SECTIONS[4]);
   addStatic(s5, createSwitchRow(env, { label: 'Sex', field: 'sex', seed: 1 }));
   const noteRow = createRow(env, 2);
   const noteId = nextId('gs-day-note');
@@ -327,17 +337,19 @@ export function createDayForm(env) {
 
   /* Conditional follow-up rows: mounted at the end of their section, sliding in when they appear. */
   const conditional = [
+    { control: timeControl, section: s1, after: timeSwitch.row.el, when: d => d.timeDifferent },
     { control: factorOther, section: s1, when: d => d.tempFactors === 'other' },
     { control: colorOther, section: s3, when: d => d.color === 'other' },
   ];
 
   function sync(draft) {
     synced.forEach(c => c.sync(draft));
-    conditional.forEach(({ control, section, when }) => {
+    conditional.forEach(({ control, section, after, when }) => {
       const show = when(draft);
       const mounted = control.row.el.isConnected;
       if (show && !mounted) {
-        section.el.append(control.row.el);
+        if (after) after.after(control.row.el);
+        else section.el.append(control.row.el);
         slideIn(control.row.el);
       } else if (!show && mounted) {
         control.row.el.remove();

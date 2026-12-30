@@ -7,9 +7,9 @@
 // Port of the HUD in the prototype app-shell.tsx (routing / Toaster plumbing is not part of it).
 //
 // createHud(ctx, props) → { el, update({ scene, mapName, openMonth, openDay, ambientPaused }) }
-// ctx = { nav, onClassic, onLanguage, onData } — Back dispatches window "garden:back"; the sheet's
-// motion button calls ctx.nav.toggleAmbient(); onData opens "Import & export" (Patrik, 2026-12-22:
-// a quiet share tag in the garden scene and a row in Settings).
+// ctx = { nav, onClassic, onLanguage, onImport } — Back dispatches window "garden:back"; the sheet's
+// motion button calls ctx.nav.toggleAmbient(); onImport opens "Import a map" (a quiet tag in the
+// garden scene and a row in Settings; downloads stay on each map, Patrik 2026-12-30).
 // Since 2026-12-23 "Classic view" stays in every scene and a "What's new" tag opens the release
 // notes (release-sheet.js); Settings links them and the changelog too (Patrik's release notes).
 
@@ -21,6 +21,7 @@ import { currentRelease } from '../../release-notes.js';
 import { createReleaseSheet } from './release-sheet.js';
 import { gardenIcon } from './icons.js';
 import { haptic, haptics } from './haptics.js';
+import { SHEET_BACK } from './sheet-back.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -229,17 +230,35 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
   // The settings are a menu (Metaphor's System list): words on hairlines, the one under the
   // pointer or the keyboard focus on the crimson swathe. Close stays the sheet's ink button.
   const menu = el('div', 'gs-settings-menu', dialog);
+  // Rows come in three groups, each opened by a small gap: your data, how the garden looks and
+  // feels, then help and the app itself. A group's first row carries the gap even when an
+  // earlier row of it is hidden (vibration and install exist only on some devices).
   let seed = 0;
+  let groupStart = false;
+  const startGroup = () => { groupStart = true; };
+  const rowClass = () => {
+    const className = groupStart ? 'g-focus gs-settings-item gs-settings-item--group' : 'g-focus gs-settings-item';
+    groupStart = false;
+    return className;
+  };
+  const underline = button => attachUnderline(button, { kind: 'option', color: 'var(--gs-sheet-accent, #da2149)', seed: seed++, className: 'gs-settings-ul' }, { mode: 'cursor' });
   const menuItem = () => {
-    const button = el('button', 'g-focus gs-settings-item', menu);
+    const button = el('button', rowClass(), menu);
     button.type = 'button';
     const label = span('gs-settings-btn-label', undefined, button);
-    attachUnderline(button, { kind: 'option', color: 'var(--gs-sheet-accent, #da2149)', seed: seed++, className: 'gs-settings-ul' }, { mode: 'cursor' });
+    underline(button);
     return { button, label };
   };
-  const motion = menuItem();
-  motion.button.addEventListener('click', () => { ctx.nav.toggleAmbient(); syncMotion(); });
-  // Dark or light look (theme.js): the row names the look it leads to, like the HUD's tag.
+
+  // Your data.
+  if (ctx.onImport) {
+    const data = menuItem();
+    data.label.replaceChildren(svg('import', 'gs-hud-icon'), t('Import a map'));
+    data.button.addEventListener('click', () => { close(); backHere(ctx.onImport({ back: true }), data.button); });
+    startGroup();
+  }
+
+  // Look and feel. Dark or light look (theme.js): the row names the look it leads to, like the HUD's tag.
   const lookItem = ctx.theme ? menuItem() : null;
   const syncLook = () => {
     if (!lookItem) return;
@@ -247,20 +266,8 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
     lookItem.label.replaceChildren(svg(next === 'dark' ? 'moon' : 'sun', 'gs-hud-icon'), t(next === 'dark' ? 'Dark mode' : 'Light mode'));
   };
   lookItem?.button.addEventListener('click', () => { ctx.theme.toggle(); syncLook(); });
-  if (ctx.onData) {
-    const data = menuItem();
-    data.label.replaceChildren(svg('share', 'gs-hud-icon'), t('Import & export'));
-    data.button.addEventListener('click', () => { close(); ctx.onData(); });
-  }
-  // First-run tips (tips.js): hide them, or show them again from the start.
-  const tipsItem = ctx.tips ? menuItem() : null;
-  const syncTips = () => {
-    if (!tipsItem) return;
-    const tipsOn = ctx.tips.enabled();
-    tipsItem.button.setAttribute('aria-pressed', String(tipsOn));
-    tipsItem.label.replaceChildren(svg('bubble', 'gs-hud-icon'), t(tipsOn ? 'Hide tips' : 'Show tips'));
-  };
-  tipsItem?.button.addEventListener('click', () => { ctx.tips.toggle(); syncTips(); });
+  const motion = menuItem();
+  motion.button.addEventListener('click', () => { ctx.nav.toggleAmbient(); syncMotion(); });
   // Vibration (haptics.js): only where the phone can vibrate; turning it on answers with a buzz.
   const buzzItem = haptics.supported ? menuItem() : null;
   const syncBuzz = () => {
@@ -273,6 +280,28 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
     if (haptics.toggle()) haptic('toggle');
     syncBuzz();
   });
+
+  // Help and the app. First-run tips (tips.js): hide them, or show them again from the start.
+  startGroup();
+  const tipsItem = ctx.tips ? menuItem() : null;
+  const syncTips = () => {
+    if (!tipsItem) return;
+    const tipsOn = ctx.tips.enabled();
+    tipsItem.button.setAttribute('aria-pressed', String(tipsOn));
+    tipsItem.label.replaceChildren(svg('bubble', 'gs-hud-icon'), t(tipsOn ? 'Hide tips' : 'Show tips'));
+  };
+  tipsItem?.button.addEventListener('click', () => { ctx.tips.toggle(); syncTips(); });
+  const news = menuItem();
+  news.label.replaceChildren(svg('sparkle', 'gs-hud-icon'), t("What's new"));
+  news.button.addEventListener('click', () => { close(); backHere(onNews({ back: true }), news.button); });
+  // The changelog is a page on GitHub: a link that looks like the other rows.
+  const changelog = el('a', rowClass(), menu);
+  changelog.href = currentRelease.changelogUrl;
+  changelog.target = '_blank';
+  changelog.rel = 'noopener noreferrer';
+  const changelogLabel = span('gs-settings-btn-label', undefined, changelog);
+  changelogLabel.replaceChildren(svg('scroll', 'gs-hud-icon'), t('Changelog'));
+  underline(changelog);
   // Home-screen install (phone.js): Android's own prompt, or Safari's steps on an iPhone.
   const installItem = ctx.install ? menuItem() : null;
   installItem?.label.replaceChildren(svg('download', 'gs-hud-icon'), t('Install app'));
@@ -288,17 +317,6 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
     }
     installHint.hidden = false;
   });
-  const news = menuItem();
-  news.label.replaceChildren(svg('sparkle', 'gs-hud-icon'), t("What's new"));
-  news.button.addEventListener('click', () => { close(); onNews(); });
-  // The changelog is a page on GitHub: a link that looks like the other rows.
-  const changelog = el('a', 'g-focus gs-settings-item', menu);
-  changelog.href = currentRelease.changelogUrl;
-  changelog.target = '_blank';
-  changelog.rel = 'noopener noreferrer';
-  const changelogLabel = span('gs-settings-btn-label', undefined, changelog);
-  changelogLabel.replaceChildren(svg('scroll', 'gs-hud-icon'), t('Changelog'));
-  attachUnderline(changelog, { kind: 'option', color: 'var(--gs-sheet-accent, #da2149)', seed: seed++, className: 'gs-settings-ul' }, { mode: 'cursor' });
   const installHint = el('p', 'gs-sheet-text gs-settings-hint', dialog);
   installHint.textContent = t('To add the app to your home screen, tap Share in Safari, then Add to Home Screen.');
   installHint.hidden = true;
@@ -320,6 +338,13 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
     const paused = Boolean(getPaused());
     motion.button.setAttribute('aria-pressed', String(paused));
     motion.label.replaceChildren(svg(paused ? 'play' : 'pause', 'gs-hud-icon'), t(paused ? 'Resume garden motion' : 'Pause garden motion'));
+  }
+
+  // A sheet opened from a row returns here with its Back, the focus on that row (sheet-back.js).
+  async function backHere(closed, row) {
+    if (await closed !== SHEET_BACK) return;
+    open();
+    row.focus();
   }
 
   function close() {
@@ -344,20 +369,22 @@ function createSettingsSheet(ctx, parent, getPaused, onNews) {
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
   dialog.addEventListener('click', event => { if (event.target === dialog) close(); });
 
+  function open() {
+    if (dialog.open && dialog.dataset.state === 'open') return;
+    syncMotion();
+    syncAccount();
+    syncTips();
+    syncBuzz();
+    syncInstall();
+    installHint.hidden = true;
+    syncLook();
+    dialog.dataset.state = 'open';
+    if (!dialog.open) dialog.showModal();
+    motion.button.focus();
+  }
+
   return {
-    open() {
-      if (dialog.open && dialog.dataset.state === 'open') return;
-      syncMotion();
-      syncAccount();
-      syncTips();
-      syncBuzz();
-      syncInstall();
-      installHint.hidden = true;
-      syncLook();
-      dialog.dataset.state = 'open';
-      if (!dialog.open) dialog.showModal();
-      motion.button.focus();
-    },
+    open,
     syncMotion() { if (dialog.open) syncMotion(); },
     isOpen: () => dialog.open,
   };
@@ -395,21 +422,22 @@ export function createHud(ctx, props) {
     group.append(classicButton);
     classicButton.addEventListener('click', () => ctx.onClassic(classicButton));
   }
-  // Import & export: an icon-only tag, only in the garden scene, so it never competes with a day.
+  // Import a map: an icon-only tag, only in the garden scene, so it never competes with a day.
+  // Downloading lives on each map (its flower's Download tag and Edit menu), never here.
   let dataButton = null;
-  if (ctx.onData) {
+  if (ctx.onImport) {
     const data = hudButton(group);
-    data.label.append(svg('share', 'gs-hud-icon gs-hud-icon--small'));
+    data.label.append(svg('import', 'gs-hud-icon gs-hud-icon--small'));
     data.button.classList.add('gs-hud-data');
-    data.button.title = t('Import & export');
-    data.button.setAttribute('aria-label', t('Import & export'));
+    data.button.title = t('Import a map');
+    data.button.setAttribute('aria-label', t('Import a map'));
     data.button.setAttribute('aria-haspopup', 'dialog');
-    data.button.addEventListener('click', () => ctx.onData());
+    data.button.addEventListener('click', () => ctx.onImport());
     dataButton = data.button;
   }
   // What's new: a tag with the garden's crimson mark while the release is unread.
   const releaseSheet = createReleaseSheet(root, { onChange: () => update({}) });
-  const openNews = () => releaseSheet.open();
+  const openNews = options => releaseSheet.open(options);
   const news = hudButton(group);
   news.label.append(svg('sparkle', 'gs-hud-icon gs-hud-icon--small'));
   span('gs-hud-wide-only', t("What's new"), news.label);
@@ -417,7 +445,7 @@ export function createHud(ctx, props) {
   span('gs-hud-news-mark', undefined, news.button).setAttribute('aria-hidden', 'true');
   news.button.classList.add('gs-hud-news');
   news.button.setAttribute('aria-haspopup', 'dialog');
-  news.button.addEventListener('click', openNews);
+  news.button.addEventListener('click', () => openNews());
   const newsButton = news.button;
   // Dark and light look (theme.js): an icon tag wearing the look it leads to.
   let themeButton = null;

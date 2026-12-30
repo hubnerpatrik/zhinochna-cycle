@@ -4,11 +4,14 @@
 // a link to the changelog. The content is the classic dialog's (release-notes.js), and so is the
 // read state: reading the notes in either look clears the unread mark in both.
 //
-// createReleaseSheet(host, { storage, onChange }) → { open(), isUnread() }
+// createReleaseSheet(host, { storage, onChange }) → { open({ back }?), isUnread() }
+//   open() resolves once the sheet is gone: SHEET_BACK after Back (opened from Settings with
+//   back: true, sheet-back.js), otherwise null
 //   onChange() runs whenever the unread state changes (the HUD shows or hides its mark).
 
 import { t } from '../../i18n.js';
 import { currentRelease, isNewRelease, RELEASE_SEEN_KEY, releasePreference } from '../../release-notes.js';
+import { SHEET_BACK, leaveLabel } from './sheet-back.js';
 
 function el(tag, className, parent, text) {
   const node = document.createElement(tag);
@@ -62,8 +65,11 @@ export function createReleaseSheet(host, { storage = readStorage(), onChange = (
   const actions = el('div', 'gs-sheet-actions', dialog);
   const close = el('button', 'g-focus gs-sheet-btn gs-sheet-btn--primary', actions);
   close.type = 'button';
-  el('span', null, close, t('Close'));
-  close.addEventListener('click', () => hide());
+  const closeLabel = el('span', null, close, t('Close'));
+  // SHEET_BACK while Settings opened the sheet (Close goes back there), else null.
+  let backTo = null;
+  let resolveClosed = () => {};
+  close.addEventListener('click', () => hide(backTo));
 
   function markRead() {
     preference.dismiss();
@@ -72,14 +78,19 @@ export function createReleaseSheet(host, { storage = readStorage(), onChange = (
     onChange();
   }
 
-  function hide() {
+  function hide(outcome = null) {
     if (!dialog.open || dialog.dataset.state === 'closed') return;
     dialog.dataset.state = 'closed';
+    const resolve = resolveClosed;
+    resolveClosed = () => {};
     // The pop-out runs 150 ms; then the dialog leaves the top layer and focus returns.
-    window.setTimeout(() => { if (dialog.dataset.state === 'closed') dialog.close(); }, 150);
+    window.setTimeout(() => {
+      if (dialog.dataset.state === 'closed') dialog.close();
+      resolve(outcome);
+    }, 150);
   }
 
-  dialog.addEventListener('cancel', event => { event.preventDefault(); hide(); });
+  dialog.addEventListener('cancel', event => { event.preventDefault(); hide(backTo); });
   dialog.addEventListener('click', event => { if (event.target === dialog) hide(); });
   // Read in another tab (either look): the mark goes here too.
   globalThis.addEventListener?.('storage', event => {
@@ -89,14 +100,17 @@ export function createReleaseSheet(host, { storage = readStorage(), onChange = (
   });
 
   return {
-    open() {
+    open({ back = false } = {}) {
       markRead();
-      if (dialog.open && dialog.dataset.state === 'open') return;
+      if (dialog.open && dialog.dataset.state === 'open') return Promise.resolve(null);
+      backTo = back ? SHEET_BACK : null;
+      closeLabel.textContent = t(leaveLabel(back, 'Close'));
       const picture = dialog.querySelector('.gs-release-image');
       if (picture && !picture.src) picture.src = picture.dataset.src;
       dialog.dataset.state = 'open';
       if (!dialog.open) dialog.showModal();
       close.focus();
+      return new Promise(resolve => { resolveClosed = resolve; });
     },
     isUnread: () => unread,
   };
