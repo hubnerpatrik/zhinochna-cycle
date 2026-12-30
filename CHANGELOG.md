@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Variant D (`?ui=d`): opening a flower into its month looks clean. The fan used to start as a whole flower and then fold into a half fan, so the petals of its other half swung through the bottom of the fan and, on phones, the whole fan spun a quarter turn; the stem also stood in its final place while the head was still flying in from the garden. Now the head flies in, the fan opens from the top as it does when you switch months, and the stem grows out of the head once it has landed.
 - Classic chart: days recorded before the map's first period no longer count as cycle days 1, 2, 3… of the first cycle. They show no cycle day number, form their own group separated from the first cycle by the red cycle line, and the temperature line no longer joins them to the first cycle. A very long map (about two years of days) no longer turns the whole chart blank: the canvas is drawn at a slightly lower sharpness instead of past the browser's size limit.
 - Importing a map you exported from your own account (JSON, PDF or Excel) brings it back as your own map: it counts in your cycle summary history and its settings can be edited. It is recognised by your profile name; a map from anyone else, or one that was already someone else's, stays read-only as before.
 - PDF and Excel: days before the first recorded period no longer get cycle day numbers 1, 2, 3…, which looked like the start of a cycle. They are left blank, as in the calendar and the new look.
