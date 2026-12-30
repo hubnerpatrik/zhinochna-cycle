@@ -336,13 +336,31 @@ export function fitLabel(text, max, measure) {
   return `${cut}…`;
 }
 
+/**
+ * A row name in at most two lines of `max` px: whole when it fits, else split at the space that
+ * fits both lines most evenly, else one line ending in an ellipsis (fitLabel). The phone gutter.
+ */
+export function fitLines(text, max, measure) {
+  if (measure(text) <= max) return [text];
+  let best = null;
+  for (let at = text.indexOf(' '); at > 0; at = text.indexOf(' ', at + 1)) {
+    const lines = [text.slice(0, at).trimEnd(), text.slice(at + 1).trimStart()];
+    const widths = lines.map(measure);
+    if (Math.max(...widths) > max) continue;
+    const spread = Math.abs(widths[0] - widths[1]);
+    if (!best || spread < best.spread) best = { lines, spread };
+  }
+  return best ? best.lines : [fitLabel(text, max, measure)];
+}
+
 /** A rough width for 11 px body type, for when the page cannot measure (tests). */
 const estimate = text => text.length * 6;
 
 /**
  * The gutter beside the sheet: temperature labels at whole tenths, the row names of the ledger.
  * `compact` is the narrow phone gutter: labels sit closer to the plot and the cycle day row uses
- * its short name. In any gutter a row name wider than the gutter ends in an ellipsis.
+ * its short name, and a long row name takes two lines. Elsewhere a row name wider than the
+ * gutter ends in an ellipsis.
  */
 export function gutterMarkup(geometry, layout, width, { compact = false, measure = estimate } = {}) {
   const x = width - (compact ? 4 : 10);
@@ -357,7 +375,12 @@ export function gutterMarkup(geometry, layout, width, { compact = false, measure
   parts.push(`<text class="dc-axis-name" x="${x}" y="${fixed(layout.axisTop + 38)}" text-anchor="end">${escapeHtml(name(t(compact ? 'CD' : 'Cycle day')))}</text>`);
   for (const row of layout.ledger.rows) {
     const y = layout.ledgerTop + row.y;
-    parts.push(`<text class="dc-row-name dc-row-name-${row.group}" x="${x}" y="${fixed(y + 12)}" text-anchor="end">${escapeHtml(name(t(row.label.trim())))}</text>`);
+    const label = t(row.label.trim());
+    const lines = compact ? fitLines(label, x - 2, measure) : [name(label)];
+    const text = lines.length === 1
+      ? escapeHtml(lines[0])
+      : lines.map((line, index) => `<tspan x="${x}" y="${fixed(y + (index ? 17.5 : 8))}">${escapeHtml(line)}</tspan>`).join('');
+    parts.push(`<text class="dc-row-name dc-row-name-${row.group}${lines.length > 1 ? ' is-two' : ''}" x="${x}" y="${fixed(y + 12)}" text-anchor="end">${text}</text>`);
   }
   return parts.join('');
 }

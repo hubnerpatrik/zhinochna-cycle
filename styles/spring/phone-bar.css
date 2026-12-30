@@ -86,5 +86,5 @@ html[data-garden-theme="dark"] .gs-phone-bar {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gs-phone-bar { animation-duration: 1ms; transition-duration: 1ms; }
+  .gs-phone-bar, .gs-phone-bar.is-hidden { animation-duration: 1ms; transition-duration: 1ms; transition-delay: 0s; }
 }

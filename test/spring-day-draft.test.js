@@ -83,3 +83,13 @@ test('time picker reads and writes only HH:MM', async () => {
   assert.equal(parseTime(''), null);
   assert.equal(formatTime({ hour: 6, minute: 0 }), '06:00');
 });
+
+test('measurement time is kept only behind the "Different measurement time" switch, as in classic', () => {
+  assert.equal(toDraft(undefined).timeDifferent, false);
+  assert.equal(toDraft({ measurementTime: '06:30' }).timeDifferent, true);
+  const base = toDraft(undefined);
+  assert.deepEqual(buildEntry({ ...base, timeDifferent: true, measurementTime: '06:30' }), { measurementTime: '06:30' });
+  // Switched off: the typed time is not saved (it comes back if the switch is turned on again).
+  assert.deepEqual(buildEntry({ ...base, timeDifferent: false, measurementTime: '06:30' }), {});
+  assert.equal(draftKey(toDraft({ measurementTime: '06:30' })), draftKey({ ...toDraft({ measurementTime: '06:30' }) }));
+});

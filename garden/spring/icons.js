@@ -51,12 +51,12 @@ export const GARDEN_ICONS = Object.freeze({
   'chevron-down': [poly([[3, 7.5], [12, 17.5], [21, 7.5], [12, 12.4]])],
   // Settings: the astrolabe's eight-pointed compass star with a round heart cut out.
   settings: [star(12, 12, 8, 11.5, 6.4, Math.PI / 8) + ring(12, 12, 2.9)],
-  // Import & export: an arrowhead rising out of a tray with one cut corner.
-  share: [
-    poly([[12, 1.5], [18.5, 8.6], [14.2, 8.6], [13.3, 15.5], [10.7, 15.5], [9.8, 8.6], [5.5, 8.6]]),
-    poly([[2.5, 11.5], [5.6, 11.5], [5.6, 18.6], [18.4, 18.6], [18.4, 11.5], [21.5, 11.5], [21.5, 19.5], [19.5, 22], [2.5, 22]]),
+  // Import a map: a wedge entering a page with one cut corner through a gap in its left edge.
+  import: [
+    poly([[8, 2], [16, 2], [21, 7], [21, 22], [8, 22], [8, 15.5], [10.6, 15.5], [10.6, 19.4], [18.4, 19.4], [18.4, 8.1], [14.9, 4.6], [10.6, 4.6], [10.6, 8.5], [8, 8.5]]),
+    poly([[16.5, 12], [11.5, 8.6], [11.5, 10.6], [2, 11], [2, 13], [11.5, 13.4], [11.5, 15.4]]),
   ],
-  // Download: the share glyph's tray with the arrowhead coming down into it.
+  // Download: a tray with one cut corner and an arrowhead coming down into it.
   download: [
     poly([[12, 16.5], [18.5, 9.4], [14.2, 9.4], [13.3, 1.5], [10.7, 1.5], [9.8, 9.4], [5.5, 9.4]]),
     poly([[2.5, 11.5], [5.6, 11.5], [5.6, 18.6], [18.4, 18.6], [18.4, 11.5], [21.5, 11.5], [21.5, 19.5], [19.5, 22], [2.5, 22]]),
