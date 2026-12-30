@@ -13,6 +13,7 @@ vMAJOR.MINOR.PATCH
 ---
 
 ## Unreleased
+- Time pickers: the hour and minute columns can be grabbed with the mouse and dragged, as with a finger on a phone. A quick flick keeps them turning and slowing down; the number left in the middle is chosen. A plain click on a number still picks it. Works in the new look's day page and new-map sheet and in the classic time picker; nothing looks different.
 - Classic chart: days recorded before the map's first period no longer count as cycle days 1, 2, 3… of the first cycle. They show no cycle day number, form their own group separated from the first cycle by the red cycle line, and the temperature line no longer joins them to the first cycle. A very long map (about two years of days) no longer turns the whole chart blank: the canvas is drawn at a slightly lower sharpness instead of past the browser's size limit.
 - Importing a map you exported from your own account (JSON, PDF or Excel) brings it back as your own map: it counts in your cycle summary history and its settings can be edited. It is recognised by your profile name; a map from anyone else, or one that was already someone else's, stays read-only as before.
 - PDF and Excel: days before the first recorded period no longer get cycle day numbers 1, 2, 3…, which looked like the start of a cycle. They are left blank, as in the calendar and the new look.
